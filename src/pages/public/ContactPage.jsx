@@ -1,62 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Mail, Phone, User } from 'lucide-react';
+import { Building2, Mail, MapPin, Phone } from 'lucide-react';
 import contactSupportImg from '../../assets/contact-support.webp';
 import LoadingState from '../../components/common/LoadingState';
 import QuietSceneFooter from '../../components/layout/QuietSceneFooter';
+import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { isSupabaseConfigured, supabase } from '../../lib/supabase';
-import { toFriendlyError } from '../../utils/errorMessages';
 
 export default function ContactPage() {
   useDocumentTitle('Contact');
+  const { settings, loading, error, retry } = useAgencySettings();
 
-  const [contact, setContact] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const phone = settings?.phone?.trim() || '';
+  const email = settings?.email?.trim() || '';
+  const address = settings?.address?.trim() || '';
+  const agencyName = settings?.agencyName?.trim() || '';
 
-  const loadContact = useCallback(async () => {
-    if (!isSupabaseConfigured || !supabase) {
-      setContact(null);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      const { data, error: rpcError } = await supabase.rpc(
-        'get_primary_admin_contact'
-      );
-
-      if (rpcError) {
-        setError(toFriendlyError(rpcError, 'Unable to load contact details'));
-        setContact(null);
-      } else if (data && (data.full_name || data.phone || data.email)) {
-        setContact({
-          name: data.full_name || '',
-          phone: data.phone || '',
-          email: data.email || '',
-        });
-      } else {
-        setContact(null);
-      }
-    } catch (err) {
-      setError(toFriendlyError(err, 'Unable to load contact details'));
-      setContact(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadContact();
-  }, [loadContact]);
-
-  const hasContact = Boolean(
-    contact?.name || contact?.phone || contact?.email
-  );
+  const hasContactDetails = Boolean(phone || email || address);
 
   return (
     <section className="relative flex min-h-[calc(100dvh-65px)] flex-col justify-between overflow-hidden bg-[#ddebf2] lg:h-[calc(100dvh-65px)]">
@@ -92,32 +50,32 @@ export default function ContactPage() {
               </p>
               <button
                 type="button"
-                onClick={loadContact}
+                onClick={retry}
                 className="btn-secondary"
               >
                 Retry
               </button>
             </div>
-          ) : hasContact ? (
+          ) : hasContactDetails ? (
             <div className="animate-fade-up animate-delay-1 mt-6 space-y-4">
-              {contact?.name ? (
+              {agencyName ? (
                 <div className="flex items-start gap-3">
-                  <User
+                  <Building2
                     className="mt-0.5 h-5 w-5 shrink-0 text-brand-800"
                     aria-hidden="true"
                   />
                   <div>
                     <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
-                      Name
+                      Agency
                     </p>
                     <p className="mt-0.5 text-sm font-medium text-slate-900">
-                      {contact.name}
+                      {agencyName}
                     </p>
                   </div>
                 </div>
               ) : null}
 
-              {contact?.phone ? (
+              {phone ? (
                 <div className="flex items-start gap-3">
                   <Phone
                     className="mt-0.5 h-5 w-5 shrink-0 text-brand-800"
@@ -128,16 +86,16 @@ export default function ContactPage() {
                       Phone
                     </p>
                     <a
-                      href={`tel:${contact.phone.replace(/\s+/g, '')}`}
+                      href={`tel:${phone.replace(/\s+/g, '')}`}
                       className="mt-0.5 inline-block text-sm font-medium text-brand-900 hover:underline"
                     >
-                      {contact.phone}
+                      {phone}
                     </a>
                   </div>
                 </div>
               ) : null}
 
-              {contact?.email ? (
+              {email ? (
                 <div className="flex items-start gap-3">
                   <Mail
                     className="mt-0.5 h-5 w-5 shrink-0 text-brand-800"
@@ -148,11 +106,28 @@ export default function ContactPage() {
                       Email
                     </p>
                     <a
-                      href={`mailto:${contact.email}`}
+                      href={`mailto:${email}`}
                       className="mt-0.5 inline-block break-all text-sm font-medium text-brand-900 hover:underline"
                     >
-                      {contact.email}
+                      {email}
                     </a>
+                  </div>
+                </div>
+              ) : null}
+
+              {address ? (
+                <div className="flex items-start gap-3">
+                  <MapPin
+                    className="mt-0.5 h-5 w-5 shrink-0 text-brand-800"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
+                      Address
+                    </p>
+                    <p className="mt-0.5 whitespace-pre-line text-sm text-slate-800">
+                      {address}
+                    </p>
                   </div>
                 </div>
               ) : null}

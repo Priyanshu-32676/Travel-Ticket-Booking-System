@@ -119,15 +119,8 @@ This document lists the remaining backend items needed by the React frontend (`f
   - `src/pages/admin/AdminActivityLogsPage.jsx`
   - `src/services/adminService.js`
 
-### 1.9 Primary Admin Contact (`is_primary_admin`) & Equal Admin Permissions
-- **Screen:** Public Contact (`ContactPage`)
-- **Fields / Function Needed:**
-  - All admins have equal permissions (every admin can view all revenue and manage operations).
-  - `is_primary_admin` (`boolean`, NOT NULL, DEFAULT `false`), constrained via partial unique index so at most one admin can be marked primary in the database, used **only** to show that admin's name, phone, and email on the public Contact page.
-  - Public (`anon` and `authenticated`) read access (via view or RPC) exposing **only** that primary admin's `full_name`, `phone`, and `email` (no internal IDs or other admin rows).
-- **Who May Access:** `anon`, `authenticated` (`SELECT` primary admin's name, phone, email only); database-only update.
-- **Waiting Frontend Files:**
-  - `src/pages/public/ContactPage.jsx`
+### 1.9 Equal Admin Permissions
+- **Details:** All admins have equal permissions (every admin can view all revenue and manage operations). There is no primary admin; the public Contact page shows only the agency name, phone, email, and address from `get_public_agency_info()`.
 
 ### 1.10 Admin Payment Details, QR Storage & Quotation Collector Snapshot
 - **Screen:** Admin My Payment Details (`AdminPaymentDetailsPage`), Admin Quotations (`AdminQuotationsPage`), Admin Payments (`AdminPaymentsPage`), Customer Booking Details (`BookingDetailsPage`)
