@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -11,27 +12,28 @@ export default function ProfilePage() {
   useDocumentTitle('Profile');
   const { user, role } = useAuth();
 
-  const [fullName, setFullName] = useState(user?.user_metadata?.full_name || '');
-  const [phone, setPhone] = useState(user?.user_metadata?.phone || user?.phone || '');
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      const { data } = await getMyProfile();
-      if (!active) return;
-      if (data) {
-        if (data.fullName) setFullName(data.fullName);
-        if (data.phone) setPhone(data.phone);
-      }
-      setLoading(false);
+  async function loadProfile() {
+    setLoading(true);
+    setError('');
+    const { data, error: profileError } = await getMyProfile();
+    if (profileError) {
+      setError(profileError);
+    } else if (data) {
+      setFullName(data.fullName || '');
+      setPhone(data.phone || '');
     }
-    load();
-    return () => {
-      active = false;
-    };
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadProfile();
   }, []);
 
   async function handleSubmit(e) {
@@ -40,7 +42,7 @@ export default function ProfilePage() {
     if (fullName.trim().length < 2) {
       nextErrors.fullName = 'Enter your full name.';
     }
-    if (!isValidPhone(phone)) {
+    if (phone.trim() && !isValidPhone(phone)) {
       nextErrors.phone =
         'Enter a valid mobile number (10 digits for +91 or international format).';
     }
@@ -50,23 +52,22 @@ export default function ProfilePage() {
     }
 
     setSaving(true);
-    const { error } = await updateMyProfile({
+    const { error: updateError } = await updateMyProfile({
       fullName: fullName.trim(),
-      phone: normalizePhoneE164(phone, '+91'),
+      phone: phone.trim() ? normalizePhoneE164(phone, '+91') : null,
     });
     setSaving(false);
 
-    if (error) {
-      toast.error(error);
+    if (updateError) {
+      toast.error(updateError);
       return;
     }
 
     toast.success('Profile updated.');
   }
 
-  if (loading) {
-    return <LoadingState label="Loading profile..." />;
-  }
+  if (loading) return <LoadingState label="Loading profile..." />;
+  if (error) return <ErrorState message={error} onRetry={loadProfile} />;
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -105,14 +106,13 @@ export default function ProfilePage() {
 
         <div>
           <label htmlFor="profile-phone" className="field-label">
-            Mobile number <span aria-hidden="true">*</span>
+            Mobile number
           </label>
           <input
             id="profile-phone"
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            required
             value={phone}
             onChange={(e) => {
               setPhone(e.target.value);

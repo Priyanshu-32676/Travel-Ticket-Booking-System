@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Bell, CheckCheck } from 'lucide-react';
+import { Bell } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   listNotifications,
-  markAllNotificationsRead,
   markNotificationRead,
 } from '../../services/notificationService';
 import { formatDateTime } from '../../utils/formatters';
@@ -48,37 +47,15 @@ export default function NotificationsPage() {
     fetchNotifications();
   }
 
-  async function handleMarkAllRead() {
-    const { error: markError } = await markAllNotificationsRead();
-    if (markError) {
-      toast.error(markError);
-      return;
-    }
-    fetchNotifications();
-  }
-
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Updates on your booking requests, quotations, and tickets.
-          </p>
-        </div>
-
-        {unreadCount > 0 ? (
-          <button
-            type="button"
-            onClick={handleMarkAllRead}
-            className="btn-secondary"
-          >
-            <CheckCheck className="h-4 w-4" aria-hidden="true" />
-            <span>Mark all as read</span>
-          </button>
-        ) : null}
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">
+          Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Updates on your booking requests, quotations, and tickets.
+        </p>
       </div>
 
       {loading ? <LoadingState label="Loading notifications..." /> : null}

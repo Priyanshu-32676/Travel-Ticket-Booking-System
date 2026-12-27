@@ -10,7 +10,8 @@ import PaymentUploadForm from '../../components/payment/PaymentUploadForm';
 import QuotationCard from '../../components/payment/QuotationCard';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getMyBookingDetails } from '../../services/bookingService';
-import { getTicketSignedUrl, respondToQuotation } from '../../services/paymentService';
+import { acceptQuotation, rejectQuotation } from '../../services/paymentService';
+import { getConfirmedTicketSignedUrl } from '../../services/ticketService';
 import { formatDate, formatDateTime } from '../../utils/formatters';
 
 export default function BookingDetailsPage() {
@@ -38,30 +39,38 @@ export default function BookingDetailsPage() {
     fetchDetails();
   }, [id]);
 
-  async function handleQuotationRespond(quotationId, decision) {
-    const { error: respondError } = await respondToQuotation({
-      bookingId: id,
-      quotationId,
-      decision,
-    });
-    if (respondError) {
-      toast.error(respondError);
+  async function handleAcceptQuotation(quotationId) {
+    const { error: acceptError } = await acceptQuotation(quotationId);
+    if (acceptError) {
+      toast.error(acceptError);
       return;
     }
-    toast.success(
-      decision === 'accept' ? 'Quotation accepted.' : 'Quotation rejected.'
-    );
+    toast.success('Quotation accepted.');
+    fetchDetails();
+  }
+
+  async function handleRejectQuotation(quotationId, remarks) {
+    const { error: rejectError } = await rejectQuotation(quotationId, remarks);
+    if (rejectError) {
+      toast.error(rejectError);
+      return;
+    }
+    toast.success('Quotation rejected.');
     fetchDetails();
   }
 
   async function handleDownloadTicket(ticketPath) {
-    const { url, error: urlError } = await getTicketSignedUrl(ticketPath);
+    const { url, error: urlError } = await getConfirmedTicketSignedUrl(ticketPath);
     if (urlError || !url) {
       toast.error(urlError || 'Unable to download ticket right now.');
       return;
     }
     window.open(url, '_blank', 'noopener,noreferrer');
   }
+
+  const showPaymentSection =
+    booking?.status === 'payment_pending' ||
+    booking?.status === 'payment_rejected';
 
   return (
     <div className="space-y-6">
@@ -99,9 +108,7 @@ export default function BookingDetailsPage() {
             <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
               <div>
                 <dt className="text-xs font-medium text-slate-500">Travel type</dt>
-                <dd className="mt-0.5 capitalize text-slate-900">
-                  {booking.travelType}
-                </dd>
+                <dd className="mt-0.5 text-slate-900">{booking.travelType}</dd>
               </div>
               <div>
                 <dt className="text-xs font-medium text-slate-500">Route</dt>
@@ -128,7 +135,7 @@ export default function BookingDetailsPage() {
                     className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
                   >
                     <span className="font-medium text-slate-900">{p.fullName}</span>
-                    <span className="text-slate-600">
+                    <span className="capitalize text-slate-600">
                       {p.age} yrs · {p.gender} · {p.passengerType}
                     </span>
                   </li>
@@ -137,42 +144,54 @@ export default function BookingDetailsPage() {
             </section>
           ) : null}
 
-          {booking.quotation ? (
+          {booking.quotation && booking.quotation.status !== 'draft' ? (
             <QuotationCard
               quotation={booking.quotation}
-              onRespond={handleQuotationRespond}
+              onAccept={handleAcceptQuotation}
+              onReject={handleRejectQuotation}
             />
           ) : null}
 
-          {booking.quotation?.status === 'accepted' ? (
+          {showPaymentSection ? (
             <section className="card-surface space-y-5 p-6">
               <h2 className="text-lg font-semibold text-slate-900">Payment</h2>
-              <PaymentInstructions
-                amount={booking.quotation.totalAmount}
-                currency={booking.quotation.currency}
-              />
-              {!booking.payment ? (
-                <PaymentUploadForm
-                  bookingId={booking.id}
-                  onSubmitted={fetchDetails}
-                />
-              ) : (
-                <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm">
-                  <p className="font-medium text-slate-900">
-                    UTR: {booking.payment.utrNumber}
-                  </p>
-                  {booking.payment.status ? (
-                    <p className="mt-1 text-slate-600">
-                      Status: {booking.payment.status}
-                    </p>
-                  ) : null}
-                  {booking.payment.rejectionReason ? (
-                    <p className="mt-1 text-red-700">
-                      Reason: {booking.payment.rejectionReason}
-                    </p>
-                  ) : null}
+
+              {booking.status === 'payment_rejected' &&
+              booking.payment?.rejectionReason ? (
+                <div
+                  role="alert"
+                  className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+                >
+                  Previous payment rejected: {booking.payment.rejectionReason}
                 </div>
-              )}
+              ) : null}
+
+              <PaymentInstructions
+                amount={booking.quotation?.totalAmount}
+                currency={booking.quotation?.currency}
+              />
+
+              <PaymentUploadForm />
+            </section>
+          ) : null}
+
+          {booking.payment && !showPaymentSection ? (
+            <section className="card-surface p-6">
+              <h2 className="text-lg font-semibold text-slate-900">Payment</h2>
+              <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm">
+                <p className="font-medium text-slate-900">
+                  UTR: {booking.payment.utrNumber}
+                </p>
+                {booking.payment.status === 'submitted' ? (
+                  <p className="mt-1 text-sky-800">
+                    Payment submitted. Awaiting verification.
+                  </p>
+                ) : booking.payment.status ? (
+                  <p className="mt-1 capitalize text-slate-700">
+                    Status: {booking.payment.status.replace(/_/g, ' ')}
+                  </p>
+                ) : null}
+              </div>
             </section>
           ) : null}
 
@@ -182,7 +201,7 @@ export default function BookingDetailsPage() {
               <div className="mt-3 flex flex-wrap items-center justify-between gap-4 text-sm">
                 <div>
                   <p className="font-medium text-slate-900">
-                    Ticket number: {booking.ticket.ticketNumber}
+                    Ticket number: {booking.ticket.ticketNumber || 'Issued'}
                   </p>
                   {booking.ticket.uploadedAt ? (
                     <p className="text-xs text-slate-500">

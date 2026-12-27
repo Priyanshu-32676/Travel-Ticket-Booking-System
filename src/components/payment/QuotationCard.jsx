@@ -3,26 +3,33 @@ import ConfirmDialog from '../common/ConfirmDialog';
 import StatusBadge from '../common/StatusBadge';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
 
-export default function QuotationCard({ quotation, onRespond }) {
+export default function QuotationCard({ quotation, onAccept, onReject }) {
   const [confirmAction, setConfirmAction] = useState(null);
+  const [remarks, setRemarks] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (!quotation) return null;
+  if (!quotation || quotation.status === 'draft') return null;
 
   const isExpired = Boolean(
-    quotation.validUntil && new Date(quotation.validUntil) < new Date()
+    quotation.status === 'expired' ||
+      (quotation.validUntil && new Date(quotation.validUntil) <= new Date())
   );
-  const isPending = quotation.status === 'pending' || quotation.status === 'sent';
-  const canRespond = isPending && !isExpired && typeof onRespond === 'function';
+  const isSent = quotation.status === 'sent';
+  const canRespond = isSent && !isExpired;
 
   const currency = quotation.currency || 'INR';
 
   async function handleConfirm() {
-    if (!confirmAction || !onRespond) return;
+    if (!confirmAction) return;
     setSubmitting(true);
-    await onRespond(quotation.id, confirmAction);
+    if (confirmAction === 'accept' && onAccept) {
+      await onAccept(quotation.id);
+    } else if (confirmAction === 'reject' && onReject) {
+      await onReject(quotation.id, remarks);
+    }
     setSubmitting(false);
     setConfirmAction(null);
+    setRemarks('');
   }
 
   return (
@@ -32,9 +39,9 @@ export default function QuotationCard({ quotation, onRespond }) {
           Quotation
         </h2>
         <StatusBadge
-          label={isExpired && isPending ? 'Expired' : quotation.status}
+          label={isExpired && isSent ? 'expired' : quotation.status}
           variant={
-            isExpired && isPending
+            isExpired && isSent
               ? 'danger'
               : quotation.status === 'accepted'
                 ? 'success'
@@ -49,7 +56,7 @@ export default function QuotationCard({ quotation, onRespond }) {
         <div>
           <dt className="text-xs font-medium text-slate-500">Base price</dt>
           <dd className="mt-0.5 font-medium text-slate-900">
-            {formatCurrency(quotation.basePrice, currency)}
+            {formatCurrency(quotation.amount, currency)}
           </dd>
         </div>
         <div>
@@ -59,7 +66,7 @@ export default function QuotationCard({ quotation, onRespond }) {
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-medium text-slate-500">Total payable</dt>
+          <dt className="text-xs font-medium text-slate-500">Total amount</dt>
           <dd className="mt-0.5 text-base font-bold text-slate-900">
             {formatCurrency(quotation.totalAmount, currency)}
           </dd>
@@ -78,28 +85,51 @@ export default function QuotationCard({ quotation, onRespond }) {
         </p>
       ) : null}
 
-      {isExpired && isPending ? (
-        <p className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-800" role="alert">
+      {isExpired && isSent ? (
+        <p
+          className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+          role="alert"
+        >
           This quotation has expired and can no longer be accepted.
         </p>
       ) : null}
 
-      {canRespond ? (
-        <div className="mt-5 flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => setConfirmAction('accept')}
-            className="btn-primary"
-          >
-            Accept quotation
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirmAction('reject')}
-            className="btn-secondary"
-          >
-            Reject quotation
-          </button>
+      {isSent ? (
+        <div className="mt-5 space-y-3">
+          {canRespond ? (
+            <div>
+              <label htmlFor="quotation-remarks" className="field-label">
+                Remarks (optional if rejecting)
+              </label>
+              <input
+                id="quotation-remarks"
+                type="text"
+                value={remarks}
+                onChange={(e) => setRemarks(e.target.value)}
+                placeholder="Reason for rejecting, if applicable"
+                className="field-input"
+              />
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={!canRespond}
+              onClick={() => setConfirmAction('accept')}
+              className="btn-primary"
+            >
+              Accept quotation
+            </button>
+            <button
+              type="button"
+              disabled={!canRespond}
+              onClick={() => setConfirmAction('reject')}
+              className="btn-secondary"
+            >
+              Reject quotation
+            </button>
+          </div>
         </div>
       ) : null}
 

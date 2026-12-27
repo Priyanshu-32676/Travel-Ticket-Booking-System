@@ -1,22 +1,55 @@
-// Notification queries and Realtime subscriptions will be wired once
-// docs/DATABASE_SCHEMA.md and docs/BACKEND_CONTRACT.md are provided.
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { toFriendlyError } from '../utils/errorMessages';
 
 export async function listNotifications() {
-  return {
-    data: [],
-    unreadCount: 0,
-    error: null,
-  };
+  if (!isSupabaseConfigured || !supabase) {
+    return {
+      data: [],
+      unreadCount: 0,
+      error: 'Service configuration is not ready yet. Please try again later.',
+    };
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('notifications')
+      .select('id, booking_id, title, message, is_read, created_at')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return { data: [], unreadCount: 0, error: toFriendlyError(error) };
+    }
+
+    const items = (data || []).map((row) => ({
+      id: row.id,
+      bookingId: row.booking_id,
+      title: row.title,
+      message: row.message,
+      isRead: Boolean(row.is_read),
+      createdAt: row.created_at,
+    }));
+
+    const unreadCount = items.filter((item) => !item.isRead).length;
+    return { data: items, unreadCount, error: null };
+  } catch (err) {
+    return { data: [], unreadCount: 0, error: toFriendlyError(err) };
+  }
 }
 
-export async function markNotificationRead() {
-  return {
-    error: 'Unable to update notification right now.',
-  };
-}
+export async function markNotificationRead(notificationId) {
+  if (!isSupabaseConfigured || !supabase) {
+    return { error: 'Service configuration is not ready yet.' };
+  }
 
-export async function markAllNotificationsRead() {
-  return {
-    error: 'Unable to update notifications right now.',
-  };
+  try {
+    const { error } = await supabase.rpc('mark_notification_read', {
+      p_notification_id: notificationId,
+    });
+    if (error) {
+      return { error: toFriendlyError(error) };
+    }
+    return { error: null };
+  } catch (err) {
+    return { error: toFriendlyError(err) };
+  }
 }

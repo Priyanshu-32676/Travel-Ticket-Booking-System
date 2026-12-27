@@ -11,11 +11,19 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
 
-  // Role resolution will be wired to Member 1's authorized Supabase source
-  // once docs/DATABASE_SCHEMA.md and docs/BACKEND_CONTRACT.md are provided.
   const resolveRole = useCallback(async (authUser) => {
-    if (!authUser) return null;
-    return null;
+    if (!authUser || !supabase) return null;
+    try {
+      const { data, error } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', authUser.id)
+        .single();
+      if (error || !data?.role) return null;
+      return data.role;
+    } catch {
+      return null;
+    }
   }, []);
 
   useEffect(() => {

@@ -6,7 +6,24 @@ const FRIENDLY_ERROR_MAP = {
   session_expired: 'Your session has expired. Please sign in again.',
   network_error: 'Unable to connect right now. Check your internet connection and try again.',
   unauthorized: 'You do not have permission to access this page.',
+  AUTH_REQUIRED: 'Please log in to continue.',
+  FORBIDDEN_ROLE: 'You do not have permission to perform this action.',
+  NOT_FOUND: 'The requested record could not be found.',
+  INVALID_STATUS_TRANSITION: 'This action is not allowed in the current booking status.',
+  QUOTATION_EXPIRED: 'This quotation has expired and can no longer be accepted.',
+  DUPLICATE_UTR: 'This UTR number has already been submitted.',
+  VALIDATION_ERROR: 'Please check your input and try again.',
 };
+
+const CONTRACT_ERROR_CODES = [
+  'AUTH_REQUIRED',
+  'FORBIDDEN_ROLE',
+  'NOT_FOUND',
+  'INVALID_STATUS_TRANSITION',
+  'QUOTATION_EXPIRED',
+  'DUPLICATE_UTR',
+  'VALIDATION_ERROR',
+];
 
 export function toFriendlyError(error, fallback = 'Something went wrong. Please try again.') {
   if (!error) return fallback;
@@ -16,7 +33,14 @@ export function toFriendlyError(error, fallback = 'Something went wrong. Please 
     return FRIENDLY_ERROR_MAP[code];
   }
 
-  const message = (error.message || '').toLowerCase();
+  const rawMessage = error.message || '';
+  for (const contractCode of CONTRACT_ERROR_CODES) {
+    if (rawMessage.includes(contractCode)) {
+      return FRIENDLY_ERROR_MAP[contractCode];
+    }
+  }
+
+  const message = rawMessage.toLowerCase();
   if (message.includes('invalid login credentials')) {
     return FRIENDLY_ERROR_MAP.invalid_credentials;
   }
