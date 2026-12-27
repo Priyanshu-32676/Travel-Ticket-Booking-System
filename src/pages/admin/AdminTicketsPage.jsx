@@ -1,0 +1,185 @@
+import { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
+import { Ticket, Upload } from 'lucide-react';
+import EmptyState from '../../components/common/EmptyState';
+import ErrorState from '../../components/common/ErrorState';
+import LoadingState from '../../components/common/LoadingState';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import {
+  listAdminTickets,
+  uploadAdminTicket,
+} from '../../services/adminService';
+import { formatDateTime } from '../../utils/formatters';
+
+export default function AdminTicketsPage() {
+  useDocumentTitle('Tickets');
+
+  const [tickets, setTickets] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [bookingReference, setBookingReference] = useState('');
+  const [ticketNumber, setTicketNumber] = useState('');
+  const [file, setFile] = useState(null);
+  const [confirmBooking, setConfirmBooking] = useState(true);
+  const [uploading, setUploading] = useState(false);
+
+  async function loadTickets() {
+    setLoading(true);
+    setError('');
+    const result = await listAdminTickets();
+    if (result.error) {
+      setError(result.error);
+      setTickets([]);
+    } else {
+      setTickets(result.data || []);
+    }
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadTickets();
+  }, []);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (!bookingReference.trim() || !ticketNumber.trim() || !file) {
+      toast.error('Enter booking reference, ticket number, and select a ticket file.');
+      return;
+    }
+
+    setUploading(true);
+    const { error: uploadError } = await uploadAdminTicket({
+      bookingReference: bookingReference.trim(),
+      ticketNumber: ticketNumber.trim(),
+      file,
+      confirmBooking,
+    });
+    setUploading(false);
+
+    if (uploadError) {
+      toast.error(uploadError);
+      return;
+    }
+
+    toast.success('Ticket uploaded.');
+    setBookingReference('');
+    setTicketNumber('');
+    setFile(null);
+    loadTickets();
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Tickets</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Upload issued tickets, enter ticket numbers, and confirm bookings.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="card-surface space-y-4 p-6">
+        <h2 className="text-base font-semibold text-slate-900">Upload ticket</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="t-ref" className="field-label">
+              Booking reference <span aria-hidden="true">*</span>
+            </label>
+            <input
+              id="t-ref"
+              type="text"
+              required
+              value={bookingReference}
+              onChange={(e) => setBookingReference(e.target.value)}
+              className="field-input"
+            />
+          </div>
+          <div>
+            <label htmlFor="t-number" className="field-label">
+              Ticket number / PNR <span aria-hidden="true">*</span>
+            </label>
+            <input
+              id="t-number"
+              type="text"
+              required
+              value={ticketNumber}
+              onChange={(e) => setTicketNumber(e.target.value)}
+              className="field-input"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="t-file" className="field-label">
+            Ticket file (PDF or image) <span aria-hidden="true">*</span>
+          </label>
+          <input
+            id="t-file"
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png,.webp"
+            required
+            onChange={(e) => setFile(e.target.files?.[0] || null)}
+            className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
+          />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <input
+            id="t-confirm"
+            type="checkbox"
+            checked={confirmBooking}
+            onChange={(e) => setConfirmBooking(e.target.checked)}
+            className="h-4 w-4 rounded border-slate-300 accent-brand-800"
+          />
+          <label htmlFor="t-confirm" className="text-sm text-slate-700">
+            Mark booking as confirmed after ticket review
+          </label>
+        </div>
+
+        <button type="submit" disabled={uploading} className="btn-primary">
+          <Upload className="h-4 w-4" aria-hidden="true" />
+          <span>{uploading ? 'Uploading...' : 'Upload and confirm booking'}</span>
+        </button>
+      </form>
+
+      {loading ? <LoadingState label="Loading tickets..." /> : null}
+      {!loading && error ? (
+        <ErrorState message={error} onRetry={loadTickets} />
+      ) : null}
+      {!loading && !error && tickets.length === 0 ? (
+        <EmptyState
+          icon={Ticket}
+          title="No tickets uploaded"
+          description="Uploaded customer tickets will appear here."
+        />
+      ) : null}
+
+      {!loading && !error && tickets.length > 0 ? (
+        <div className="card-surface overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
+              <tr>
+                <th scope="col" className="px-4 py-3">Booking</th>
+                <th scope="col" className="px-4 py-3">Ticket number</th>
+                <th scope="col" className="px-4 py-3">Uploaded</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {tickets.map((t) => (
+                <tr key={t.id}>
+                  <td className="px-4 py-3 font-medium text-slate-900">
+                    {t.bookingReference}
+                  </td>
+                  <td className="px-4 py-3 text-slate-700">{t.ticketNumber}</td>
+                  <td className="px-4 py-3 text-slate-700">
+                    {formatDateTime(t.uploadedAt)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </div>
+  );
+}

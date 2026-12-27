@@ -17,7 +17,18 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 
-const ADMIN_NAV_ITEMS = [];
+const ADMIN_NAV_ITEMS = [
+  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin/bookings', label: 'Bookings', icon: FileText },
+  { to: '/admin/customers', label: 'Customers', icon: Users },
+  { to: '/admin/quotations', label: 'Quotations', icon: FileSpreadsheet },
+  { to: '/admin/payments', label: 'Payment verification', icon: CreditCard },
+  { to: '/admin/tickets', label: 'Tickets', icon: Ticket },
+  { to: '/admin/settings', label: 'Agency settings', icon: Settings },
+  { to: '/admin/admins', label: 'Admin management', icon: ShieldCheck },
+  { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/admin/activity-logs', label: 'Activity logs', icon: Activity },
+];
 
 function sidebarLinkClass({ isActive }) {
   return `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${

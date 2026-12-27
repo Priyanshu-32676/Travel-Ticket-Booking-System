@@ -25,6 +25,18 @@ import MyTicketsPage from '../pages/customer/MyTicketsPage';
 import NotificationsPage from '../pages/customer/NotificationsPage';
 import ProfilePage from '../pages/customer/ProfilePage';
 
+import AdminDashboardPage from '../pages/admin/AdminDashboardPage';
+import AdminBookingsPage from '../pages/admin/AdminBookingsPage';
+import AdminBookingDetailPage from '../pages/admin/AdminBookingDetailPage';
+import AdminCustomersPage from '../pages/admin/AdminCustomersPage';
+import AdminQuotationsPage from '../pages/admin/AdminQuotationsPage';
+import AdminPaymentsPage from '../pages/admin/AdminPaymentsPage';
+import AdminTicketsPage from '../pages/admin/AdminTicketsPage';
+import AdminSettingsPage from '../pages/admin/AdminSettingsPage';
+import AdminManagementPage from '../pages/admin/AdminManagementPage';
+import AdminReportsPage from '../pages/admin/AdminReportsPage';
+import AdminActivityLogsPage from '../pages/admin/AdminActivityLogsPage';
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -60,7 +72,19 @@ export default function AppRoutes() {
 
         {/* Admin Routes */}
         <Route element={<RoleRoute allowedRoles={['admin']} />}>
-          <Route path="/admin" element={<AdminSidebarLayout />} />
+          <Route path="/admin" element={<AdminSidebarLayout />}>
+            <Route index element={<AdminDashboardPage />} />
+            <Route path="bookings" element={<AdminBookingsPage />} />
+            <Route path="bookings/:id" element={<AdminBookingDetailPage />} />
+            <Route path="customers" element={<AdminCustomersPage />} />
+            <Route path="quotations" element={<AdminQuotationsPage />} />
+            <Route path="payments" element={<AdminPaymentsPage />} />
+            <Route path="tickets" element={<AdminTicketsPage />} />
+            <Route path="settings" element={<AdminSettingsPage />} />
+            <Route path="admins" element={<AdminManagementPage />} />
+            <Route path="reports" element={<AdminReportsPage />} />
+            <Route path="activity-logs" element={<AdminActivityLogsPage />} />
+          </Route>
         </Route>
       </Route>
 
