@@ -12,10 +12,21 @@ const PASSENGER_TYPES = [
   { value: 'infant', label: 'Infant' },
 ];
 
+const BERTH_PREFERENCES = [
+  'No preference',
+  'Lower',
+  'Middle',
+  'Upper',
+  'Side Lower',
+  'Side Upper',
+  'Window',
+];
+
 export default function PassengerList({
   passengers,
   errors,
   maxPassengers,
+  showBerthPreference = false,
   onAdd,
   onRemove,
   onChange,
@@ -180,6 +191,28 @@ export default function PassengerList({
                     </p>
                   ) : null}
                 </div>
+
+                {showBerthPreference ? (
+                  <div>
+                    <label htmlFor={`p-berth-${index}`} className="field-label">
+                      Berth preference
+                    </label>
+                    <select
+                      id={`p-berth-${index}`}
+                      value={passenger.berthPreference || 'No preference'}
+                      onChange={(e) =>
+                        onChange(index, 'berthPreference', e.target.value)
+                      }
+                      className="field-input"
+                    >
+                      {BERTH_PREFERENCES.map((berth) => (
+                        <option key={berth} value={berth}>
+                          {berth}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
               </div>
             </fieldset>
           );

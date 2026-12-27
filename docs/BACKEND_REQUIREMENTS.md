@@ -16,9 +16,10 @@ This document lists the remaining backend items needed by the React frontend (`f
     - `train_number_or_name` (`text`, nullable for non-train)
     - `train_class` (`text`, allowed values: `'1A'`, `'2A'`, `'3A'`, `'3E'`, `'CC'`, `'EC'`, `'SL'`, `'2S'`)
     - `boarding_station` (`text`, nullable for non-train)
-    - `berth_preference` (`text`, nullable)
+  - Column on `passengers` (and in `p_passengers` JSONB array on `create_booking`):
+    - `berth_preference` (`text`, nullable — **per passenger**, not per booking)
   - Configurable Tatkal fields on `agency_settings` (and `update_agency_settings`):
-    - `tatkal_customer_cutoff_label` (`text`, nullable)
+    - `tatkal_customer_cutoff_label` (`text`, nullable — informational only; Tatkal timings never block a request)
     - `tatkal_max_passengers` (`integer`, default `4`, `CHECK > 0`)
 - **Who May Access:**
   - `create_booking`: authenticated `customer`
@@ -94,9 +95,11 @@ This document lists the remaining backend items needed by the React frontend (`f
 - **Details:** `bookings.travel_type` allows `'Flight'`, `'Train'`, `'Bus'`, `'Hotel'`, `'Other'`. The frontend intentionally offers only `'Flight'`, `'Train'`, and `'Bus'` (with `'Train'` disabled until train fields are added).
 - **Waiting Frontend Files:** None (confirmation only).
 
-### 1.7 Ticket Confirmation Order & Ticket Replacement
+### 1.7 Ticket Confirmation Order, Actual Ticket Cost & Ticket Replacement
 - **Screen:** Admin Booking Detail (`AdminBookingDetailPage`), Admin Tickets (`AdminTicketsPage`), Customer Booking Details (`BookingDetailsPage`)
 - **Fields / Function Needed:**
+  - Required admin-only column on `tickets` and parameter on `upload_confirmed_ticket`:
+    - `actual_ticket_cost` (`numeric(12,2)`, NOT NULL, `CHECK >= 0`, visible to `admin` only — never exposed to `customer`)
   - Allow `confirm_booking` to confirm a booking even if a ticket has not been uploaded yet (so the customer sees `"Booking confirmed. Your ticket will appear here soon."`).
   - Allow `upload_confirmed_ticket` to run when `bookings.status` is `'confirmed'` (in addition to `'booking_in_progress'`), and insert a customer `notifications` row when a ticket is uploaded.
   - Add a mechanism (RPC or Edge Function) to replace a wrongly uploaded ticket (updating/replacing the `tickets` record and cleaning up the old storage object).
@@ -116,10 +119,11 @@ This document lists the remaining backend items needed by the React frontend (`f
   - `src/pages/admin/AdminActivityLogsPage.jsx`
   - `src/services/adminService.js`
 
-### 1.9 Primary Admin Contact (`is_primary_admin`)
+### 1.9 Primary Admin Contact (`is_primary_admin`) & Equal Admin Permissions
 - **Screen:** Public Contact (`ContactPage`)
 - **Fields / Function Needed:**
-  - `is_primary_admin` (`boolean`, NOT NULL, DEFAULT `false`), constrained via partial unique index so at most one admin can be marked primary in the database.
+  - All admins have equal permissions (every admin can view all revenue and manage operations).
+  - `is_primary_admin` (`boolean`, NOT NULL, DEFAULT `false`), constrained via partial unique index so at most one admin can be marked primary in the database, used **only** to show that admin's name, phone, and email on the public Contact page.
   - Public (`anon` and `authenticated`) read access (via view or RPC) exposing **only** that primary admin's `full_name`, `phone`, and `email` (no internal IDs or other admin rows).
 - **Who May Access:** `anon`, `authenticated` (`SELECT` primary admin's name, phone, email only); database-only update.
 - **Waiting Frontend Files:**
@@ -136,7 +140,8 @@ This document lists the remaining backend items needed by the React frontend (`f
     - `updated_at` (`timestamptz`)
   - Private QR storage bucket/path policy for admin QR images (`image/jpeg`, `image/png`, `image/webp`, up to 5 MB), editable only by the owning admin.
   - On `quotations` (and enforced by `send_quotation`):
-    - Block `send_quotation` if the sending admin has no payment details.
+    - Only the booking's **assigned admin** (`bookings.assigned_admin_id`) can send the quotation.
+    - Block `send_quotation` if the assigned admin has no payment details.
     - Save `collector_admin_id`, `collector_account_name`, `collector_upi_id`, and `collector_qr_path` snapshot on the quotation when sent so later QR/UPI edits do not alter already-sent quotations.
   - Expose the collector's `account_holder_name` and `upi_id` on `payments` / `AdminPaymentsPage` so verifying admins know which account should have received the funds.
 - **Who May Access:**
@@ -161,7 +166,7 @@ This document lists the remaining backend items needed by the React frontend (`f
     - `customer_name` (`text`)
     - `travel_type` (`text`)
     - `collector_admin_id` (`uuid`), `collecting_admin_name` (`text`)
-    - `total_paid` (`numeric(12,2)`), `service_charge` (`numeric(12,2)`), `ticket_fare` (`numeric(12,2)`)
+    - `total_paid` (`numeric(12,2)`), `actual_ticket_cost` (`numeric(12,2)`), `agency_earning` (`numeric(12,2)` = `total_paid - actual_ticket_cost`)
 - **Who May Access:** Authenticated `admin` only.
 - **Waiting Frontend Files:**
   - `src/pages/admin/AdminReportsPage.jsx`

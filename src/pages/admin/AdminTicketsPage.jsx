@@ -25,6 +25,7 @@ export default function AdminTicketsPage() {
 
   const [selectedBookingId, setSelectedBookingId] = useState('');
   const [ticketNumber, setTicketNumber] = useState('');
+  const [actualTicketCost, setActualTicketCost] = useState('');
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [confirmBookingId, setConfirmBookingId] = useState(null);
@@ -108,7 +109,7 @@ export default function AdminTicketsPage() {
           ) : null}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label htmlFor="t-booking" className="field-label">
               Booking <span aria-hidden="true">*</span>
@@ -137,6 +138,21 @@ export default function AdminTicketsPage() {
               type="text"
               value={ticketNumber}
               onChange={(e) => setTicketNumber(e.target.value)}
+              className="field-input"
+            />
+          </div>
+          <div>
+            <label htmlFor="t-cost" className="field-label">
+              Actual ticket cost (₹) <span aria-hidden="true">*</span>
+            </label>
+            <input
+              id="t-cost"
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              value={actualTicketCost}
+              onChange={(e) => setActualTicketCost(e.target.value)}
               className="field-input"
             />
           </div>

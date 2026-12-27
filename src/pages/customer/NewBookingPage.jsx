@@ -20,6 +20,7 @@ const EMPTY_PASSENGER = {
   age: '',
   gender: '',
   passengerType: 'adult',
+  berthPreference: 'No preference',
 };
 
 const STEPS = [
@@ -48,7 +49,6 @@ export default function NewBookingPage() {
     trainNumberOrName: '',
     trainClass: '',
     boardingStation: '',
-    berthPreference: 'No preference',
   });
   const [passengers, setPassengers] = useState([{ ...EMPTY_PASSENGER }]);
   const [journeyErrors, setJourneyErrors] = useState({});
@@ -434,6 +434,7 @@ export default function NewBookingPage() {
               passengers={passengers}
               errors={passengerErrors}
               maxPassengers={isTatkal ? maxTatkalPassengers : undefined}
+              showBerthPreference={isTrain}
               onAdd={handleAddPassenger}
               onRemove={handleRemovePassenger}
               onChange={handlePassengerChange}

@@ -9,16 +9,6 @@ const TRAIN_CLASSES = [
   { value: '2S', label: '2S - Second Sitting' },
 ];
 
-const BERTH_PREFERENCES = [
-  'No preference',
-  'Lower',
-  'Middle',
-  'Upper',
-  'Side Lower',
-  'Side Upper',
-  'Window',
-];
-
 export default function TrainFields({ values, errors, onChange }) {
   return (
     <fieldset className="space-y-4 rounded-lg border border-slate-200 bg-slate-50/60 p-4">
@@ -54,12 +44,12 @@ export default function TrainFields({ values, errors, onChange }) {
         </div>
         {values.bookingType === 'tatkal' ? (
           <p className="mt-2 text-xs text-amber-800" role="note">
-            A Tatkal request does not guarantee a confirmed ticket.
+            A Tatkal request does not guarantee a confirmed ticket. Timings are informational only.
           </p>
         ) : null}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label htmlFor="train-number-name" className="field-label">
             Train number or name <span aria-hidden="true">*</span>
@@ -136,25 +126,6 @@ export default function TrainFields({ values, errors, onChange }) {
               {errors.boardingStation}
             </p>
           ) : null}
-        </div>
-
-        <div>
-          <label htmlFor="berth-preference" className="field-label">
-            Berth preference
-          </label>
-          <select
-            id="berth-preference"
-            name="berthPreference"
-            value={values.berthPreference}
-            onChange={(e) => onChange('berthPreference', e.target.value)}
-            className="field-input"
-          >
-            {BERTH_PREFERENCES.map((berth) => (
-              <option key={berth} value={berth}>
-                {berth}
-              </option>
-            ))}
-          </select>
         </div>
       </div>
     </fieldset>

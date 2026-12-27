@@ -127,7 +127,7 @@ export default function AdminQuotationsPage() {
           role="status"
           className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
         >
-          Add your payment details in My Payment Details before sending a quotation.
+          Only the assigned admin can send a quotation, and payment details must be saved in My Payment Details first.
         </div>
       ) : null}
 

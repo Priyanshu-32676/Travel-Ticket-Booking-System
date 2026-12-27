@@ -48,8 +48,8 @@ export default function AdminReportsPage() {
 
     const sum = (rows) => ({
       collected: rows.reduce((acc, r) => acc + Number(r.totalPaid || 0), 0),
-      serviceCharge: rows.reduce(
-        (acc, r) => acc + Number(r.serviceCharge || 0),
+      agencyEarning: rows.reduce(
+        (acc, r) => acc + Number(r.agencyEarning || 0),
         0
       ),
     });
@@ -84,9 +84,9 @@ export default function AdminReportsPage() {
       'Customer',
       'Travel Type',
       'Collecting Admin',
-      'Total Paid (INR)',
-      'Service Charge (INR)',
-      'Ticket Fare (INR)',
+      'Verified Paid (INR)',
+      'Actual Ticket Cost (INR)',
+      'Agency Earning (INR)',
     ];
 
     const lines = [
@@ -102,8 +102,8 @@ export default function AdminReportsPage() {
           r.travelType,
           r.collectingAdminName,
           r.totalPaid,
-          r.serviceCharge,
-          r.ticketFare,
+          r.actualTicketCost,
+          r.agencyEarning,
         ]
           .map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`)
           .join(',')
@@ -127,7 +127,7 @@ export default function AdminReportsPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Revenue Reports</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Verified ticket collections and agency service charge earnings (IST).
+            Verified ticket collections and agency earnings (verified paid minus actual ticket cost, IST).
           </p>
         </div>
 
@@ -152,7 +152,7 @@ export default function AdminReportsPage() {
             {formatINR(totals.today.collected)}
           </p>
           <p className="mt-1 text-xs text-slate-600">
-            Service charge: {formatINR(totals.today.serviceCharge)}
+            Agency earning: {formatINR(totals.today.agencyEarning)}
           </p>
         </div>
 
@@ -164,7 +164,7 @@ export default function AdminReportsPage() {
             {formatINR(totals.month.collected)}
           </p>
           <p className="mt-1 text-xs text-slate-600">
-            Service charge: {formatINR(totals.month.serviceCharge)}
+            Agency earning: {formatINR(totals.month.agencyEarning)}
           </p>
         </div>
 
@@ -176,7 +176,7 @@ export default function AdminReportsPage() {
             {formatINR(totals.custom.collected)}
           </p>
           <p className="mt-1 text-xs text-slate-600">
-            Service charge: {formatINR(totals.custom.serviceCharge)}
+            Agency earning: {formatINR(totals.custom.agencyEarning)}
           </p>
         </div>
       </div>
@@ -274,8 +274,8 @@ export default function AdminReportsPage() {
                   Collector: {row.collectingAdminName}
                 </p>
                 <p className="text-xs text-slate-600">
-                  Fare: {formatINR(row.ticketFare)} · Service charge:{' '}
-                  {formatINR(row.serviceCharge)}
+                  Ticket cost: {formatINR(row.actualTicketCost)} · Agency earning:{' '}
+                  {formatINR(row.agencyEarning)}
                 </p>
               </div>
             ))}
@@ -293,9 +293,9 @@ export default function AdminReportsPage() {
                   <th scope="col" className="px-4 py-3">Customer</th>
                   <th scope="col" className="px-4 py-3">Type</th>
                   <th scope="col" className="px-4 py-3">Collector</th>
-                  <th scope="col" className="px-4 py-3 text-right">Total paid</th>
-                  <th scope="col" className="px-4 py-3 text-right">Service charge</th>
-                  <th scope="col" className="px-4 py-3 text-right">Ticket fare</th>
+                  <th scope="col" className="px-4 py-3 text-right">Verified paid</th>
+                  <th scope="col" className="px-4 py-3 text-right">Ticket cost</th>
+                  <th scope="col" className="px-4 py-3 text-right">Agency earning</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -329,10 +329,10 @@ export default function AdminReportsPage() {
                       {formatINR(row.totalPaid)}
                     </td>
                     <td className="px-4 py-3 text-right text-slate-700">
-                      {formatINR(row.serviceCharge)}
+                      {formatINR(row.actualTicketCost)}
                     </td>
                     <td className="px-4 py-3 text-right text-slate-700">
-                      {formatINR(row.ticketFare)}
+                      {formatINR(row.agencyEarning)}
                     </td>
                   </tr>
                 ))}
