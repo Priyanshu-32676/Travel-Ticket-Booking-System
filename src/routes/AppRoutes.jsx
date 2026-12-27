@@ -22,6 +22,8 @@ import NewBookingPage from '../pages/customer/NewBookingPage';
 import MyBookingsPage from '../pages/customer/MyBookingsPage';
 import BookingDetailsPage from '../pages/customer/BookingDetailsPage';
 import MyTicketsPage from '../pages/customer/MyTicketsPage';
+import NotificationsPage from '../pages/customer/NotificationsPage';
+import ProfilePage from '../pages/customer/ProfilePage';
 
 export default function AppRoutes() {
   return (
@@ -51,6 +53,8 @@ export default function AppRoutes() {
             <Route path="bookings" element={<MyBookingsPage />} />
             <Route path="bookings/:id" element={<BookingDetailsPage />} />
             <Route path="tickets" element={<MyTicketsPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="profile" element={<ProfilePage />} />
           </Route>
         </Route>
 

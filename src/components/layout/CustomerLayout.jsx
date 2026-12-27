@@ -18,6 +18,8 @@ const NAV_ITEMS = [
   { to: '/customer/bookings/new', label: 'New booking', icon: PlusCircle },
   { to: '/customer/bookings', label: 'My bookings', icon: FileText, end: true },
   { to: '/customer/tickets', label: 'My tickets', icon: Ticket },
+  { to: '/customer/notifications', label: 'Notifications', icon: Bell },
+  { to: '/customer/profile', label: 'Profile', icon: User },
 ];
 
 function linkClass({ isActive }) {
