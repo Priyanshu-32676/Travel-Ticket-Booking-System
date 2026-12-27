@@ -1,0 +1,474 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { ArrowLeft, Check, Download } from 'lucide-react';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import ErrorState from '../../components/common/ErrorState';
+import LoadingState from '../../components/common/LoadingState';
+import StatusBadge from '../../components/common/StatusBadge';
+import PaymentInstructions from '../../components/payment/PaymentInstructions';
+import PaymentUploadForm from '../../components/payment/PaymentUploadForm';
+import QuotationCard from '../../components/payment/QuotationCard';
+import { useAgencySettings } from '../../hooks/useAgencySettings';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import {
+  CANCELLABLE_BOOKING_STATUSES,
+  cancelBooking,
+  getMyBookingDetails,
+} from '../../services/bookingService';
+import { acceptQuotation, rejectQuotation } from '../../services/paymentService';
+import { getConfirmedTicketSignedUrl } from '../../services/ticketService';
+import {
+  formatDate,
+  formatDateTime,
+  getBookingStatusMeta,
+} from '../../utils/formatters';
+
+const PROGRESS_STEPS = [
+  { id: 'request', label: 'Request submitted' },
+  { id: 'review', label: 'Under review' },
+  { id: 'quotation', label: 'Quotation' },
+  { id: 'payment', label: 'Payment' },
+  { id: 'processing', label: 'Processing' },
+  { id: 'confirmed', label: 'Confirmed' },
+];
+
+function getProgressIndex(status) {
+  switch (status) {
+    case 'request_submitted':
+      return 0;
+    case 'under_review':
+      return 1;
+    case 'quotation_sent':
+    case 'quotation_rejected':
+      return 2;
+    case 'payment_pending':
+    case 'receipt_submitted':
+    case 'payment_verification':
+    case 'payment_rejected':
+    case 'payment_verified':
+      return 3;
+    case 'booking_in_progress':
+      return 4;
+    case 'confirmed':
+      return 5;
+    default:
+      return -1;
+  }
+}
+
+function getWhatToDoNow(booking) {
+  if (!booking) return null;
+  switch (booking.status) {
+    case 'request_submitted':
+      return 'Your request has been submitted. The agency will review it and send a quotation.';
+    case 'under_review':
+      return 'The agency is reviewing your request and preparing a quotation.';
+    case 'quotation_sent':
+      return 'Review the quotation below and accept or reject it before it expires.';
+    case 'quotation_rejected':
+      return 'You rejected the quotation. The agency may send a revised quotation or you can cancel.';
+    case 'payment_pending':
+      return 'Pay the quoted amount using the agency payment details below and submit your UTR and receipt.';
+    case 'receipt_submitted':
+    case 'payment_verification':
+      return 'Your payment proof has been submitted and is awaiting verification.';
+    case 'payment_rejected':
+      return 'Your payment was rejected. Review the reason below and submit updated payment details.';
+    case 'payment_verified':
+    case 'booking_in_progress':
+      return 'Your payment is verified. The agency is processing your ticket.';
+    case 'confirmed':
+      return booking.ticket
+        ? 'Your booking is confirmed. Download your ticket below.'
+        : 'Booking confirmed. Your ticket will appear here soon.';
+    case 'cancelled':
+      return 'This booking has been cancelled.';
+    default:
+      return null;
+  }
+}
+
+export default function BookingDetailsPage() {
+  const { id } = useParams();
+  useDocumentTitle('Booking details');
+  const { settings } = useAgencySettings();
+
+  const [booking, setBooking] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelRemarks, setCancelRemarks] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+
+  async function fetchDetails() {
+    setLoading(true);
+    setError('');
+    const result = await getMyBookingDetails(id);
+    if (result.error) {
+      setError(result.error);
+      setBooking(null);
+    } else {
+      setBooking(result.data);
+    }
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    fetchDetails();
+  }, [id]);
+
+  async function handleAcceptQuotation(quotationId) {
+    const { error: acceptError } = await acceptQuotation(quotationId);
+    if (acceptError) {
+      toast.error(acceptError);
+      return;
+    }
+    toast.success('Quotation accepted.');
+    fetchDetails();
+  }
+
+  async function handleRejectQuotation(quotationId, remarks) {
+    const { error: rejectError } = await rejectQuotation(quotationId, remarks);
+    if (rejectError) {
+      toast.error(rejectError);
+      return;
+    }
+    toast.success('Quotation rejected.');
+    fetchDetails();
+  }
+
+  async function handleDownloadTicket(ticketId) {
+    const { url, error: urlError } = await getConfirmedTicketSignedUrl(ticketId);
+    if (urlError || !url) {
+      toast.error(urlError || 'Unable to download ticket right now.');
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  async function handleConfirmCancel() {
+    setCancelling(true);
+    const { error: cancelError } = await cancelBooking(id, cancelRemarks);
+    setCancelling(false);
+
+    if (cancelError) {
+      toast.error(cancelError);
+      return;
+    }
+
+    toast.success('Booking cancelled.');
+    setCancelOpen(false);
+    setCancelRemarks('');
+    fetchDetails();
+  }
+
+  const showPaymentSection =
+    booking?.status === 'payment_pending' ||
+    booking?.status === 'payment_rejected';
+
+  const canCancel = Boolean(
+    booking?.status && CANCELLABLE_BOOKING_STATUSES.includes(booking.status)
+  );
+
+  const statusMeta = getBookingStatusMeta(booking?.status);
+  const progressIdx = getProgressIndex(booking?.status);
+  const whatToDoNow = getWhatToDoNow(booking);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link
+          to="/customer/bookings"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-800 hover:underline"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <span>Back to My bookings</span>
+        </Link>
+        <h1 className="mt-2 text-2xl font-bold text-slate-900">Booking details</h1>
+      </div>
+
+      {loading ? <LoadingState label="Loading booking details..." /> : null}
+      {!loading && error ? (
+        <ErrorState message={error} onRetry={fetchDetails} />
+      ) : null}
+
+      {!loading && !error && booking ? (
+        <div className="space-y-6">
+          {/* Progress Bar & What to do now */}
+          <section className="card-surface space-y-5 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  Reference
+                </p>
+                <p className="text-lg font-bold text-slate-900">
+                  {booking.reference}
+                </p>
+              </div>
+              <StatusBadge label={statusMeta.label} variant={statusMeta.variant} />
+            </div>
+
+            {booking.status !== 'cancelled' ? (
+              <nav aria-label="Booking progress">
+                <ol className="grid gap-2 sm:grid-cols-6">
+                  {PROGRESS_STEPS.map((stepItem, idx) => {
+                    const done = idx < progressIdx;
+                    const current = idx === progressIdx;
+                    return (
+                      <li
+                        key={stepItem.id}
+                        aria-current={current ? 'step' : undefined}
+                        className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium ${
+                          current
+                            ? 'border-action-500 bg-action-50 text-action-700'
+                            : done
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                              : 'border-slate-200 bg-slate-50 text-slate-500'
+                        }`}
+                      >
+                        {done ? (
+                          <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-current" />
+                        )}
+                        <span>{stepItem.label}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </nav>
+            ) : null}
+
+            {whatToDoNow ? (
+              <div className="rounded-md border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">
+                <p className="text-xs font-semibold uppercase tracking-wide text-brand-800">
+                  What to do now
+                </p>
+                <p className="mt-1">{whatToDoNow}</p>
+              </div>
+            ) : null}
+
+            <dl className="grid gap-3 border-t border-slate-200 pt-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Travel type</dt>
+                <dd className="mt-0.5 text-slate-900">{booking.travelType}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Route</dt>
+                <dd className="mt-0.5 text-slate-900">
+                  {booking.source} to {booking.destination}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Journey date</dt>
+                <dd className="mt-0.5 text-slate-900">
+                  {formatDate(booking.journeyDate)}
+                </dd>
+              </div>
+              {booking.returnDate ? (
+                <div>
+                  <dt className="text-xs font-medium text-slate-500">Return date</dt>
+                  <dd className="mt-0.5 text-slate-900">
+                    {formatDate(booking.returnDate)}
+                  </dd>
+                </div>
+              ) : null}
+              {booking.specialRequirements ? (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-medium text-slate-500">
+                    Special requirements
+                  </dt>
+                  <dd className="mt-0.5 text-slate-800">
+                    {booking.specialRequirements}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          </section>
+
+          {booking.passengers?.length ? (
+            <section className="card-surface p-6">
+              <h2 className="text-lg font-semibold text-slate-900">Passengers</h2>
+              <ul className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200">
+                {booking.passengers.map((p, idx) => (
+                  <li
+                    key={p.id || idx}
+                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
+                  >
+                    <span className="font-medium text-slate-900">{p.fullName}</span>
+                    <span className="capitalize text-slate-600">
+                      {p.age} yrs · {p.gender} · {p.passengerType}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {booking.quotation && booking.quotation.status !== 'draft' ? (
+            <QuotationCard
+              quotation={booking.quotation}
+              onAccept={handleAcceptQuotation}
+              onReject={handleRejectQuotation}
+            />
+          ) : null}
+
+          {showPaymentSection ? (
+            <section className="card-surface space-y-5 p-6">
+              <h2 className="text-lg font-semibold text-slate-900">Payment</h2>
+
+              {booking.status === 'payment_rejected' &&
+              booking.payment?.rejectionReason ? (
+                <div
+                  role="alert"
+                  className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+                >
+                  Previous payment rejected: {booking.payment.rejectionReason}
+                </div>
+              ) : null}
+
+              <PaymentInstructions
+                amount={booking.quotation?.totalAmount}
+                currency={booking.quotation?.currency}
+                collectorName={booking.quotation?.collectorAccountName}
+                collectorUpiId={booking.quotation?.collectorUpiId}
+                collectorQrUrl={booking.quotation?.collectorQrUrl}
+                paymentInstructions={settings?.paymentInstructions}
+              />
+
+              <PaymentUploadForm
+                bookingId={booking.id}
+                quotationId={booking.quotation?.id}
+                amount={booking.quotation?.totalAmount}
+                currency={booking.quotation?.currency}
+                onSubmitted={fetchDetails}
+              />
+            </section>
+          ) : null}
+
+          {booking.payment && !showPaymentSection ? (
+            <section className="card-surface p-6">
+              <h2 className="text-lg font-semibold text-slate-900">Payment</h2>
+              <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm">
+                <p className="font-medium text-slate-900">
+                  UTR: {booking.payment.utrNumber}
+                </p>
+                {booking.payment.status === 'submitted' ? (
+                  <p className="mt-1 text-sky-800">
+                    Payment submitted. Awaiting verification.
+                  </p>
+                ) : booking.payment.status ? (
+                  <p className="mt-1 capitalize text-slate-700">
+                    Status: {booking.payment.status.replace(/_/g, ' ')}
+                  </p>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+
+          {booking.ticket ? (
+            <section className="card-surface p-6">
+              <h2 className="text-lg font-semibold text-slate-900">Ticket</h2>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-4 text-sm">
+                <div>
+                  <p className="font-medium text-slate-900">
+                    Ticket number: {booking.ticket.ticketNumber || 'Issued'}
+                  </p>
+                  {booking.ticket.uploadedAt ? (
+                    <p className="text-xs text-slate-500">
+                      Uploaded: {formatDateTime(booking.ticket.uploadedAt)}
+                    </p>
+                  ) : null}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadTicket(booking.ticket.id)}
+                  className="btn-primary"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>Download ticket</span>
+                </button>
+              </div>
+            </section>
+          ) : booking.status === 'confirmed' ? (
+            <section className="card-surface p-6">
+              <h2 className="text-lg font-semibold text-slate-900">Ticket</h2>
+              <p className="mt-2 text-sm text-slate-600">
+                Booking confirmed. Your ticket will appear here soon.
+              </p>
+            </section>
+          ) : null}
+
+          {booking.history?.length ? (
+            <section className="card-surface p-6">
+              <h2 className="text-lg font-semibold text-slate-900">
+                Status history
+              </h2>
+              <ol className="mt-3 space-y-2 text-sm">
+                {booking.history.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-2 last:border-b-0"
+                  >
+                    <div>
+                      <span className="font-medium text-slate-900">
+                        {getBookingStatusMeta(entry.newStatus).label}
+                      </span>
+                      {entry.remarks ? (
+                        <span className="ml-2 text-slate-600">
+                          — {entry.remarks}
+                        </span>
+                      ) : null}
+                    </div>
+                    <span className="text-xs text-slate-500">
+                      {formatDateTime(entry.createdAt)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
+
+          {canCancel ? (
+            <section className="card-surface space-y-3 p-6">
+              <h2 className="text-base font-semibold text-slate-900">
+                Cancel booking
+              </h2>
+              <div className="max-w-md">
+                <label htmlFor="cancel-remarks" className="field-label">
+                  Reason for cancellation (optional)
+                </label>
+                <input
+                  id="cancel-remarks"
+                  type="text"
+                  value={cancelRemarks}
+                  onChange={(e) => setCancelRemarks(e.target.value)}
+                  className="field-input"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setCancelOpen(true)}
+                className="btn-secondary border-red-300 text-red-700 hover:bg-red-50"
+              >
+                Cancel booking
+              </button>
+
+              <ConfirmDialog
+                open={cancelOpen}
+                title="Cancel booking?"
+                message={`Confirm cancelling booking ${booking.reference}. This action cannot be undone.`}
+                confirmLabel="Cancel booking"
+                onConfirm={handleConfirmCancel}
+                onCancel={() => setCancelOpen(false)}
+                busy={cancelling}
+              />
+            </section>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

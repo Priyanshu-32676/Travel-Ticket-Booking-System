@@ -1,0 +1,134 @@
+import { Suspense, lazy } from 'react';
+import { Route, Routes } from 'react-router-dom';
+import LoadingState from '../components/common/LoadingState';
+import PublicLayout from '../components/layout/PublicLayout';
+import ProtectedRoute from './ProtectedRoute';
+import RoleRoute from './RoleRoute';
+
+import HomePage from '../pages/public/HomePage';
+import ServicesPage from '../pages/public/ServicesPage';
+import ContactPage from '../pages/public/ContactPage';
+import PolicyPage from '../pages/public/PolicyPage';
+import NotFoundPage from '../pages/public/NotFoundPage';
+
+import LoginPage from '../pages/auth/LoginPage';
+import RegisterPage from '../pages/auth/RegisterPage';
+import VerifyEmailPage from '../pages/auth/VerifyEmailPage';
+import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
+import ResetPasswordPage from '../pages/auth/ResetPasswordPage';
+
+const CustomerLayout = lazy(() => import('../components/layout/CustomerLayout'));
+const AdminSidebarLayout = lazy(
+  () => import('../components/layout/AdminSidebarLayout')
+);
+
+const CustomerDashboardPage = lazy(
+  () => import('../pages/customer/CustomerDashboardPage')
+);
+const NewBookingPage = lazy(() => import('../pages/customer/NewBookingPage'));
+const MyBookingsPage = lazy(() => import('../pages/customer/MyBookingsPage'));
+const BookingDetailsPage = lazy(
+  () => import('../pages/customer/BookingDetailsPage')
+);
+const MyTicketsPage = lazy(() => import('../pages/customer/MyTicketsPage'));
+const NotificationsPage = lazy(
+  () => import('../pages/customer/NotificationsPage')
+);
+const ProfilePage = lazy(() => import('../pages/customer/ProfilePage'));
+
+const AdminDashboardPage = lazy(
+  () => import('../pages/admin/AdminDashboardPage')
+);
+const AdminBookingsPage = lazy(
+  () => import('../pages/admin/AdminBookingsPage')
+);
+const AdminBookingDetailPage = lazy(
+  () => import('../pages/admin/AdminBookingDetailPage')
+);
+const AdminCustomersPage = lazy(
+  () => import('../pages/admin/AdminCustomersPage')
+);
+const AdminQuotationsPage = lazy(
+  () => import('../pages/admin/AdminQuotationsPage')
+);
+const AdminPaymentsPage = lazy(
+  () => import('../pages/admin/AdminPaymentsPage')
+);
+const AdminTicketsPage = lazy(() => import('../pages/admin/AdminTicketsPage'));
+const AdminPaymentDetailsPage = lazy(
+  () => import('../pages/admin/AdminPaymentDetailsPage')
+);
+const AdminSettingsPage = lazy(
+  () => import('../pages/admin/AdminSettingsPage')
+);
+const AdminReportsPage = lazy(() => import('../pages/admin/AdminReportsPage'));
+
+export default function AppRoutes() {
+  return (
+    <Suspense fallback={<LoadingState label="Loading..." />}>
+      <Routes>
+        {/* Public & Auth Routes */}
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/services" element={<ServicesPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/terms" element={<PolicyPage type="terms" />} />
+          <Route path="/privacy" element={<PolicyPage type="privacy" />} />
+          <Route
+            path="/refund-and-cancellation"
+            element={<PolicyPage type="refund" />}
+          />
+
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+        </Route>
+
+        {/* Customer Routes */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<RoleRoute allowedRoles={['customer']} />}>
+            <Route path="/customer" element={<CustomerLayout />}>
+              <Route index element={<CustomerDashboardPage />} />
+              <Route path="bookings/new" element={<NewBookingPage />} />
+              <Route path="bookings" element={<MyBookingsPage />} />
+              <Route path="bookings/:id" element={<BookingDetailsPage />} />
+              <Route path="tickets" element={<MyTicketsPage />} />
+              <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="profile" element={<ProfilePage />} />
+            </Route>
+          </Route>
+
+          {/* Admin Routes */}
+          <Route element={<RoleRoute allowedRoles={['admin']} />}>
+            <Route path="/admin" element={<AdminSidebarLayout />}>
+              <Route index element={<AdminDashboardPage />} />
+              <Route
+                path="requests"
+                element={<AdminBookingsPage requestsOnly />}
+              />
+              <Route path="bookings" element={<AdminBookingsPage />} />
+              <Route path="bookings/:id" element={<AdminBookingDetailPage />} />
+              <Route path="customers" element={<AdminCustomersPage />} />
+              <Route path="quotations" element={<AdminQuotationsPage />} />
+              <Route path="payments" element={<AdminPaymentsPage />} />
+              <Route path="tickets" element={<AdminTicketsPage />} />
+              <Route
+                path="my-payment-details"
+                element={<AdminPaymentDetailsPage />}
+              />
+              <Route path="settings" element={<AdminSettingsPage />} />
+              <Route path="reports" element={<AdminReportsPage />} />
+            </Route>
+          </Route>
+        </Route>
+
+        {/* Fallback */}
+        <Route element={<PublicLayout />}>
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  );
+}
