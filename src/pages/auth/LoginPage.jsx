@@ -4,9 +4,8 @@ import toast from 'react-hot-toast';
 import PasswordInput from '../../components/common/PasswordInput';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { signInWithEmailOrPhone } from '../../services/authService';
-import { looksLikeEmail } from '../../utils/formatters';
-import { isValidEmail, isValidPhone } from '../../utils/validators';
+import { signInWithEmail } from '../../services/authService';
+import { isValidEmail } from '../../utils/validators';
 
 export default function LoginPage() {
   useDocumentTitle('Log in');
@@ -14,46 +13,41 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
-  const identifierRef = useRef(null);
+  const emailRef = useRef(null);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && role) {
       const fallback = role === 'admin' ? '/admin' : '/customer';
       const from = location.state?.from?.pathname;
-      navigate(from || fallback, { replace: true });
+      const validFrom =
+        from &&
+        ((role === 'admin' && from.startsWith('/admin')) ||
+          (role === 'customer' && from.startsWith('/customer')))
+          ? from
+          : null;
+      navigate(validFrom || fallback, { replace: true });
     }
   }, [isAuthenticated, role, navigate, location.state]);
-
-  function validateIdentifier(value) {
-    const trimmed = value.trim();
-    if (!trimmed) return 'Enter your email address or mobile number.';
-    if (looksLikeEmail(trimmed)) {
-      return isValidEmail(trimmed) ? '' : 'Enter a valid email address.';
-    }
-    return isValidPhone(trimmed)
-      ? ''
-      : 'Enter a valid mobile number (e.g. 9876543210 or +919876543210).';
-  }
 
   async function handleSubmit(e) {
     e.preventDefault();
     clearSessionExpired();
 
-    const idError = validateIdentifier(identifier);
+    const emailError = isValidEmail(email) ? '' : 'Enter a valid email address.';
     const pwError = password ? '' : 'Enter your password.';
-    if (idError || pwError) {
-      setErrors({ identifier: idError, password: pwError });
-      if (idError) identifierRef.current?.focus();
+    if (emailError || pwError) {
+      setErrors({ email: emailError, password: pwError });
+      if (emailError) emailRef.current?.focus();
       return;
     }
 
     setSubmitting(true);
-    const { error } = await signInWithEmailOrPhone({ identifier, password });
+    const { error } = await signInWithEmail({ email, password });
     setSubmitting(false);
 
     if (error) {
@@ -71,7 +65,7 @@ export default function LoginPage() {
           Log in
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Sign in with your registered email address or mobile number.
+          Sign in with your registered email address and password.
         </p>
 
         {sessionExpired ? (
@@ -91,32 +85,32 @@ export default function LoginPage() {
           className="mt-6 space-y-4"
         >
           <div>
-            <label htmlFor="login-identifier" className="field-label">
-              Email or mobile number <span aria-hidden="true">*</span>
+            <label htmlFor="login-email" className="field-label">
+              Email address <span aria-hidden="true">*</span>
             </label>
             <input
-              ref={identifierRef}
-              id="login-identifier"
-              name="identifier"
-              type="text"
-              autoComplete="username"
+              ref={emailRef}
+              id="login-email"
+              name="email"
+              type="email"
+              autoComplete="email"
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
               required
-              placeholder="name@example.com or 9876543210"
-              value={identifier}
+              placeholder="name@example.com"
+              value={email}
               onChange={(e) => {
-                setIdentifier(e.target.value);
-                if (errors.identifier) setErrors((p) => ({ ...p, identifier: '' }));
+                setEmail(e.target.value);
+                if (errors.email) setErrors((p) => ({ ...p, email: '' }));
               }}
-              aria-invalid={errors.identifier ? 'true' : undefined}
-              aria-describedby={errors.identifier ? 'login-identifier-error' : undefined}
+              aria-invalid={errors.email ? 'true' : undefined}
+              aria-describedby={errors.email ? 'login-email-error' : undefined}
               className="field-input"
             />
-            {errors.identifier ? (
-              <p id="login-identifier-error" className="field-error" role="alert">
-                {errors.identifier}
+            {errors.email ? (
+              <p id="login-email-error" className="field-error" role="alert">
+                {errors.email}
               </p>
             ) : null}
           </div>

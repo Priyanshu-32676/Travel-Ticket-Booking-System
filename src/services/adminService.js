@@ -9,26 +9,86 @@ function assertSupabaseReady() {
   return null;
 }
 
-export async function getAdminDashboardStats() {
+export async function getAdminActionCounts() {
   const notReady = assertSupabaseReady();
-  if (notReady) return { data: null, error: notReady };
+  if (notReady) {
+    return {
+      data: { newRequests: 0, paymentsToVerify: 0, ticketsNeeded: 0 },
+      error: null,
+    };
+  }
 
   try {
-    const [{ data: bookings, error: bErr }, { data: payments, error: pErr }] =
-      await Promise.all([
-        supabase.from('bookings').select('id, status'),
-        supabase.from('payments').select('id, status'),
-      ]);
+    const [
+      { data: bookings, error: bErr },
+      { data: payments, error: pErr },
+      { data: tickets, error: tErr },
+    ] = await Promise.all([
+      supabase.from('bookings').select('id, status'),
+      supabase.from('payments').select('id, status'),
+      supabase.from('tickets').select('booking_id'),
+    ]);
 
-    if (bErr) return { data: null, error: toFriendlyError(bErr) };
-    if (pErr) return { data: null, error: toFriendlyError(pErr) };
+    if (bErr || pErr || tErr) {
+      return {
+        data: { newRequests: 0, paymentsToVerify: 0, ticketsNeeded: 0 },
+        error: null,
+      };
+    }
 
+    const ticketBookingIds = new Set((tickets || []).map((t) => t.booking_id));
     const bRows = bookings || [];
     const pRows = payments || [];
 
     return {
       data: {
+        newRequests: bRows.filter((b) => b.status === 'request_submitted').length,
+        paymentsToVerify: pRows.filter(
+          (p) => p.status === 'submitted' || p.status === 'under_verification'
+        ).length,
+        ticketsNeeded: bRows.filter(
+          (b) =>
+            (b.status === 'confirmed' || b.status === 'booking_in_progress') &&
+            !ticketBookingIds.has(b.id)
+        ).length,
+      },
+      error: null,
+    };
+  } catch {
+    return {
+      data: { newRequests: 0, paymentsToVerify: 0, ticketsNeeded: 0 },
+      error: null,
+    };
+  }
+}
+
+export async function getAdminDashboardStats() {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
+
+  try {
+    const [
+      { data: bookings, error: bErr },
+      { data: payments, error: pErr },
+      { data: tickets, error: tErr },
+    ] = await Promise.all([
+      supabase.from('bookings').select('id, status'),
+      supabase.from('payments').select('id, status'),
+      supabase.from('tickets').select('booking_id'),
+    ]);
+
+    if (bErr) return { data: null, error: toFriendlyError(bErr) };
+    if (pErr) return { data: null, error: toFriendlyError(pErr) };
+    if (tErr) return { data: null, error: toFriendlyError(tErr) };
+
+    const bRows = bookings || [];
+    const pRows = payments || [];
+    const ticketBookingIds = new Set((tickets || []).map((t) => t.booking_id));
+
+    return {
+      data: {
         totalBookings: bRows.length,
+        newRequests: bRows.filter((b) => b.status === 'request_submitted').length,
         pendingRequests: bRows.filter(
           (b) => b.status === 'request_submitted' || b.status === 'under_review'
         ).length,
@@ -37,6 +97,11 @@ export async function getAdminDashboardStats() {
           (p) => p.status === 'submitted' || p.status === 'under_verification'
         ).length,
         confirmedBookings: bRows.filter((b) => b.status === 'confirmed').length,
+        ticketsNeeded: bRows.filter(
+          (b) =>
+            (b.status === 'confirmed' || b.status === 'booking_in_progress') &&
+            !ticketBookingIds.has(b.id)
+        ).length,
       },
       error: null,
     };
@@ -66,10 +131,7 @@ export async function listAdminBookings({
 
     const cleanSearch = search.trim();
     if (cleanSearch) {
-      const safe = `%${cleanSearch.replace(/[%_,]/g, '')}%`;
-      query = query.or(
-        `booking_reference.ilike.${safe},source.ilike.${safe},destination.ilike.${safe}`
-      );
+      // Fetch matching references/routes or filter client-side with customer name/phone
     }
 
     if (sort === 'created_desc') {
@@ -92,22 +154,47 @@ export async function listAdminBookings({
       profileMap = Object.fromEntries((profiles || []).map((p) => [p.id, p]));
     }
 
+    let mapped = rows.map((r) => ({
+      id: r.id,
+      reference: r.booking_reference,
+      customerId: r.customer_id,
+      customerName: profileMap[r.customer_id]?.full_name || '',
+      customerPhone: profileMap[r.customer_id]?.phone || '',
+      travelType: r.travel_type,
+      bookingType: r.booking_type || null,
+      source: r.source,
+      destination: r.destination,
+      journeyDate: r.journey_date,
+      passengerCount: r.passenger_count,
+      status: r.status,
+      assignedAdminId: r.assigned_admin_id,
+      createdAt: r.created_at,
+    }));
+
+    if (cleanSearch) {
+      const lower = cleanSearch.toLowerCase();
+      mapped = mapped.filter(
+        (m) =>
+          m.reference.toLowerCase().includes(lower) ||
+          m.source.toLowerCase().includes(lower) ||
+          m.destination.toLowerCase().includes(lower) ||
+          m.customerName.toLowerCase().includes(lower) ||
+          m.customerPhone.toLowerCase().includes(lower)
+      );
+    }
+
+    // List Tatkal first when booking_type exists, then nearest journey date
+    if (sort === 'journey_asc') {
+      mapped.sort((a, b) => {
+        const aTatkal = a.bookingType === 'tatkal' ? 0 : 1;
+        const bTatkal = b.bookingType === 'tatkal' ? 0 : 1;
+        if (aTatkal !== bTatkal) return aTatkal - bTatkal;
+        return (a.journeyDate || '').localeCompare(b.journeyDate || '');
+      });
+    }
+
     return {
-      data: rows.map((r) => ({
-        id: r.id,
-        reference: r.booking_reference,
-        customerId: r.customer_id,
-        customerName: profileMap[r.customer_id]?.full_name || '',
-        customerPhone: profileMap[r.customer_id]?.phone || '',
-        travelType: r.travel_type,
-        source: r.source,
-        destination: r.destination,
-        journeyDate: r.journey_date,
-        passengerCount: r.passenger_count,
-        status: r.status,
-        assignedAdminId: r.assigned_admin_id,
-        createdAt: r.created_at,
-      })),
+      data: mapped,
       error: null,
     };
   } catch (err) {
@@ -559,41 +646,88 @@ export async function listAdminTickets() {
   if (notReady) return { data: [], error: notReady };
 
   try {
-    const { data, error } = await supabase
-      .from('tickets')
-      .select(
+    const [{ data, error }, { data: bookings }] = await Promise.all([
+      supabase
+        .from('tickets')
+        .select(
+          `
+          id,
+          booking_id,
+          ticket_number,
+          file_path,
+          file_name,
+          uploaded_at,
+          bookings (
+            booking_reference,
+            customer_id,
+            travel_type,
+            source,
+            destination,
+            journey_date,
+            status
+          )
         `
-        id,
-        booking_id,
-        ticket_number,
-        file_path,
-        file_name,
-        uploaded_at,
-        bookings (
-          booking_reference,
-          status
         )
-      `
-      )
-      .order('uploaded_at', { ascending: false });
+        .order('uploaded_at', { ascending: false }),
+      supabase
+        .from('bookings')
+        .select(
+          'id, booking_reference, customer_id, travel_type, source, destination, journey_date, status'
+        )
+        .in('status', ['booking_in_progress', 'confirmed']),
+    ]);
 
     if (error) return { data: [], error: toFriendlyError(error) };
+
+    const allCustomerIds = [
+      ...new Set([
+        ...(data || []).map((t) => t.bookings?.customer_id).filter(Boolean),
+        ...(bookings || []).map((b) => b.customer_id).filter(Boolean),
+      ]),
+    ];
+    let profileMap = {};
+    if (allCustomerIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name')
+        .in('id', allCustomerIds);
+      profileMap = Object.fromEntries((profiles || []).map((p) => [p.id, p]));
+    }
+
+    const ticketBookingIds = new Set((data || []).map((t) => t.booking_id));
+    const pendingTicketBookings = (bookings || [])
+      .filter((b) => !ticketBookingIds.has(b.id))
+      .map((b) => ({
+        id: b.id,
+        bookingReference: b.booking_reference,
+        customerName: profileMap[b.customer_id]?.full_name || '',
+        travelType: b.travel_type,
+        source: b.source,
+        destination: b.destination,
+        journeyDate: b.journey_date,
+        status: b.status,
+      }));
 
     return {
       data: (data || []).map((t) => ({
         id: t.id,
         bookingId: t.booking_id,
         bookingReference: t.bookings?.booking_reference || '',
+        customerName: profileMap[t.bookings?.customer_id]?.full_name || '',
+        source: t.bookings?.source || '',
+        destination: t.bookings?.destination || '',
+        journeyDate: t.bookings?.journey_date || '',
         bookingStatus: t.bookings?.status || '',
         ticketNumber: t.ticket_number || '',
         filePath: t.file_path,
         fileName: t.file_name,
         uploadedAt: t.uploaded_at,
       })),
+      pendingTicketBookings,
       error: null,
     };
   } catch (err) {
-    return { data: [], error: toFriendlyError(err) };
+    return { data: [], pendingTicketBookings: [], error: toFriendlyError(err) };
   }
 }
 

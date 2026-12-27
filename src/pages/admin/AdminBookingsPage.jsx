@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { FileText, Search } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
@@ -24,16 +24,26 @@ const STATUS_OPTIONS = [
   'cancelled',
 ];
 
-export default function AdminBookingsPage() {
-  useDocumentTitle('Bookings');
+export default function AdminBookingsPage({ requestsOnly = false }) {
+  useDocumentTitle(requestsOnly ? 'Booking Requests' : 'All Bookings');
+  const [searchParams] = useSearchParams();
+  const initialStatus = requestsOnly
+    ? 'request_submitted'
+    : searchParams.get('status') || '';
 
   const [search, setSearch] = useState('');
   const [travelType, setTravelType] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState(initialStatus);
   const [sort, setSort] = useState('journey_asc');
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setStatusFilter(
+      requestsOnly ? 'request_submitted' : searchParams.get('status') || ''
+    );
+  }, [requestsOnly, searchParams]);
 
   async function loadBookings() {
     setLoading(true);
@@ -65,9 +75,13 @@ export default function AdminBookingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Bookings</h1>
+        <h1 className="text-2xl font-bold text-slate-900">
+          {requestsOnly ? 'Booking Requests' : 'All Bookings'}
+        </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Review and process customer booking requests.
+          {requestsOnly
+            ? 'New customer booking requests waiting for review.'
+            : 'Review and process all customer bookings, ordered by nearest journey date.'}
         </p>
       </div>
 
@@ -78,7 +92,7 @@ export default function AdminBookingsPage() {
         >
           <div className="sm:col-span-2">
             <label htmlFor="admin-bookings-search" className="field-label">
-              Search reference or route
+              Search by reference, name, or phone
             </label>
             <div className="flex gap-2">
               <input
@@ -86,7 +100,7 @@ export default function AdminBookingsPage() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Reference, source, or destination"
+                placeholder="Reference, customer name, or phone"
                 className="field-input"
               />
               <button type="submit" className="btn-secondary shrink-0">
@@ -113,24 +127,26 @@ export default function AdminBookingsPage() {
             </select>
           </div>
 
-          <div>
-            <label htmlFor="admin-bookings-status" className="field-label">
-              Status
-            </label>
-            <select
-              id="admin-bookings-status"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="field-input"
-            >
-              <option value="">All statuses</option>
-              {STATUS_OPTIONS.map((st) => (
-                <option key={st} value={st}>
-                  {getBookingStatusMeta(st).label}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!requestsOnly ? (
+            <div>
+              <label htmlFor="admin-bookings-status" className="field-label">
+                Status
+              </label>
+              <select
+                id="admin-bookings-status"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="field-input"
+              >
+                <option value="">All statuses</option>
+                {STATUS_OPTIONS.map((st) => (
+                  <option key={st} value={st}>
+                    {getBookingStatusMeta(st).label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
 
           <div>
             <label htmlFor="admin-bookings-sort" className="field-label">
@@ -142,7 +158,7 @@ export default function AdminBookingsPage() {
               onChange={(e) => setSort(e.target.value)}
               className="field-input"
             >
-              <option value="journey_asc">Journey date (earliest)</option>
+              <option value="journey_asc">Nearest journey date</option>
               <option value="created_desc">Newest first</option>
             </select>
           </div>
@@ -157,7 +173,7 @@ export default function AdminBookingsPage() {
         <EmptyState
           icon={FileText}
           title="No booking requests found"
-          description="Submitted customer booking requests will appear here."
+          description="Matching customer booking requests will appear here."
         />
       ) : null}
 
@@ -175,7 +191,10 @@ export default function AdminBookingsPage() {
                     <StatusBadge label={meta.label} variant={meta.variant} />
                   </div>
                   {item.customerName ? (
-                    <p className="text-slate-700">{item.customerName}</p>
+                    <p className="text-slate-700">
+                      {item.customerName}
+                      {item.customerPhone ? ` · ${item.customerPhone}` : ''}
+                    </p>
                   ) : null}
                   <p className="text-slate-700">
                     {item.travelType} · {item.source} to {item.destination}
@@ -216,7 +235,12 @@ export default function AdminBookingsPage() {
                         {item.reference}
                       </td>
                       <td className="px-4 py-3 text-slate-700">
-                        {item.customerName}
+                        <div>{item.customerName}</div>
+                        {item.customerPhone ? (
+                          <div className="text-xs text-slate-500">
+                            {item.customerPhone}
+                          </div>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3 text-slate-700">
                         {item.travelType}

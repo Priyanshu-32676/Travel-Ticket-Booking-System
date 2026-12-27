@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Download, Ticket, Upload } from 'lucide-react';
+import { Download, FileText, Ticket, Upload } from 'lucide-react';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
@@ -10,21 +12,27 @@ import {
   getAdminSignedUrl,
   listAdminTickets,
 } from '../../services/adminService';
-import { formatDateTime } from '../../utils/formatters';
+import { formatDate, formatDateTime } from '../../utils/formatters';
 
 export default function AdminTicketsPage() {
   useDocumentTitle('Tickets');
+  const [searchParams] = useSearchParams();
+  const needsTicketOnly = searchParams.get('filter') === 'needs_ticket';
 
   const [tickets, setTickets] = useState([]);
+  const [pendingBookings, setPendingBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [bookingReference, setBookingReference] = useState('');
+  const [selectedBookingId, setSelectedBookingId] = useState('');
   const [ticketNumber, setTicketNumber] = useState('');
   const [file, setFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [confirmBookingId, setConfirmBookingId] = useState(null);
+  const [confirming, setConfirming] = useState(false);
 
-  // Ticket storage upload path format and insert policy are not yet specified
-  // in the backend docs, so direct upload submission remains disabled.
+  // Storage upload path and insert policy for confirmed-tickets are not yet
+  // documented, so direct upload submission remains disabled.
   const uploadReady = false;
 
   async function loadTickets() {
@@ -34,8 +42,10 @@ export default function AdminTicketsPage() {
     if (result.error) {
       setError(result.error);
       setTickets([]);
+      setPendingBookings([]);
     } else {
       setTickets(result.data || []);
+      setPendingBookings(result.pendingTicketBookings || []);
     }
     setLoading(false);
   }
@@ -43,6 +53,20 @@ export default function AdminTicketsPage() {
   useEffect(() => {
     loadTickets();
   }, []);
+
+  useEffect(() => {
+    if (!file || !file.type.startsWith('image/')) {
+      setPreviewUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  const selectedBooking = pendingBookings.find(
+    (b) => b.id === selectedBookingId
+  );
 
   async function handleDownload(filePath) {
     const { url, error: urlError } = await getAdminSignedUrl(
@@ -56,8 +80,12 @@ export default function AdminTicketsPage() {
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 
-  async function handleConfirmBooking(bookingId) {
-    const { error: confirmError } = await confirmBooking(bookingId);
+  async function handleConfirmBooking() {
+    if (!confirmBookingId) return;
+    setConfirming(true);
+    const { error: confirmError } = await confirmBooking(confirmBookingId);
+    setConfirming(false);
+    setConfirmBookingId(null);
     if (confirmError) {
       toast.error(confirmError);
       return;
@@ -73,27 +101,45 @@ export default function AdminTicketsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Tickets</h1>
+        <h1 className="text-2xl font-bold text-slate-900">
+          {needsTicketOnly ? 'Bookings needing tickets' : 'Tickets'}
+        </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Review uploaded tickets and confirm bookings.
+          Upload issued tickets, preview before submitting, and confirm bookings.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="card-surface space-y-4 p-6">
-        <h2 className="text-base font-semibold text-slate-900">Upload ticket</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-slate-900">
+            Upload ticket
+          </h2>
+          {!uploadReady ? (
+            <span className="text-xs text-amber-800">
+              Ticket upload is currently unavailable.
+            </span>
+          ) : null}
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="t-ref" className="field-label">
-              Booking reference <span aria-hidden="true">*</span>
+            <label htmlFor="t-booking" className="field-label">
+              Booking <span aria-hidden="true">*</span>
             </label>
-            <input
-              id="t-ref"
-              type="text"
-              required
-              value={bookingReference}
-              onChange={(e) => setBookingReference(e.target.value)}
+            <select
+              id="t-booking"
+              value={selectedBookingId}
+              onChange={(e) => setSelectedBookingId(e.target.value)}
               className="field-input"
-            />
+            >
+              <option value="">Select booking</option>
+              {pendingBookings.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.bookingReference} — {b.customerName || 'Customer'} ({b.source}{' '}
+                  to {b.destination})
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <label htmlFor="t-number" className="field-label">
@@ -109,6 +155,37 @@ export default function AdminTicketsPage() {
           </div>
         </div>
 
+        {selectedBooking ? (
+          <dl className="grid gap-3 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-4">
+            <div>
+              <dt className="text-xs font-medium text-slate-500">Customer</dt>
+              <dd className="mt-0.5 font-medium text-slate-900">
+                {selectedBooking.customerName || '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-slate-500">Reference</dt>
+              <dd className="mt-0.5 font-medium text-slate-900">
+                {selectedBooking.bookingReference}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-slate-500">Route</dt>
+              <dd className="mt-0.5 font-medium text-slate-900">
+                {selectedBooking.source} to {selectedBooking.destination}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-slate-500">
+                Journey date
+              </dt>
+              <dd className="mt-0.5 font-medium text-slate-900">
+                {formatDate(selectedBooking.journeyDate)}
+              </dd>
+            </div>
+          </dl>
+        ) : null}
+
         <div>
           <label htmlFor="t-file" className="field-label">
             Ticket file (PDF or image, up to 20 MB){' '}
@@ -122,10 +199,27 @@ export default function AdminTicketsPage() {
             onChange={(e) => setFile(e.target.files?.[0] || null)}
             className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
           />
-          {file ? (
-            <p className="mt-1 text-xs text-slate-500">Selected: {file.name}</p>
-          ) : null}
         </div>
+
+        {file ? (
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+            <p className="mb-2 text-xs font-medium text-slate-600">
+              File preview: {file.name} ({Math.round(file.size / 1024)} KB)
+            </p>
+            {previewUrl ? (
+              <img
+                src={previewUrl}
+                alt="Selected ticket preview"
+                className="max-h-56 rounded border border-slate-200 bg-white object-contain"
+              />
+            ) : (
+              <div className="flex items-center gap-2 text-sm text-slate-700">
+                <FileText className="h-4 w-4 text-brand-800" aria-hidden="true" />
+                <span>{file.name}</span>
+              </div>
+            )}
+          </div>
+        ) : null}
 
         <button type="submit" disabled={!uploadReady} className="btn-primary">
           <Upload className="h-4 w-4" aria-hidden="true" />
@@ -137,7 +231,8 @@ export default function AdminTicketsPage() {
       {!loading && error ? (
         <ErrorState message={error} onRetry={loadTickets} />
       ) : null}
-      {!loading && !error && tickets.length === 0 ? (
+
+      {!loading && !error && !needsTicketOnly && tickets.length === 0 ? (
         <EmptyState
           icon={Ticket}
           title="No tickets uploaded"
@@ -145,12 +240,22 @@ export default function AdminTicketsPage() {
         />
       ) : null}
 
-      {!loading && !error && tickets.length > 0 ? (
+      {!loading && !error && needsTicketOnly && pendingBookings.length === 0 ? (
+        <EmptyState
+          icon={Ticket}
+          title="No bookings waiting for tickets"
+          description="Confirmed or in-progress bookings without tickets will appear here."
+        />
+      ) : null}
+
+      {!loading && !error && !needsTicketOnly && tickets.length > 0 ? (
         <div className="card-surface overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
               <tr>
                 <th scope="col" className="px-4 py-3">Booking</th>
+                <th scope="col" className="px-4 py-3">Customer</th>
+                <th scope="col" className="px-4 py-3">Route &amp; Date</th>
                 <th scope="col" className="px-4 py-3">Ticket number</th>
                 <th scope="col" className="px-4 py-3">Uploaded</th>
                 <th scope="col" className="px-4 py-3 text-right">Actions</th>
@@ -161,6 +266,13 @@ export default function AdminTicketsPage() {
                 <tr key={t.id}>
                   <td className="px-4 py-3 font-medium text-slate-900">
                     {t.bookingReference}
+                  </td>
+                  <td className="px-4 py-3 text-slate-700">
+                    {t.customerName || '—'}
+                  </td>
+                  <td className="px-4 py-3 text-slate-700">
+                    {t.source} to {t.destination}
+                    {t.journeyDate ? ` · ${formatDate(t.journeyDate)}` : ''}
                   </td>
                   <td className="px-4 py-3 text-slate-700">
                     {t.ticketNumber || '—'}
@@ -181,7 +293,7 @@ export default function AdminTicketsPage() {
                       {t.bookingStatus === 'booking_in_progress' ? (
                         <button
                           type="button"
-                          onClick={() => handleConfirmBooking(t.bookingId)}
+                          onClick={() => setConfirmBookingId(t.bookingId)}
                           className="font-medium text-emerald-700 hover:underline"
                         >
                           Confirm booking
@@ -195,6 +307,16 @@ export default function AdminTicketsPage() {
           </table>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(confirmBookingId)}
+        title="Confirm booking?"
+        message="Confirm marking this booking as confirmed."
+        confirmLabel="Confirm booking"
+        onConfirm={handleConfirmBooking}
+        onCancel={() => setConfirmBookingId(null)}
+        busy={confirming}
+      />
     </div>
   );
 }

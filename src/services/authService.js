@@ -46,6 +46,24 @@ export async function registerCustomer({ fullName, email, phone, password }) {
   }
 }
 
+export async function signInWithEmail({ email, password }) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady.error };
+
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: (email || '').trim().toLowerCase(),
+      password,
+    });
+    if (error) {
+      return { data: null, error: toFriendlyError(error) };
+    }
+    return { data, error: null };
+  } catch (err) {
+    return { data: null, error: toFriendlyError(err) };
+  }
+}
+
 export async function signInWithEmailOrPhone({ identifier, password }) {
   const notReady = assertSupabaseReady();
   if (notReady) return { data: null, error: notReady.error };

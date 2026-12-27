@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   Activity,
@@ -6,6 +6,7 @@ import {
   CreditCard,
   FileSpreadsheet,
   FileText,
+  Inbox,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -15,33 +16,85 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-
-const ADMIN_NAV_ITEMS = [
-  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/admin/bookings', label: 'Bookings', icon: FileText },
-  { to: '/admin/customers', label: 'Customers', icon: Users },
-  { to: '/admin/quotations', label: 'Quotations', icon: FileSpreadsheet },
-  { to: '/admin/payments', label: 'Payment verification', icon: CreditCard },
-  { to: '/admin/tickets', label: 'Tickets', icon: Ticket },
-  { to: '/admin/settings', label: 'Agency settings', icon: Settings },
-  { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
-  { to: '/admin/activity-logs', label: 'Activity logs', icon: Activity },
-];
+import { getAdminActionCounts } from '../../services/adminService';
 
 function sidebarLinkClass({ isActive }) {
-  return `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+  return `flex items-center justify-between gap-2 rounded-r-md border-l-4 px-3 py-2 text-sm font-medium transition-colors ${
     isActive
-      ? 'bg-brand-800 text-white'
-      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+      ? 'border-action-500 bg-brand-800 text-white'
+      : 'border-transparent text-brand-100 hover:bg-brand-800/60 hover:text-white'
   }`;
 }
 
 export default function AdminSidebarLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [counts, setCounts] = useState({
+    newRequests: 0,
+    paymentsToVerify: 0,
+    ticketsNeeded: 0,
+  });
   const { user, signOut } = useAuth();
 
+  useEffect(() => {
+    let active = true;
+    async function loadCounts() {
+      const { data } = await getAdminActionCounts();
+      if (active && data) setCounts(data);
+    }
+    loadCounts();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const adminName =
+    user?.user_metadata?.full_name || user?.email || 'Administrator';
+
+  const groups = [
+    {
+      label: 'Overview',
+      items: [
+        { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+        { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
+      ],
+    },
+    {
+      label: 'Operations',
+      items: [
+        {
+          to: '/admin/requests',
+          label: 'Booking Requests',
+          icon: Inbox,
+          count: counts.newRequests,
+        },
+        { to: '/admin/bookings', label: 'All Bookings', icon: FileText },
+        {
+          to: '/admin/payments',
+          label: 'Payments',
+          icon: CreditCard,
+          count: counts.paymentsToVerify,
+        },
+        {
+          to: '/admin/tickets',
+          label: 'Tickets',
+          icon: Ticket,
+          count: counts.ticketsNeeded,
+        },
+      ],
+    },
+    {
+      label: 'Manage',
+      items: [
+        { to: '/admin/customers', label: 'Customers', icon: Users },
+        { to: '/admin/quotations', label: 'Quotations', icon: FileSpreadsheet },
+        { to: '/admin/activity-logs', label: 'Activity Logs', icon: Activity },
+        { to: '/admin/settings', label: 'Settings', icon: Settings },
+      ],
+    },
+  ];
+
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-[100dvh] bg-slate-50 text-slate-900">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-brand-800 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
@@ -49,74 +102,103 @@ export default function AdminSidebarLayout() {
         Skip to main content
       </a>
 
+      {/* Mobile drawer backdrop */}
+      {sidebarOpen ? (
+        <div
+          aria-hidden="true"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-30 bg-slate-950/40 lg:hidden"
+        />
+      ) : null}
+
       <aside
         id="admin-sidebar"
-        className={`fixed inset-y-0 left-0 z-40 w-64 border-r border-slate-200 bg-white transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-[100dvh] w-[260px] flex-col bg-brand-900 text-white transition-transform lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-slate-200 px-4">
-          <Link to="/admin" className="text-sm font-semibold text-brand-900">
-            Admin Console
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-brand-800 px-4">
+          <Link to="/admin" className="text-sm font-semibold text-white">
+            Tatkal &amp; Normal Ticket Booking
           </Link>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close sidebar"
-            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 lg:hidden"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-md text-brand-100 hover:bg-brand-800 lg:hidden"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <nav aria-label="Admin navigation" className="flex flex-col gap-1 p-3">
-          {ADMIN_NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={sidebarLinkClass}
-              onClick={() => setSidebarOpen(false)}
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
-            </NavLink>
+        <nav
+          aria-label="Admin navigation"
+          className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
+        >
+          {groups.map((group) => (
+            <div key={group.label}>
+              <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-200">
+                {group.label}
+              </p>
+              <div className="space-y-0.5">
+                {group.items.map(({ to, label, icon: Icon, end, count }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={end}
+                    className={sidebarLinkClass}
+                    onClick={() => setSidebarOpen(false)}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{label}</span>
+                    </span>
+                    {count > 0 ? (
+                      <span className="rounded-full bg-action-500 px-2 py-0.5 text-xs font-semibold text-white">
+                        {count}
+                      </span>
+                    ) : null}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
+
+        <div className="shrink-0 border-t border-brand-800 p-4">
+          <p className="truncate text-sm font-medium text-white">{adminName}</p>
+          {user?.email && adminName !== user.email ? (
+            <p className="truncate text-xs text-brand-200">{user.email}</p>
+          ) : null}
+          <button
+            type="button"
+            onClick={signOut}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-md border border-brand-700 bg-brand-800 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            <span>Log out</span>
+          </button>
+        </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              aria-expanded={sidebarOpen}
-              aria-controls="admin-sidebar"
-              aria-label="Open admin menu"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-200 text-slate-700 hover:bg-slate-100 lg:hidden"
-            >
-              <Menu className="h-5 w-5" aria-hidden="true" />
-            </button>
-            <span className="text-sm font-medium text-slate-700">
-              Tatkal &amp; Normal Ticket Booking
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {user?.email ? (
-              <span className="hidden text-xs text-slate-600 sm:inline">
-                {user.email}
-              </span>
-            ) : null}
-            <button type="button" onClick={signOut} className="btn-secondary">
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span>Log out</span>
-            </button>
-          </div>
+      <div className="flex min-h-[100dvh] flex-col lg:pl-[260px]">
+        <header className="flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            aria-expanded={sidebarOpen}
+            aria-controls="admin-sidebar"
+            aria-label="Open admin menu"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-200 text-slate-700 hover:bg-slate-100"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <span className="text-sm font-semibold text-brand-900">
+            Admin Console
+          </span>
         </header>
 
-        <main id="main-content" className="flex-1 p-4 sm:p-6">
+        <main id="main-content" className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

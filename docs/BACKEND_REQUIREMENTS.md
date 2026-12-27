@@ -94,6 +94,28 @@ This document lists the remaining backend items needed by the React frontend (`f
 - **Details:** `bookings.travel_type` allows `'Flight'`, `'Train'`, `'Bus'`, `'Hotel'`, `'Other'`. The frontend intentionally offers only `'Flight'`, `'Train'`, and `'Bus'` (with `'Train'` disabled until train fields are added).
 - **Waiting Frontend Files:** None (confirmation only).
 
+### 1.7 Ticket Confirmation Order & Ticket Replacement
+- **Screen:** Admin Booking Detail (`AdminBookingDetailPage`), Admin Tickets (`AdminTicketsPage`), Customer Booking Details (`BookingDetailsPage`)
+- **Fields / Function Needed:**
+  - Allow `confirm_booking` to confirm a booking even if a ticket has not been uploaded yet (so the customer sees `"Booking confirmed. Your ticket will appear here soon."`).
+  - Allow `upload_confirmed_ticket` to run when `bookings.status` is `'confirmed'` (in addition to `'booking_in_progress'`), and insert a customer `notifications` row when a ticket is uploaded.
+  - Add a mechanism (RPC or Edge Function) to replace a wrongly uploaded ticket (updating/replacing the `tickets` record and cleaning up the old storage object).
+- **Who May Access:** Authenticated `admin`
+- **Waiting Frontend Files:**
+  - `src/pages/admin/AdminBookingDetailPage.jsx`
+  - `src/pages/admin/AdminTicketsPage.jsx`
+  - `src/services/adminService.js`
+
+### 1.8 Admin Attribution Across Actions
+- **Screen:** Admin Booking Detail (`AdminBookingDetailPage`), Admin Activity Logs (`AdminActivityLogsPage`)
+- **Fields / Function Needed:**
+  - Record which admin (`actor_id` / `changed_by` / `verified_by` / `uploaded_by`) handled each action across `booking_status_history`, `payments`, `tickets`, and `audit_logs`, and expose actor names (`profiles.full_name`) to admins.
+- **Who May Access:** Authenticated `admin`
+- **Waiting Frontend Files:**
+  - `src/pages/admin/AdminBookingDetailPage.jsx`
+  - `src/pages/admin/AdminActivityLogsPage.jsx`
+  - `src/services/adminService.js`
+
 ---
 
 ## 2. Open Questions from `docs/FRONTEND_QUESTIONS.md`

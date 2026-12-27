@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Download } from 'lucide-react';
+import { ArrowLeft, Check, Download } from 'lucide-react';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
@@ -22,6 +22,71 @@ import {
   formatDateTime,
   getBookingStatusMeta,
 } from '../../utils/formatters';
+
+const PROGRESS_STEPS = [
+  { id: 'request', label: 'Request submitted' },
+  { id: 'review', label: 'Under review' },
+  { id: 'quotation', label: 'Quotation' },
+  { id: 'payment', label: 'Payment' },
+  { id: 'processing', label: 'Processing' },
+  { id: 'confirmed', label: 'Confirmed' },
+];
+
+function getProgressIndex(status) {
+  switch (status) {
+    case 'request_submitted':
+      return 0;
+    case 'under_review':
+      return 1;
+    case 'quotation_sent':
+    case 'quotation_rejected':
+      return 2;
+    case 'payment_pending':
+    case 'receipt_submitted':
+    case 'payment_verification':
+    case 'payment_rejected':
+    case 'payment_verified':
+      return 3;
+    case 'booking_in_progress':
+      return 4;
+    case 'confirmed':
+      return 5;
+    default:
+      return -1;
+  }
+}
+
+function getWhatToDoNow(booking) {
+  if (!booking) return null;
+  switch (booking.status) {
+    case 'request_submitted':
+      return 'Your request has been submitted. The agency will review it and send a quotation.';
+    case 'under_review':
+      return 'The agency is reviewing your request and preparing a quotation.';
+    case 'quotation_sent':
+      return 'Review the quotation below and accept or reject it before it expires.';
+    case 'quotation_rejected':
+      return 'You rejected the quotation. The agency may send a revised quotation or you can cancel.';
+    case 'payment_pending':
+      return 'Pay the quoted amount using the agency payment details below and submit your UTR and receipt.';
+    case 'receipt_submitted':
+    case 'payment_verification':
+      return 'Your payment proof has been submitted and is awaiting verification.';
+    case 'payment_rejected':
+      return 'Your payment was rejected. Review the reason below and submit updated payment details.';
+    case 'payment_verified':
+    case 'booking_in_progress':
+      return 'Your payment is verified. The agency is processing your ticket.';
+    case 'confirmed':
+      return booking.ticket
+        ? 'Your booking is confirmed. Download your ticket below.'
+        : 'Booking confirmed. Your ticket will appear here soon.';
+    case 'cancelled':
+      return 'This booking has been cancelled.';
+    default:
+      return null;
+  }
+}
 
 export default function BookingDetailsPage() {
   const { id } = useParams();
@@ -106,6 +171,8 @@ export default function BookingDetailsPage() {
   );
 
   const statusMeta = getBookingStatusMeta(booking?.status);
+  const progressIdx = getProgressIndex(booking?.status);
+  const whatToDoNow = getWhatToDoNow(booking);
 
   return (
     <div className="space-y-6">
@@ -127,7 +194,8 @@ export default function BookingDetailsPage() {
 
       {!loading && !error && booking ? (
         <div className="space-y-6">
-          <section className="card-surface p-6">
+          {/* Progress Bar & What to do now */}
+          <section className="card-surface space-y-5 p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
@@ -140,7 +208,47 @@ export default function BookingDetailsPage() {
               <StatusBadge label={statusMeta.label} variant={statusMeta.variant} />
             </div>
 
-            <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {booking.status !== 'cancelled' ? (
+              <nav aria-label="Booking progress">
+                <ol className="grid gap-2 sm:grid-cols-6">
+                  {PROGRESS_STEPS.map((stepItem, idx) => {
+                    const done = idx < progressIdx;
+                    const current = idx === progressIdx;
+                    return (
+                      <li
+                        key={stepItem.id}
+                        aria-current={current ? 'step' : undefined}
+                        className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium ${
+                          current
+                            ? 'border-action-500 bg-action-50 text-action-700'
+                            : done
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                              : 'border-slate-200 bg-slate-50 text-slate-500'
+                        }`}
+                      >
+                        {done ? (
+                          <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-current" />
+                        )}
+                        <span>{stepItem.label}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </nav>
+            ) : null}
+
+            {whatToDoNow ? (
+              <div className="rounded-md border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">
+                <p className="text-xs font-semibold uppercase tracking-wide text-brand-800">
+                  What to do now
+                </p>
+                <p className="mt-1">{whatToDoNow}</p>
+              </div>
+            ) : null}
+
+            <dl className="grid gap-3 border-t border-slate-200 pt-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
               <div>
                 <dt className="text-xs font-medium text-slate-500">Travel type</dt>
                 <dd className="mt-0.5 text-slate-900">{booking.travelType}</dd>
@@ -271,6 +379,13 @@ export default function BookingDetailsPage() {
                   <span>Download ticket</span>
                 </button>
               </div>
+            </section>
+          ) : booking.status === 'confirmed' ? (
+            <section className="card-surface p-6">
+              <h2 className="text-lg font-semibold text-slate-900">Ticket</h2>
+              <p className="mt-2 text-sm text-slate-600">
+                Booking confirmed. Your ticket will appear here soon.
+              </p>
             </section>
           ) : null}
 

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { CreditCard, ExternalLink } from 'lucide-react';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
@@ -16,11 +18,15 @@ import {
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
 
 export default function AdminPaymentsPage() {
-  useDocumentTitle('Payment verification');
+  useDocumentTitle('Payments');
+  const [searchParams] = useSearchParams();
+  const needsActionOnly = searchParams.get('filter') === 'needs_action';
 
   const [payments, setPayments] = useState([]);
   const [rejectionReasons, setRejectionReasons] = useState({});
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
+  const [confirmState, setConfirmState] = useState(null);
   const [error, setError] = useState('');
 
   async function loadPayments() {
@@ -31,14 +37,22 @@ export default function AdminPaymentsPage() {
       setError(result.error);
       setPayments([]);
     } else {
-      setPayments(result.data || []);
+      const all = result.data || [];
+      setPayments(
+        needsActionOnly
+          ? all.filter(
+              (p) =>
+                p.status === 'submitted' || p.status === 'under_verification'
+            )
+          : all
+      );
     }
     setLoading(false);
   }
 
   useEffect(() => {
     loadPayments();
-  }, []);
+  }, [needsActionOnly]);
 
   async function handleViewReceipt(filePath) {
     const { url, error: urlError } = await getAdminSignedUrl(
@@ -53,7 +67,9 @@ export default function AdminPaymentsPage() {
   }
 
   async function handleStartVerification(paymentId) {
+    setBusyId(paymentId);
     const { error: err } = await startPaymentVerification(paymentId);
+    setBusyId(null);
     if (err) {
       toast.error(err);
       return;
@@ -62,36 +78,49 @@ export default function AdminPaymentsPage() {
     loadPayments();
   }
 
-  async function handleVerify(paymentId) {
-    const { error: err } = await verifyPayment(paymentId);
-    if (err) {
-      toast.error(err);
-      return;
+  async function executeConfirmAction() {
+    if (!confirmState) return;
+    const { paymentId, action } = confirmState;
+    setBusyId(paymentId);
+
+    if (action === 'verify') {
+      const { error: err } = await verifyPayment(paymentId);
+      setBusyId(null);
+      setConfirmState(null);
+      if (err) {
+        toast.error(err);
+        return;
+      }
+      toast.success('Payment verified.');
+      loadPayments();
+    } else if (action === 'reject') {
+      const reason = (rejectionReasons[paymentId] || '').trim();
+      const { error: err } = await rejectPayment(paymentId, reason);
+      setBusyId(null);
+      setConfirmState(null);
+      if (err) {
+        toast.error(err);
+        return;
+      }
+      toast.success('Payment rejected.');
+      loadPayments();
     }
-    toast.success('Payment verified.');
-    loadPayments();
   }
 
-  async function handleReject(paymentId) {
+  function requestReject(paymentId) {
     const reason = (rejectionReasons[paymentId] || '').trim();
     if (!reason) {
       toast.error('Enter a rejection reason before rejecting.');
       return;
     }
-    const { error: err } = await rejectPayment(paymentId, reason);
-    if (err) {
-      toast.error(err);
-      return;
-    }
-    toast.success('Payment rejected.');
-    loadPayments();
+    setConfirmState({ paymentId, action: 'reject' });
   }
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">
-          Payment verification
+          {needsActionOnly ? 'Payments to verify' : 'Payments'}
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           Check submitted UTR numbers and receipts against agency payment records.
@@ -143,6 +172,7 @@ export default function AdminPaymentsPage() {
               {item.status === 'submitted' ? (
                 <button
                   type="button"
+                  disabled={busyId === item.id}
                   onClick={() => handleStartVerification(item.id)}
                   className="btn-primary"
                 >
@@ -157,7 +187,7 @@ export default function AdminPaymentsPage() {
                       htmlFor={`reject-reason-${item.id}`}
                       className="field-label"
                     >
-                      Rejection reason (required if rejecting)
+                      Rejection reason (required to reject)
                     </label>
                     <input
                       id={`reject-reason-${item.id}`}
@@ -175,15 +205,19 @@ export default function AdminPaymentsPage() {
 
                   <button
                     type="button"
-                    onClick={() => handleVerify(item.id)}
+                    disabled={busyId === item.id}
+                    onClick={() =>
+                      setConfirmState({ paymentId: item.id, action: 'verify' })
+                    }
                     className="btn-primary"
                   >
                     Verify payment
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleReject(item.id)}
-                    className="btn-secondary"
+                    disabled={busyId === item.id}
+                    onClick={() => requestReject(item.id)}
+                    className="btn-secondary border-red-300 text-red-700 hover:bg-red-50"
                   >
                     Reject
                   </button>
@@ -199,6 +233,26 @@ export default function AdminPaymentsPage() {
           ))}
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={
+          confirmState?.action === 'verify'
+            ? 'Verify payment?'
+            : 'Reject payment?'
+        }
+        message={
+          confirmState?.action === 'verify'
+            ? 'Confirm that the payment matches agency bank/UPI records.'
+            : 'Confirm rejecting this payment with the entered reason.'
+        }
+        confirmLabel={
+          confirmState?.action === 'verify' ? 'Verify payment' : 'Reject payment'
+        }
+        onConfirm={executeConfirmAction}
+        onCancel={() => setConfirmState(null)}
+        busy={Boolean(busyId)}
+      />
     </div>
   );
 }
