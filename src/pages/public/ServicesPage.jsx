@@ -18,55 +18,56 @@ export default function ServicesPage() {
     role === 'admin' ? '/admin/bookings' : '/customer/bookings/new';
 
   return (
-    <section className="relative flex min-h-[calc(100dvh-4rem)] flex-col justify-between overflow-hidden bg-slate-900 lg:h-[calc(100dvh-4rem)]">
-      <img
-        src={heroTrainImg}
-        alt="Passenger train crossing a bridge through hills"
-        width={1600}
-        height={900}
-        loading="eager"
-        className="animate-hero-zoom absolute inset-0 h-full w-full object-cover object-[55%_55%]"
-      />
-
+    <section className="relative flex min-h-[calc(100dvh-65px)] flex-col justify-between overflow-hidden bg-slate-50 lg:h-[calc(100dvh-65px)]">
+      {/* Left half on desktop, top on mobile — front of train clearly visible */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-slate-950/55 to-transparent"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-transparent"
-      />
-
-      <div className="container-page relative z-10 pt-8 sm:pt-10">
-        <h1 className="animate-fade-up text-2xl font-bold text-white sm:text-3xl">
-          Services
-        </h1>
+        className="pointer-events-none relative h-64 w-full shrink-0 sm:h-80 lg:absolute lg:inset-y-0 lg:left-0 lg:h-full lg:w-[56%]"
+      >
+        <img
+          src={heroTrainImg}
+          alt="Passenger train crossing a bridge through hills"
+          width={1600}
+          height={900}
+          loading="eager"
+          className="h-full w-full object-cover object-[28%_58%]"
+        />
+        {/* Soft fade into #f8fafc (bg-slate-50) */}
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-50 via-slate-50/50 to-transparent lg:hidden" />
+        <div className="hidden lg:block lg:absolute lg:inset-y-0 lg:right-0 lg:w-48 lg:bg-gradient-to-l lg:from-slate-50 lg:via-slate-50/75 lg:to-transparent" />
       </div>
 
-      <div className="relative z-10">
-        <div className="container-page pb-4 pt-8">
-          <div className="animate-fade-up animate-delay-1 grid gap-3 sm:grid-cols-3">
-            {SERVICES.map(({ name, icon: Icon }) => (
-              <div
+      {/* Right half on desktop, below image on mobile */}
+      <div className="container-page relative z-10 flex flex-1 items-center py-8 lg:justify-end lg:py-0">
+        <div className="w-full lg:w-[44%] lg:pl-8">
+          <h1 className="animate-fade-up text-2xl font-bold text-slate-900 sm:text-3xl">
+            Our services
+          </h1>
+
+          <ul className="mt-6 space-y-3">
+            {SERVICES.map(({ name, icon: Icon }, idx) => (
+              <li
                 key={name}
-                className="tile-hover-lift flex items-center justify-between gap-4 rounded-lg bg-white/85 px-5 py-4 text-slate-900"
+                className={`animate-fade-up tile-hover-lift flex items-center justify-between gap-4 rounded-lg bg-white px-5 py-4 text-slate-900 shadow-sm animate-delay-${
+                  idx + 1
+                }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className="rounded-md bg-brand-800/10 p-2 text-brand-800">
+                  <div className="rounded-md bg-brand-50 p-2 text-brand-800">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <h2 className="text-base font-semibold">{name}</h2>
+                  <span className="text-base font-semibold">{name}</span>
                 </div>
                 <Link to={bookTarget} className="btn-primary">
                   Book
                 </Link>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
-
-        <QuietSceneFooter tone="light" />
       </div>
+
+      <QuietSceneFooter tone="dark" />
     </section>
   );
 }

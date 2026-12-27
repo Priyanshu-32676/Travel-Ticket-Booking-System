@@ -22,7 +22,7 @@ export default function ContactPage() {
   }
 
   return (
-    <section className="relative flex min-h-[calc(100dvh-4rem)] flex-col justify-between overflow-hidden bg-[#ddebf2] lg:h-[calc(100dvh-4rem)]">
+    <section className="relative flex min-h-[calc(100dvh-65px)] flex-col justify-between overflow-hidden bg-[#ddebf2] lg:h-[calc(100dvh-65px)]">
       {/* Desktop full-height right-aligned image with seamless left-edge fade */}
       <div
         aria-hidden="true"
