@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import PassengerList from '../../components/booking/PassengerList';
@@ -9,16 +10,16 @@ import { createBookingRequest } from '../../services/bookingService';
 import { formatDate } from '../../utils/formatters';
 
 const TRAVEL_TYPES = [
-  { value: 'train', label: 'Train' },
-  { value: 'flight', label: 'Flight' },
-  { value: 'bus', label: 'Bus' },
+  { value: 'Flight', label: 'Flight' },
+  { value: 'Train', label: 'Train' },
+  { value: 'Bus', label: 'Bus' },
 ];
 
 const EMPTY_PASSENGER = {
   fullName: '',
   age: '',
   gender: '',
-  passengerType: 'Adult',
+  passengerType: 'adult',
 };
 
 const STEPS = [
@@ -37,7 +38,7 @@ export default function NewBookingPage() {
   const stepHeadingRef = useRef(null);
 
   const [journey, setJourney] = useState({
-    travelType: 'train',
+    travelType: 'Flight',
     source: '',
     destination: '',
     journeyDate: '',
@@ -53,9 +54,9 @@ export default function NewBookingPage() {
   const [journeyErrors, setJourneyErrors] = useState({});
   const [passengerErrors, setPassengerErrors] = useState({ list: '', items: [] });
   const [submitting, setSubmitting] = useState(false);
-  const [submittedReference, setSubmittedReference] = useState('');
+  const [submittedBooking, setSubmittedBooking] = useState(null);
 
-  const isTrain = journey.travelType === 'train';
+  const isTrain = journey.travelType === 'Train';
   const isTatkal = isTrain && journey.bookingType === 'tatkal';
   const todayIso = new Date().toISOString().split('T')[0];
 
@@ -74,6 +75,10 @@ export default function NewBookingPage() {
   }
 
   function validateStep1() {
+    if (isTrain) {
+      return false;
+    }
+
     const errors = {};
     if (!journey.travelType) errors.travelType = 'Select a travel type.';
     if (!journey.source.trim()) {
@@ -88,20 +93,12 @@ export default function NewBookingPage() {
       errors.journeyDate = 'Journey date cannot be in the past.';
     }
 
-    if (journey.returnDate && journey.journeyDate && journey.returnDate < journey.journeyDate) {
+    if (
+      journey.returnDate &&
+      journey.journeyDate &&
+      journey.returnDate < journey.journeyDate
+    ) {
       errors.returnDate = 'Return date must be on or after the journey date.';
-    }
-
-    if (isTrain) {
-      if (!journey.trainNumberOrName.trim()) {
-        errors.trainNumberOrName = 'Enter the train number or name.';
-      }
-      if (!journey.trainClass) {
-        errors.trainClass = 'Select a train class.';
-      }
-      if (!journey.boardingStation.trim()) {
-        errors.boardingStation = 'Enter the boarding station.';
-      }
     }
 
     setJourneyErrors(errors);
@@ -113,8 +110,13 @@ export default function NewBookingPage() {
       const err = {};
       if (!p.fullName.trim()) err.fullName = 'Required';
       const numericAge = Number(p.age);
-      if (!p.age.toString().trim() || Number.isNaN(numericAge) || numericAge < 0 || numericAge > 120) {
-        err.age = 'Enter age (0-120)';
+      if (
+        !p.age.toString().trim() ||
+        !Number.isInteger(numericAge) ||
+        numericAge <= 0 ||
+        numericAge > 120
+      ) {
+        err.age = 'Enter age (1-120)';
       }
       if (!p.gender) err.gender = 'Required';
       if (!p.passengerType) err.passengerType = 'Required';
@@ -158,7 +160,7 @@ export default function NewBookingPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || isTrain) return;
     if (!validateStep1() || !validateStep2()) return;
 
     setSubmitting(true);
@@ -173,24 +175,40 @@ export default function NewBookingPage() {
       return;
     }
 
-    setSubmittedReference(data.reference);
+    setSubmittedBooking(data);
     toast.success('Booking request submitted.');
   }
 
-  if (submittedReference) {
+  if (submittedBooking) {
     return (
       <div className="max-w-2xl">
-        <div className="card-surface p-6 sm:p-8">
+        <div className="card-surface space-y-4 p-6 sm:p-8">
           <div className="flex items-center gap-2 text-emerald-700">
             <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
             <h1 className="text-xl font-bold text-slate-900">
               Booking request received
             </h1>
           </div>
-          <p className="mt-3 text-sm text-slate-600">
+          <p className="text-sm text-slate-600">
             Your booking reference is{' '}
-            <span className="font-semibold text-slate-900">{submittedReference}</span>.
+            <span className="font-semibold text-slate-900">
+              {submittedBooking.reference}
+            </span>
+            .
           </p>
+          <div className="flex flex-wrap gap-3 pt-2">
+            {submittedBooking.bookingId ? (
+              <Link
+                to={`/customer/bookings/${submittedBooking.bookingId}`}
+                className="btn-primary"
+              >
+                View booking details
+              </Link>
+            ) : null}
+            <Link to="/customer/bookings" className="btn-secondary">
+              Go to My bookings
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -260,11 +278,19 @@ export default function NewBookingPage() {
             </div>
 
             {isTrain ? (
-              <TrainFields
-                values={journey}
-                errors={journeyErrors}
-                onChange={handleJourneyChange}
-              />
+              <>
+                <div
+                  role="status"
+                  className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+                >
+                  Train booking is currently unavailable.
+                </div>
+                <TrainFields
+                  values={journey}
+                  errors={journeyErrors}
+                  onChange={handleJourneyChange}
+                />
+              </>
             ) : null}
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -381,6 +407,7 @@ export default function NewBookingPage() {
             <div className="flex justify-end">
               <button
                 type="button"
+                disabled={isTrain}
                 onClick={() => {
                   if (validateStep1()) moveStep(2);
                 }}
@@ -448,9 +475,8 @@ export default function NewBookingPage() {
             <dl className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs font-medium text-slate-500">Travel type</dt>
-                <dd className="mt-0.5 font-medium capitalize text-slate-900">
+                <dd className="mt-0.5 font-medium text-slate-900">
                   {journey.travelType}
-                  {isTrain ? ` (${journey.bookingType})` : ''}
                 </dd>
               </div>
               <div>
@@ -472,24 +498,6 @@ export default function NewBookingPage() {
                     {formatDate(journey.returnDate)}
                   </dd>
                 </div>
-              ) : null}
-              {isTrain ? (
-                <>
-                  <div>
-                    <dt className="text-xs font-medium text-slate-500">Train</dt>
-                    <dd className="mt-0.5 font-medium text-slate-900">
-                      {journey.trainNumberOrName} ({journey.trainClass})
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs font-medium text-slate-500">
-                      Boarding &amp; berth
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-slate-900">
-                      {journey.boardingStation} · {journey.berthPreference}
-                    </dd>
-                  </div>
-                </>
               ) : null}
               {journey.specialRequirements ? (
                 <div className="sm:col-span-2">
@@ -514,19 +522,13 @@ export default function NewBookingPage() {
                     className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
                   >
                     <span className="font-medium text-slate-900">{p.fullName}</span>
-                    <span className="text-slate-600">
+                    <span className="capitalize text-slate-600">
                       {p.age} yrs · {p.gender} · {p.passengerType}
                     </span>
                   </li>
                 ))}
               </ul>
             </div>
-
-            {isTatkal ? (
-              <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                A Tatkal request does not guarantee a confirmed ticket.
-              </p>
-            ) : null}
 
             <div className="flex flex-wrap justify-between gap-3">
               <button
@@ -540,7 +542,7 @@ export default function NewBookingPage() {
               </button>
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || isTrain}
                 className="btn-primary"
               >
                 {submitting ? 'Sending request...' : 'Send booking request'}

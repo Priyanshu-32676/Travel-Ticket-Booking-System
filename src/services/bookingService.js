@@ -1,30 +1,208 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { toFriendlyError } from '../utils/errorMessages';
 
-// createBookingRequest and listMyBookings belong to Phase 3 / Phase 6.
+export const CANCELLABLE_BOOKING_STATUSES = [
+  'request_submitted',
+  'under_review',
+  'quotation_sent',
+  'quotation_rejected',
+  'payment_pending',
+  'payment_rejected',
+];
 
-export async function createBookingRequest() {
-  return {
-    data: null,
-    error: 'Booking requests cannot be submitted right now. Please try again later.',
-  };
+function assertSupabaseReady() {
+  if (!isSupabaseConfigured || !supabase) {
+    return 'Service configuration is not ready yet. Please try again later.';
+  }
+  return null;
 }
 
-export async function listMyBookings() {
-  return {
-    data: [],
-    total: 0,
-    error: null,
-  };
+export async function createBookingRequest({ journey, passengers }) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
+
+  if (journey.travelType === 'Train') {
+    return {
+      data: null,
+      error: 'Train booking is currently unavailable.',
+    };
+  }
+
+  try {
+    const payload = {
+      p_travel_type: journey.travelType,
+      p_source: journey.source.trim(),
+      p_destination: journey.destination.trim(),
+      p_journey_date: journey.journeyDate,
+      p_return_date: journey.returnDate ? journey.returnDate : null,
+      p_special_requirements: journey.specialRequirements.trim()
+        ? journey.specialRequirements.trim()
+        : null,
+      p_passengers: passengers.map((p) => ({
+        full_name: p.fullName.trim(),
+        age: Number(p.age),
+        gender: p.gender,
+        passenger_type: p.passengerType,
+      })),
+    };
+
+    const { data, error } = await supabase.rpc('create_booking', payload);
+    if (error) {
+      return { data: null, error: toFriendlyError(error) };
+    }
+
+    return {
+      data: {
+        bookingId: data?.booking_id,
+        reference: data?.booking_reference,
+        status: data?.status,
+      },
+      error: null,
+    };
+  } catch (err) {
+    return { data: null, error: toFriendlyError(err) };
+  }
+}
+
+export async function getCustomerDashboardData() {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
+
+  try {
+    const [{ data: bookings, error: bookingsError }, { count: unreadCount }] =
+      await Promise.all([
+        supabase
+          .from('bookings')
+          .select(
+            'id, booking_reference, travel_type, source, destination, journey_date, status, created_at'
+          )
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('notifications')
+          .select('id', { count: 'exact', head: true })
+          .eq('is_read', false),
+      ]);
+
+    if (bookingsError) {
+      return { data: null, error: toFriendlyError(bookingsError) };
+    }
+
+    const rows = bookings || [];
+    const totalBookings = rows.length;
+    const confirmedBookings = rows.filter((b) => b.status === 'confirmed').length;
+    const pendingPayments = rows.filter(
+      (b) => b.status === 'payment_pending' || b.status === 'payment_rejected'
+    ).length;
+    const pendingBookings = rows.filter(
+      (b) => b.status !== 'confirmed' && b.status !== 'cancelled'
+    ).length;
+
+    return {
+      data: {
+        totalBookings,
+        pendingBookings,
+        confirmedBookings,
+        pendingPayments,
+        unreadNotifications: unreadCount || 0,
+        recentBookings: rows.slice(0, 5).map((b) => ({
+          id: b.id,
+          reference: b.booking_reference,
+          travelType: b.travel_type,
+          source: b.source,
+          destination: b.destination,
+          journeyDate: b.journey_date,
+          status: b.status,
+          createdAt: b.created_at,
+        })),
+      },
+      error: null,
+    };
+  } catch (err) {
+    return { data: null, error: toFriendlyError(err) };
+  }
+}
+
+export async function listMyBookings({
+  search = '',
+  travelType = '',
+  status = '',
+  sortBy = 'created_desc',
+  page = 1,
+  pageSize = 10,
+} = {}) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: [], total: 0, error: notReady };
+
+  try {
+    let query = supabase
+      .from('bookings')
+      .select(
+        'id, booking_reference, travel_type, source, destination, journey_date, passenger_count, status, created_at',
+        { count: 'exact' }
+      );
+
+    if (travelType) {
+      query = query.eq('travel_type', travelType);
+    }
+    if (status) {
+      query = query.eq('status', status);
+    }
+
+    const cleanSearch = search.trim();
+    if (cleanSearch) {
+      const safePattern = `%${cleanSearch.replace(/[%_,]/g, '')}%`;
+      query = query.or(
+        `booking_reference.ilike.${safePattern},source.ilike.${safePattern},destination.ilike.${safePattern}`
+      );
+    }
+
+    switch (sortBy) {
+      case 'created_asc':
+        query = query.order('created_at', { ascending: true });
+        break;
+      case 'journey_asc':
+        query = query.order('journey_date', { ascending: true });
+        break;
+      case 'journey_desc':
+        query = query.order('journey_date', { ascending: false });
+        break;
+      default:
+        query = query.order('created_at', { ascending: false });
+        break;
+    }
+
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+    query = query.range(from, to);
+
+    const { data, count, error } = await query;
+    if (error) {
+      return { data: [], total: 0, error: toFriendlyError(error) };
+    }
+
+    return {
+      data: (data || []).map((row) => ({
+        id: row.id,
+        reference: row.booking_reference,
+        travelType: row.travel_type,
+        source: row.source,
+        destination: row.destination,
+        journeyDate: row.journey_date,
+        passengerCount: row.passenger_count,
+        status: row.status,
+        createdAt: row.created_at,
+      })),
+      total: count || 0,
+      error: null,
+    };
+  } catch (err) {
+    return { data: [], total: 0, error: toFriendlyError(err) };
+  }
 }
 
 export async function getMyBookingDetails(bookingId) {
-  if (!isSupabaseConfigured || !supabase) {
-    return {
-      data: null,
-      error: 'Service configuration is not ready yet. Please try again later.',
-    };
-  }
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
 
   try {
     const { data: booking, error: bookingError } = await supabase
@@ -150,6 +328,24 @@ export async function getMyBookingDetails(bookingId) {
       },
       error: null,
     };
+  } catch (err) {
+    return { data: null, error: toFriendlyError(err) };
+  }
+}
+
+export async function cancelBooking(bookingId, remarks = '') {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
+
+  try {
+    const { data, error } = await supabase.rpc('cancel_booking', {
+      p_booking_id: bookingId,
+      p_remarks: remarks ? remarks.trim() : null,
+    });
+    if (error) {
+      return { data: null, error: toFriendlyError(error) };
+    }
+    return { data, error: null };
   } catch (err) {
     return { data: null, error: toFriendlyError(err) };
   }

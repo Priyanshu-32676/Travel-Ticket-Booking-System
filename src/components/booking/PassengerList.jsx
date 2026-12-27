@@ -1,7 +1,16 @@
 import { Plus, Trash2 } from 'lucide-react';
 
-const GENDERS = ['Male', 'Female', 'Other'];
-const PASSENGER_TYPES = ['Adult', 'Child', 'Senior Citizen'];
+const GENDERS = [
+  { value: 'male', label: 'Male' },
+  { value: 'female', label: 'Female' },
+  { value: 'other', label: 'Other' },
+];
+
+const PASSENGER_TYPES = [
+  { value: 'adult', label: 'Adult' },
+  { value: 'child', label: 'Child' },
+  { value: 'infant', label: 'Infant' },
+];
 
 export default function PassengerList({
   passengers,
@@ -132,8 +141,8 @@ export default function PassengerList({
                   >
                     <option value="">Select</option>
                     {GENDERS.map((g) => (
-                      <option key={g} value={g}>
-                        {g}
+                      <option key={g.value} value={g.value}>
+                        {g.label}
                       </option>
                     ))}
                   </select>
@@ -160,8 +169,8 @@ export default function PassengerList({
                     className="field-input"
                   >
                     {PASSENGER_TYPES.map((pt) => (
-                      <option key={pt} value={pt}>
-                        {pt}
+                      <option key={pt.value} value={pt.value}>
+                        {pt.label}
                       </option>
                     ))}
                   </select>

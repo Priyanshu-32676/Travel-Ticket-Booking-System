@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Download } from 'lucide-react';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -9,10 +10,18 @@ import PaymentInstructions from '../../components/payment/PaymentInstructions';
 import PaymentUploadForm from '../../components/payment/PaymentUploadForm';
 import QuotationCard from '../../components/payment/QuotationCard';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { getMyBookingDetails } from '../../services/bookingService';
+import {
+  CANCELLABLE_BOOKING_STATUSES,
+  cancelBooking,
+  getMyBookingDetails,
+} from '../../services/bookingService';
 import { acceptQuotation, rejectQuotation } from '../../services/paymentService';
 import { getConfirmedTicketSignedUrl } from '../../services/ticketService';
-import { formatDate, formatDateTime } from '../../utils/formatters';
+import {
+  formatDate,
+  formatDateTime,
+  getBookingStatusMeta,
+} from '../../utils/formatters';
 
 export default function BookingDetailsPage() {
   const { id } = useParams();
@@ -21,6 +30,10 @@ export default function BookingDetailsPage() {
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelRemarks, setCancelRemarks] = useState('');
+  const [cancelling, setCancelling] = useState(false);
 
   async function fetchDetails() {
     setLoading(true);
@@ -68,9 +81,31 @@ export default function BookingDetailsPage() {
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 
+  async function handleConfirmCancel() {
+    setCancelling(true);
+    const { error: cancelError } = await cancelBooking(id, cancelRemarks);
+    setCancelling(false);
+
+    if (cancelError) {
+      toast.error(cancelError);
+      return;
+    }
+
+    toast.success('Booking cancelled.');
+    setCancelOpen(false);
+    setCancelRemarks('');
+    fetchDetails();
+  }
+
   const showPaymentSection =
     booking?.status === 'payment_pending' ||
     booking?.status === 'payment_rejected';
+
+  const canCancel = Boolean(
+    booking?.status && CANCELLABLE_BOOKING_STATUSES.includes(booking.status)
+  );
+
+  const statusMeta = getBookingStatusMeta(booking?.status);
 
   return (
     <div className="space-y-6">
@@ -102,7 +137,7 @@ export default function BookingDetailsPage() {
                   {booking.reference}
                 </p>
               </div>
-              {booking.status ? <StatusBadge label={booking.status} /> : null}
+              <StatusBadge label={statusMeta.label} variant={statusMeta.variant} />
             </div>
 
             <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -122,6 +157,24 @@ export default function BookingDetailsPage() {
                   {formatDate(booking.journeyDate)}
                 </dd>
               </div>
+              {booking.returnDate ? (
+                <div>
+                  <dt className="text-xs font-medium text-slate-500">Return date</dt>
+                  <dd className="mt-0.5 text-slate-900">
+                    {formatDate(booking.returnDate)}
+                  </dd>
+                </div>
+              ) : null}
+              {booking.specialRequirements ? (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-medium text-slate-500">
+                    Special requirements
+                  </dt>
+                  <dd className="mt-0.5 text-slate-800">
+                    {booking.specialRequirements}
+                  </dd>
+                </div>
+              ) : null}
             </dl>
           </section>
 
@@ -218,6 +271,73 @@ export default function BookingDetailsPage() {
                   <span>Download ticket</span>
                 </button>
               </div>
+            </section>
+          ) : null}
+
+          {booking.history?.length ? (
+            <section className="card-surface p-6">
+              <h2 className="text-lg font-semibold text-slate-900">
+                Status history
+              </h2>
+              <ol className="mt-3 space-y-2 text-sm">
+                {booking.history.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-2 last:border-b-0"
+                  >
+                    <div>
+                      <span className="font-medium text-slate-900">
+                        {getBookingStatusMeta(entry.newStatus).label}
+                      </span>
+                      {entry.remarks ? (
+                        <span className="ml-2 text-slate-600">
+                          — {entry.remarks}
+                        </span>
+                      ) : null}
+                    </div>
+                    <span className="text-xs text-slate-500">
+                      {formatDateTime(entry.createdAt)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
+
+          {canCancel ? (
+            <section className="card-surface space-y-3 p-6">
+              <h2 className="text-base font-semibold text-slate-900">
+                Cancel booking
+              </h2>
+              <div className="max-w-md">
+                <label htmlFor="cancel-remarks" className="field-label">
+                  Reason for cancellation (optional)
+                </label>
+                <input
+                  id="cancel-remarks"
+                  type="text"
+                  value={cancelRemarks}
+                  onChange={(e) => setCancelRemarks(e.target.value)}
+                  className="field-input"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setCancelOpen(true)}
+                className="btn-secondary border-red-300 text-red-700 hover:bg-red-50"
+              >
+                Cancel booking
+              </button>
+
+              <ConfirmDialog
+                open={cancelOpen}
+                title="Cancel booking?"
+                message={`Confirm cancelling booking ${booking.reference}. This action cannot be undone.`}
+                confirmLabel="Cancel booking"
+                onConfirm={handleConfirmCancel}
+                onCancel={() => setCancelOpen(false)}
+                busy={cancelling}
+              />
             </section>
           ) : null}
         </div>

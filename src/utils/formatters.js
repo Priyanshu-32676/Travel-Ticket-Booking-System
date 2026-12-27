@@ -54,3 +54,28 @@ export function normalizePhoneE164(rawInput, defaultCountryCode = '+91') {
 export function looksLikeEmail(value) {
   return typeof value === 'string' && value.includes('@');
 }
+
+const BOOKING_STATUS_META = {
+  request_submitted: { label: 'Request submitted', variant: 'info' },
+  under_review: { label: 'Under review', variant: 'info' },
+  quotation_sent: { label: 'Quotation sent', variant: 'warning' },
+  quotation_rejected: { label: 'Quotation rejected', variant: 'danger' },
+  payment_pending: { label: 'Payment pending', variant: 'warning' },
+  receipt_submitted: { label: 'Receipt submitted', variant: 'info' },
+  payment_verification: { label: 'Payment verification', variant: 'info' },
+  payment_rejected: { label: 'Payment rejected', variant: 'danger' },
+  payment_verified: { label: 'Payment verified', variant: 'success' },
+  booking_in_progress: { label: 'Booking in progress', variant: 'info' },
+  confirmed: { label: 'Confirmed', variant: 'success' },
+  cancelled: { label: 'Cancelled', variant: 'neutral' },
+};
+
+export function getBookingStatusMeta(status) {
+  if (!status) return { label: 'Unknown', variant: 'neutral' };
+  return (
+    BOOKING_STATUS_META[status] || {
+      label: status.replace(/_/g, ' '),
+      variant: 'neutral',
+    }
+  );
+}
