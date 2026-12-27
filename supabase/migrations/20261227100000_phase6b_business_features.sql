@@ -47,6 +47,120 @@ REVOKE SELECT ON TABLE public.tickets FROM authenticated;
 GRANT SELECT (id, booking_id, ticket_number, file_path, file_name, uploaded_by, uploaded_at)
   ON TABLE public.tickets TO authenticated;
 
+-- 5b. Public policy & payment instruction columns on agency_settings
+ALTER TABLE public.agency_settings
+  ADD COLUMN IF NOT EXISTS terms_and_conditions TEXT,
+  ADD COLUMN IF NOT EXISTS privacy_policy TEXT,
+  ADD COLUMN IF NOT EXISTS refund_policy TEXT,
+  ADD COLUMN IF NOT EXISTS payment_instructions TEXT;
+
+-- 5c. 6-argument finalize_ticket_upload (retires 5-arg signature without CASCADE)
+DROP FUNCTION IF EXISTS public.finalize_ticket_upload(UUID, UUID, TEXT, TEXT, TEXT);
+
+CREATE OR REPLACE FUNCTION public.finalize_ticket_upload(
+  p_admin_id UUID,
+  p_booking_id UUID,
+  p_ticket_number TEXT,
+  p_file_path TEXT,
+  p_file_name TEXT,
+  p_actual_ticket_cost NUMERIC
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_b public.bookings%ROWTYPE;
+  v_ticket_id UUID;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = p_admin_id AND role = 'admin') THEN
+    RAISE EXCEPTION 'FORBIDDEN_ROLE: Admin required' USING ERRCODE = 'P0001';
+  END IF;
+  IF p_actual_ticket_cost IS NULL OR p_actual_ticket_cost < 0 THEN
+    RAISE EXCEPTION 'VALIDATION_ERROR: Nonnegative actual_ticket_cost required' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT * INTO v_b FROM public.bookings WHERE id = p_booking_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'NOT_FOUND: Booking not found' USING ERRCODE = 'P0001';
+  END IF;
+  IF v_b.status <> 'confirmed' THEN
+    RAISE EXCEPTION 'INVALID_STATUS_TRANSITION: Booking must be confirmed' USING ERRCODE = 'P0001';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.payments WHERE booking_id = p_booking_id AND status = 'verified') THEN
+    RAISE EXCEPTION 'VALIDATION_ERROR: Verified payment required' USING ERRCODE = 'P0001';
+  END IF;
+
+  INSERT INTO public.tickets (booking_id, ticket_number, file_path, file_name, uploaded_by, actual_ticket_cost)
+  VALUES (p_booking_id, NULLIF(trim(COALESCE(p_ticket_number, '')), ''), p_file_path, p_file_name, p_admin_id, p_actual_ticket_cost)
+  RETURNING id INTO v_ticket_id;
+
+  PERFORM private.notify_user(v_b.customer_id, p_booking_id, 'Ticket Available', 'Your confirmed ticket for ' || v_b.booking_reference || ' is ready to download.');
+  PERFORM private.log_audit(p_admin_id, 'UPLOAD_CONFIRMED_TICKET', 'tickets', v_ticket_id, jsonb_build_object('booking_id', p_booking_id));
+
+  RETURN jsonb_build_object('ticket_id', v_ticket_id, 'booking_id', p_booking_id);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.finalize_ticket_upload(UUID, UUID, TEXT, TEXT, TEXT, NUMERIC) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.finalize_ticket_upload(UUID, UUID, TEXT, TEXT, TEXT, NUMERIC) TO service_role;
+
+-- 5d. Server-only ticket replacement
+CREATE OR REPLACE FUNCTION public.replace_confirmed_ticket(
+  p_admin_id UUID,
+  p_ticket_id UUID,
+  p_ticket_number TEXT,
+  p_file_path TEXT,
+  p_file_name TEXT,
+  p_actual_ticket_cost NUMERIC,
+  p_reason TEXT
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_t public.tickets%ROWTYPE;
+  v_b public.bookings%ROWTYPE;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = p_admin_id AND role = 'admin') THEN
+    RAISE EXCEPTION 'FORBIDDEN_ROLE: Admin required' USING ERRCODE = 'P0001';
+  END IF;
+  IF NULLIF(trim(COALESCE(p_reason, '')), '') IS NULL OR p_actual_ticket_cost IS NULL OR p_actual_ticket_cost < 0 THEN
+    RAISE EXCEPTION 'VALIDATION_ERROR: Reason and nonnegative cost required' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT * INTO v_t FROM public.tickets WHERE id = p_ticket_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'NOT_FOUND: Ticket not found' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT * INTO v_b FROM public.bookings WHERE id = v_t.booking_id FOR UPDATE;
+  IF v_b.status <> 'confirmed' THEN
+    RAISE EXCEPTION 'INVALID_STATUS_TRANSITION: Booking must be confirmed' USING ERRCODE = 'P0001';
+  END IF;
+
+  UPDATE public.tickets
+  SET ticket_number = NULLIF(trim(COALESCE(p_ticket_number, '')), ''),
+      file_path = p_file_path,
+      file_name = p_file_name,
+      uploaded_by = p_admin_id,
+      actual_ticket_cost = p_actual_ticket_cost,
+      uploaded_at = now()
+  WHERE id = p_ticket_id;
+
+  PERFORM private.notify_user(v_b.customer_id, v_b.id, 'Ticket Updated', 'Your ticket for ' || v_b.booking_reference || ' has been updated.');
+  PERFORM private.log_audit(p_admin_id, 'REPLACE_CONFIRMED_TICKET', 'tickets', p_ticket_id, jsonb_build_object('old_file_path', v_t.file_path, 'reason', trim(p_reason)));
+
+  RETURN jsonb_build_object('ticket_id', p_ticket_id, 'booking_id', v_b.id);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.replace_confirmed_ticket(UUID, UUID, TEXT, TEXT, TEXT, NUMERIC, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.replace_confirmed_ticket(UUID, UUID, TEXT, TEXT, TEXT, NUMERIC, TEXT) TO service_role;
+
 -- 6. Public primary admin contact & public agency info (anon + authenticated)
 CREATE OR REPLACE FUNCTION public.get_primary_admin_contact()
 RETURNS JSONB
@@ -88,7 +202,11 @@ AS $$
         'address', address,
         'logo_path', logo_path,
         'tatkal_customer_cutoff_label', tatkal_customer_cutoff_label,
-        'tatkal_max_passengers', tatkal_max_passengers
+        'tatkal_max_passengers', tatkal_max_passengers,
+        'terms_and_conditions', terms_and_conditions,
+        'privacy_policy', privacy_policy,
+        'refund_policy', refund_policy,
+        'payment_instructions', payment_instructions
       )
       FROM public.agency_settings
       LIMIT 1
