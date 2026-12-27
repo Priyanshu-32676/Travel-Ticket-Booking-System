@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FileSpreadsheet } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
@@ -10,6 +11,7 @@ import {
   createDraftQuotation,
   expireOverdueQuotations,
   getMyPaymentDetails,
+  listAdminBookings,
   listAdminQuotations,
   sendQuotation,
 } from '../../services/adminService';
@@ -17,13 +19,18 @@ import { formatCurrency, formatDateTime } from '../../utils/formatters';
 
 export default function AdminQuotationsPage() {
   useDocumentTitle('Quotations');
+  const [searchParams] = useSearchParams();
+  const initialBookingId = searchParams.get('bookingId') || '';
+  const initialRef = searchParams.get('ref') || '';
 
   const [quotations, setQuotations] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const [form, setForm] = useState({
-    bookingReference: '',
+    bookingId: initialBookingId,
+    bookingReference: initialRef,
     amount: '',
     serviceCharge: '',
     validUntil: '',
@@ -35,9 +42,10 @@ export default function AdminQuotationsPage() {
   async function loadQuotations() {
     setLoading(true);
     setError('');
-    const [result, payResult] = await Promise.all([
+    const [result, payResult, bookingsResult] = await Promise.all([
       listAdminQuotations(),
       getMyPaymentDetails(),
+      listAdminBookings({ sort: 'created_desc' }),
     ]);
     if (result.error) {
       setError(result.error);
@@ -45,6 +53,25 @@ export default function AdminQuotationsPage() {
     } else {
       setQuotations(result.data || []);
     }
+
+    const eligibleBookings = (bookingsResult.data || []).filter(
+      (b) => b.status === 'under_review' || b.status === 'quotation_rejected'
+    );
+    setBookings(eligibleBookings);
+
+    if (initialBookingId) {
+      const matched = (bookingsResult.data || []).find(
+        (b) => b.id === initialBookingId
+      );
+      if (matched) {
+        setForm((prev) => ({
+          ...prev,
+          bookingId: matched.id,
+          bookingReference: matched.reference,
+        }));
+      }
+    }
+
     setHasPaymentDetails(
       Boolean(payResult.data?.accountHolderName && payResult.data?.upiId)
     );
@@ -55,10 +82,20 @@ export default function AdminQuotationsPage() {
     loadQuotations();
   }, []);
 
+  function handleSelectBooking(e) {
+    const selectedId = e.target.value;
+    const matched = bookings.find((b) => b.id === selectedId);
+    setForm((prev) => ({
+      ...prev,
+      bookingId: selectedId,
+      bookingReference: matched ? matched.reference : '',
+    }));
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (!form.bookingReference.trim() || !form.amount || !form.validUntil) {
-      toast.error('Enter booking reference, base amount, and valid until date.');
+      toast.error('Select a booking and enter base amount and valid until date.');
       return;
     }
 
@@ -79,6 +116,7 @@ export default function AdminQuotationsPage() {
 
     toast.success('Draft quotation created.');
     setForm({
+      bookingId: '',
       bookingReference: '',
       amount: '',
       serviceCharge: '',
@@ -139,19 +177,41 @@ export default function AdminQuotationsPage() {
         <h2 className="text-base font-semibold text-slate-900">
           Create draft quotation
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div>
+            <label htmlFor="q-booking" className="field-label">
+              Booking <span aria-hidden="true">*</span>
+            </label>
+            <select
+              id="q-booking"
+              required
+              value={form.bookingId}
+              onChange={handleSelectBooking}
+              className="field-input"
+            >
+              <option value="">Select booking</option>
+              {form.bookingId &&
+              !bookings.some((b) => b.id === form.bookingId) ? (
+                <option value={form.bookingId}>{form.bookingReference}</option>
+              ) : null}
+              {bookings.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.reference} — {b.customerName || b.travelType}
+                </option>
+              ))}
+            </select>
+          </div>
           <div>
             <label htmlFor="q-ref" className="field-label">
-              Booking reference <span aria-hidden="true">*</span>
+              Booking reference
             </label>
             <input
               id="q-ref"
               type="text"
-              required
+              readOnly
+              disabled
               value={form.bookingReference}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, bookingReference: e.target.value }))
-              }
+              placeholder="Auto-filled"
               className="field-input"
             />
           </div>

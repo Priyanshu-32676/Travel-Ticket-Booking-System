@@ -1,4 +1,4 @@
-import { Building2, Mail, MapPin, Phone } from 'lucide-react';
+import { Info, Mail, MapPin, Phone } from 'lucide-react';
 import contactSupportImg from '../../assets/contact-support.webp';
 import LoadingState from '../../components/common/LoadingState';
 import QuietSceneFooter from '../../components/layout/QuietSceneFooter';
@@ -15,6 +15,36 @@ export default function ContactPage() {
   const agencyName = settings?.agencyName?.trim() || '';
 
   const hasContactDetails = Boolean(phone || email || address);
+
+  const rows = [
+    phone
+      ? {
+          key: 'phone',
+          label: 'Phone',
+          value: phone,
+          href: `tel:${phone.replace(/\s+/g, '')}`,
+          icon: Phone,
+        }
+      : null,
+    email
+      ? {
+          key: 'email',
+          label: 'Email',
+          value: email,
+          href: `mailto:${email}`,
+          icon: Mail,
+        }
+      : null,
+    address
+      ? {
+          key: 'address',
+          label: 'Address',
+          value: address,
+          href: null,
+          icon: MapPin,
+        }
+      : null,
+  ].filter(Boolean);
 
   return (
     <section className="relative flex min-h-[calc(100dvh-65px)] flex-col justify-between overflow-hidden bg-[#ddebf2] lg:h-[calc(100dvh-65px)]">
@@ -34,113 +64,82 @@ export default function ContactPage() {
       </div>
 
       <div className="container-page relative z-10 flex flex-1 items-center py-8 lg:py-0">
-        <div className="w-full max-w-md">
-          <h1 className="animate-fade-up text-2xl font-bold text-slate-900 sm:text-3xl">
-            Contact
-          </h1>
+        <div className="animate-fade-up contact-card-lift w-full overflow-hidden rounded-[20px] border border-sky-900/5 bg-[#f7fbfe]/92 shadow-[0_18px_45px_-15px_rgba(15,41,66,0.12)] lg:max-w-[440px]">
+          <div className="h-[3px] w-full bg-[#0ea5e9]" aria-hidden="true" />
 
-          {loading ? (
-            <div className="mt-4">
-              <LoadingState label="Loading contact details..." />
-            </div>
-          ) : error ? (
-            <div className="mt-4 space-y-3" role="alert">
-              <p className="text-sm text-red-700">
-                Unable to load contact details
+          <div className="p-7 sm:p-8">
+            <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+              Contact
+            </h1>
+
+            {hasContactDetails && agencyName ? (
+              <p className="mt-1 text-sm font-medium text-slate-600">
+                {agencyName}
               </p>
-              <button
-                type="button"
-                onClick={retry}
-                className="btn-secondary"
-              >
-                Retry
-              </button>
-            </div>
-          ) : hasContactDetails ? (
-            <div className="animate-fade-up animate-delay-1 mt-6 space-y-4">
-              {agencyName ? (
-                <div className="flex items-start gap-3">
-                  <Building2
-                    className="mt-0.5 h-5 w-5 shrink-0 text-brand-800"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
-                      Agency
-                    </p>
-                    <p className="mt-0.5 text-sm font-medium text-slate-900">
-                      {agencyName}
-                    </p>
-                  </div>
-                </div>
-              ) : null}
+            ) : null}
 
-              {phone ? (
-                <div className="flex items-start gap-3">
-                  <Phone
-                    className="mt-0.5 h-5 w-5 shrink-0 text-brand-800"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
-                      Phone
-                    </p>
-                    <a
-                      href={`tel:${phone.replace(/\s+/g, '')}`}
-                      className="mt-0.5 inline-block text-sm font-medium text-brand-900 hover:underline"
-                    >
-                      {phone}
-                    </a>
+            {loading ? (
+              <div className="mt-5">
+                <LoadingState label="Loading contact details..." />
+              </div>
+            ) : error ? (
+              <div className="mt-5 space-y-3" role="alert">
+                <p className="text-sm text-red-700">
+                  Unable to load contact details
+                </p>
+                <button
+                  type="button"
+                  onClick={retry}
+                  className="btn-secondary"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : hasContactDetails ? (
+              <div className="mt-6 space-y-4">
+                {rows.map(({ key, label, value, href, icon: Icon }, idx) => (
+                  <div
+                    key={key}
+                    className={`animate-fade-up group flex items-start gap-3.5 animate-delay-${
+                      idx + 1
+                    }`}
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e6f4fb] text-brand-800 transition-colors duration-200 group-hover:bg-action-500 group-hover:text-white">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                        {label}
+                      </p>
+                      {href ? (
+                        <a
+                          href={href}
+                          className="mt-0.5 block break-words text-base font-medium text-slate-900 hover:text-brand-800 hover:underline"
+                        >
+                          {value}
+                        </a>
+                      ) : (
+                        <p className="mt-0.5 whitespace-pre-line break-words text-base font-medium text-slate-900">
+                          {value}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ) : null}
-
-              {email ? (
-                <div className="flex items-start gap-3">
-                  <Mail
-                    className="mt-0.5 h-5 w-5 shrink-0 text-brand-800"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
-                      Email
-                    </p>
-                    <a
-                      href={`mailto:${email}`}
-                      className="mt-0.5 inline-block break-all text-sm font-medium text-brand-900 hover:underline"
-                    >
-                      {email}
-                    </a>
-                  </div>
-                </div>
-              ) : null}
-
-              {address ? (
-                <div className="flex items-start gap-3">
-                  <MapPin
-                    className="mt-0.5 h-5 w-5 shrink-0 text-brand-800"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
-                      Address
-                    </p>
-                    <p className="mt-0.5 whitespace-pre-line text-sm text-slate-800">
-                      {address}
-                    </p>
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <p className="animate-fade-up animate-delay-1 mt-4 text-sm text-slate-700">
-              No information available
-            </p>
-          )}
+                ))}
+              </div>
+            ) : (
+              <div className="mt-6 flex flex-col items-center justify-center gap-2 py-4 text-center text-slate-600">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e6f4fb] text-brand-800">
+                  <Info className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <p className="text-sm font-medium">No information available</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      <QuietSceneFooter tone="dark" />
+      <QuietSceneFooter />
     </section>
   );
 }

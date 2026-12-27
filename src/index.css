@@ -110,6 +110,14 @@
   transform: translateY(-3px);
 }
 
+.contact-card-lift {
+  transition: transform 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.contact-card-lift:hover {
+  transform: translateY(-3px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-zoom,
   .animate-page-fade,
@@ -120,7 +128,9 @@
   }
 
   .tile-hover-lift,
-  .tile-hover-lift:hover {
+  .tile-hover-lift:hover,
+  .contact-card-lift,
+  .contact-card-lift:hover {
     transition: none !important;
     transform: none !important;
   }

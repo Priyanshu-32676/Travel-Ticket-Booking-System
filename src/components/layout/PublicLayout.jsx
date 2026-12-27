@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Menu, Ticket, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
+import logoImg from '../../assets/logo.png';
 import { useAuth } from '../../hooks/useAuth';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 
 function navLinkClass({ isActive }) {
   return `rounded-md px-3 py-2 text-sm font-medium transition-colors ${
     isActive
-      ? 'bg-brand-50 text-brand-800'
-      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+      ? 'bg-white text-brand-900 shadow-sm'
+      : 'text-slate-800 hover:bg-white/70 hover:text-brand-900'
   }`;
 }
 
@@ -19,12 +20,12 @@ export default function PublicLayout() {
   const { settings } = useAgencySettings();
 
   const isScenePage = ['/', '/services', '/contact'].includes(location.pathname);
-
   const dashboardPath = role === 'admin' ? '/admin' : '/customer';
   const hasTerms = Boolean(settings?.termsText);
   const hasPrivacy = Boolean(settings?.privacyText);
   const hasRefund = Boolean(settings?.refundText);
   const hasAnyPolicy = hasTerms || hasPrivacy || hasRefund;
+  const year = new Date().getFullYear();
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
@@ -35,25 +36,26 @@ export default function PublicLayout() {
         Skip to main content
       </a>
 
-      <header className="border-b border-slate-200 bg-white">
-        <div className="container-page flex h-16 items-center justify-between gap-4">
+      <header className="border-b border-[#bae6fd] bg-[#e6f4fb]">
+        <div className="container-page flex h-16 items-center justify-between gap-3">
           <Link
             to="/"
-            className="flex items-center gap-2.5 text-left font-semibold text-brand-900"
+            className="flex min-w-0 items-center gap-2.5 text-left"
           >
-            {settings?.logoUrl ? (
-              <img
-                src={settings.logoUrl}
-                alt="Tatkal & Normal Ticket Booking"
-                className="h-8 w-8 rounded object-contain"
-              />
-            ) : (
-              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-brand-800 text-white">
-                <Ticket className="h-4 w-4" aria-hidden="true" />
+            <img
+              src={logoImg}
+              alt="YatraSetu Travels"
+              width={44}
+              height={44}
+              className="h-10 w-10 shrink-0 object-contain sm:h-11 sm:w-11"
+            />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-bold text-slate-900 sm:text-base">
+                YatraSetu Travels
               </span>
-            )}
-            <span className="text-sm sm:text-base">
-              Tatkal &amp; Normal Ticket Booking
+              <span className="hidden truncate text-[11px] font-medium text-slate-700 sm:block">
+                Connecting You to Every Destination
+              </span>
             </span>
           </Link>
 
@@ -97,7 +99,7 @@ export default function PublicLayout() {
             aria-expanded={mobileOpen}
             aria-controls="public-mobile-nav"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-200 text-slate-700 hover:bg-slate-100 md:hidden"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md border border-[#bae6fd] bg-white/80 text-slate-800 hover:bg-white md:hidden"
           >
             {mobileOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -111,8 +113,11 @@ export default function PublicLayout() {
           <nav
             id="public-mobile-nav"
             aria-label="Mobile"
-            className="border-t border-slate-200 bg-white px-4 py-4 md:hidden"
+            className="border-t border-[#bae6fd] bg-[#e6f4fb] px-4 py-4 md:hidden"
           >
+            <p className="mb-3 text-xs font-medium text-slate-700">
+              Connecting You to Every Destination
+            </p>
             <div className="flex flex-col gap-1">
               <NavLink
                 to="/"
@@ -137,7 +142,7 @@ export default function PublicLayout() {
                 Contact
               </NavLink>
             </div>
-            <div className="mt-4 flex flex-col gap-2 border-t border-slate-200 pt-4">
+            <div className="mt-4 flex flex-col gap-2 border-t border-[#bae6fd] pt-4">
               {isAuthenticated ? (
                 <>
                   <Link
@@ -186,26 +191,31 @@ export default function PublicLayout() {
       </main>
 
       {!isScenePage ? (
-        <footer className="border-t border-slate-200 bg-white py-6">
-          <div className="container-page flex flex-wrap items-center justify-between gap-4 text-sm text-slate-600">
-            <p className="font-medium text-slate-800">
-              Tatkal &amp; Normal Ticket Booking
-            </p>
+        <footer className="bg-brand-900 py-5 text-white">
+          <div className="container-page flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="space-y-0.5">
+              <p className="font-medium">
+                &copy; {year} YatraSetu Travels. All rights reserved.
+              </p>
+              <p className="text-brand-200">
+                Developed by Kumar Priyanshu and Ashu Kumar
+              </p>
+            </div>
 
             {hasAnyPolicy ? (
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4 text-brand-100">
                 {hasTerms ? (
-                  <Link to="/terms" className="hover:text-brand-800">
+                  <Link to="/terms" className="hover:text-white">
                     Terms
                   </Link>
                 ) : null}
                 {hasPrivacy ? (
-                  <Link to="/privacy" className="hover:text-brand-800">
+                  <Link to="/privacy" className="hover:text-white">
                     Privacy
                   </Link>
                 ) : null}
                 {hasRefund ? (
-                  <Link to="/refund-and-cancellation" className="hover:text-brand-800">
+                  <Link to="/refund-and-cancellation" className="hover:text-white">
                     Refund
                   </Link>
                 ) : null}
