@@ -58,6 +58,9 @@ export default function PublicLayout() {
           </Link>
 
           <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+            <NavLink to="/" end className={navLinkClass}>
+              Home
+            </NavLink>
             <NavLink to="/services" className={navLinkClass}>
               Services
             </NavLink>
@@ -111,6 +114,14 @@ export default function PublicLayout() {
             className="border-t border-slate-200 bg-white px-4 py-4 md:hidden"
           >
             <div className="flex flex-col gap-1">
+              <NavLink
+                to="/"
+                end
+                className={navLinkClass}
+                onClick={() => setMobileOpen(false)}
+              >
+                Home
+              </NavLink>
               <NavLink
                 to="/services"
                 className={navLinkClass}
