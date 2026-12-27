@@ -20,12 +20,14 @@ if (import.meta.main) {
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   const client = createClient(url, key);
 
-  const [r1, r2, r3] = await Promise.all([
+  const [r1, r2, r3, r4, r5] = await Promise.all([
     client.from('payment_receipts').select('file_path'),
     client.from('tickets').select('file_path'),
     client.from('agency_settings').select('logo_path, payment_qr_path'),
+    client.from('admin_payment_profiles').select('qr_path'),
+    client.from('quotations').select('collector_qr_path'),
   ]);
-  if (r1.error || r2.error || r3.error) {
+  if (r1.error || r2.error || r3.error || r4.error || r5.error) {
     console.error('Fail-closed: database reference query failed');
     Deno.exit(1);
   }
@@ -37,6 +39,8 @@ if (import.meta.main) {
     if (x.logo_path) refs.add(x.logo_path);
     if (x.payment_qr_path) refs.add(x.payment_qr_path);
   });
+  r4.data?.forEach((x) => { if (x.qr_path) refs.add(x.qr_path); });
+  r5.data?.forEach((x) => { if (x.collector_qr_path) refs.add(x.collector_qr_path); });
 
   for (const bucket of ['payment-receipts', 'confirmed-tickets', 'agency-assets']) {
     const { data: objs, error } = await client.storage.from(bucket).list('', { limit: 1000 });

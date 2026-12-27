@@ -34,9 +34,14 @@ Deno.serve(async (req) => {
   const form = await req.formData();
   const bookingId = String(form.get('booking_id') || '');
   const ticketNumber = String(form.get('ticket_number') || '').trim();
+  const rawCost = String(form.get('actual_ticket_cost') || '').trim();
   const file = form.get('file') as File | null;
 
-  if (!bookingId || !file || file.size <= 0 || file.size > MAX_BYTES) {
+  if (!bookingId || !file || file.size <= 0 || file.size > MAX_BYTES || !/^\d+(\.\d{1,2})?$/.test(rawCost)) {
+    return new Response(JSON.stringify({ error: 'VALIDATION_ERROR' }), { status: 400 });
+  }
+  const actualTicketCost = Number(rawCost);
+  if (!Number.isFinite(actualTicketCost) || actualTicketCost < 0) {
     return new Response(JSON.stringify({ error: 'VALIDATION_ERROR' }), { status: 400 });
   }
 
@@ -61,6 +66,7 @@ Deno.serve(async (req) => {
     p_ticket_number: ticketNumber,
     p_file_path: objectPath,
     p_file_name: safeName,
+    p_actual_ticket_cost: actualTicketCost,
   });
 
   if (rpcErr) {

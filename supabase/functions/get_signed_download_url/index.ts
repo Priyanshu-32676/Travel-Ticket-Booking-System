@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
   }
 
   const body = await req.json();
-  const { receipt_id, ticket_id, agency_asset } = body;
+  const { receipt_id, ticket_id, quotation_id, agency_asset } = body;
 
   let bucket = '';
   let filePath = '';
@@ -36,6 +36,13 @@ Deno.serve(async (req) => {
     if (error || !data) return new Response(JSON.stringify({ error: 'UNAUTHORIZED_OR_NOT_FOUND' }), { status: 403 });
     bucket = 'confirmed-tickets';
     filePath = data.file_path;
+  } else if (quotation_id) {
+    const { data, error } = await userClient.from('quotations').select('collector_qr_path').eq('id', quotation_id).single();
+    if (error || !data || !data.collector_qr_path) {
+      return new Response(JSON.stringify({ error: 'UNAUTHORIZED_OR_NOT_FOUND' }), { status: 403 });
+    }
+    bucket = 'agency-assets';
+    filePath = data.collector_qr_path;
   } else if (agency_asset === 'logo' || agency_asset === 'payment_qr') {
     const col = agency_asset === 'logo' ? 'logo_path' : 'payment_qr_path';
     const { data, error } = await userClient.from('agency_settings').select(col).limit(1).single();
