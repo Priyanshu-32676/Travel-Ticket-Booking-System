@@ -10,7 +10,6 @@ import {
   LogOut,
   Menu,
   Settings,
-  ShieldCheck,
   Ticket,
   Users,
   X,
@@ -25,7 +24,6 @@ const ADMIN_NAV_ITEMS = [
   { to: '/admin/payments', label: 'Payment verification', icon: CreditCard },
   { to: '/admin/tickets', label: 'Tickets', icon: Ticket },
   { to: '/admin/settings', label: 'Agency settings', icon: Settings },
-  { to: '/admin/admins', label: 'Admin management', icon: ShieldCheck },
   { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
   { to: '/admin/activity-logs', label: 'Activity logs', icon: Activity },
 ];

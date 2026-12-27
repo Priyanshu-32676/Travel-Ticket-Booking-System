@@ -7,14 +7,30 @@ import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { listAdminBookings } from '../../services/adminService';
-import { formatDate } from '../../utils/formatters';
+import { formatDate, getBookingStatusMeta } from '../../utils/formatters';
+
+const STATUS_OPTIONS = [
+  'request_submitted',
+  'under_review',
+  'quotation_sent',
+  'quotation_rejected',
+  'payment_pending',
+  'receipt_submitted',
+  'payment_verification',
+  'payment_rejected',
+  'payment_verified',
+  'booking_in_progress',
+  'confirmed',
+  'cancelled',
+];
 
 export default function AdminBookingsPage() {
   useDocumentTitle('Bookings');
 
   const [search, setSearch] = useState('');
   const [travelType, setTravelType] = useState('');
-  const [priorityFilter, setPriorityFilter] = useState('tatkal_first');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [sort, setSort] = useState('journey_asc');
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -25,7 +41,8 @@ export default function AdminBookingsPage() {
     const result = await listAdminBookings({
       search,
       travelType,
-      sort: priorityFilter,
+      status: statusFilter,
+      sort,
     });
     if (result.error) {
       setError(result.error);
@@ -38,7 +55,7 @@ export default function AdminBookingsPage() {
 
   useEffect(() => {
     loadBookings();
-  }, [travelType, priorityFilter]);
+  }, [travelType, statusFilter, sort]);
 
   function handleSearchSubmit(e) {
     e.preventDefault();
@@ -50,18 +67,18 @@ export default function AdminBookingsPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Bookings</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Tatkal requests are prioritized first by journey date.
+          Review and process customer booking requests.
         </p>
       </div>
 
       <search>
         <form
           onSubmit={handleSearchSubmit}
-          className="card-surface grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4"
+          className="card-surface grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5"
         >
           <div className="sm:col-span-2">
             <label htmlFor="admin-bookings-search" className="field-label">
-              Search reference, customer, or route
+              Search reference or route
             </label>
             <div className="flex gap-2">
               <input
@@ -69,7 +86,7 @@ export default function AdminBookingsPage() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Reference, name, or station"
+                placeholder="Reference, source, or destination"
                 className="field-input"
               />
               <button type="submit" className="btn-secondary shrink-0">
@@ -90,9 +107,28 @@ export default function AdminBookingsPage() {
               className="field-input"
             >
               <option value="">All types</option>
-              <option value="train">Train</option>
-              <option value="flight">Flight</option>
-              <option value="bus">Bus</option>
+              <option value="Flight">Flight</option>
+              <option value="Train">Train</option>
+              <option value="Bus">Bus</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="admin-bookings-status" className="field-label">
+              Status
+            </label>
+            <select
+              id="admin-bookings-status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="field-input"
+            >
+              <option value="">All statuses</option>
+              {STATUS_OPTIONS.map((st) => (
+                <option key={st} value={st}>
+                  {getBookingStatusMeta(st).label}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -102,13 +138,12 @@ export default function AdminBookingsPage() {
             </label>
             <select
               id="admin-bookings-sort"
-              value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value)}
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
               className="field-input"
             >
-              <option value="tatkal_first">Tatkal first by journey date</option>
-              <option value="created_desc">Newest first</option>
               <option value="journey_asc">Journey date (earliest)</option>
+              <option value="created_desc">Newest first</option>
             </select>
           </div>
         </form>
@@ -129,28 +164,34 @@ export default function AdminBookingsPage() {
       {!loading && !error && bookings.length > 0 ? (
         <>
           <div className="grid gap-3 lg:hidden">
-            {bookings.map((item) => (
-              <div key={item.id} className="card-surface space-y-2 p-4 text-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900">
-                    {item.reference}
-                  </span>
-                  {item.status ? <StatusBadge label={item.status} /> : null}
+            {bookings.map((item) => {
+              const meta = getBookingStatusMeta(item.status);
+              return (
+                <div key={item.id} className="card-surface space-y-2 p-4 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900">
+                      {item.reference}
+                    </span>
+                    <StatusBadge label={meta.label} variant={meta.variant} />
+                  </div>
+                  {item.customerName ? (
+                    <p className="text-slate-700">{item.customerName}</p>
+                  ) : null}
+                  <p className="text-slate-700">
+                    {item.travelType} · {item.source} to {item.destination}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {formatDate(item.journeyDate)}
+                  </p>
+                  <Link
+                    to={`/admin/bookings/${item.id}`}
+                    className="btn-secondary w-full"
+                  >
+                    Manage booking
+                  </Link>
                 </div>
-                <p className="text-slate-700">
-                  {item.source} to {item.destination}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {formatDate(item.journeyDate)}
-                </p>
-                <Link
-                  to={`/admin/bookings/${item.id}`}
-                  className="btn-secondary w-full"
-                >
-                  Open booking
-                </Link>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="card-surface hidden overflow-x-auto lg:block">
@@ -158,6 +199,7 @@ export default function AdminBookingsPage() {
               <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
                 <tr>
                   <th scope="col" className="px-4 py-3">Reference</th>
+                  <th scope="col" className="px-4 py-3">Customer</th>
                   <th scope="col" className="px-4 py-3">Type</th>
                   <th scope="col" className="px-4 py-3">Route</th>
                   <th scope="col" className="px-4 py-3">Journey date</th>
@@ -166,33 +208,39 @@ export default function AdminBookingsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {bookings.map((item) => (
-                  <tr key={item.id}>
-                    <td className="px-4 py-3 font-medium text-slate-900">
-                      {item.reference}
-                    </td>
-                    <td className="px-4 py-3 capitalize text-slate-700">
-                      {item.travelType}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {item.source} to {item.destination}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {formatDate(item.journeyDate)}
-                    </td>
-                    <td className="px-4 py-3">
-                      {item.status ? <StatusBadge label={item.status} /> : null}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Link
-                        to={`/admin/bookings/${item.id}`}
-                        className="font-medium text-brand-800 hover:underline"
-                      >
-                        Manage
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
+                {bookings.map((item) => {
+                  const meta = getBookingStatusMeta(item.status);
+                  return (
+                    <tr key={item.id}>
+                      <td className="px-4 py-3 font-medium text-slate-900">
+                        {item.reference}
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">
+                        {item.customerName}
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">
+                        {item.travelType}
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">
+                        {item.source} to {item.destination}
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">
+                        {formatDate(item.journeyDate)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge label={meta.label} variant={meta.variant} />
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Link
+                          to={`/admin/bookings/${item.id}`}
+                          className="font-medium text-brand-800 hover:underline"
+                        >
+                          Manage
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

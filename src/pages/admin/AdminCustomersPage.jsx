@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Users } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
+import StatusBadge from '../../components/common/StatusBadge';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { listAdminCustomers } from '../../services/adminService';
+import { formatDate, getBookingStatusMeta } from '../../utils/formatters';
 
 export default function AdminCustomersPage() {
   useDocumentTitle('Customers');
@@ -51,31 +54,44 @@ export default function AdminCustomersPage() {
       ) : null}
 
       {!loading && !error && customers.length > 0 ? (
-        <div className="card-surface overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
-              <tr>
-                <th scope="col" className="px-4 py-3">Name</th>
-                <th scope="col" className="px-4 py-3">Email</th>
-                <th scope="col" className="px-4 py-3">Phone</th>
-                <th scope="col" className="px-4 py-3">Bookings</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {customers.map((c) => (
-                <tr key={c.id}>
-                  <td className="px-4 py-3 font-medium text-slate-900">
-                    {c.fullName}
-                  </td>
-                  <td className="px-4 py-3 text-slate-700">{c.email}</td>
-                  <td className="px-4 py-3 text-slate-700">{c.phone}</td>
-                  <td className="px-4 py-3 text-slate-700">
-                    {c.bookingCount ?? 0}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="space-y-4">
+          {customers.map((c) => (
+            <div key={c.id} className="card-surface space-y-3 p-5 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-slate-900">{c.fullName}</p>
+                  <p className="text-xs text-slate-600">
+                    {c.phone || 'No phone'} · Joined {formatDate(c.createdAt)}
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-slate-600">
+                  {c.bookingCount} bookings
+                </span>
+              </div>
+
+              {c.bookings.length > 0 ? (
+                <ul className="divide-y divide-slate-100 rounded-md border border-slate-200 bg-slate-50">
+                  {c.bookings.map((b) => {
+                    const meta = getBookingStatusMeta(b.status);
+                    return (
+                      <li
+                        key={b.id}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                      >
+                        <Link
+                          to={`/admin/bookings/${b.id}`}
+                          className="font-medium text-brand-800 hover:underline"
+                        >
+                          {b.reference} ({b.travelType})
+                        </Link>
+                        <StatusBadge label={meta.label} variant={meta.variant} />
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </div>
+          ))}
         </div>
       ) : null}
     </div>

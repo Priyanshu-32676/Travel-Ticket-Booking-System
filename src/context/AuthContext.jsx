@@ -8,23 +8,50 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
+  const [roleError, setRoleError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
 
   const resolveRole = useCallback(async (authUser) => {
-    if (!authUser || !supabase) return null;
+    if (!authUser || !supabase) {
+      setRoleError(null);
+      return null;
+    }
     try {
       const { data, error } = await supabase
         .from('user_roles')
         .select('role')
         .eq('user_id', authUser.id)
         .single();
-      if (error || !data?.role) return null;
+      if (error || !data?.role) {
+        setRoleError(
+          toFriendlyError(
+            error,
+            'Unable to verify your account permissions. Please try again.'
+          )
+        );
+        return null;
+      }
+      setRoleError(null);
       return data.role;
-    } catch {
+    } catch (err) {
+      setRoleError(
+        toFriendlyError(
+          err,
+          'Unable to verify your account permissions. Please try again.'
+        )
+      );
       return null;
     }
   }, []);
+
+  const retryRole = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    const nextRole = await resolveRole(user);
+    setRole(nextRole);
+    setLoading(false);
+  }, [user, resolveRole]);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -43,6 +70,7 @@ export function AuthProvider({ children }) {
           setSession(null);
           setUser(null);
           setRole(null);
+          setRoleError(null);
         } else {
           const currentSession = data?.session ?? null;
           setSession(currentSession);
@@ -65,6 +93,7 @@ export function AuthProvider({ children }) {
           setSession(null);
           setUser(null);
           setRole(null);
+          setRoleError(null);
           return;
         }
 
@@ -97,6 +126,7 @@ export function AuthProvider({ children }) {
       setSession(null);
       setUser(null);
       setRole(null);
+      setRoleError(null);
       return { error: null };
     } catch (err) {
       return { error: toFriendlyError(err) };
@@ -113,6 +143,8 @@ export function AuthProvider({ children }) {
         session,
         user,
         role,
+        roleError,
+        retryRole,
         loading,
         isAuthenticated: Boolean(session && user),
         sessionExpired,

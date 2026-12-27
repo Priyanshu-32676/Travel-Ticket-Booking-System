@@ -7,8 +7,10 @@ import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
-  createOrSendQuotation,
+  createDraftQuotation,
+  expireOverdueQuotations,
   listAdminQuotations,
+  sendQuotation,
 } from '../../services/adminService';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
 
@@ -21,7 +23,7 @@ export default function AdminQuotationsPage() {
 
   const [form, setForm] = useState({
     bookingReference: '',
-    basePrice: '',
+    amount: '',
     serviceCharge: '',
     validUntil: '',
     notes: '',
@@ -47,30 +49,30 @@ export default function AdminQuotationsPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!form.bookingReference.trim() || !form.basePrice) {
-      toast.error('Enter booking reference and base price.');
+    if (!form.bookingReference.trim() || !form.amount || !form.validUntil) {
+      toast.error('Enter booking reference, base amount, and valid until date.');
       return;
     }
 
     setSubmitting(true);
-    const { error: sendError } = await createOrSendQuotation({
-      bookingReference: form.bookingReference.trim(),
-      basePrice: Number(form.basePrice),
-      serviceCharge: Number(form.serviceCharge || 0),
+    const { error: createError } = await createDraftQuotation({
+      bookingReference: form.bookingReference,
+      amount: form.amount,
+      serviceCharge: form.serviceCharge,
       validUntil: form.validUntil,
-      notes: form.notes.trim(),
+      notes: form.notes,
     });
     setSubmitting(false);
 
-    if (sendError) {
-      toast.error(sendError);
+    if (createError) {
+      toast.error(createError);
       return;
     }
 
-    toast.success('Quotation sent.');
+    toast.success('Draft quotation created.');
     setForm({
       bookingReference: '',
-      basePrice: '',
+      amount: '',
       serviceCharge: '',
       validUntil: '',
       notes: '',
@@ -78,18 +80,47 @@ export default function AdminQuotationsPage() {
     loadQuotations();
   }
 
+  async function handleSend(quotationId) {
+    const { error: sendError } = await sendQuotation(quotationId);
+    if (sendError) {
+      toast.error(sendError);
+      return;
+    }
+    toast.success('Quotation sent to customer.');
+    loadQuotations();
+  }
+
+  async function handleExpireOverdue() {
+    const { data, error: expireError } = await expireOverdueQuotations();
+    if (expireError) {
+      toast.error(expireError);
+      return;
+    }
+    toast.success(`Expired ${data?.expired_count ?? 0} overdue quotation(s).`);
+    loadQuotations();
+  }
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Quotations</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Prepare fare quotations and track customer responses.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Quotations</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Create draft quotations, send them to customers, and track responses.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleExpireOverdue}
+          className="btn-secondary"
+        >
+          Expire overdue quotations
+        </button>
       </div>
 
       <form onSubmit={handleSubmit} className="card-surface space-y-4 p-6">
         <h2 className="text-base font-semibold text-slate-900">
-          Send quotation
+          Create draft quotation
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
@@ -109,7 +140,7 @@ export default function AdminQuotationsPage() {
           </div>
           <div>
             <label htmlFor="q-base" className="field-label">
-              Base price <span aria-hidden="true">*</span>
+              Base amount <span aria-hidden="true">*</span>
             </label>
             <input
               id="q-base"
@@ -117,10 +148,8 @@ export default function AdminQuotationsPage() {
               min="0"
               step="0.01"
               required
-              value={form.basePrice}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, basePrice: e.target.value }))
-              }
+              value={form.amount}
+              onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))}
               className="field-input"
             />
           </div>
@@ -142,11 +171,12 @@ export default function AdminQuotationsPage() {
           </div>
           <div>
             <label htmlFor="q-valid" className="field-label">
-              Valid until
+              Valid until <span aria-hidden="true">*</span>
             </label>
             <input
               id="q-valid"
               type="datetime-local"
+              required
               value={form.validUntil}
               onChange={(e) =>
                 setForm((p) => ({ ...p, validUntil: e.target.value }))
@@ -168,7 +198,7 @@ export default function AdminQuotationsPage() {
           />
         </div>
         <button type="submit" disabled={submitting} className="btn-primary">
-          {submitting ? 'Sending...' : 'Send quotation'}
+          {submitting ? 'Creating...' : 'Create draft quotation'}
         </button>
       </form>
 
@@ -180,7 +210,7 @@ export default function AdminQuotationsPage() {
         <EmptyState
           icon={FileSpreadsheet}
           title="No quotations found"
-          description="Sent quotations and customer responses will appear here."
+          description="Created and sent quotations will appear here."
         />
       ) : null}
 
@@ -194,7 +224,8 @@ export default function AdminQuotationsPage() {
                 <th scope="col" className="px-4 py-3">Service</th>
                 <th scope="col" className="px-4 py-3">Total</th>
                 <th scope="col" className="px-4 py-3">Valid until</th>
-                <th scope="col" className="px-4 py-3">Response</th>
+                <th scope="col" className="px-4 py-3">Status</th>
+                <th scope="col" className="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -204,7 +235,7 @@ export default function AdminQuotationsPage() {
                     {q.bookingReference}
                   </td>
                   <td className="px-4 py-3 text-slate-700">
-                    {formatCurrency(q.basePrice, q.currency)}
+                    {formatCurrency(q.amount, q.currency)}
                   </td>
                   <td className="px-4 py-3 text-slate-700">
                     {formatCurrency(q.serviceCharge, q.currency)}
@@ -216,7 +247,18 @@ export default function AdminQuotationsPage() {
                     {formatDateTime(q.validUntil)}
                   </td>
                   <td className="px-4 py-3">
-                    {q.status ? <StatusBadge label={q.status} /> : null}
+                    <StatusBadge label={q.status} />
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {q.status === 'draft' ? (
+                      <button
+                        type="button"
+                        onClick={() => handleSend(q.id)}
+                        className="font-medium text-brand-800 hover:underline"
+                      >
+                        Send
+                      </button>
+                    ) : null}
                   </td>
                 </tr>
               ))}

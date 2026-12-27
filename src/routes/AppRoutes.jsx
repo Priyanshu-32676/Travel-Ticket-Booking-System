@@ -33,7 +33,6 @@ import AdminQuotationsPage from '../pages/admin/AdminQuotationsPage';
 import AdminPaymentsPage from '../pages/admin/AdminPaymentsPage';
 import AdminTicketsPage from '../pages/admin/AdminTicketsPage';
 import AdminSettingsPage from '../pages/admin/AdminSettingsPage';
-import AdminManagementPage from '../pages/admin/AdminManagementPage';
 import AdminReportsPage from '../pages/admin/AdminReportsPage';
 import AdminActivityLogsPage from '../pages/admin/AdminActivityLogsPage';
 
@@ -81,7 +80,6 @@ export default function AppRoutes() {
             <Route path="payments" element={<AdminPaymentsPage />} />
             <Route path="tickets" element={<AdminTicketsPage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
-            <Route path="admins" element={<AdminManagementPage />} />
             <Route path="reports" element={<AdminReportsPage />} />
             <Route path="activity-logs" element={<AdminActivityLogsPage />} />
           </Route>

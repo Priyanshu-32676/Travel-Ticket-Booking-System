@@ -1,0 +1,107 @@
+# Backend Requirements & Open Questions for Member 1
+
+This document lists the remaining backend items needed by the React frontend (`feature/frontend`), aligned with `docs/DATABASE_SCHEMA.md`, `docs/BACKEND_CONTRACT.md`, `docs/SECURITY_RULES.md`, and `docs/AUTH_SETUP.md` on `origin/feature/supabase-backend`.
+
+> **Admin Provisioning Note:** Admins are created **only in the database** by Member 1 (e.g. via `supabase/scripts/provision_first_admin.sql` or direct DB assignment). There is no admin registration, admin invitation, invitation-acceptance UI, or Admin Management screen in the frontend. The `invite_admin` and `accept_admin_invitation` Edge Functions are **not used** by the frontend.
+
+---
+
+## 1. Pending Backend Items
+
+### 1.1 Train Booking Fields & Tatkal Rules
+- **Screen:** Customer New Booking (`NewBookingPage`), Booking Details (`BookingDetailsPage`), Admin Bookings (`AdminBookingsPage`, `AdminBookingDetailPage`)
+- **Fields / Function Needed:**
+  - Columns on `bookings` and corresponding parameters on `create_booking`:
+    - `booking_type` (`text`, allowed values: `'normal'`, `'tatkal'`, nullable or `'normal'` for non-train)
+    - `train_number_or_name` (`text`, nullable for non-train)
+    - `train_class` (`text`, allowed values: `'1A'`, `'2A'`, `'3A'`, `'3E'`, `'CC'`, `'EC'`, `'SL'`, `'2S'`)
+    - `boarding_station` (`text`, nullable for non-train)
+    - `berth_preference` (`text`, nullable)
+  - Configurable Tatkal fields on `agency_settings` (and `update_agency_settings`):
+    - `tatkal_customer_cutoff_label` (`text`, nullable)
+    - `tatkal_max_passengers` (`integer`, default `4`, `CHECK > 0`)
+- **Who May Access:**
+  - `create_booking`: authenticated `customer`
+  - `bookings`: `customer` (own rows), `admin` (all rows)
+  - `agency_settings`: `customer` / `admin` `SELECT`; `admin` `UPDATE`
+- **Waiting Frontend Files:**
+  - `src/pages/customer/NewBookingPage.jsx`
+  - `src/services/bookingService.js`
+  - `src/pages/admin/AdminSettingsPage.jsx`
+
+### 1.2 Storage Upload Paths & Policies (`payment-receipts`, `confirmed-tickets`, `agency-assets`)
+- **Screen:** Customer Payment Upload (`BookingDetailsPage`), Admin Tickets (`AdminTicketsPage`), Admin Settings (`AdminSettingsPage`)
+- **Fields / Function Needed:**
+  - Exact object path format required by storage RLS policies for:
+    - `payment-receipts`: e.g. `<customer_id>/<booking_id>/<uuid>-<filename>` (JPG, PNG, WEBP, PDF <= 10 MB)
+    - `confirmed-tickets`: e.g. `<booking_id>/<uuid>-<filename>` (PDF, JPG, PNG, WEBP <= 20 MB)
+    - `agency-assets`: e.g. `logo/<filename>` and `qr/<filename>`
+  - Storage `INSERT` (and `SELECT` if needed) RLS policies on `storage.objects` for each bucket.
+- **Who May Access:**
+  - `payment-receipts`: authenticated `customer` `INSERT` for own booking; `admin` `SELECT` via `get_signed_download_url`
+  - `confirmed-tickets`: authenticated `admin` `INSERT`; `customer` (own booking) and `admin` `SELECT` via `get_signed_download_url`
+  - `agency-assets`: authenticated `admin` `INSERT`/`UPDATE`; `authenticated` `SELECT` via `get_signed_download_url`
+- **Waiting Frontend Files:**
+  - `src/components/payment/PaymentUploadForm.jsx`
+  - `src/services/paymentService.js`
+  - `src/pages/admin/AdminTicketsPage.jsx`
+
+### 1.3 Payment Edge Function Name Clarification
+- **Screen:** Customer Payment Upload (`BookingDetailsPage`)
+- **Fields / Function Needed:**
+  - `BACKEND_CONTRACT.md` defines `submit_payment`, while `SECURITY_RULES.md` (Section 4.1) mentions `submit_payment_with_receipt`. Confirm the exact deployed Edge Function name (`submit_payment` is currently invoked in `paymentService.js`).
+- **Who May Access:** Authenticated `customer`
+- **Waiting Frontend Files:**
+  - `src/services/paymentService.js`
+
+### 1.4 Public Agency Contact Details & Policy Text (`anon` Access)
+- **Screen:** Public Home (`HomePage`), Contact (`ContactPage`), Register (`RegisterPage`), Policy pages (`/terms`, `/privacy`, `/refund-and-cancellation`)
+- **Fields / Function Needed:**
+  - Public (`anon`) `SELECT` access (either RLS policy on `agency_settings` or a dedicated `public_agency_info` view/RPC) exposing only non-sensitive public fields:
+    - `agency_name` (`text`)
+    - `phone` (`text`)
+    - `email` (`text`)
+    - `address` (`text`)
+    - `logo_path` (`text`)
+    - `terms_text` (`text`, nullable)
+    - `privacy_text` (`text`, nullable)
+    - `refund_text` (`text`, nullable)
+  - Payment instructions column on `agency_settings` (and `update_agency_settings`):
+    - `payment_instructions` (`text`, nullable)
+- **Who May Access:**
+  - `anon` and `authenticated`: `SELECT` public fields and policy text
+  - `admin`: `UPDATE` via `update_agency_settings`
+- **Waiting Frontend Files:**
+  - `src/context/AgencyContext.jsx`
+  - `src/pages/public/ContactPage.jsx`
+  - `src/pages/public/PolicyPage.jsx`
+  - `src/pages/auth/RegisterPage.jsx`
+  - `src/components/payment/PaymentInstructions.jsx`
+  - `src/pages/admin/AdminSettingsPage.jsx`
+
+### 1.5 Mobile Number + Password Login
+- **Screen:** Login (`LoginPage`), Register (`RegisterPage`)
+- **Fields / Function Needed:**
+  - Documented flow for mobile number (`+91` E.164) + password sign-in when email verification is required (e.g. syncing `auth.users.phone` on signup and enforcing unique phone numbers across accounts).
+- **Who May Access:** `anon` (sign-in / sign-up)
+- **Waiting Frontend Files:**
+  - `src/services/authService.js`
+  - `src/pages/auth/LoginPage.jsx`
+  - `src/pages/auth/RegisterPage.jsx`
+
+### 1.6 Travel Types (`Hotel` and `Other`)
+- **Screen:** New Booking (`NewBookingPage`), My Bookings (`MyBookingsPage`), Admin Bookings (`AdminBookingsPage`)
+- **Details:** `bookings.travel_type` allows `'Flight'`, `'Train'`, `'Bus'`, `'Hotel'`, `'Other'`. The frontend intentionally offers only `'Flight'`, `'Train'`, and `'Bus'` (with `'Train'` disabled until train fields are added).
+- **Waiting Frontend Files:** None (confirmation only).
+
+---
+
+## 2. Open Questions from `docs/FRONTEND_QUESTIONS.md`
+1. Are the tables, RPCs, Edge Functions, and storage buckets currently deployed to the Supabase project (`fzrmbcinmqgiwwjirnax`)?
+2. What are the exact receipt upload path format and storage `INSERT` policy for `payment-receipts` (and `confirmed-tickets`)?
+3. `BACKEND_CONTRACT.md` names `submit_payment` while `SECURITY_RULES.md` names `submit_payment_with_receipt`. Which Edge Function name is deployed?
+4. Can unauthenticated visitors (`anon`) read public agency contact details (`phone`, `email`, `address`)?
+5. How will mobile number + password login work alongside email-verified signup?
+6. When will train fields (`booking_type`, train number/name, class, boarding station, berth preference) be added to `bookings` and `create_booking`?
+7. Where do `payment_instructions` and owner-approved policy texts (`terms`, `privacy`, `refund_and_cancellation`) come from?
+8. `bookings.travel_type` includes `Hotel` and `Other`; the frontend will not offer them. Is that fine?

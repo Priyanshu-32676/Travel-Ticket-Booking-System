@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Ticket, Upload } from 'lucide-react';
+import { Download, Ticket, Upload } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
+  confirmBooking,
+  getAdminSignedUrl,
   listAdminTickets,
-  uploadAdminTicket,
 } from '../../services/adminService';
 import { formatDateTime } from '../../utils/formatters';
 
@@ -21,8 +22,10 @@ export default function AdminTicketsPage() {
   const [bookingReference, setBookingReference] = useState('');
   const [ticketNumber, setTicketNumber] = useState('');
   const [file, setFile] = useState(null);
-  const [confirmBooking, setConfirmBooking] = useState(true);
-  const [uploading, setUploading] = useState(false);
+
+  // Ticket storage upload path format and insert policy are not yet specified
+  // in the backend docs, so direct upload submission remains disabled.
+  const uploadReady = false;
 
   async function loadTickets() {
     setLoading(true);
@@ -41,32 +44,30 @@ export default function AdminTicketsPage() {
     loadTickets();
   }, []);
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (!bookingReference.trim() || !ticketNumber.trim() || !file) {
-      toast.error('Enter booking reference, ticket number, and select a ticket file.');
+  async function handleDownload(filePath) {
+    const { url, error: urlError } = await getAdminSignedUrl(
+      'confirmed-tickets',
+      filePath
+    );
+    if (urlError || !url) {
+      toast.error(urlError || 'Unable to download ticket.');
       return;
     }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
 
-    setUploading(true);
-    const { error: uploadError } = await uploadAdminTicket({
-      bookingReference: bookingReference.trim(),
-      ticketNumber: ticketNumber.trim(),
-      file,
-      confirmBooking,
-    });
-    setUploading(false);
-
-    if (uploadError) {
-      toast.error(uploadError);
+  async function handleConfirmBooking(bookingId) {
+    const { error: confirmError } = await confirmBooking(bookingId);
+    if (confirmError) {
+      toast.error(confirmError);
       return;
     }
-
-    toast.success('Ticket uploaded.');
-    setBookingReference('');
-    setTicketNumber('');
-    setFile(null);
+    toast.success('Booking confirmed.');
     loadTickets();
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
   }
 
   return (
@@ -74,7 +75,7 @@ export default function AdminTicketsPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Tickets</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Upload issued tickets, enter ticket numbers, and confirm bookings.
+          Review uploaded tickets and confirm bookings.
         </p>
       </div>
 
@@ -96,12 +97,11 @@ export default function AdminTicketsPage() {
           </div>
           <div>
             <label htmlFor="t-number" className="field-label">
-              Ticket number / PNR <span aria-hidden="true">*</span>
+              Ticket number / PNR
             </label>
             <input
               id="t-number"
               type="text"
-              required
               value={ticketNumber}
               onChange={(e) => setTicketNumber(e.target.value)}
               className="field-input"
@@ -111,7 +111,8 @@ export default function AdminTicketsPage() {
 
         <div>
           <label htmlFor="t-file" className="field-label">
-            Ticket file (PDF or image) <span aria-hidden="true">*</span>
+            Ticket file (PDF or image, up to 20 MB){' '}
+            <span aria-hidden="true">*</span>
           </label>
           <input
             id="t-file"
@@ -121,24 +122,14 @@ export default function AdminTicketsPage() {
             onChange={(e) => setFile(e.target.files?.[0] || null)}
             className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
           />
+          {file ? (
+            <p className="mt-1 text-xs text-slate-500">Selected: {file.name}</p>
+          ) : null}
         </div>
 
-        <div className="flex items-center gap-2">
-          <input
-            id="t-confirm"
-            type="checkbox"
-            checked={confirmBooking}
-            onChange={(e) => setConfirmBooking(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 accent-brand-800"
-          />
-          <label htmlFor="t-confirm" className="text-sm text-slate-700">
-            Mark booking as confirmed after ticket review
-          </label>
-        </div>
-
-        <button type="submit" disabled={uploading} className="btn-primary">
+        <button type="submit" disabled={!uploadReady} className="btn-primary">
           <Upload className="h-4 w-4" aria-hidden="true" />
-          <span>{uploading ? 'Uploading...' : 'Upload and confirm booking'}</span>
+          <span>Upload ticket</span>
         </button>
       </form>
 
@@ -162,6 +153,7 @@ export default function AdminTicketsPage() {
                 <th scope="col" className="px-4 py-3">Booking</th>
                 <th scope="col" className="px-4 py-3">Ticket number</th>
                 <th scope="col" className="px-4 py-3">Uploaded</th>
+                <th scope="col" className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -170,9 +162,32 @@ export default function AdminTicketsPage() {
                   <td className="px-4 py-3 font-medium text-slate-900">
                     {t.bookingReference}
                   </td>
-                  <td className="px-4 py-3 text-slate-700">{t.ticketNumber}</td>
+                  <td className="px-4 py-3 text-slate-700">
+                    {t.ticketNumber || '—'}
+                  </td>
                   <td className="px-4 py-3 text-slate-700">
                     {formatDateTime(t.uploadedAt)}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="inline-flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => handleDownload(t.filePath)}
+                        className="inline-flex items-center gap-1 font-medium text-brand-800 hover:underline"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Download</span>
+                      </button>
+                      {t.bookingStatus === 'booking_in_progress' ? (
+                        <button
+                          type="button"
+                          onClick={() => handleConfirmBooking(t.bookingId)}
+                          className="font-medium text-emerald-700 hover:underline"
+                        >
+                          Confirm booking
+                        </button>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}

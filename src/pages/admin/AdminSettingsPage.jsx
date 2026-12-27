@@ -13,16 +13,10 @@ const INITIAL_SETTINGS = {
   phone: '',
   email: '',
   address: '',
-  logoUrl: '',
-  qrCodeUrl: '',
+  logoPath: '',
+  paymentQrPath: '',
   upiId: '',
   currency: 'INR',
-  paymentInstructions: '',
-  termsText: '',
-  privacyText: '',
-  refundText: '',
-  tatkalCustomerCutOffLabel: '',
-  tatkalMaxPassengers: 4,
 };
 
 export default function AdminSettingsPage() {
@@ -55,6 +49,11 @@ export default function AdminSettingsPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (!form.agencyName.trim() || !form.phone.trim() || !form.email.trim()) {
+      toast.error('Agency name, phone, and email are required.');
+      return;
+    }
+
     setSaving(true);
     const { error: saveError } = await saveAdminAgencySettings(form);
     setSaving(false);
@@ -75,7 +74,7 @@ export default function AdminSettingsPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Agency settings</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Manage agency contact details, payment instructions, policy text, and Tatkal cut-off rules.
+          Manage agency contact details and payment settings.
         </p>
       </div>
 
@@ -87,11 +86,12 @@ export default function AdminSettingsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="set-name" className="field-label">
-                Agency name
+                Agency name <span aria-hidden="true">*</span>
               </label>
               <input
                 id="set-name"
                 type="text"
+                required
                 value={form.agencyName}
                 onChange={updateField('agencyName')}
                 className="field-input"
@@ -99,11 +99,12 @@ export default function AdminSettingsPage() {
             </div>
             <div>
               <label htmlFor="set-phone" className="field-label">
-                Phone
+                Phone <span aria-hidden="true">*</span>
               </label>
               <input
                 id="set-phone"
                 type="tel"
+                required
                 value={form.phone}
                 onChange={updateField('phone')}
                 className="field-input"
@@ -111,11 +112,12 @@ export default function AdminSettingsPage() {
             </div>
             <div>
               <label htmlFor="set-email" className="field-label">
-                Email
+                Email <span aria-hidden="true">*</span>
               </label>
               <input
                 id="set-email"
                 type="email"
+                required
                 value={form.email}
                 onChange={updateField('email')}
                 className="field-input"
@@ -123,13 +125,13 @@ export default function AdminSettingsPage() {
             </div>
             <div>
               <label htmlFor="set-logo" className="field-label">
-                Logo URL
+                Logo storage path
               </label>
               <input
                 id="set-logo"
-                type="url"
-                value={form.logoUrl}
-                onChange={updateField('logoUrl')}
+                type="text"
+                value={form.logoPath}
+                onChange={updateField('logoPath')}
                 className="field-input"
               />
             </div>
@@ -150,7 +152,7 @@ export default function AdminSettingsPage() {
 
         <section className="card-surface space-y-4 p-6">
           <h2 className="text-base font-semibold text-slate-900">
-            Payment &amp; Tatkal settings
+            Payment settings
           </h2>
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
@@ -179,100 +181,16 @@ export default function AdminSettingsPage() {
             </div>
             <div>
               <label htmlFor="set-qr" className="field-label">
-                QR code image URL
+                Payment QR storage path
               </label>
               <input
                 id="set-qr"
-                type="url"
-                value={form.qrCodeUrl}
-                onChange={updateField('qrCodeUrl')}
-                className="field-input"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="set-pay-instructions" className="field-label">
-              Payment instructions
-            </label>
-            <textarea
-              id="set-pay-instructions"
-              rows={3}
-              value={form.paymentInstructions}
-              onChange={updateField('paymentInstructions')}
-              className="field-input"
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="set-tatkal-cutoff" className="field-label">
-                Customer Tatkal request cut-off
-              </label>
-              <input
-                id="set-tatkal-cutoff"
                 type="text"
-                value={form.tatkalCustomerCutOffLabel}
-                onChange={updateField('tatkalCustomerCutOffLabel')}
+                value={form.paymentQrPath}
+                onChange={updateField('paymentQrPath')}
                 className="field-input"
               />
             </div>
-            <div>
-              <label htmlFor="set-tatkal-max" className="field-label">
-                Max passengers per Tatkal request
-              </label>
-              <input
-                id="set-tatkal-max"
-                type="number"
-                min="1"
-                max="6"
-                value={form.tatkalMaxPassengers}
-                onChange={updateField('tatkalMaxPassengers')}
-                className="field-input"
-              />
-            </div>
-          </div>
-        </section>
-
-        <section className="card-surface space-y-4 p-6">
-          <h2 className="text-base font-semibold text-slate-900">
-            Policy text
-          </h2>
-          <div>
-            <label htmlFor="set-terms" className="field-label">
-              Terms and Conditions
-            </label>
-            <textarea
-              id="set-terms"
-              rows={4}
-              value={form.termsText}
-              onChange={updateField('termsText')}
-              className="field-input"
-            />
-          </div>
-          <div>
-            <label htmlFor="set-privacy" className="field-label">
-              Privacy Policy
-            </label>
-            <textarea
-              id="set-privacy"
-              rows={4}
-              value={form.privacyText}
-              onChange={updateField('privacyText')}
-              className="field-input"
-            />
-          </div>
-          <div>
-            <label htmlFor="set-refund" className="field-label">
-              Refund and Cancellation Policy
-            </label>
-            <textarea
-              id="set-refund"
-              rows={4}
-              value={form.refundText}
-              onChange={updateField('refundText')}
-              className="field-input"
-            />
           </div>
         </section>
 

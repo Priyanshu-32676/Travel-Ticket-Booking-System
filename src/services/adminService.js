@@ -1,94 +1,731 @@
-// Admin queries, RPCs, and storage uploads will be wired to Supabase once
-// docs/DATABASE_SCHEMA.md, docs/BACKEND_CONTRACT.md, and docs/SECURITY_RULES.md arrive.
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { toFriendlyError } from '../utils/errorMessages';
+import { getSignedDownloadUrl } from './paymentService';
+
+function assertSupabaseReady() {
+  if (!isSupabaseConfigured || !supabase) {
+    return 'Service configuration is not ready yet. Please try again later.';
+  }
+  return null;
+}
 
 export async function getAdminDashboardStats() {
-  return {
-    data: {
-      totalBookings: 0,
-      pendingRequests: 0,
-      quotationsSent: 0,
-      paymentsToVerify: 0,
-      confirmedBookings: 0,
-    },
-    error: null,
-  };
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
+
+  try {
+    const [{ data: bookings, error: bErr }, { data: payments, error: pErr }] =
+      await Promise.all([
+        supabase.from('bookings').select('id, status'),
+        supabase.from('payments').select('id, status'),
+      ]);
+
+    if (bErr) return { data: null, error: toFriendlyError(bErr) };
+    if (pErr) return { data: null, error: toFriendlyError(pErr) };
+
+    const bRows = bookings || [];
+    const pRows = payments || [];
+
+    return {
+      data: {
+        totalBookings: bRows.length,
+        pendingRequests: bRows.filter(
+          (b) => b.status === 'request_submitted' || b.status === 'under_review'
+        ).length,
+        quotationsSent: bRows.filter((b) => b.status === 'quotation_sent').length,
+        paymentsToVerify: pRows.filter(
+          (p) => p.status === 'submitted' || p.status === 'under_verification'
+        ).length,
+        confirmedBookings: bRows.filter((b) => b.status === 'confirmed').length,
+      },
+      error: null,
+    };
+  } catch (err) {
+    return { data: null, error: toFriendlyError(err) };
+  }
 }
 
-export async function listAdminBookings() {
-  return { data: [], error: null };
+export async function listAdminBookings({
+  search = '',
+  travelType = '',
+  status = '',
+  sort = 'journey_asc',
+} = {}) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: [], error: notReady };
+
+  try {
+    let query = supabase
+      .from('bookings')
+      .select(
+        'id, booking_reference, customer_id, travel_type, source, destination, journey_date, passenger_count, status, assigned_admin_id, created_at'
+      );
+
+    if (travelType) query = query.eq('travel_type', travelType);
+    if (status) query = query.eq('status', status);
+
+    const cleanSearch = search.trim();
+    if (cleanSearch) {
+      const safe = `%${cleanSearch.replace(/[%_,]/g, '')}%`;
+      query = query.or(
+        `booking_reference.ilike.${safe},source.ilike.${safe},destination.ilike.${safe}`
+      );
+    }
+
+    if (sort === 'created_desc') {
+      query = query.order('created_at', { ascending: false });
+    } else {
+      query = query.order('journey_date', { ascending: true });
+    }
+
+    const { data, error } = await query;
+    if (error) return { data: [], error: toFriendlyError(error) };
+
+    const rows = data || [];
+    const customerIds = [...new Set(rows.map((r) => r.customer_id).filter(Boolean))];
+    let profileMap = {};
+    if (customerIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name, phone')
+        .in('id', customerIds);
+      profileMap = Object.fromEntries((profiles || []).map((p) => [p.id, p]));
+    }
+
+    return {
+      data: rows.map((r) => ({
+        id: r.id,
+        reference: r.booking_reference,
+        customerId: r.customer_id,
+        customerName: profileMap[r.customer_id]?.full_name || '',
+        customerPhone: profileMap[r.customer_id]?.phone || '',
+        travelType: r.travel_type,
+        source: r.source,
+        destination: r.destination,
+        journeyDate: r.journey_date,
+        passengerCount: r.passenger_count,
+        status: r.status,
+        assignedAdminId: r.assigned_admin_id,
+        createdAt: r.created_at,
+      })),
+      error: null,
+    };
+  } catch (err) {
+    return { data: [], error: toFriendlyError(err) };
+  }
 }
 
-export async function getAdminBookingDetail() {
-  return {
-    data: null,
-    error: 'Booking details are unavailable right now.',
-  };
+export async function getAdminBookingDetail(bookingId) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
+
+  try {
+    const { data: booking, error: bErr } = await supabase
+      .from('bookings')
+      .select(
+        'id, booking_reference, customer_id, travel_type, source, destination, journey_date, return_date, passenger_count, special_requirements, status, assigned_admin_id, created_at, updated_at'
+      )
+      .eq('id', bookingId)
+      .maybeSingle();
+
+    if (bErr) return { data: null, error: toFriendlyError(bErr) };
+    if (!booking) return { data: null, error: 'Booking not found.' };
+
+    const [
+      { data: customer },
+      { data: passengers },
+      { data: quotations },
+      { data: payments },
+      { data: tickets },
+      { data: history },
+    ] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select('id, full_name, phone')
+        .eq('id', booking.customer_id)
+        .maybeSingle(),
+      supabase
+        .from('passengers')
+        .select('id, full_name, age, gender, passenger_type')
+        .eq('booking_id', bookingId)
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('quotations')
+        .select(
+          'id, amount, service_charge, total_amount, currency, notes, status, valid_until, accepted_at, created_at'
+        )
+        .eq('booking_id', bookingId)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('payments')
+        .select(
+          'id, amount, currency, utr_number, status, rejection_reason, verified_at, created_at'
+        )
+        .eq('booking_id', bookingId)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('tickets')
+        .select('id, ticket_number, file_path, file_name, uploaded_at')
+        .eq('booking_id', bookingId)
+        .order('uploaded_at', { ascending: false }),
+      supabase
+        .from('booking_status_history')
+        .select('id, old_status, new_status, remarks, created_at')
+        .eq('booking_id', bookingId)
+        .order('created_at', { ascending: true }),
+    ]);
+
+    return {
+      data: {
+        id: booking.id,
+        reference: booking.booking_reference,
+        customerName: customer?.full_name || '',
+        customerPhone: customer?.phone || '',
+        travelType: booking.travel_type,
+        source: booking.source,
+        destination: booking.destination,
+        journeyDate: booking.journey_date,
+        returnDate: booking.return_date,
+        passengerCount: booking.passenger_count,
+        specialRequirements: booking.special_requirements,
+        status: booking.status,
+        assignedAdminId: booking.assigned_admin_id,
+        createdAt: booking.created_at,
+        passengers: (passengers || []).map((p) => ({
+          id: p.id,
+          fullName: p.full_name,
+          age: p.age,
+          gender: p.gender,
+          passengerType: p.passenger_type,
+        })),
+        quotations: (quotations || []).map((q) => ({
+          id: q.id,
+          amount: q.amount,
+          serviceCharge: q.service_charge,
+          totalAmount: q.total_amount,
+          currency: q.currency,
+          notes: q.notes,
+          status: q.status,
+          validUntil: q.valid_until,
+        })),
+        payments: (payments || []).map((p) => ({
+          id: p.id,
+          amount: p.amount,
+          currency: p.currency,
+          utrNumber: p.utr_number,
+          status: p.status,
+          rejectionReason: p.rejection_reason,
+          createdAt: p.created_at,
+        })),
+        tickets: (tickets || []).map((t) => ({
+          id: t.id,
+          ticketNumber: t.ticket_number,
+          filePath: t.file_path,
+          fileName: t.file_name,
+          uploadedAt: t.uploaded_at,
+        })),
+        history: (history || []).map((h) => ({
+          id: h.id,
+          oldStatus: h.old_status,
+          newStatus: h.new_status,
+          remarks: h.remarks,
+          createdAt: h.created_at,
+        })),
+      },
+      error: null,
+    };
+  } catch (err) {
+    return { data: null, error: toFriendlyError(err) };
+  }
 }
 
-export async function updateAdminBooking() {
-  return {
-    error: 'Booking updates are not available right now.',
-  };
+export async function startBookingReview(bookingId) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { error: notReady };
+  try {
+    const { error } = await supabase.rpc('start_booking_review', {
+      p_booking_id: bookingId,
+    });
+    return { error: error ? toFriendlyError(error) : null };
+  } catch (err) {
+    return { error: toFriendlyError(err) };
+  }
+}
+
+export async function startBookingProcessing(bookingId) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { error: notReady };
+  try {
+    const { error } = await supabase.rpc('start_booking_processing', {
+      p_booking_id: bookingId,
+    });
+    return { error: error ? toFriendlyError(error) : null };
+  } catch (err) {
+    return { error: toFriendlyError(err) };
+  }
+}
+
+export async function confirmBooking(bookingId) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { error: notReady };
+  try {
+    const { error } = await supabase.rpc('confirm_booking', {
+      p_booking_id: bookingId,
+    });
+    return { error: error ? toFriendlyError(error) : null };
+  } catch (err) {
+    return { error: toFriendlyError(err) };
+  }
+}
+
+export async function cancelAdminBooking(bookingId, remarks = '') {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { error: notReady };
+  try {
+    const { error } = await supabase.rpc('cancel_booking', {
+      p_booking_id: bookingId,
+      p_remarks: remarks ? remarks.trim() : null,
+    });
+    return { error: error ? toFriendlyError(error) : null };
+  } catch (err) {
+    return { error: toFriendlyError(err) };
+  }
 }
 
 export async function listAdminCustomers() {
-  return { data: [], error: null };
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: [], error: notReady };
+
+  try {
+    const [
+      { data: roles, error: rErr },
+      { data: profiles, error: pErr },
+      { data: bookings, error: bErr },
+    ] = await Promise.all([
+      supabase.from('user_roles').select('user_id, role').eq('role', 'customer'),
+      supabase.from('profiles').select('id, full_name, phone, created_at'),
+      supabase
+        .from('bookings')
+        .select('id, booking_reference, customer_id, travel_type, status, created_at')
+        .order('created_at', { ascending: false }),
+    ]);
+
+    if (rErr) return { data: [], error: toFriendlyError(rErr) };
+    if (pErr) return { data: [], error: toFriendlyError(pErr) };
+    if (bErr) return { data: [], error: toFriendlyError(bErr) };
+
+    const customerIds = new Set((roles || []).map((r) => r.user_id));
+    const bookingsByCustomer = {};
+    for (const b of bookings || []) {
+      if (!bookingsByCustomer[b.customer_id]) bookingsByCustomer[b.customer_id] = [];
+      bookingsByCustomer[b.customer_id].push({
+        id: b.id,
+        reference: b.booking_reference,
+        travelType: b.travel_type,
+        status: b.status,
+        createdAt: b.created_at,
+      });
+    }
+
+    const customers = (profiles || [])
+      .filter((p) => customerIds.has(p.id))
+      .map((p) => ({
+        id: p.id,
+        fullName: p.full_name,
+        phone: p.phone || '',
+        createdAt: p.created_at,
+        bookingCount: bookingsByCustomer[p.id]?.length || 0,
+        bookings: bookingsByCustomer[p.id] || [],
+      }));
+
+    return { data: customers, error: null };
+  } catch (err) {
+    return { data: [], error: toFriendlyError(err) };
+  }
 }
 
 export async function listAdminQuotations() {
-  return { data: [], error: null };
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: [], error: notReady };
+
+  try {
+    const { data, error } = await supabase
+      .from('quotations')
+      .select(
+        `
+        id,
+        booking_id,
+        amount,
+        service_charge,
+        total_amount,
+        currency,
+        notes,
+        status,
+        valid_until,
+        created_at,
+        bookings (
+          booking_reference,
+          status
+        )
+      `
+      )
+      .order('created_at', { ascending: false });
+
+    if (error) return { data: [], error: toFriendlyError(error) };
+
+    return {
+      data: (data || []).map((q) => ({
+        id: q.id,
+        bookingId: q.booking_id,
+        bookingReference: q.bookings?.booking_reference || '',
+        bookingStatus: q.bookings?.status || '',
+        amount: q.amount,
+        serviceCharge: q.service_charge,
+        totalAmount: q.total_amount,
+        currency: q.currency,
+        notes: q.notes,
+        status: q.status,
+        validUntil: q.valid_until,
+      })),
+      error: null,
+    };
+  } catch (err) {
+    return { data: [], error: toFriendlyError(err) };
+  }
 }
 
-export async function createOrSendQuotation() {
-  return {
-    error: 'Quotation submission is not available right now.',
-  };
+export async function createDraftQuotation({
+  bookingReference,
+  amount,
+  serviceCharge,
+  notes,
+  validUntil,
+}) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
+
+  try {
+    const { data: booking, error: findErr } = await supabase
+      .from('bookings')
+      .select('id')
+      .eq('booking_reference', bookingReference.trim())
+      .maybeSingle();
+
+    if (findErr) return { data: null, error: toFriendlyError(findErr) };
+    if (!booking) {
+      return { data: null, error: 'No booking found with that reference.' };
+    }
+
+    const { data, error } = await supabase.rpc('create_quotation', {
+      p_booking_id: booking.id,
+      p_amount: Number(amount),
+      p_service_charge: Number(serviceCharge || 0),
+      p_notes: notes ? notes.trim() : null,
+      p_valid_until: new Date(validUntil).toISOString(),
+    });
+
+    if (error) return { data: null, error: toFriendlyError(error) };
+    return { data, error: null };
+  } catch (err) {
+    return { data: null, error: toFriendlyError(err) };
+  }
+}
+
+export async function sendQuotation(quotationId) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { error: notReady };
+  try {
+    const { error } = await supabase.rpc('send_quotation', {
+      p_quotation_id: quotationId,
+    });
+    return { error: error ? toFriendlyError(error) : null };
+  } catch (err) {
+    return { error: toFriendlyError(err) };
+  }
+}
+
+export async function expireOverdueQuotations() {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
+  try {
+    const { data, error } = await supabase.rpc('expire_quotations');
+    return { data, error: error ? toFriendlyError(error) : null };
+  } catch (err) {
+    return { data: null, error: toFriendlyError(err) };
+  }
 }
 
 export async function listAdminPayments() {
-  return { data: [], error: null };
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: [], error: notReady };
+
+  try {
+    const { data, error } = await supabase
+      .from('payments')
+      .select(
+        `
+        id,
+        booking_id,
+        amount,
+        currency,
+        utr_number,
+        status,
+        rejection_reason,
+        verified_at,
+        created_at,
+        bookings (
+          booking_reference,
+          status
+        ),
+        payment_receipts (
+          id,
+          file_path,
+          file_name,
+          mime_type
+        )
+      `
+      )
+      .order('created_at', { ascending: false });
+
+    if (error) return { data: [], error: toFriendlyError(error) };
+
+    return {
+      data: (data || []).map((p) => ({
+        id: p.id,
+        bookingId: p.booking_id,
+        bookingReference: p.bookings?.booking_reference || '',
+        amount: p.amount,
+        currency: p.currency,
+        utrNumber: p.utr_number,
+        status: p.status,
+        rejectionReason: p.rejection_reason,
+        verifiedAt: p.verified_at,
+        submittedAt: p.created_at,
+        receipt: p.payment_receipts?.[0] || null,
+      })),
+      error: null,
+    };
+  } catch (err) {
+    return { data: [], error: toFriendlyError(err) };
+  }
 }
 
-export async function reviewAdminPayment() {
-  return {
-    error: 'Payment verification is not available right now.',
-  };
+export async function startPaymentVerification(paymentId) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { error: notReady };
+  try {
+    const { error } = await supabase.rpc('start_payment_verification', {
+      p_payment_id: paymentId,
+    });
+    return { error: error ? toFriendlyError(error) : null };
+  } catch (err) {
+    return { error: toFriendlyError(err) };
+  }
+}
+
+export async function verifyPayment(paymentId) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { error: notReady };
+  try {
+    const { error } = await supabase.rpc('verify_payment', {
+      p_payment_id: paymentId,
+    });
+    return { error: error ? toFriendlyError(error) : null };
+  } catch (err) {
+    return { error: toFriendlyError(err) };
+  }
+}
+
+export async function rejectPayment(paymentId, reason) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { error: notReady };
+  try {
+    const { error } = await supabase.rpc('reject_payment', {
+      p_payment_id: paymentId,
+      p_rejection_reason: reason.trim(),
+    });
+    return { error: error ? toFriendlyError(error) : null };
+  } catch (err) {
+    return { error: toFriendlyError(err) };
+  }
+}
+
+export async function getAdminSignedUrl(bucket, path) {
+  return getSignedDownloadUrl(bucket, path);
 }
 
 export async function listAdminTickets() {
-  return { data: [], error: null };
-}
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: [], error: notReady };
 
-export async function uploadAdminTicket() {
-  return {
-    error: 'Ticket upload is not available right now.',
-  };
+  try {
+    const { data, error } = await supabase
+      .from('tickets')
+      .select(
+        `
+        id,
+        booking_id,
+        ticket_number,
+        file_path,
+        file_name,
+        uploaded_at,
+        bookings (
+          booking_reference,
+          status
+        )
+      `
+      )
+      .order('uploaded_at', { ascending: false });
+
+    if (error) return { data: [], error: toFriendlyError(error) };
+
+    return {
+      data: (data || []).map((t) => ({
+        id: t.id,
+        bookingId: t.booking_id,
+        bookingReference: t.bookings?.booking_reference || '',
+        bookingStatus: t.bookings?.status || '',
+        ticketNumber: t.ticket_number || '',
+        filePath: t.file_path,
+        fileName: t.file_name,
+        uploadedAt: t.uploaded_at,
+      })),
+      error: null,
+    };
+  } catch (err) {
+    return { data: [], error: toFriendlyError(err) };
+  }
 }
 
 export async function getAdminAgencySettings() {
-  return { data: null, error: null };
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
+
+  try {
+    const { data, error } = await supabase
+      .from('agency_settings')
+      .select(
+        'id, agency_name, phone, email, address, logo_path, payment_qr_path, upi_id, currency'
+      )
+      .limit(1)
+      .maybeSingle();
+
+    if (error) return { data: null, error: toFriendlyError(error) };
+    if (!data) return { data: null, error: null };
+
+    return {
+      data: {
+        agencyName: data.agency_name || '',
+        phone: data.phone || '',
+        email: data.email || '',
+        address: data.address || '',
+        logoPath: data.logo_path || '',
+        paymentQrPath: data.payment_qr_path || '',
+        upiId: data.upi_id || '',
+        currency: data.currency || 'INR',
+      },
+      error: null,
+    };
+  } catch (err) {
+    return { data: null, error: toFriendlyError(err) };
+  }
 }
 
-export async function saveAdminAgencySettings() {
-  return {
-    error: 'Saving agency settings is not available right now.',
-  };
-}
+export async function saveAdminAgencySettings(form) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { error: notReady };
 
-export async function listAdminInvitations() {
-  return { data: [], error: null };
-}
-
-export async function sendAdminInvitation() {
-  return {
-    error: 'Sending admin invitations is not available right now.',
-  };
+  try {
+    const { error } = await supabase.rpc('update_agency_settings', {
+      p_agency_name: form.agencyName.trim(),
+      p_phone: form.phone.trim(),
+      p_email: form.email.trim(),
+      p_address: form.address.trim() || null,
+      p_logo_path: form.logoPath.trim() || null,
+      p_payment_qr_path: form.paymentQrPath.trim() || null,
+      p_upi_id: form.upiId.trim() || null,
+      p_currency: form.currency.trim() || 'INR',
+    });
+    return { error: error ? toFriendlyError(error) : null };
+  } catch (err) {
+    return { error: toFriendlyError(err) };
+  }
 }
 
 export async function getAdminReports() {
-  return { data: null, error: null };
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
+
+  try {
+    const [{ data: bookings, error: bErr }, { data: payments, error: pErr }] =
+      await Promise.all([
+        supabase.from('bookings').select('id, travel_type, status'),
+        supabase.from('payments').select('id, amount, currency, status'),
+      ]);
+
+    if (bErr) return { data: null, error: toFriendlyError(bErr) };
+    if (pErr) return { data: null, error: toFriendlyError(pErr) };
+
+    const bRows = bookings || [];
+    const pRows = payments || [];
+
+    if (bRows.length === 0 && pRows.length === 0) {
+      return { data: null, error: null };
+    }
+
+    const byStatus = {};
+    const byTravelType = {};
+    for (const b of bRows) {
+      byStatus[b.status] = (byStatus[b.status] || 0) + 1;
+      byTravelType[b.travel_type] = (byTravelType[b.travel_type] || 0) + 1;
+    }
+
+    const verifiedTotals = {};
+    for (const p of pRows) {
+      if (p.status === 'verified') {
+        const cur = p.currency || 'INR';
+        verifiedTotals[cur] = (verifiedTotals[cur] || 0) + Number(p.amount || 0);
+      }
+    }
+
+    return {
+      data: {
+        totalBookings: bRows.length,
+        byStatus,
+        byTravelType,
+        verifiedTotals,
+      },
+      error: null,
+    };
+  } catch (err) {
+    return { data: null, error: toFriendlyError(err) };
+  }
 }
 
 export async function listAdminActivityLogs() {
-  return { data: [], error: null };
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: [], error: notReady };
+
+  try {
+    const { data, error } = await supabase
+      .from('audit_logs')
+      .select('id, actor_id, action, table_name, record_id, details, created_at')
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (error) return { data: [], error: toFriendlyError(error) };
+
+    return {
+      data: (data || []).map((log) => ({
+        id: log.id,
+        actor: log.actor_id || 'System',
+        action: log.action,
+        target: `${log.table_name}${log.record_id ? ` (${log.record_id})` : ''}`,
+        createdAt: log.created_at,
+      })),
+      error: null,
+    };
+  } catch (err) {
+    return { data: [], error: toFriendlyError(err) };
+  }
 }
