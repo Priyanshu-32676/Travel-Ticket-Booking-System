@@ -9,6 +9,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   createDraftQuotation,
   expireOverdueQuotations,
+  getMyPaymentDetails,
   listAdminQuotations,
   sendQuotation,
 } from '../../services/adminService';
@@ -29,21 +30,24 @@ export default function AdminQuotationsPage() {
     notes: '',
   });
   const [submitting, setSubmitting] = useState(false);
-
-  // Sending quotations requires the admin's own payment details (QR, UPI ID,
-  // account holder name), which are not yet stored in the backend.
-  const hasPaymentDetails = false;
+  const [hasPaymentDetails, setHasPaymentDetails] = useState(false);
 
   async function loadQuotations() {
     setLoading(true);
     setError('');
-    const result = await listAdminQuotations();
+    const [result, payResult] = await Promise.all([
+      listAdminQuotations(),
+      getMyPaymentDetails(),
+    ]);
     if (result.error) {
       setError(result.error);
       setQuotations([]);
     } else {
       setQuotations(result.data || []);
     }
+    setHasPaymentDetails(
+      Boolean(payResult.data?.accountHolderName && payResult.data?.upiId)
+    );
     setLoading(false);
   }
 

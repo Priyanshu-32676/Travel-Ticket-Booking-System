@@ -1,7 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BarChart3, Download } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
+import ErrorState from '../../components/common/ErrorState';
+import LoadingState from '../../components/common/LoadingState';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { getAdminRevenueReport } from '../../services/adminService';
 import { formatINR, formatIndiaDate } from '../../utils/formatters';
 
 function toIndiaYmd(date = new Date()) {
@@ -24,64 +27,80 @@ export default function AdminReportsPage() {
   const [fromDate, setFromDate] = useState(monthStartYmd);
   const [toDate, setToDate] = useState(todayYmd);
 
-  // Secure admin revenue report view/RPC (with collector, verified payment,
-  // service charge, and ticket fare) is not yet available in the backend.
-  const revenueRows = [];
-  const adminOptions = [];
+  const [revenueRows, setRevenueRows] = useState([]);
+  const [todaySummary, setTodaySummary] = useState({ collected: 0, agencyEarning: 0 });
+  const [monthSummary, setMonthSummary] = useState({ collected: 0, agencyEarning: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const filteredRows = useMemo(() => {
-    return revenueRows.filter((row) => {
-      if (adminFilter && row.collectorAdminId !== adminFilter) return false;
-      if (travelTypeFilter && row.travelType !== travelTypeFilter) return false;
-      const verifiedYmd = row.paymentVerifiedAt
-        ? toIndiaYmd(new Date(row.paymentVerifiedAt))
-        : '';
-      if (fromDate && verifiedYmd && verifiedYmd < fromDate) return false;
-      if (toDate && verifiedYmd && verifiedYmd > toDate) return false;
-      return true;
-    });
-  }, [revenueRows, adminFilter, travelTypeFilter, fromDate, toDate]);
+  async function loadReports() {
+    setLoading(true);
+    setError('');
 
-  const totals = useMemo(() => {
-    const todayPrefix = todayYmd;
-    const monthPrefix = todayYmd.slice(0, 7);
+    const [rangeRes, todayRes, monthRes] = await Promise.all([
+      getAdminRevenueReport({
+        startDate: fromDate || null,
+        endDate: toDate || null,
+        adminId: adminFilter || null,
+        travelType: travelTypeFilter || null,
+      }),
+      getAdminRevenueReport({ startDate: todayYmd, endDate: todayYmd }),
+      getAdminRevenueReport({ startDate: monthStartYmd, endDate: todayYmd }),
+    ]);
+
+    if (rangeRes.error) {
+      setError(rangeRes.error);
+      setRevenueRows([]);
+    } else {
+      setRevenueRows(rangeRes.data || []);
+    }
 
     const sum = (rows) => ({
-      collected: rows.reduce((acc, r) => acc + Number(r.totalPaid || 0), 0),
-      agencyEarning: rows.reduce(
+      collected: (rows || []).reduce((acc, r) => acc + Number(r.totalPaid || 0), 0),
+      agencyEarning: (rows || []).reduce(
         (acc, r) => acc + Number(r.agencyEarning || 0),
         0
       ),
     });
 
-    const todayRows = revenueRows.filter(
-      (r) =>
-        r.paymentVerifiedAt &&
-        toIndiaYmd(new Date(r.paymentVerifiedAt)) === todayPrefix
-    );
-    const monthRows = revenueRows.filter(
-      (r) =>
-        r.paymentVerifiedAt &&
-        toIndiaYmd(new Date(r.paymentVerifiedAt)).startsWith(monthPrefix)
-    );
+    setTodaySummary(sum(todayRes.data));
+    setMonthSummary(sum(monthRes.data));
+    setLoading(false);
+  }
 
-    return {
-      today: sum(todayRows),
-      month: sum(monthRows),
-      custom: sum(filteredRows),
-    };
-  }, [revenueRows, filteredRows, todayYmd]);
+  useEffect(() => {
+    loadReports();
+  }, [adminFilter, travelTypeFilter, fromDate, toDate]);
+
+  const adminOptions = useMemo(() => {
+    const map = new Map();
+    for (const r of revenueRows) {
+      if (r.collectorAdminId) {
+        map.set(r.collectorAdminId, r.collectingAdminName || r.collectorAdminId);
+      }
+    }
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [revenueRows]);
+
+  const customSummary = useMemo(
+    () => ({
+      collected: revenueRows.reduce((acc, r) => acc + Number(r.totalPaid || 0), 0),
+      agencyEarning: revenueRows.reduce(
+        (acc, r) => acc + Number(r.agencyEarning || 0),
+        0
+      ),
+    }),
+    [revenueRows]
+  );
 
   function handleExportCsv() {
-    if (filteredRows.length === 0) return;
+    if (revenueRows.length === 0) return;
 
     const headers = [
-      'Ticket Date',
-      'Payment Verified Date',
       'Journey Date',
       'Booking Reference',
       'Ticket Number',
-      'Customer',
+      'Passengers',
       'Travel Type',
       'Collecting Admin',
       'Verified Paid (INR)',
@@ -91,14 +110,12 @@ export default function AdminReportsPage() {
 
     const lines = [
       headers.join(','),
-      ...filteredRows.map((r) =>
+      ...revenueRows.map((r) =>
         [
-          formatIndiaDate(r.ticketDate),
-          formatIndiaDate(r.paymentVerifiedAt),
           formatIndiaDate(r.journeyDate),
           r.bookingReference,
           r.ticketNumber,
-          r.customerName,
+          r.passengerCount,
           r.travelType,
           r.collectingAdminName,
           r.totalPaid,
@@ -133,7 +150,7 @@ export default function AdminReportsPage() {
 
         <button
           type="button"
-          disabled={filteredRows.length === 0}
+          disabled={revenueRows.length === 0}
           onClick={handleExportCsv}
           className="btn-secondary"
         >
@@ -149,10 +166,10 @@ export default function AdminReportsPage() {
             Today
           </p>
           <p className="mt-2 text-2xl font-bold text-slate-900">
-            {formatINR(totals.today.collected)}
+            {formatINR(todaySummary.collected)}
           </p>
           <p className="mt-1 text-xs text-slate-600">
-            Agency earning: {formatINR(totals.today.agencyEarning)}
+            Agency earning: {formatINR(todaySummary.agencyEarning)}
           </p>
         </div>
 
@@ -161,10 +178,10 @@ export default function AdminReportsPage() {
             This month
           </p>
           <p className="mt-2 text-2xl font-bold text-slate-900">
-            {formatINR(totals.month.collected)}
+            {formatINR(monthSummary.collected)}
           </p>
           <p className="mt-1 text-xs text-slate-600">
-            Agency earning: {formatINR(totals.month.agencyEarning)}
+            Agency earning: {formatINR(monthSummary.agencyEarning)}
           </p>
         </div>
 
@@ -173,10 +190,10 @@ export default function AdminReportsPage() {
             Selected range
           </p>
           <p className="mt-2 text-2xl font-bold text-slate-900">
-            {formatINR(totals.custom.collected)}
+            {formatINR(customSummary.collected)}
           </p>
           <p className="mt-1 text-xs text-slate-600">
-            Agency earning: {formatINR(totals.custom.agencyEarning)}
+            Agency earning: {formatINR(customSummary.agencyEarning)}
           </p>
         </div>
       </div>
@@ -243,16 +260,22 @@ export default function AdminReportsPage() {
         </div>
       </div>
 
-      {filteredRows.length === 0 ? (
+      {loading ? <LoadingState label="Loading revenue report..." /> : null}
+      {!loading && error ? (
+        <ErrorState message={error} onRetry={loadReports} />
+      ) : null}
+      {!loading && !error && revenueRows.length === 0 ? (
         <EmptyState
           icon={BarChart3}
-          title="Revenue reporting is currently unavailable"
-          description="Verified ticket revenue records will appear here once enabled."
+          title="No revenue records found"
+          description="Verified ticket revenue records matching your filters will appear here."
         />
-      ) : (
+      ) : null}
+
+      {!loading && !error && revenueRows.length > 0 ? (
         <>
           <div className="grid gap-3 lg:hidden">
-            {filteredRows.map((row) => (
+            {revenueRows.map((row) => (
               <div
                 key={row.id}
                 className="card-surface space-y-2 p-4 text-sm"
@@ -266,12 +289,12 @@ export default function AdminReportsPage() {
                   </span>
                 </div>
                 <p className="text-slate-700">
-                  {row.customerName} · {row.travelType} · Ticket #
-                  {row.ticketNumber}
+                  {row.travelType} · {row.passengerCount} pax · Ticket #
+                  {row.ticketNumber || '—'}
                 </p>
                 <p className="text-xs text-slate-500">
-                  Verified: {formatIndiaDate(row.paymentVerifiedAt)} ·
-                  Collector: {row.collectingAdminName}
+                  Journey: {formatIndiaDate(row.journeyDate)} · Collector:{' '}
+                  {row.collectingAdminName || '—'}
                 </p>
                 <p className="text-xs text-slate-600">
                   Ticket cost: {formatINR(row.actualTicketCost)} · Agency earning:{' '}
@@ -285,13 +308,11 @@ export default function AdminReportsPage() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
                 <tr>
-                  <th scope="col" className="px-4 py-3">Ticket date</th>
-                  <th scope="col" className="px-4 py-3">Verified date</th>
                   <th scope="col" className="px-4 py-3">Journey date</th>
                   <th scope="col" className="px-4 py-3">Reference</th>
                   <th scope="col" className="px-4 py-3">Ticket #</th>
-                  <th scope="col" className="px-4 py-3">Customer</th>
                   <th scope="col" className="px-4 py-3">Type</th>
+                  <th scope="col" className="px-4 py-3">Passengers</th>
                   <th scope="col" className="px-4 py-3">Collector</th>
                   <th scope="col" className="px-4 py-3 text-right">Verified paid</th>
                   <th scope="col" className="px-4 py-3 text-right">Ticket cost</th>
@@ -299,14 +320,8 @@ export default function AdminReportsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {filteredRows.map((row) => (
+                {revenueRows.map((row) => (
                   <tr key={row.id}>
-                    <td className="px-4 py-3 text-slate-700">
-                      {formatIndiaDate(row.ticketDate)}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {formatIndiaDate(row.paymentVerifiedAt)}
-                    </td>
                     <td className="px-4 py-3 text-slate-700">
                       {formatIndiaDate(row.journeyDate)}
                     </td>
@@ -314,16 +329,16 @@ export default function AdminReportsPage() {
                       {row.bookingReference}
                     </td>
                     <td className="px-4 py-3 text-slate-700">
-                      {row.ticketNumber}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {row.customerName}
+                      {row.ticketNumber || '—'}
                     </td>
                     <td className="px-4 py-3 text-slate-700">
                       {row.travelType}
                     </td>
                     <td className="px-4 py-3 text-slate-700">
-                      {row.collectingAdminName}
+                      {row.passengerCount}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">
+                      {row.collectingAdminName || '—'}
                     </td>
                     <td className="px-4 py-3 text-right font-medium text-slate-900">
                       {formatINR(row.totalPaid)}
@@ -331,7 +346,7 @@ export default function AdminReportsPage() {
                     <td className="px-4 py-3 text-right text-slate-700">
                       {formatINR(row.actualTicketCost)}
                     </td>
-                    <td className="px-4 py-3 text-right text-slate-700">
+                    <td className="px-4 py-3 text-right font-medium text-emerald-700">
                       {formatINR(row.agencyEarning)}
                     </td>
                   </tr>
@@ -340,7 +355,7 @@ export default function AdminReportsPage() {
             </table>
           </div>
         </>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { toFriendlyError } from '../utils/errorMessages';
-import { getSignedDownloadUrl } from './paymentService';
 
 export async function listMyTickets() {
   if (!isSupabaseConfigured || !supabase) {
@@ -56,6 +55,29 @@ export async function listMyTickets() {
   }
 }
 
-export async function getConfirmedTicketSignedUrl(filePath) {
-  return getSignedDownloadUrl('confirmed-tickets', filePath);
+export async function getConfirmedTicketSignedUrl(ticketId) {
+  if (!isSupabaseConfigured || !supabase) {
+    return {
+      url: null,
+      error: 'Service configuration is not ready yet. Please try again later.',
+    };
+  }
+
+  try {
+    const { data, error } = await supabase.functions.invoke(
+      'get_signed_download_url',
+      {
+        body: { ticket_id: ticketId },
+      }
+    );
+    if (error || !data?.signedUrl) {
+      return {
+        url: null,
+        error: toFriendlyError(error, 'Unable to prepare ticket download link.'),
+      };
+    }
+    return { url: data.signedUrl, error: null };
+  } catch (err) {
+    return { url: null, error: toFriendlyError(err) };
+  }
 }

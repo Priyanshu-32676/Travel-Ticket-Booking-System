@@ -1,18 +1,16 @@
 import { createContext, useCallback, useEffect, useState } from 'react';
-import { useAuth } from '../hooks/useAuth';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { toFriendlyError } from '../utils/errorMessages';
 
 export const AgencyContext = createContext(null);
 
 export function AgencyProvider({ children }) {
-  const { isAuthenticated } = useAuth();
   const [settings, setSettings] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const loadSettings = useCallback(async () => {
-    if (!isSupabaseConfigured || !supabase || !isAuthenticated) {
+    if (!isSupabaseConfigured || !supabase) {
       setSettings(null);
       setLoading(false);
       setError(null);
@@ -23,52 +21,36 @@ export function AgencyProvider({ children }) {
     setError(null);
 
     try {
-      const { data, error: queryError } = await supabase
-        .from('agency_settings')
-        .select(
-          'id, agency_name, phone, email, address, logo_path, payment_qr_path, upi_id, currency'
-        )
-        .limit(1)
-        .maybeSingle();
+      const { data, error: rpcError } = await supabase.rpc(
+        'get_public_agency_info'
+      );
 
-      if (queryError) {
-        setError(toFriendlyError(queryError));
+      if (rpcError) {
+        setError(toFriendlyError(rpcError));
         setSettings(null);
         setLoading(false);
         return;
       }
 
-      if (!data) {
+      if (!data || Object.keys(data).length === 0) {
         setSettings(null);
         setLoading(false);
         return;
-      }
-
-      let qrCodeUrl = null;
-      if (data.payment_qr_path) {
-        const { data: signedData } = await supabase.functions.invoke(
-          'get_signed_download_url',
-          {
-            body: {
-              bucket: 'agency-assets',
-              path: data.payment_qr_path,
-            },
-          }
-        );
-        qrCodeUrl = signedData?.signedUrl || null;
       }
 
       setSettings({
-        id: data.id,
-        agencyName: data.agency_name,
-        phone: data.phone,
-        email: data.email,
-        address: data.address,
-        logoPath: data.logo_path,
-        paymentQrPath: data.payment_qr_path,
-        qrCodeUrl,
-        upiId: data.upi_id,
-        currency: data.currency || 'INR',
+        agencyName: data.agency_name || '',
+        phone: data.phone || '',
+        email: data.email || '',
+        address: data.address || '',
+        logoPath: data.logo_path || '',
+        tatkalCustomerCutOffLabel: data.tatkal_customer_cutoff_label || '',
+        tatkalMaxPassengers: data.tatkal_max_passengers || 4,
+        termsText: data.terms_and_conditions || '',
+        privacyText: data.privacy_policy || '',
+        refundText: data.refund_policy || '',
+        paymentInstructions: data.payment_instructions || '',
+        currency: 'INR',
       });
     } catch (err) {
       setError(toFriendlyError(err));
@@ -76,7 +58,7 @@ export function AgencyProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, [isAuthenticated]);
+  }, []);
 
   useEffect(() => {
     loadSettings();

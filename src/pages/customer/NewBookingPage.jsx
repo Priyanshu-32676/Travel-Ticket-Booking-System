@@ -75,10 +75,6 @@ export default function NewBookingPage() {
   }
 
   function validateStep1() {
-    if (isTrain) {
-      return false;
-    }
-
     const errors = {};
     if (!journey.travelType) errors.travelType = 'Select a travel type.';
     if (!journey.source.trim()) {
@@ -99,6 +95,18 @@ export default function NewBookingPage() {
       journey.returnDate < journey.journeyDate
     ) {
       errors.returnDate = 'Return date must be on or after the journey date.';
+    }
+
+    if (isTrain) {
+      if (!journey.trainNumberOrName.trim()) {
+        errors.trainNumberOrName = 'Enter the train number or name.';
+      }
+      if (!journey.trainClass) {
+        errors.trainClass = 'Select a train class.';
+      }
+      if (!journey.boardingStation.trim()) {
+        errors.boardingStation = 'Enter the boarding station.';
+      }
     }
 
     setJourneyErrors(errors);
@@ -160,7 +168,7 @@ export default function NewBookingPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (submitting || isTrain) return;
+    if (submitting) return;
     if (!validateStep1() || !validateStep2()) return;
 
     setSubmitting(true);
@@ -278,19 +286,11 @@ export default function NewBookingPage() {
             </div>
 
             {isTrain ? (
-              <>
-                <div
-                  role="status"
-                  className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
-                >
-                  Train booking is currently unavailable.
-                </div>
-                <TrainFields
-                  values={journey}
-                  errors={journeyErrors}
-                  onChange={handleJourneyChange}
-                />
-              </>
+              <TrainFields
+                values={journey}
+                errors={journeyErrors}
+                onChange={handleJourneyChange}
+              />
             ) : null}
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -407,7 +407,6 @@ export default function NewBookingPage() {
             <div className="flex justify-end">
               <button
                 type="button"
-                disabled={isTrain}
                 onClick={() => {
                   if (validateStep1()) moveStep(2);
                 }}
@@ -478,8 +477,27 @@ export default function NewBookingPage() {
                 <dt className="text-xs font-medium text-slate-500">Travel type</dt>
                 <dd className="mt-0.5 font-medium text-slate-900">
                   {journey.travelType}
+                  {isTrain ? ` (${journey.bookingType})` : ''}
                 </dd>
               </div>
+              {isTrain ? (
+                <>
+                  <div>
+                    <dt className="text-xs font-medium text-slate-500">Train</dt>
+                    <dd className="mt-0.5 font-medium text-slate-900">
+                      {journey.trainNumberOrName} ({journey.trainClass})
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-slate-500">
+                      Boarding station
+                    </dt>
+                    <dd className="mt-0.5 font-medium text-slate-900">
+                      {journey.boardingStation}
+                    </dd>
+                  </div>
+                </>
+              ) : null}
               <div>
                 <dt className="text-xs font-medium text-slate-500">Route</dt>
                 <dd className="mt-0.5 font-medium text-slate-900">
@@ -525,6 +543,9 @@ export default function NewBookingPage() {
                     <span className="font-medium text-slate-900">{p.fullName}</span>
                     <span className="capitalize text-slate-600">
                       {p.age} yrs · {p.gender} · {p.passengerType}
+                      {isTrain && p.berthPreference
+                        ? ` · ${p.berthPreference}`
+                        : ''}
                     </span>
                   </li>
                 ))}
@@ -543,7 +564,7 @@ export default function NewBookingPage() {
               </button>
               <button
                 type="submit"
-                disabled={submitting || isTrain}
+                disabled={submitting}
                 className="btn-primary"
               >
                 {submitting ? 'Sending request...' : 'Send booking request'}

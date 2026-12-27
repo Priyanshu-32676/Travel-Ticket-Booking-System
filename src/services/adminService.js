@@ -210,7 +210,7 @@ export async function getAdminBookingDetail(bookingId) {
     const { data: booking, error: bErr } = await supabase
       .from('bookings')
       .select(
-        'id, booking_reference, customer_id, travel_type, source, destination, journey_date, return_date, passenger_count, special_requirements, status, assigned_admin_id, created_at, updated_at'
+        'id, booking_reference, customer_id, travel_type, booking_type, train_number_or_name, train_class, boarding_station, source, destination, journey_date, return_date, passenger_count, special_requirements, status, assigned_admin_id, created_at, updated_at'
       )
       .eq('id', bookingId)
       .maybeSingle();
@@ -233,7 +233,7 @@ export async function getAdminBookingDetail(bookingId) {
         .maybeSingle(),
       supabase
         .from('passengers')
-        .select('id, full_name, age, gender, passenger_type')
+        .select('id, full_name, age, gender, passenger_type, berth_preference')
         .eq('booking_id', bookingId)
         .order('created_at', { ascending: true }),
       supabase
@@ -252,7 +252,7 @@ export async function getAdminBookingDetail(bookingId) {
         .order('created_at', { ascending: false }),
       supabase
         .from('tickets')
-        .select('id, ticket_number, file_path, file_name, uploaded_at')
+        .select('id, ticket_number, file_path, file_name, actual_ticket_cost, uploaded_at')
         .eq('booking_id', bookingId)
         .order('uploaded_at', { ascending: false }),
       supabase
@@ -269,6 +269,10 @@ export async function getAdminBookingDetail(bookingId) {
         customerName: customer?.full_name || '',
         customerPhone: customer?.phone || '',
         travelType: booking.travel_type,
+        bookingType: booking.booking_type,
+        trainNumberOrName: booking.train_number_or_name,
+        trainClass: booking.train_class,
+        boardingStation: booking.boarding_station,
         source: booking.source,
         destination: booking.destination,
         journeyDate: booking.journey_date,
@@ -284,6 +288,7 @@ export async function getAdminBookingDetail(bookingId) {
           age: p.age,
           gender: p.gender,
           passengerType: p.passenger_type,
+          berthPreference: p.berth_preference,
         })),
         quotations: (quotations || []).map((q) => ({
           id: q.id,
@@ -572,6 +577,10 @@ export async function listAdminPayments() {
           booking_reference,
           status
         ),
+        quotations (
+          collector_account_name,
+          collector_upi_id
+        ),
         payment_receipts (
           id,
           file_path,
@@ -596,6 +605,8 @@ export async function listAdminPayments() {
         rejectionReason: p.rejection_reason,
         verifiedAt: p.verified_at,
         submittedAt: p.created_at,
+        collectorName: p.quotations?.collector_account_name || '',
+        collectorUpiId: p.quotations?.collector_upi_id || '',
         receipt: p.payment_receipts?.[0] || null,
       })),
       error: null,
@@ -666,6 +677,160 @@ export async function getReceiptSignedUrl(receiptId) {
     return { url: data.signedUrl, error: null };
   } catch (err) {
     return { url: null, error: toFriendlyError(err) };
+  }
+}
+
+export async function getTicketSignedUrlForAdmin(ticketId) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { url: null, error: notReady };
+
+  try {
+    const { data, error } = await supabase.functions.invoke(
+      'get_signed_download_url',
+      {
+        body: { ticket_id: ticketId },
+      }
+    );
+    if (error || !data?.signedUrl) {
+      return {
+        url: null,
+        error: toFriendlyError(error, 'Unable to prepare ticket download.'),
+      };
+    }
+    return { url: data.signedUrl, error: null };
+  } catch (err) {
+    return { url: null, error: toFriendlyError(err) };
+  }
+}
+
+export async function uploadConfirmedTicket({
+  bookingId,
+  ticketNumber,
+  actualTicketCost,
+  file,
+}) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
+
+  try {
+    const formData = new FormData();
+    formData.append('booking_id', bookingId);
+    formData.append('ticket_number', ticketNumber.trim());
+    formData.append('actual_ticket_cost', String(actualTicketCost));
+    formData.append('file', file);
+
+    const { data, error } = await supabase.functions.invoke(
+      'upload_confirmed_ticket',
+      {
+        body: formData,
+      }
+    );
+    if (error) return { data: null, error: toFriendlyError(error) };
+    return { data, error: null };
+  } catch (err) {
+    return { data: null, error: toFriendlyError(err) };
+  }
+}
+
+export async function getMyPaymentDetails() {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
+
+  try {
+    const { data, error } = await supabase.rpc('get_my_payment_details');
+    if (error) return { data: null, error: toFriendlyError(error) };
+    if (!data || Object.keys(data).length === 0) {
+      return { data: null, error: null };
+    }
+    return {
+      data: {
+        id: data.id,
+        accountHolderName: data.account_holder_name || '',
+        upiId: data.upi_id || '',
+        qrPath: data.qr_path || '',
+        updatedAt: data.updated_at || '',
+      },
+      error: null,
+    };
+  } catch (err) {
+    return { data: null, error: toFriendlyError(err) };
+  }
+}
+
+export async function updateMyPaymentDetails({ accountHolderName, upiId }) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { error: notReady };
+
+  try {
+    const { error } = await supabase.rpc('update_my_payment_details', {
+      p_account_holder_name: accountHolderName.trim(),
+      p_upi_id: upiId.trim(),
+    });
+    return { error: error ? toFriendlyError(error) : null };
+  } catch (err) {
+    return { error: toFriendlyError(err) };
+  }
+}
+
+export async function uploadAdminPaymentQr(file) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
+
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    const { data, error } = await supabase.functions.invoke(
+      'upload_admin_payment_qr',
+      { body: formData }
+    );
+    if (error) return { data: null, error: toFriendlyError(error) };
+    return { data, error: null };
+  } catch (err) {
+    return { data: null, error: toFriendlyError(err) };
+  }
+}
+
+export async function getAdminRevenueReport({
+  startDate = null,
+  endDate = null,
+  adminId = null,
+  travelType = null,
+  limit = 100,
+  offset = 0,
+} = {}) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: [], error: notReady };
+
+  try {
+    const { data, error } = await supabase.rpc('get_admin_revenue_report', {
+      p_start_date: startDate || null,
+      p_end_date: endDate || null,
+      p_admin_id: adminId || null,
+      p_travel_type: travelType || null,
+      p_limit: limit,
+      p_offset: offset,
+    });
+    if (error) return { data: [], error: toFriendlyError(error) };
+    const rows = Array.isArray(data) ? data : [];
+    return {
+      data: rows.map((r, idx) => ({
+        id: r.booking_reference ? `${r.booking_reference}-${idx}` : String(idx),
+        bookingReference: r.booking_reference || '',
+        travelType: r.travel_type || '',
+        passengerCount: r.passenger_count || 0,
+        journeyDate: r.journey_date || '',
+        totalPaid: Number(r.total_paid || 0),
+        currency: r.currency || 'INR',
+        ticketNumber: r.ticket_number || '',
+        actualTicketCost: Number(r.actual_ticket_cost || 0),
+        agencyEarning: Number(r.agency_earning || 0),
+        collectorAdminId: r.collector_admin_id || '',
+        collectingAdminName: r.collector_admin_name || '',
+      })),
+      error: null,
+    };
+  } catch (err) {
+    return { data: [], error: toFriendlyError(err) };
   }
 }
 

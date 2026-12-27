@@ -9,7 +9,9 @@ import LoadingState from '../../components/common/LoadingState';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   confirmBooking,
+  getTicketSignedUrlForAdmin,
   listAdminTickets,
+  uploadConfirmedTicket,
 } from '../../services/adminService';
 import { formatDate, formatDateTime } from '../../utils/formatters';
 
@@ -28,12 +30,9 @@ export default function AdminTicketsPage() {
   const [actualTicketCost, setActualTicketCost] = useState('');
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
+  const [uploading, setUploading] = useState(false);
   const [confirmBookingId, setConfirmBookingId] = useState(null);
   const [confirming, setConfirming] = useState(false);
-
-  // Storage upload path and insert policy for confirmed-tickets are not yet
-  // documented, so direct upload submission remains disabled.
-  const uploadReady = false;
 
   async function loadTickets() {
     setLoading(true);
@@ -68,6 +67,15 @@ export default function AdminTicketsPage() {
     (b) => b.id === selectedBookingId
   );
 
+  async function handleDownload(ticketId) {
+    const { url, error: urlError } = await getTicketSignedUrlForAdmin(ticketId);
+    if (urlError || !url) {
+      toast.error(urlError || 'Unable to download ticket.');
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
   async function handleConfirmBooking() {
     if (!confirmBookingId) return;
     setConfirming(true);
@@ -82,8 +90,35 @@ export default function AdminTicketsPage() {
     loadTickets();
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    if (uploading) return;
+
+    if (!selectedBookingId || !file || actualTicketCost === '') {
+      toast.error('Select a booking, enter actual ticket cost, and choose a file.');
+      return;
+    }
+
+    setUploading(true);
+    const { error: uploadError } = await uploadConfirmedTicket({
+      bookingId: selectedBookingId,
+      ticketNumber,
+      actualTicketCost,
+      file,
+    });
+    setUploading(false);
+
+    if (uploadError) {
+      toast.error(uploadError);
+      return;
+    }
+
+    toast.success('Ticket uploaded.');
+    setSelectedBookingId('');
+    setTicketNumber('');
+    setActualTicketCost('');
+    setFile(null);
+    loadTickets();
   }
 
   return (
@@ -98,16 +133,9 @@ export default function AdminTicketsPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="card-surface space-y-4 p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-slate-900">
-            Upload ticket
-          </h2>
-          {!uploadReady ? (
-            <span className="text-xs text-amber-800">
-              Ticket upload is currently unavailable.
-            </span>
-          ) : null}
-        </div>
+        <h2 className="text-base font-semibold text-slate-900">
+          Upload ticket
+        </h2>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
@@ -116,6 +144,7 @@ export default function AdminTicketsPage() {
             </label>
             <select
               id="t-booking"
+              required
               value={selectedBookingId}
               onChange={(e) => setSelectedBookingId(e.target.value)}
               className="field-input"
@@ -224,9 +253,9 @@ export default function AdminTicketsPage() {
           </div>
         ) : null}
 
-        <button type="submit" disabled={!uploadReady} className="btn-primary">
+        <button type="submit" disabled={uploading} className="btn-primary">
           <Upload className="h-4 w-4" aria-hidden="true" />
-          <span>Upload ticket</span>
+          <span>{uploading ? 'Uploading...' : 'Upload ticket'}</span>
         </button>
       </form>
 
@@ -287,12 +316,21 @@ export default function AdminTicketsPage() {
                     <div className="inline-flex items-center gap-3">
                       <button
                         type="button"
-                        disabled
-                        className="inline-flex items-center gap-1 font-medium text-slate-400 cursor-not-allowed"
+                        onClick={() => handleDownload(t.id)}
+                        className="inline-flex items-center gap-1 font-medium text-brand-800 hover:underline"
                       >
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Download unavailable</span>
+                        <span>Download</span>
                       </button>
+                      {t.bookingStatus === 'booking_in_progress' ? (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmBookingId(t.bookingId)}
+                          className="font-medium text-emerald-700 hover:underline"
+                        >
+                          Confirm booking
+                        </button>
+                      ) : null}
                     </div>
                   </td>
                 </tr>

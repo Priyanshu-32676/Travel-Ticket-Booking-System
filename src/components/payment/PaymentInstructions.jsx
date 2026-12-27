@@ -6,9 +6,10 @@ export default function PaymentInstructions({
   collectorName,
   collectorUpiId,
   collectorQrUrl,
+  paymentInstructions,
 }) {
   const hasInstructions = Boolean(
-    collectorQrUrl || collectorUpiId || collectorName
+    collectorQrUrl || collectorUpiId || collectorName || paymentInstructions
   );
 
   return (
@@ -55,6 +56,12 @@ export default function PaymentInstructions({
                   {collectorUpiId}
                 </p>
               </div>
+            ) : null}
+
+            {paymentInstructions ? (
+              <p className="whitespace-pre-line text-sm text-slate-700">
+                {paymentInstructions}
+              </p>
             ) : null}
           </div>
         </div>

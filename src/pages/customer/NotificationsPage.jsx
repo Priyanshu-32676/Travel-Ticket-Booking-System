@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { Bell } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { listNotifications } from '../../services/notificationService';
+import {
+  listNotifications,
+  markNotificationRead,
+} from '../../services/notificationService';
 import { formatDateTime } from '../../utils/formatters';
 
 export default function NotificationsPage() {
@@ -15,9 +19,6 @@ export default function NotificationsPage() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
-  // mark_notification_read is not yet deployed; keep action disabled.
-  const markReadReady = false;
 
   async function fetchNotifications() {
     setLoading(true);
@@ -36,6 +37,15 @@ export default function NotificationsPage() {
   useEffect(() => {
     fetchNotifications();
   }, []);
+
+  async function handleMarkRead(id) {
+    const { error: markError } = await markNotificationRead(id);
+    if (markError) {
+      toast.error(markError);
+      return;
+    }
+    fetchNotifications();
+  }
 
   return (
     <div className="space-y-6">
@@ -95,7 +105,7 @@ export default function NotificationsPage() {
                 {!item.isRead ? (
                   <button
                     type="button"
-                    disabled={!markReadReady}
+                    onClick={() => handleMarkRead(item.id)}
                     className="btn-secondary"
                   >
                     Mark as read

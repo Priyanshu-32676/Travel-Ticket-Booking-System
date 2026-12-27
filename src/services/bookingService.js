@@ -21,12 +21,7 @@ export async function createBookingRequest({ journey, passengers }) {
   const notReady = assertSupabaseReady();
   if (notReady) return { data: null, error: notReady };
 
-  if (journey.travelType === 'Train') {
-    return {
-      data: null,
-      error: 'Train booking is currently unavailable.',
-    };
-  }
+  const isTrain = journey.travelType === 'Train';
 
   try {
     const payload = {
@@ -43,7 +38,16 @@ export async function createBookingRequest({ journey, passengers }) {
         age: Number(p.age),
         gender: p.gender,
         passenger_type: p.passengerType,
+        ...(isTrain && p.berthPreference
+          ? { berth_preference: p.berthPreference }
+          : {}),
       })),
+      p_booking_type: isTrain ? journey.bookingType : null,
+      p_train_number_or_name: isTrain
+        ? journey.trainNumberOrName.trim()
+        : null,
+      p_train_class: isTrain ? journey.trainClass : null,
+      p_boarding_station: isTrain ? journey.boardingStation.trim() : null,
     };
 
     const { data, error } = await supabase.rpc('create_booking', payload);
@@ -208,7 +212,7 @@ export async function getMyBookingDetails(bookingId) {
     const { data: booking, error: bookingError } = await supabase
       .from('bookings')
       .select(
-        'id, booking_reference, travel_type, source, destination, journey_date, return_date, passenger_count, special_requirements, status, created_at, updated_at'
+        'id, booking_reference, travel_type, booking_type, train_number_or_name, train_class, boarding_station, source, destination, journey_date, return_date, passenger_count, special_requirements, status, created_at, updated_at'
       )
       .eq('id', bookingId)
       .maybeSingle();
@@ -229,13 +233,13 @@ export async function getMyBookingDetails(bookingId) {
     ] = await Promise.all([
       supabase
         .from('passengers')
-        .select('id, full_name, age, gender, passenger_type')
+        .select('id, full_name, age, gender, passenger_type, berth_preference')
         .eq('booking_id', bookingId)
         .order('created_at', { ascending: true }),
       supabase
         .from('quotations')
         .select(
-          'id, amount, service_charge, total_amount, currency, notes, status, valid_until, accepted_at, created_at'
+          'id, amount, service_charge, total_amount, currency, notes, status, valid_until, accepted_at, collector_account_name, collector_upi_id, collector_qr_path, created_at'
         )
         .eq('booking_id', bookingId)
         .neq('status', 'draft')
@@ -263,11 +267,29 @@ export async function getMyBookingDetails(bookingId) {
     const latestPayment = payments?.[0] || null;
     const latestTicket = tickets?.[0] || null;
 
+    let collectorQrUrl = null;
+    if (
+      latestQuotation?.id &&
+      latestQuotation?.collector_qr_path &&
+      (booking.status === 'payment_pending' ||
+        booking.status === 'payment_rejected')
+    ) {
+      const { data: qrSigned } = await supabase.functions.invoke(
+        'get_signed_download_url',
+        { body: { quotation_id: latestQuotation.id } }
+      );
+      collectorQrUrl = qrSigned?.signedUrl || null;
+    }
+
     return {
       data: {
         id: booking.id,
         reference: booking.booking_reference,
         travelType: booking.travel_type,
+        bookingType: booking.booking_type,
+        trainNumberOrName: booking.train_number_or_name,
+        trainClass: booking.train_class,
+        boardingStation: booking.boarding_station,
         source: booking.source,
         destination: booking.destination,
         journeyDate: booking.journey_date,
@@ -282,6 +304,7 @@ export async function getMyBookingDetails(bookingId) {
           age: p.age,
           gender: p.gender,
           passengerType: p.passenger_type,
+          berthPreference: p.berth_preference,
         })),
         quotation: latestQuotation
           ? {
@@ -294,6 +317,9 @@ export async function getMyBookingDetails(bookingId) {
               status: latestQuotation.status,
               validUntil: latestQuotation.valid_until,
               acceptedAt: latestQuotation.accepted_at,
+              collectorAccountName: latestQuotation.collector_account_name,
+              collectorUpiId: latestQuotation.collector_upi_id,
+              collectorQrUrl,
             }
           : null,
         payment: latestPayment

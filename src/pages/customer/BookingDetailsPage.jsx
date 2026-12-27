@@ -9,6 +9,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import PaymentInstructions from '../../components/payment/PaymentInstructions';
 import PaymentUploadForm from '../../components/payment/PaymentUploadForm';
 import QuotationCard from '../../components/payment/QuotationCard';
+import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   CANCELLABLE_BOOKING_STATUSES,
@@ -91,6 +92,7 @@ function getWhatToDoNow(booking) {
 export default function BookingDetailsPage() {
   const { id } = useParams();
   useDocumentTitle('Booking details');
+  const { settings } = useAgencySettings();
 
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -137,8 +139,8 @@ export default function BookingDetailsPage() {
     fetchDetails();
   }
 
-  async function handleDownloadTicket(ticketPath) {
-    const { url, error: urlError } = await getConfirmedTicketSignedUrl(ticketPath);
+  async function handleDownloadTicket(ticketId) {
+    const { url, error: urlError } = await getConfirmedTicketSignedUrl(ticketId);
     if (urlError || !url) {
       toast.error(urlError || 'Unable to download ticket right now.');
       return;
@@ -333,6 +335,7 @@ export default function BookingDetailsPage() {
                 collectorName={booking.quotation?.collectorAccountName}
                 collectorUpiId={booking.quotation?.collectorUpiId}
                 collectorQrUrl={booking.quotation?.collectorQrUrl}
+                paymentInstructions={settings?.paymentInstructions}
               />
 
               <PaymentUploadForm
@@ -381,7 +384,7 @@ export default function BookingDetailsPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleDownloadTicket(booking.ticket.filePath)}
+                  onClick={() => handleDownloadTicket(booking.ticket.id)}
                   className="btn-primary"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />

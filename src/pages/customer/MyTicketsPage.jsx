@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { Download, Ticket } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { listMyTickets } from '../../services/ticketService';
+import {
+  getConfirmedTicketSignedUrl,
+  listMyTickets,
+} from '../../services/ticketService';
 import { formatDate, formatDateTime } from '../../utils/formatters';
 
 export default function MyTicketsPage() {
@@ -14,6 +18,7 @@ export default function MyTicketsPage() {
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [downloadingId, setDownloadingId] = useState(null);
 
   async function fetchTickets() {
     setLoading(true);
@@ -31,6 +36,21 @@ export default function MyTicketsPage() {
   useEffect(() => {
     fetchTickets();
   }, []);
+
+  async function handleDownload(ticket) {
+    setDownloadingId(ticket.id);
+    const { url, error: urlError } = await getConfirmedTicketSignedUrl(
+      ticket.id
+    );
+    setDownloadingId(null);
+
+    if (urlError || !url) {
+      toast.error(urlError || 'Unable to download ticket right now.');
+      return;
+    }
+
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
 
   return (
     <div className="space-y-6">
@@ -90,11 +110,16 @@ export default function MyTicketsPage() {
 
               <button
                 type="button"
-                disabled
+                disabled={downloadingId === ticket.id}
+                onClick={() => handleDownload(ticket)}
                 className="btn-primary"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
-                <span>Download unavailable</span>
+                <span>
+                  {downloadingId === ticket.id
+                    ? 'Preparing...'
+                    : 'Download ticket'}
+                </span>
               </button>
             </div>
           ))}

@@ -1,22 +1,58 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Mail, Phone, User } from 'lucide-react';
 import contactSupportImg from '../../assets/contact-support.webp';
 import LoadingState from '../../components/common/LoadingState';
 import QuietSceneFooter from '../../components/layout/QuietSceneFooter';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import { toFriendlyError } from '../../utils/errorMessages';
 
 export default function ContactPage() {
   useDocumentTitle('Contact');
 
-  // Primary admin public read endpoint/view is not yet available in the backend
-  // contract, so we do not guess table/column names.
-  const [contact] = useState(null);
-  const [loading] = useState(false);
-  const [error] = useState(null);
+  const [contact, setContact] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  function handleRetry() {
-    window.location.reload();
-  }
+  const loadContact = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      setContact(null);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const { data, error: rpcError } = await supabase.rpc(
+        'get_primary_admin_contact'
+      );
+
+      if (rpcError) {
+        setError(toFriendlyError(rpcError, 'Unable to load contact details'));
+        setContact(null);
+      } else if (data && (data.full_name || data.phone || data.email)) {
+        setContact({
+          name: data.full_name || '',
+          phone: data.phone || '',
+          email: data.email || '',
+        });
+      } else {
+        setContact(null);
+      }
+    } catch (err) {
+      setError(toFriendlyError(err, 'Unable to load contact details'));
+      setContact(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadContact();
+  }, [loadContact]);
 
   const hasContact = Boolean(
     contact?.name || contact?.phone || contact?.email
@@ -56,7 +92,7 @@ export default function ContactPage() {
               </p>
               <button
                 type="button"
-                onClick={handleRetry}
+                onClick={loadContact}
                 className="btn-secondary"
               >
                 Retry
