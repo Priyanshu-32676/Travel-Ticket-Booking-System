@@ -1,12 +1,8 @@
 import { useEffect, useState } from 'react';
-import toast from 'react-hot-toast';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import {
-  getAdminAgencySettings,
-  saveAdminAgencySettings,
-} from '../../services/adminService';
+import { getAdminAgencySettings } from '../../services/adminService';
 
 const INITIAL_SETTINGS = {
   agencyName: '',
@@ -24,8 +20,10 @@ export default function AdminSettingsPage() {
 
   const [form, setForm] = useState(INITIAL_SETTINGS);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  // update_agency_settings is not yet deployed; keep saving disabled.
+  const settingsUpdateReady = false;
 
   async function loadSettings() {
     setLoading(true);
@@ -47,23 +45,8 @@ export default function AdminSettingsPage() {
     return (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
   }
 
-  async function handleSubmit(e) {
+  function handleSubmit(e) {
     e.preventDefault();
-    if (!form.agencyName.trim() || !form.phone.trim() || !form.email.trim()) {
-      toast.error('Agency name, phone, and email are required.');
-      return;
-    }
-
-    setSaving(true);
-    const { error: saveError } = await saveAdminAgencySettings(form);
-    setSaving(false);
-
-    if (saveError) {
-      toast.error(saveError);
-      return;
-    }
-
-    toast.success('Agency settings saved.');
   }
 
   if (loading) return <LoadingState label="Loading agency settings..." />;
@@ -77,6 +60,15 @@ export default function AdminSettingsPage() {
           Manage agency contact details and payment settings.
         </p>
       </div>
+
+      {!settingsUpdateReady ? (
+        <div
+          role="status"
+          className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+        >
+          Updating agency settings is currently unavailable.
+        </div>
+      ) : null}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <section className="card-surface space-y-4 p-6">
@@ -194,8 +186,8 @@ export default function AdminSettingsPage() {
           </div>
         </section>
 
-        <button type="submit" disabled={saving} className="btn-primary">
-          {saving ? 'Saving...' : 'Save settings'}
+        <button type="submit" disabled={!settingsUpdateReady} className="btn-primary">
+          Save settings
         </button>
       </form>
     </div>

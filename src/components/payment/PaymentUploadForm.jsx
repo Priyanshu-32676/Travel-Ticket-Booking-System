@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { CheckCircle2, Upload } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
+import { CheckCircle2, FileText, Upload } from 'lucide-react';
+import { submitPayment } from '../../services/paymentService';
 
 const ALLOWED_TYPES = [
   'image/jpeg',
@@ -9,15 +11,29 @@ const ALLOWED_TYPES = [
 ];
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
-export default function PaymentUploadForm() {
+export default function PaymentUploadForm({
+  bookingId,
+  quotationId,
+  amount,
+  currency = 'INR',
+  onSubmitted,
+}) {
   const [utrNumber, setUtrNumber] = useState('');
   const [file, setFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
   const [error, setError] = useState('');
-  const [submitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-  // Payment receipt upload path format and storage upload policy are not yet
-  // specified in the backend contract, so submission stays disabled here.
-  const uploadReady = false;
+  useEffect(() => {
+    if (!file || !file.type.startsWith('image/')) {
+      setPreviewUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   function handleFileChange(e) {
     const selected = e.target.files?.[0] || null;
@@ -39,9 +55,9 @@ export default function PaymentUploadForm() {
     setFile(selected);
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    if (!uploadReady) return;
+    if (submitting) return;
 
     if (!utrNumber.trim()) {
       setError('Enter the UTR or transaction reference number.');
@@ -51,6 +67,33 @@ export default function PaymentUploadForm() {
       setError('Select a payment receipt file to upload.');
       return;
     }
+    if (!bookingId || !quotationId || !amount) {
+      setError('Quotation details are missing for this booking.');
+      return;
+    }
+
+    setError('');
+    setSubmitting(true);
+
+    const { data, error: submitError } = await submitPayment({
+      bookingId,
+      quotationId,
+      amount,
+      currency,
+      utrNumber: utrNumber.trim(),
+      file,
+    });
+
+    setSubmitting(false);
+
+    if (submitError || !data) {
+      toast.error(submitError || 'Unable to submit payment right now.');
+      return;
+    }
+
+    setSubmitted(true);
+    toast.success('Payment submitted. Awaiting verification.');
+    onSubmitted?.(data);
   }
 
   if (submitted) {
@@ -102,10 +145,27 @@ export default function PaymentUploadForm() {
           onChange={handleFileChange}
           className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
         />
-        {file ? (
-          <p className="mt-1 text-xs text-slate-500">Selected: {file.name}</p>
-        ) : null}
       </div>
+
+      {file ? (
+        <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+          <p className="mb-2 text-xs font-medium text-slate-600">
+            Receipt preview: {file.name} ({Math.round(file.size / 1024)} KB)
+          </p>
+          {previewUrl ? (
+            <img
+              src={previewUrl}
+              alt="Selected payment receipt preview"
+              className="max-h-56 rounded border border-slate-200 bg-white object-contain"
+            />
+          ) : (
+            <div className="flex items-center gap-2 text-sm text-slate-700">
+              <FileText className="h-4 w-4 text-brand-800" aria-hidden="true" />
+              <span>{file.name}</span>
+            </div>
+          )}
+        </div>
+      ) : null}
 
       {error ? (
         <p className="field-error" role="alert">
@@ -113,9 +173,11 @@ export default function PaymentUploadForm() {
         </p>
       ) : null}
 
-      <button type="submit" disabled={!uploadReady} className="btn-primary">
+      <button type="submit" disabled={submitting} className="btn-primary">
         <Upload className="h-4 w-4" aria-hidden="true" />
-        <span>Submit payment proof</span>
+        <span>
+          {submitting ? 'Submitting payment...' : 'Submit payment proof'}
+        </span>
       </button>
     </form>
   );

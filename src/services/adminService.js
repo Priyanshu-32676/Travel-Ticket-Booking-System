@@ -384,26 +384,32 @@ export async function listAdminCustomers() {
   if (notReady) return { data: [], error: notReady };
 
   try {
-    const [
-      { data: roles, error: rErr },
-      { data: profiles, error: pErr },
-      { data: bookings, error: bErr },
-    ] = await Promise.all([
-      supabase.from('user_roles').select('user_id, role').eq('role', 'customer'),
-      supabase.from('profiles').select('id, full_name, phone, created_at'),
-      supabase
-        .from('bookings')
-        .select('id, booking_reference, customer_id, travel_type, status, created_at')
-        .order('created_at', { ascending: false }),
-    ]);
+    const { data: bookings, error: bErr } = await supabase
+      .from('bookings')
+      .select(
+        'id, booking_reference, customer_id, travel_type, status, created_at'
+      )
+      .order('created_at', { ascending: false });
 
-    if (rErr) return { data: [], error: toFriendlyError(rErr) };
-    if (pErr) return { data: [], error: toFriendlyError(pErr) };
     if (bErr) return { data: [], error: toFriendlyError(bErr) };
 
-    const customerIds = new Set((roles || []).map((r) => r.user_id));
+    const customerIds = [
+      ...new Set((bookings || []).map((b) => b.customer_id).filter(Boolean)),
+    ];
+
+    let profileMap = {};
+    if (customerIds.length > 0) {
+      const { data: profiles, error: pErr } = await supabase
+        .from('profiles')
+        .select('id, full_name, phone, created_at')
+        .in('id', customerIds);
+      if (pErr) return { data: [], error: toFriendlyError(pErr) };
+      profileMap = Object.fromEntries((profiles || []).map((p) => [p.id, p]));
+    }
+
     const bookingsByCustomer = {};
     for (const b of bookings || []) {
+      if (!b.customer_id) continue;
       if (!bookingsByCustomer[b.customer_id]) bookingsByCustomer[b.customer_id] = [];
       bookingsByCustomer[b.customer_id].push({
         id: b.id,
@@ -414,16 +420,18 @@ export async function listAdminCustomers() {
       });
     }
 
-    const customers = (profiles || [])
-      .filter((p) => customerIds.has(p.id))
-      .map((p) => ({
-        id: p.id,
-        fullName: p.full_name,
-        phone: p.phone || '',
-        createdAt: p.created_at,
-        bookingCount: bookingsByCustomer[p.id]?.length || 0,
-        bookings: bookingsByCustomer[p.id] || [],
-      }));
+    const customers = customerIds.map((cid) => {
+      const profile = profileMap[cid];
+      const list = bookingsByCustomer[cid] || [];
+      return {
+        id: cid,
+        fullName: profile?.full_name || 'Customer',
+        phone: profile?.phone || '',
+        createdAt: profile?.created_at || list[list.length - 1]?.createdAt || '',
+        bookingCount: list.length,
+        bookings: list,
+      };
+    });
 
     return { data: customers, error: null };
   } catch (err) {
@@ -616,6 +624,7 @@ export async function verifyPayment(paymentId) {
   try {
     const { error } = await supabase.rpc('verify_payment', {
       p_payment_id: paymentId,
+      p_bank_verified: true,
     });
     return { error: error ? toFriendlyError(error) : null };
   } catch (err) {
@@ -634,6 +643,29 @@ export async function rejectPayment(paymentId, reason) {
     return { error: error ? toFriendlyError(error) : null };
   } catch (err) {
     return { error: toFriendlyError(err) };
+  }
+}
+
+export async function getReceiptSignedUrl(receiptId) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { url: null, error: notReady };
+
+  try {
+    const { data, error } = await supabase.functions.invoke(
+      'get_signed_download_url',
+      {
+        body: { receipt_id: receiptId },
+      }
+    );
+    if (error || !data?.signedUrl) {
+      return {
+        url: null,
+        error: toFriendlyError(error, 'Unable to open receipt.'),
+      };
+    }
+    return { url: data.signedUrl, error: null };
+  } catch (err) {
+    return { url: null, error: toFriendlyError(err) };
   }
 }
 
@@ -836,30 +868,4 @@ export async function getAdminReports() {
   }
 }
 
-export async function listAdminActivityLogs() {
-  const notReady = assertSupabaseReady();
-  if (notReady) return { data: [], error: notReady };
 
-  try {
-    const { data, error } = await supabase
-      .from('audit_logs')
-      .select('id, actor_id, action, table_name, record_id, details, created_at')
-      .order('created_at', { ascending: false })
-      .limit(100);
-
-    if (error) return { data: [], error: toFriendlyError(error) };
-
-    return {
-      data: (data || []).map((log) => ({
-        id: log.id,
-        actor: log.actor_id || 'System',
-        action: log.action,
-        target: `${log.table_name}${log.record_id ? ` (${log.record_id})` : ''}`,
-        createdAt: log.created_at,
-      })),
-      error: null,
-    };
-  } catch (err) {
-    return { data: [], error: toFriendlyError(err) };
-  }
-}

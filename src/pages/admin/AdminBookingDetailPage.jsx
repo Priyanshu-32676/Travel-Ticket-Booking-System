@@ -11,7 +11,6 @@ import {
   cancelAdminBooking,
   confirmBooking,
   getAdminBookingDetail,
-  startBookingProcessing,
   startBookingReview,
 } from '../../services/adminService';
 import { CANCELLABLE_BOOKING_STATUSES } from '../../services/bookingService';
@@ -151,37 +150,25 @@ export default function AdminBookingDetailPage() {
         );
       case 'payment_verified':
         return (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              runAction(
-                () => startBookingProcessing(booking.id),
-                'Booking moved to booking in progress.'
-              )
-            }
-            className="btn-primary w-full"
-          >
-            Start booking processing
-          </button>
+          <div className="space-y-2">
+            <button type="button" disabled className="btn-primary w-full">
+              Start booking processing
+            </button>
+            <p className="text-xs text-slate-500">
+              Booking processing is currently unavailable.
+            </p>
+          </div>
         );
       case 'booking_in_progress':
-        return booking.tickets?.length > 0 ? (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setConfirmAction('confirm')}
-            className="btn-primary w-full"
-          >
-            Confirm booking
-          </button>
-        ) : (
-          <Link
-            to="/admin/tickets?filter=needs_ticket"
-            className="btn-primary w-full"
-          >
-            Go to Tickets
-          </Link>
+        return (
+          <div className="space-y-2">
+            <button type="button" disabled className="btn-primary w-full">
+              Confirm booking
+            </button>
+            <p className="text-xs text-slate-500">
+              Ticket upload and confirmation are currently unavailable.
+            </p>
+          </div>
         );
       case 'confirmed':
         return (

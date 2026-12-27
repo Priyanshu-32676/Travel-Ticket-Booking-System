@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
-  Activity,
   BarChart3,
   CreditCard,
   FileSpreadsheet,
@@ -93,7 +92,6 @@ export default function AdminSidebarLayout() {
           label: 'My Payment Details',
           icon: QrCode,
         },
-        { to: '/admin/activity-logs', label: 'Activity Logs', icon: Activity },
         { to: '/admin/settings', label: 'Settings', icon: Settings },
       ],
     },

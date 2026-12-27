@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Mail, Phone, User } from 'lucide-react';
 import contactSupportImg from '../../assets/contact-support.webp';
 import LoadingState from '../../components/common/LoadingState';
@@ -10,15 +10,9 @@ export default function ContactPage() {
 
   // Primary admin public read endpoint/view is not yet available in the backend
   // contract, so we do not guess table/column names.
-  const [contact, setContact] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    setContact(null);
-    setLoading(false);
-    setError(null);
-  }, []);
+  const [contact] = useState(null);
+  const [loading] = useState(false);
+  const [error] = useState(null);
 
   function handleRetry() {
     window.location.reload();

@@ -46,22 +46,25 @@ export async function rejectQuotation(quotationId, remarks = '') {
 export async function submitPayment({
   bookingId,
   quotationId,
+  amount,
+  currency = 'INR',
   utrNumber,
-  filePath,
-  fileName,
+  file,
 }) {
   const notReady = assertSupabaseReady();
   if (notReady) return { data: null, error: notReady };
 
   try {
+    const formData = new FormData();
+    formData.append('booking_id', bookingId);
+    formData.append('quotation_id', quotationId);
+    formData.append('amount', String(amount));
+    formData.append('currency', currency);
+    formData.append('utr_number', utrNumber.trim());
+    formData.append('file', file);
+
     const { data, error } = await supabase.functions.invoke('submit_payment', {
-      body: {
-        booking_id: bookingId,
-        quotation_id: quotationId,
-        utr_number: utrNumber,
-        file_path: filePath,
-        file_name: fileName,
-      },
+      body: formData,
     });
     if (error) {
       return { data: null, error: toFriendlyError(error) };

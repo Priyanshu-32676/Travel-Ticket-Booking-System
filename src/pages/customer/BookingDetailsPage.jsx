@@ -335,7 +335,13 @@ export default function BookingDetailsPage() {
                 collectorQrUrl={booking.quotation?.collectorQrUrl}
               />
 
-              <PaymentUploadForm />
+              <PaymentUploadForm
+                bookingId={booking.id}
+                quotationId={booking.quotation?.id}
+                amount={booking.quotation?.totalAmount}
+                currency={booking.quotation?.currency}
+                onSubmitted={fetchDetails}
+              />
             </section>
           ) : null}
 

@@ -9,7 +9,6 @@ import LoadingState from '../../components/common/LoadingState';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   confirmBooking,
-  getAdminSignedUrl,
   listAdminTickets,
 } from '../../services/adminService';
 import { formatDate, formatDateTime } from '../../utils/formatters';
@@ -67,18 +66,6 @@ export default function AdminTicketsPage() {
   const selectedBooking = pendingBookings.find(
     (b) => b.id === selectedBookingId
   );
-
-  async function handleDownload(filePath) {
-    const { url, error: urlError } = await getAdminSignedUrl(
-      'confirmed-tickets',
-      filePath
-    );
-    if (urlError || !url) {
-      toast.error(urlError || 'Unable to download ticket.');
-      return;
-    }
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
 
   async function handleConfirmBooking() {
     if (!confirmBookingId) return;
@@ -284,21 +271,12 @@ export default function AdminTicketsPage() {
                     <div className="inline-flex items-center gap-3">
                       <button
                         type="button"
-                        onClick={() => handleDownload(t.filePath)}
-                        className="inline-flex items-center gap-1 font-medium text-brand-800 hover:underline"
+                        disabled
+                        className="inline-flex items-center gap-1 font-medium text-slate-400 cursor-not-allowed"
                       >
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Download</span>
+                        <span>Download unavailable</span>
                       </button>
-                      {t.bookingStatus === 'booking_in_progress' ? (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmBookingId(t.bookingId)}
-                          className="font-medium text-emerald-700 hover:underline"
-                        >
-                          Confirm booking
-                        </button>
-                      ) : null}
                     </div>
                   </td>
                 </tr>

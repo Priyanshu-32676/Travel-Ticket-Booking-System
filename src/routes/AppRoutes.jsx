@@ -62,9 +62,6 @@ const AdminSettingsPage = lazy(
   () => import('../pages/admin/AdminSettingsPage')
 );
 const AdminReportsPage = lazy(() => import('../pages/admin/AdminReportsPage'));
-const AdminActivityLogsPage = lazy(
-  () => import('../pages/admin/AdminActivityLogsPage')
-);
 
 export default function AppRoutes() {
   return (
@@ -123,7 +120,6 @@ export default function AppRoutes() {
               />
               <Route path="settings" element={<AdminSettingsPage />} />
               <Route path="reports" element={<AdminReportsPage />} />
-              <Route path="activity-logs" element={<AdminActivityLogsPage />} />
             </Route>
           </Route>
         </Route>

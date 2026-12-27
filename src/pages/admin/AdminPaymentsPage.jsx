@@ -9,7 +9,7 @@ import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
-  getAdminSignedUrl,
+  getReceiptSignedUrl,
   listAdminPayments,
   rejectPayment,
   startPaymentVerification,
@@ -54,11 +54,8 @@ export default function AdminPaymentsPage() {
     loadPayments();
   }, [needsActionOnly]);
 
-  async function handleViewReceipt(filePath) {
-    const { url, error: urlError } = await getAdminSignedUrl(
-      'payment-receipts',
-      filePath
-    );
+  async function handleViewReceipt(receiptId) {
+    const { url, error: urlError } = await getReceiptSignedUrl(receiptId);
     if (urlError || !url) {
       toast.error(urlError || 'Unable to open receipt.');
       return;
@@ -165,11 +162,11 @@ export default function AdminPaymentsPage() {
                 <StatusBadge label={item.status} />
               </div>
 
-              {item.receipt?.file_path ? (
+              {item.receipt?.id ? (
                 <div>
                   <button
                     type="button"
-                    onClick={() => handleViewReceipt(item.receipt.file_path)}
+                    onClick={() => handleViewReceipt(item.receipt.id)}
                     className="btn-secondary"
                   >
                     <ExternalLink className="h-4 w-4" aria-hidden="true" />
