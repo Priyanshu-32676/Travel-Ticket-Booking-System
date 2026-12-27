@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import logoImg from '../../assets/logo.png';
 import { getAdminActionCounts } from '../../services/adminService';
 
 function sidebarLinkClass({ isActive }) {
@@ -122,8 +123,15 @@ export default function AdminSidebarLayout() {
         }`}
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-brand-800 px-4">
-          <Link to="/admin" className="text-sm font-semibold text-white">
-            Tatkal &amp; Normal Ticket Booking
+          <Link to="/admin" className="flex items-center gap-2.5 text-sm font-semibold text-white">
+            <img
+              src={logoImg}
+              alt="YatraSetu Travels"
+              width={32}
+              height={32}
+              className="h-8 w-8 shrink-0 rounded bg-white object-contain p-0.5"
+            />
+            <span className="truncate">YatraSetu Travels</span>
           </Link>
           <button
             type="button"

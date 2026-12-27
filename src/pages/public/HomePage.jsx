@@ -47,7 +47,7 @@ export default function HomePage() {
         </div>
       </div>
 
-      <QuietSceneFooter tone="light" />
+      <QuietSceneFooter />
     </section>
   );
 }

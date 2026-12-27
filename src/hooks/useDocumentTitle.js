@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-const SITE_NAME = 'Tatkal & Normal Ticket Booking';
+const SITE_NAME = 'YatraSetu Travels';
 
 export function useDocumentTitle(pageTitle) {
   useEffect(() => {

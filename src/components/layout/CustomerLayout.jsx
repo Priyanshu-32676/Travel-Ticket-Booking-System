@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import logoImg from '../../assets/logo.png';
 import { listNotifications } from '../../services/notificationService';
 
 function sidebarLinkClass({ isActive }) {
@@ -80,8 +81,15 @@ export default function CustomerLayout() {
         }`}
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-4">
-          <Link to="/customer" className="text-sm font-semibold text-brand-900">
-            Tatkal &amp; Normal Ticket Booking
+          <Link to="/customer" className="flex items-center gap-2.5 text-sm font-semibold text-brand-900">
+            <img
+              src={logoImg}
+              alt="YatraSetu Travels"
+              width={32}
+              height={32}
+              className="h-8 w-8 shrink-0 object-contain"
+            />
+            <span className="truncate">YatraSetu Travels</span>
           </Link>
           <button
             type="button"

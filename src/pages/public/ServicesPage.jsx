@@ -67,7 +67,7 @@ export default function ServicesPage() {
         </div>
       </div>
 
-      <QuietSceneFooter tone="dark" />
+      <QuietSceneFooter />
     </section>
   );
 }

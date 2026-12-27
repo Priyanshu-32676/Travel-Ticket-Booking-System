@@ -122,8 +122,13 @@ export default function AdminBookingDetailPage() {
       case 'under_review':
       case 'quotation_rejected':
         return (
-          <Link to="/admin/quotations" className="btn-primary w-full">
-            Create or send quotation
+          <Link
+            to={`/admin/quotations?bookingId=${booking.id}&ref=${encodeURIComponent(
+              booking.reference || ''
+            )}`}
+            className="btn-primary w-full"
+          >
+            Create quotation
           </Link>
         );
       case 'quotation_sent':

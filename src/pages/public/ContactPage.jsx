@@ -34,7 +34,7 @@ export default function ContactPage() {
       </div>
 
       <div className="container-page relative z-10 flex flex-1 items-center py-8 lg:py-0">
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md rounded-xl border border-[#c7dfec] bg-white/90 p-6 shadow-sm sm:p-7">
           <h1 className="animate-fade-up text-2xl font-bold text-slate-900 sm:text-3xl">
             Contact
           </h1>
@@ -57,7 +57,7 @@ export default function ContactPage() {
               </button>
             </div>
           ) : hasContactDetails ? (
-            <div className="animate-fade-up animate-delay-1 mt-6 space-y-4">
+            <div className="animate-fade-up animate-delay-1 mt-5 space-y-4">
               {agencyName ? (
                 <div className="flex items-start gap-3">
                   <Building2
@@ -65,7 +65,7 @@ export default function ContactPage() {
                     aria-hidden="true"
                   />
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
+                    <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
                       Agency
                     </p>
                     <p className="mt-0.5 text-sm font-medium text-slate-900">
@@ -82,7 +82,7 @@ export default function ContactPage() {
                     aria-hidden="true"
                   />
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
+                    <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
                       Phone
                     </p>
                     <a
@@ -102,7 +102,7 @@ export default function ContactPage() {
                     aria-hidden="true"
                   />
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
+                    <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
                       Email
                     </p>
                     <a
@@ -122,7 +122,7 @@ export default function ContactPage() {
                     aria-hidden="true"
                   />
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
+                    <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
                       Address
                     </p>
                     <p className="mt-0.5 whitespace-pre-line text-sm text-slate-800">
@@ -140,7 +140,7 @@ export default function ContactPage() {
         </div>
       </div>
 
-      <QuietSceneFooter tone="dark" />
+      <QuietSceneFooter />
     </section>
   );
 }
