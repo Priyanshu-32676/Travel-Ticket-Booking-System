@@ -105,8 +105,6 @@ export default function MyBookingsPage() {
               <option value="train">Train</option>
               <option value="flight">Flight</option>
               <option value="bus">Bus</option>
-              <option value="hotel">Hotel</option>
-              <option value="other">Other</option>
             </select>
           </div>
 

@@ -22,9 +22,6 @@ export default function PublicLayout() {
   const hasPrivacy = Boolean(settings?.privacyText);
   const hasRefund = Boolean(settings?.refundText);
   const hasAnyPolicy = hasTerms || hasPrivacy || hasRefund;
-  const hasContactInfo = Boolean(
-    settings?.phone || settings?.email || settings?.address
-  );
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
@@ -58,14 +55,8 @@ export default function PublicLayout() {
           </Link>
 
           <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
-            <NavLink to="/" end className={navLinkClass}>
-              Home
-            </NavLink>
             <NavLink to="/services" className={navLinkClass}>
               Services
-            </NavLink>
-            <NavLink to="/about" className={navLinkClass}>
-              About
             </NavLink>
             <NavLink to="/contact" className={navLinkClass}>
               Contact
@@ -78,18 +69,14 @@ export default function PublicLayout() {
                 <Link to={dashboardPath} className="btn-secondary">
                   Dashboard
                 </Link>
-                <button
-                  type="button"
-                  onClick={signOut}
-                  className="btn-brand"
-                >
+                <button type="button" onClick={signOut} className="btn-brand">
                   Log out
                 </button>
               </>
             ) : (
               <>
                 <Link to="/login" className="btn-secondary">
-                  Log in
+                  Login
                 </Link>
                 <Link to="/register" className="btn-primary">
                   Register
@@ -122,26 +109,11 @@ export default function PublicLayout() {
           >
             <div className="flex flex-col gap-1">
               <NavLink
-                to="/"
-                end
-                className={navLinkClass}
-                onClick={() => setMobileOpen(false)}
-              >
-                Home
-              </NavLink>
-              <NavLink
                 to="/services"
                 className={navLinkClass}
                 onClick={() => setMobileOpen(false)}
               >
                 Services
-              </NavLink>
-              <NavLink
-                to="/about"
-                className={navLinkClass}
-                onClick={() => setMobileOpen(false)}
-              >
-                About
               </NavLink>
               <NavLink
                 to="/contact"
@@ -179,7 +151,7 @@ export default function PublicLayout() {
                     className="btn-secondary w-full"
                     onClick={() => setMobileOpen(false)}
                   >
-                    Log in
+                    Login
                   </Link>
                   <Link
                     to="/register"
@@ -199,77 +171,31 @@ export default function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-10">
-        <div className="container-page grid gap-8 md:grid-cols-3">
-          <div className="space-y-2">
-            <p className="text-sm font-semibold text-brand-900">
-              Tatkal &amp; Normal Ticket Booking
-            </p>
-            <p className="text-sm text-slate-600">
-              Travel ticket request, quotation, payment verification, and ticket delivery.
-            </p>
-          </div>
+      <footer className="border-t border-slate-200 bg-white py-6">
+        <div className="container-page flex flex-wrap items-center justify-between gap-4 text-sm text-slate-600">
+          <p className="font-medium text-slate-800">
+            Tatkal &amp; Normal Ticket Booking
+          </p>
 
-          <div className="space-y-2">
-            <p className="text-sm font-semibold text-slate-900">Pages</p>
-            <ul className="space-y-1.5 text-sm text-slate-600">
-              <li>
-                <Link to="/services" className="hover:text-brand-800">
-                  Services
+          {hasAnyPolicy ? (
+            <div className="flex flex-wrap items-center gap-4">
+              {hasTerms ? (
+                <Link to="/terms" className="hover:text-brand-800">
+                  Terms
                 </Link>
-              </li>
-              <li>
-                <Link to="/about" className="hover:text-brand-800">
-                  About
-                </Link>
-              </li>
-              <li>
-                <Link to="/contact" className="hover:text-brand-800">
-                  Contact
-                </Link>
-              </li>
-              {hasAnyPolicy ? (
-                <>
-                  {hasTerms ? (
-                    <li>
-                      <Link to="/terms" className="hover:text-brand-800">
-                        Terms
-                      </Link>
-                    </li>
-                  ) : null}
-                  {hasPrivacy ? (
-                    <li>
-                      <Link to="/privacy" className="hover:text-brand-800">
-                        Privacy
-                      </Link>
-                    </li>
-                  ) : null}
-                  {hasRefund ? (
-                    <li>
-                      <Link to="/refund-and-cancellation" className="hover:text-brand-800">
-                        Refund and Cancellation
-                      </Link>
-                    </li>
-                  ) : null}
-                </>
               ) : null}
-            </ul>
-          </div>
-
-          {hasContactInfo ? (
-            <div className="space-y-2">
-              <p className="text-sm font-semibold text-slate-900">Contact</p>
-              <ul className="space-y-1.5 text-sm text-slate-600">
-                {settings?.phone ? <li>Phone: {settings.phone}</li> : null}
-                {settings?.email ? <li>Email: {settings.email}</li> : null}
-                {settings?.address ? <li>Address: {settings.address}</li> : null}
-              </ul>
+              {hasPrivacy ? (
+                <Link to="/privacy" className="hover:text-brand-800">
+                  Privacy
+                </Link>
+              ) : null}
+              {hasRefund ? (
+                <Link to="/refund-and-cancellation" className="hover:text-brand-800">
+                  Refund
+                </Link>
+              ) : null}
             </div>
           ) : null}
-        </div>
-
-        <div className="container-page mt-8 border-t border-slate-200 pt-6 text-xs text-slate-500">
-          &copy; {new Date().getFullYear()} Tatkal &amp; Normal Ticket Booking
         </div>
       </footer>
     </div>

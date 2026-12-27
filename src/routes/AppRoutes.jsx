@@ -7,7 +7,6 @@ import RoleRoute from './RoleRoute';
 
 import HomePage from '../pages/public/HomePage';
 import ServicesPage from '../pages/public/ServicesPage';
-import AboutPage from '../pages/public/AboutPage';
 import ContactPage from '../pages/public/ContactPage';
 import PolicyPage from '../pages/public/PolicyPage';
 import NotFoundPage from '../pages/public/NotFoundPage';
@@ -31,7 +30,6 @@ export default function AppRoutes() {
       <Route element={<PublicLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/services" element={<ServicesPage />} />
-        <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/terms" element={<PolicyPage type="terms" />} />
         <Route path="/privacy" element={<PolicyPage type="privacy" />} />

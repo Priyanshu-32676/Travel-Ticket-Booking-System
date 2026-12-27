@@ -12,8 +12,6 @@ const TRAVEL_TYPES = [
   { value: 'train', label: 'Train' },
   { value: 'flight', label: 'Flight' },
   { value: 'bus', label: 'Bus' },
-  { value: 'hotel', label: 'Hotel' },
-  { value: 'other', label: 'Other travel assistance' },
 ];
 
 const EMPTY_PASSENGER = {
@@ -34,7 +32,6 @@ export default function NewBookingPage() {
   const { settings } = useAgencySettings();
 
   const maxTatkalPassengers = Number(settings?.tatkalMaxPassengers) || 4;
-  const tatkalCutOffLabel = settings?.tatkalCustomerCutOffLabel || '';
 
   const [step, setStep] = useState(1);
   const stepHeadingRef = useRef(null);
@@ -79,14 +76,11 @@ export default function NewBookingPage() {
   function validateStep1() {
     const errors = {};
     if (!journey.travelType) errors.travelType = 'Select a travel type.';
-    if (journey.travelType !== 'hotel' && !journey.source.trim()) {
+    if (!journey.source.trim()) {
       errors.source = 'Enter the origin or departure city.';
     }
     if (!journey.destination.trim()) {
-      errors.destination =
-        journey.travelType === 'hotel'
-          ? 'Enter the hotel city or location.'
-          : 'Enter the destination.';
+      errors.destination = 'Enter the destination.';
     }
     if (!journey.journeyDate) {
       errors.journeyDate = 'Select a journey date.';
@@ -270,41 +264,36 @@ export default function NewBookingPage() {
                 values={journey}
                 errors={journeyErrors}
                 onChange={handleJourneyChange}
-                maxTatkalPassengers={maxTatkalPassengers}
-                tatkalCutOffLabel={tatkalCutOffLabel}
               />
             ) : null}
 
             <div className="grid gap-4 sm:grid-cols-2">
-              {journey.travelType !== 'hotel' ? (
-                <div>
-                  <label htmlFor="booking-source" className="field-label">
-                    From <span aria-hidden="true">*</span>
-                  </label>
-                  <input
-                    id="booking-source"
-                    type="text"
-                    required
-                    value={journey.source}
-                    onChange={(e) => handleJourneyChange('source', e.target.value)}
-                    aria-invalid={journeyErrors.source ? 'true' : undefined}
-                    aria-describedby={
-                      journeyErrors.source ? 'booking-source-error' : undefined
-                    }
-                    className="field-input"
-                  />
-                  {journeyErrors.source ? (
-                    <p id="booking-source-error" className="field-error" role="alert">
-                      {journeyErrors.source}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
+              <div>
+                <label htmlFor="booking-source" className="field-label">
+                  From <span aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="booking-source"
+                  type="text"
+                  required
+                  value={journey.source}
+                  onChange={(e) => handleJourneyChange('source', e.target.value)}
+                  aria-invalid={journeyErrors.source ? 'true' : undefined}
+                  aria-describedby={
+                    journeyErrors.source ? 'booking-source-error' : undefined
+                  }
+                  className="field-input"
+                />
+                {journeyErrors.source ? (
+                  <p id="booking-source-error" className="field-error" role="alert">
+                    {journeyErrors.source}
+                  </p>
+                ) : null}
+              </div>
 
               <div>
                 <label htmlFor="booking-destination" className="field-label">
-                  {journey.travelType === 'hotel' ? 'City / Location' : 'To'}{' '}
-                  <span aria-hidden="true">*</span>
+                  To <span aria-hidden="true">*</span>
                 </label>
                 <input
                   id="booking-destination"
@@ -327,8 +316,7 @@ export default function NewBookingPage() {
 
               <div>
                 <label htmlFor="journey-date" className="field-label">
-                  {journey.travelType === 'hotel' ? 'Check-in date' : 'Journey date'}{' '}
-                  <span aria-hidden="true">*</span>
+                  Journey date <span aria-hidden="true">*</span>
                 </label>
                 <input
                   id="journey-date"
@@ -352,9 +340,7 @@ export default function NewBookingPage() {
 
               <div>
                 <label htmlFor="return-date" className="field-label">
-                  {journey.travelType === 'hotel'
-                    ? 'Check-out date'
-                    : 'Return date (optional)'}
+                  Return date (optional)
                 </label>
                 <input
                   id="return-date"
@@ -467,21 +453,12 @@ export default function NewBookingPage() {
                   {isTrain ? ` (${journey.bookingType})` : ''}
                 </dd>
               </div>
-              {journey.source ? (
-                <div>
-                  <dt className="text-xs font-medium text-slate-500">Route</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">
-                    {journey.source} to {journey.destination}
-                  </dd>
-                </div>
-              ) : (
-                <div>
-                  <dt className="text-xs font-medium text-slate-500">Location</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">
-                    {journey.destination}
-                  </dd>
-                </div>
-              )}
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Route</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">
+                  {journey.source} to {journey.destination}
+                </dd>
+              </div>
               <div>
                 <dt className="text-xs font-medium text-slate-500">Journey date</dt>
                 <dd className="mt-0.5 font-medium text-slate-900">
@@ -547,7 +524,7 @@ export default function NewBookingPage() {
 
             {isTatkal ? (
               <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                Submitting a Tatkal request does not guarantee a confirmed ticket.
+                A Tatkal request does not guarantee a confirmed ticket.
               </p>
             ) : null}
 

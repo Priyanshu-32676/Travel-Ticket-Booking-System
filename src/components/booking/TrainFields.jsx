@@ -1,5 +1,3 @@
-import TatkalNotice from './TatkalNotice';
-
 const TRAIN_CLASSES = [
   { value: '1A', label: '1A - First AC' },
   { value: '2A', label: '2A - AC 2 Tier' },
@@ -21,13 +19,7 @@ const BERTH_PREFERENCES = [
   'Window',
 ];
 
-export default function TrainFields({
-  values,
-  errors,
-  onChange,
-  maxTatkalPassengers = 4,
-  tatkalCutOffLabel = '',
-}) {
+export default function TrainFields({ values, errors, onChange }) {
   return (
     <fieldset className="space-y-4 rounded-lg border border-slate-200 bg-slate-50/60 p-4">
       <legend className="px-1 text-sm font-semibold text-slate-900">
@@ -60,14 +52,12 @@ export default function TrainFields({
             </label>
           ))}
         </div>
+        {values.bookingType === 'tatkal' ? (
+          <p className="mt-2 text-xs text-amber-800" role="note">
+            A Tatkal request does not guarantee a confirmed ticket.
+          </p>
+        ) : null}
       </div>
-
-      {values.bookingType === 'tatkal' ? (
-        <TatkalNotice
-          maxPassengers={maxTatkalPassengers}
-          cutOffLabel={tatkalCutOffLabel}
-        />
-      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
