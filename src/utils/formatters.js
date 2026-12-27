@@ -11,6 +11,22 @@ export function formatDateTime(value) {
   return formatDate(value, 'dd MMM yyyy, hh:mm a');
 }
 
+export function formatIndiaDate(value) {
+  if (!value) return '';
+  const date = typeof value === 'string' ? parseISO(value) : new Date(value);
+  if (!isValid(date)) return '';
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+}
+
+export function formatINR(amount) {
+  return formatCurrency(amount, 'INR');
+}
+
 export function formatCurrency(amount, currency = 'INR') {
   if (amount === null || amount === undefined || Number.isNaN(Number(amount))) {
     return '';

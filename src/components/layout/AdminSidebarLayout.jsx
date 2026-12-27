@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  QrCode,
   Settings,
   Ticket,
   Users,
@@ -87,6 +88,11 @@ export default function AdminSidebarLayout() {
       items: [
         { to: '/admin/customers', label: 'Customers', icon: Users },
         { to: '/admin/quotations', label: 'Quotations', icon: FileSpreadsheet },
+        {
+          to: '/admin/my-payment-details',
+          label: 'My Payment Details',
+          icon: QrCode,
+        },
         { to: '/admin/activity-logs', label: 'Activity Logs', icon: Activity },
         { to: '/admin/settings', label: 'Settings', icon: Settings },
       ],

@@ -1,11 +1,14 @@
-import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { formatCurrency } from '../../utils/formatters';
 
-export default function PaymentInstructions({ amount, currency = 'INR' }) {
-  const { settings } = useAgencySettings();
-
+export default function PaymentInstructions({
+  amount,
+  currency = 'INR',
+  collectorName,
+  collectorUpiId,
+  collectorQrUrl,
+}) {
   const hasInstructions = Boolean(
-    settings?.qrCodeUrl || settings?.upiId || settings?.paymentInstructions
+    collectorQrUrl || collectorUpiId || collectorName
   );
 
   return (
@@ -23,10 +26,10 @@ export default function PaymentInstructions({ amount, currency = 'INR' }) {
 
       {hasInstructions ? (
         <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start">
-          {settings?.qrCodeUrl ? (
+          {collectorQrUrl ? (
             <img
-              src={settings.qrCodeUrl}
-              alt="Agency UPI payment QR code"
+              src={collectorQrUrl}
+              alt="Payment QR code"
               width={160}
               height={160}
               className="h-40 w-40 rounded-md border border-slate-200 bg-white object-contain p-1"
@@ -34,27 +37,30 @@ export default function PaymentInstructions({ amount, currency = 'INR' }) {
           ) : null}
 
           <div className="space-y-2 text-sm text-slate-700">
-            {settings?.upiId ? (
+            {collectorName ? (
+              <div>
+                <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  Account holder
+                </span>
+                <p className="font-medium text-slate-900">{collectorName}</p>
+              </div>
+            ) : null}
+
+            {collectorUpiId ? (
               <div>
                 <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
                   UPI ID
                 </span>
                 <p className="font-mono text-sm font-semibold text-slate-900">
-                  {settings.upiId}
+                  {collectorUpiId}
                 </p>
               </div>
-            ) : null}
-
-            {settings?.paymentInstructions ? (
-              <p className="whitespace-pre-line text-sm text-slate-700">
-                {settings.paymentInstructions}
-              </p>
             ) : null}
           </div>
         </div>
       ) : (
         <p className="mt-2 text-sm text-slate-600">
-          Agency payment details are not available right now.
+          Payment details are not available right now.
         </p>
       )}
     </div>

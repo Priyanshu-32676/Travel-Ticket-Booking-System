@@ -30,6 +30,10 @@ export default function AdminQuotationsPage() {
   });
   const [submitting, setSubmitting] = useState(false);
 
+  // Sending quotations requires the admin's own payment details (QR, UPI ID,
+  // account holder name), which are not yet stored in the backend.
+  const hasPaymentDetails = false;
+
   async function loadQuotations() {
     setLoading(true);
     setError('');
@@ -117,6 +121,15 @@ export default function AdminQuotationsPage() {
           Expire overdue quotations
         </button>
       </div>
+
+      {!hasPaymentDetails ? (
+        <div
+          role="status"
+          className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+        >
+          Add your payment details in My Payment Details before sending a quotation.
+        </div>
+      ) : null}
 
       <form onSubmit={handleSubmit} className="card-surface space-y-4 p-6">
         <h2 className="text-base font-semibold text-slate-900">
@@ -253,8 +266,9 @@ export default function AdminQuotationsPage() {
                     {q.status === 'draft' ? (
                       <button
                         type="button"
+                        disabled={!hasPaymentDetails}
                         onClick={() => handleSend(q.id)}
-                        className="font-medium text-brand-800 hover:underline"
+                        className="font-medium text-brand-800 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Send
                       </button>

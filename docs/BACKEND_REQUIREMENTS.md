@@ -116,6 +116,57 @@ This document lists the remaining backend items needed by the React frontend (`f
   - `src/pages/admin/AdminActivityLogsPage.jsx`
   - `src/services/adminService.js`
 
+### 1.9 Primary Admin Contact (`is_primary_admin`)
+- **Screen:** Public Contact (`ContactPage`)
+- **Fields / Function Needed:**
+  - `is_primary_admin` (`boolean`, NOT NULL, DEFAULT `false`), constrained via partial unique index so at most one admin can be marked primary in the database.
+  - Public (`anon` and `authenticated`) read access (via view or RPC) exposing **only** that primary admin's `full_name`, `phone`, and `email` (no internal IDs or other admin rows).
+- **Who May Access:** `anon`, `authenticated` (`SELECT` primary admin's name, phone, email only); database-only update.
+- **Waiting Frontend Files:**
+  - `src/pages/public/ContactPage.jsx`
+
+### 1.10 Admin Payment Details, QR Storage & Quotation Collector Snapshot
+- **Screen:** Admin My Payment Details (`AdminPaymentDetailsPage`), Admin Quotations (`AdminQuotationsPage`), Admin Payments (`AdminPaymentsPage`), Customer Booking Details (`BookingDetailsPage`)
+- **Fields / Function Needed:**
+  - Admin payment details table (owner-editable only, with change history):
+    - `admin_id` (`uuid`, FK -> `profiles.id`)
+    - `account_holder_name` (`text`, NOT NULL)
+    - `upi_id` (`text`, NOT NULL)
+    - `qr_path` (`text`, NOT NULL)
+    - `updated_at` (`timestamptz`)
+  - Private QR storage bucket/path policy for admin QR images (`image/jpeg`, `image/png`, `image/webp`, up to 5 MB), editable only by the owning admin.
+  - On `quotations` (and enforced by `send_quotation`):
+    - Block `send_quotation` if the sending admin has no payment details.
+    - Save `collector_admin_id`, `collector_account_name`, `collector_upi_id`, and `collector_qr_path` snapshot on the quotation when sent so later QR/UPI edits do not alter already-sent quotations.
+  - Expose the collector's `account_holder_name` and `upi_id` on `payments` / `AdminPaymentsPage` so verifying admins know which account should have received the funds.
+- **Who May Access:**
+  - Admin payment details: owning `admin` (`SELECT`/`INSERT`/`UPDATE`); `admin` (`SELECT` for payment verification).
+  - Quotation collector snapshot: `customer` (own accepted/sent quotation) and `admin`.
+- **Waiting Frontend Files:**
+  - `src/pages/admin/AdminPaymentDetailsPage.jsx`
+  - `src/pages/admin/AdminQuotationsPage.jsx`
+  - `src/pages/admin/AdminPaymentsPage.jsx`
+  - `src/components/payment/PaymentInstructions.jsx`
+  - `src/pages/customer/BookingDetailsPage.jsx`
+
+### 1.11 Admin Revenue Report
+- **Screen:** Admin Revenue Reports (`AdminReportsPage`)
+- **Fields / Function Needed:**
+  - Secure admin-only view or SQL RPC returning one row per issued ticket with verified payments only (excluding rejected, pending, cancelled, and refunded payments):
+    - `ticket_date` (`timestamptz`)
+    - `payment_verified_at` (`timestamptz`)
+    - `journey_date` (`date`)
+    - `booking_reference` (`text`)
+    - `ticket_number` (`text`)
+    - `customer_name` (`text`)
+    - `travel_type` (`text`)
+    - `collector_admin_id` (`uuid`), `collecting_admin_name` (`text`)
+    - `total_paid` (`numeric(12,2)`), `service_charge` (`numeric(12,2)`), `ticket_fare` (`numeric(12,2)`)
+- **Who May Access:** Authenticated `admin` only.
+- **Waiting Frontend Files:**
+  - `src/pages/admin/AdminReportsPage.jsx`
+  - `src/services/adminService.js`
+
 ---
 
 ## 2. Open Questions from `docs/FRONTEND_QUESTIONS.md`

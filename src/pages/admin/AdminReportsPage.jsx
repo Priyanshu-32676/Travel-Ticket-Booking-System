@@ -1,122 +1,346 @@
-import { useEffect, useState } from 'react';
-import { BarChart3 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { BarChart3, Download } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
-import ErrorState from '../../components/common/ErrorState';
-import LoadingState from '../../components/common/LoadingState';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { getAdminReports } from '../../services/adminService';
-import { formatCurrency, getBookingStatusMeta } from '../../utils/formatters';
+import { formatINR, formatIndiaDate } from '../../utils/formatters';
+
+function toIndiaYmd(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
 
 export default function AdminReportsPage() {
   useDocumentTitle('Reports');
-  const [reports, setReports] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
-  async function loadReports() {
-    setLoading(true);
-    setError('');
-    const result = await getAdminReports();
-    if (result.error) {
-      setError(result.error);
-      setReports(null);
-    } else {
-      setReports(result.data);
-    }
-    setLoading(false);
+  const todayYmd = useMemo(() => toIndiaYmd(new Date()), []);
+  const monthStartYmd = `${todayYmd.slice(0, 7)}-01`;
+
+  const [adminFilter, setAdminFilter] = useState('');
+  const [travelTypeFilter, setTravelTypeFilter] = useState('');
+  const [fromDate, setFromDate] = useState(monthStartYmd);
+  const [toDate, setToDate] = useState(todayYmd);
+
+  // Secure admin revenue report view/RPC (with collector, verified payment,
+  // service charge, and ticket fare) is not yet available in the backend.
+  const revenueRows = [];
+  const adminOptions = [];
+
+  const filteredRows = useMemo(() => {
+    return revenueRows.filter((row) => {
+      if (adminFilter && row.collectorAdminId !== adminFilter) return false;
+      if (travelTypeFilter && row.travelType !== travelTypeFilter) return false;
+      const verifiedYmd = row.paymentVerifiedAt
+        ? toIndiaYmd(new Date(row.paymentVerifiedAt))
+        : '';
+      if (fromDate && verifiedYmd && verifiedYmd < fromDate) return false;
+      if (toDate && verifiedYmd && verifiedYmd > toDate) return false;
+      return true;
+    });
+  }, [revenueRows, adminFilter, travelTypeFilter, fromDate, toDate]);
+
+  const totals = useMemo(() => {
+    const todayPrefix = todayYmd;
+    const monthPrefix = todayYmd.slice(0, 7);
+
+    const sum = (rows) => ({
+      collected: rows.reduce((acc, r) => acc + Number(r.totalPaid || 0), 0),
+      serviceCharge: rows.reduce(
+        (acc, r) => acc + Number(r.serviceCharge || 0),
+        0
+      ),
+    });
+
+    const todayRows = revenueRows.filter(
+      (r) =>
+        r.paymentVerifiedAt &&
+        toIndiaYmd(new Date(r.paymentVerifiedAt)) === todayPrefix
+    );
+    const monthRows = revenueRows.filter(
+      (r) =>
+        r.paymentVerifiedAt &&
+        toIndiaYmd(new Date(r.paymentVerifiedAt)).startsWith(monthPrefix)
+    );
+
+    return {
+      today: sum(todayRows),
+      month: sum(monthRows),
+      custom: sum(filteredRows),
+    };
+  }, [revenueRows, filteredRows, todayYmd]);
+
+  function handleExportCsv() {
+    if (filteredRows.length === 0) return;
+
+    const headers = [
+      'Ticket Date',
+      'Payment Verified Date',
+      'Journey Date',
+      'Booking Reference',
+      'Ticket Number',
+      'Customer',
+      'Travel Type',
+      'Collecting Admin',
+      'Total Paid (INR)',
+      'Service Charge (INR)',
+      'Ticket Fare (INR)',
+    ];
+
+    const lines = [
+      headers.join(','),
+      ...filteredRows.map((r) =>
+        [
+          formatIndiaDate(r.ticketDate),
+          formatIndiaDate(r.paymentVerifiedAt),
+          formatIndiaDate(r.journeyDate),
+          r.bookingReference,
+          r.ticketNumber,
+          r.customerName,
+          r.travelType,
+          r.collectingAdminName,
+          r.totalPaid,
+          r.serviceCharge,
+          r.ticketFare,
+        ]
+          .map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`)
+          .join(',')
+      ),
+    ];
+
+    const blob = new Blob([lines.join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `revenue-report-${fromDate || 'all'}-to-${toDate || 'all'}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   }
-
-  useEffect(() => {
-    loadReports();
-  }, []);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Booking volume and verified payment summaries.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Revenue Reports</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Verified ticket collections and agency service charge earnings (IST).
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={filteredRows.length === 0}
+          onClick={handleExportCsv}
+          className="btn-secondary"
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+          <span>Export CSV</span>
+        </button>
       </div>
 
-      {loading ? <LoadingState label="Loading reports..." /> : null}
-      {!loading && error ? (
-        <ErrorState message={error} onRetry={loadReports} />
-      ) : null}
-      {!loading && !error && !reports ? (
+      {/* Summary Cards */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="card-surface p-5">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            Today
+          </p>
+          <p className="mt-2 text-2xl font-bold text-slate-900">
+            {formatINR(totals.today.collected)}
+          </p>
+          <p className="mt-1 text-xs text-slate-600">
+            Service charge: {formatINR(totals.today.serviceCharge)}
+          </p>
+        </div>
+
+        <div className="card-surface p-5">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            This month
+          </p>
+          <p className="mt-2 text-2xl font-bold text-slate-900">
+            {formatINR(totals.month.collected)}
+          </p>
+          <p className="mt-1 text-xs text-slate-600">
+            Service charge: {formatINR(totals.month.serviceCharge)}
+          </p>
+        </div>
+
+        <div className="card-surface p-5">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            Selected range
+          </p>
+          <p className="mt-2 text-2xl font-bold text-slate-900">
+            {formatINR(totals.custom.collected)}
+          </p>
+          <p className="mt-1 text-xs text-slate-600">
+            Service charge: {formatINR(totals.custom.serviceCharge)}
+          </p>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="card-surface grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label htmlFor="rev-from" className="field-label">
+            From date
+          </label>
+          <input
+            id="rev-from"
+            type="date"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            className="field-input"
+          />
+        </div>
+        <div>
+          <label htmlFor="rev-to" className="field-label">
+            To date
+          </label>
+          <input
+            id="rev-to"
+            type="date"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+            className="field-input"
+          />
+        </div>
+        <div>
+          <label htmlFor="rev-admin" className="field-label">
+            Collecting admin
+          </label>
+          <select
+            id="rev-admin"
+            value={adminFilter}
+            onChange={(e) => setAdminFilter(e.target.value)}
+            className="field-input"
+          >
+            <option value="">All admins</option>
+            {adminOptions.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="rev-type" className="field-label">
+            Travel type
+          </label>
+          <select
+            id="rev-type"
+            value={travelTypeFilter}
+            onChange={(e) => setTravelTypeFilter(e.target.value)}
+            className="field-input"
+          >
+            <option value="">All types</option>
+            <option value="Flight">Flight</option>
+            <option value="Train">Train</option>
+            <option value="Bus">Bus</option>
+          </select>
+        </div>
+      </div>
+
+      {filteredRows.length === 0 ? (
         <EmptyState
           icon={BarChart3}
-          title="No report data"
-          description="Operational reports will appear here once booking data is available."
+          title="Revenue reporting is currently unavailable"
+          description="Verified ticket revenue records will appear here once enabled."
         />
-      ) : null}
+      ) : (
+        <>
+          <div className="grid gap-3 lg:hidden">
+            {filteredRows.map((row) => (
+              <div
+                key={row.id}
+                className="card-surface space-y-2 p-4 text-sm"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900">
+                    {row.bookingReference}
+                  </span>
+                  <span className="font-bold text-slate-900">
+                    {formatINR(row.totalPaid)}
+                  </span>
+                </div>
+                <p className="text-slate-700">
+                  {row.customerName} · {row.travelType} · Ticket #
+                  {row.ticketNumber}
+                </p>
+                <p className="text-xs text-slate-500">
+                  Verified: {formatIndiaDate(row.paymentVerifiedAt)} ·
+                  Collector: {row.collectingAdminName}
+                </p>
+                <p className="text-xs text-slate-600">
+                  Fare: {formatINR(row.ticketFare)} · Service charge:{' '}
+                  {formatINR(row.serviceCharge)}
+                </p>
+              </div>
+            ))}
+          </div>
 
-      {!loading && !error && reports ? (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="card-surface p-6">
-            <h2 className="text-base font-semibold text-slate-900">
-              Bookings by travel type
-            </h2>
-            <ul className="mt-4 divide-y divide-slate-200 text-sm">
-              {Object.entries(reports.byTravelType).map(([type, count]) => (
-                <li
-                  key={type}
-                  className="flex items-center justify-between py-2"
-                >
-                  <span className="text-slate-700">{type}</span>
-                  <span className="font-semibold text-slate-900">{count}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="card-surface p-6">
-            <h2 className="text-base font-semibold text-slate-900">
-              Verified payment totals
-            </h2>
-            {Object.keys(reports.verifiedTotals).length === 0 ? (
-              <p className="mt-4 text-sm text-slate-600">
-                No verified payments recorded yet.
-              </p>
-            ) : (
-              <ul className="mt-4 divide-y divide-slate-200 text-sm">
-                {Object.entries(reports.verifiedTotals).map(([cur, total]) => (
-                  <li
-                    key={cur}
-                    className="flex items-center justify-between py-2"
-                  >
-                    <span className="text-slate-700">{cur}</span>
-                    <span className="font-semibold text-slate-900">
-                      {formatCurrency(total, cur)}
-                    </span>
-                  </li>
+          <div className="card-surface hidden overflow-x-auto lg:block">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
+                <tr>
+                  <th scope="col" className="px-4 py-3">Ticket date</th>
+                  <th scope="col" className="px-4 py-3">Verified date</th>
+                  <th scope="col" className="px-4 py-3">Journey date</th>
+                  <th scope="col" className="px-4 py-3">Reference</th>
+                  <th scope="col" className="px-4 py-3">Ticket #</th>
+                  <th scope="col" className="px-4 py-3">Customer</th>
+                  <th scope="col" className="px-4 py-3">Type</th>
+                  <th scope="col" className="px-4 py-3">Collector</th>
+                  <th scope="col" className="px-4 py-3 text-right">Total paid</th>
+                  <th scope="col" className="px-4 py-3 text-right">Service charge</th>
+                  <th scope="col" className="px-4 py-3 text-right">Ticket fare</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {filteredRows.map((row) => (
+                  <tr key={row.id}>
+                    <td className="px-4 py-3 text-slate-700">
+                      {formatIndiaDate(row.ticketDate)}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">
+                      {formatIndiaDate(row.paymentVerifiedAt)}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">
+                      {formatIndiaDate(row.journeyDate)}
+                    </td>
+                    <td className="px-4 py-3 font-medium text-slate-900">
+                      {row.bookingReference}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">
+                      {row.ticketNumber}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">
+                      {row.customerName}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">
+                      {row.travelType}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">
+                      {row.collectingAdminName}
+                    </td>
+                    <td className="px-4 py-3 text-right font-medium text-slate-900">
+                      {formatINR(row.totalPaid)}
+                    </td>
+                    <td className="px-4 py-3 text-right text-slate-700">
+                      {formatINR(row.serviceCharge)}
+                    </td>
+                    <td className="px-4 py-3 text-right text-slate-700">
+                      {formatINR(row.ticketFare)}
+                    </td>
+                  </tr>
                 ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="card-surface p-6 lg:col-span-2">
-            <h2 className="text-base font-semibold text-slate-900">
-              Bookings by status
-            </h2>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {Object.entries(reports.byStatus).map(([status, count]) => (
-                <li
-                  key={status}
-                  className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-sm"
-                >
-                  <p className="text-xs text-slate-500">
-                    {getBookingStatusMeta(status).label}
-                  </p>
-                  <p className="mt-1 text-lg font-bold text-slate-900">
-                    {count}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      ) : null}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }

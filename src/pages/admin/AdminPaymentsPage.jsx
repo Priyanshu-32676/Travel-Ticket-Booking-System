@@ -152,6 +152,15 @@ export default function AdminPaymentsPage() {
                     {formatCurrency(item.amount, item.currency)} ·{' '}
                     {formatDateTime(item.submittedAt)}
                   </p>
+                  {item.collectorName || item.collectorUpiId ? (
+                    <p className="mt-1 text-xs text-slate-700">
+                      Expected account:{' '}
+                      <span className="font-medium text-slate-900">
+                        {item.collectorName || 'Admin'}
+                      </span>
+                      {item.collectorUpiId ? ` (${item.collectorUpiId})` : ''}
+                    </p>
+                  ) : null}
                 </div>
                 <StatusBadge label={item.status} />
               </div>

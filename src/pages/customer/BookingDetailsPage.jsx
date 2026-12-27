@@ -330,6 +330,9 @@ export default function BookingDetailsPage() {
               <PaymentInstructions
                 amount={booking.quotation?.totalAmount}
                 currency={booking.quotation?.currency}
+                collectorName={booking.quotation?.collectorAccountName}
+                collectorUpiId={booking.quotation?.collectorUpiId}
+                collectorQrUrl={booking.quotation?.collectorQrUrl}
               />
 
               <PaymentUploadForm />
