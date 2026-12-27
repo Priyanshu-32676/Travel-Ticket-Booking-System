@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Menu, Ticket, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
@@ -14,8 +14,11 @@ function navLinkClass({ isActive }) {
 
 export default function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
   const { isAuthenticated, role, signOut } = useAuth();
   const { settings } = useAgencySettings();
+
+  const isScenePage = ['/', '/services', '/contact'].includes(location.pathname);
 
   const dashboardPath = role === 'admin' ? '/admin' : '/customer';
   const hasTerms = Boolean(settings?.termsText);
@@ -167,37 +170,39 @@ export default function PublicLayout() {
         ) : null}
       </header>
 
-      <main id="main-content" className="flex-1">
+      <main id="main-content" key={location.pathname} className="animate-page-fade flex-1">
         <Outlet />
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-6">
-        <div className="container-page flex flex-wrap items-center justify-between gap-4 text-sm text-slate-600">
-          <p className="font-medium text-slate-800">
-            Tatkal &amp; Normal Ticket Booking
-          </p>
+      {!isScenePage ? (
+        <footer className="border-t border-slate-200 bg-white py-6">
+          <div className="container-page flex flex-wrap items-center justify-between gap-4 text-sm text-slate-600">
+            <p className="font-medium text-slate-800">
+              Tatkal &amp; Normal Ticket Booking
+            </p>
 
-          {hasAnyPolicy ? (
-            <div className="flex flex-wrap items-center gap-4">
-              {hasTerms ? (
-                <Link to="/terms" className="hover:text-brand-800">
-                  Terms
-                </Link>
-              ) : null}
-              {hasPrivacy ? (
-                <Link to="/privacy" className="hover:text-brand-800">
-                  Privacy
-                </Link>
-              ) : null}
-              {hasRefund ? (
-                <Link to="/refund-and-cancellation" className="hover:text-brand-800">
-                  Refund
-                </Link>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      </footer>
+            {hasAnyPolicy ? (
+              <div className="flex flex-wrap items-center gap-4">
+                {hasTerms ? (
+                  <Link to="/terms" className="hover:text-brand-800">
+                    Terms
+                  </Link>
+                ) : null}
+                {hasPrivacy ? (
+                  <Link to="/privacy" className="hover:text-brand-800">
+                    Privacy
+                  </Link>
+                ) : null}
+                {hasRefund ? (
+                  <Link to="/refund-and-cancellation" className="hover:text-brand-800">
+                    Refund
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </footer>
+      ) : null}
     </div>
   );
 }
