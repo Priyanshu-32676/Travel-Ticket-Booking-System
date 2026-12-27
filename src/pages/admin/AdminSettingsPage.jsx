@@ -6,6 +6,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   getAdminAgencySettings,
   saveAdminAgencySettings,
+  uploadAgencyAsset,
 } from '../../services/adminService';
 
 const INITIAL_SETTINGS = {
@@ -14,15 +15,21 @@ const INITIAL_SETTINGS = {
   email: '',
   address: '',
   logoPath: '',
-  paymentQrPath: '',
   upiId: '',
   currency: 'INR',
+  tatkalCustomerCutOffLabel: '',
+  tatkalMaxPassengers: 4,
 };
+
+const ALLOWED_LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 
 export default function AdminSettingsPage() {
   useDocumentTitle('Agency settings');
 
   const [form, setForm] = useState(INITIAL_SETTINGS);
+  const [logoFile, setLogoFile] = useState(null);
+  const [logoError, setLogoError] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -47,6 +54,26 @@ export default function AdminSettingsPage() {
     return (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
   }
 
+  function handleLogoChange(e) {
+    const selected = e.target.files?.[0] || null;
+    setLogoError('');
+    if (!selected) {
+      setLogoFile(null);
+      return;
+    }
+    if (!ALLOWED_LOGO_TYPES.includes(selected.type)) {
+      setLogoError('Upload a JPG, PNG, or WEBP image.');
+      setLogoFile(null);
+      return;
+    }
+    if (selected.size > MAX_LOGO_BYTES) {
+      setLogoError('Logo image size must be 5 MB or smaller.');
+      setLogoFile(null);
+      return;
+    }
+    setLogoFile(selected);
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (!form.agencyName.trim() || !form.phone.trim() || !form.email.trim()) {
@@ -56,14 +83,25 @@ export default function AdminSettingsPage() {
 
     setSaving(true);
     const { error: saveError } = await saveAdminAgencySettings(form);
-    setSaving(false);
-
     if (saveError) {
+      setSaving(false);
       toast.error(saveError);
       return;
     }
 
+    if (logoFile) {
+      const { error: uploadErr } = await uploadAgencyAsset('logo', logoFile);
+      if (uploadErr) {
+        setSaving(false);
+        toast.error(uploadErr);
+        return;
+      }
+      setLogoFile(null);
+    }
+
+    setSaving(false);
     toast.success('Agency settings saved.');
+    loadSettings();
   }
 
   if (loading) return <LoadingState label="Loading agency settings..." />;
@@ -74,7 +112,7 @@ export default function AdminSettingsPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Agency settings</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Manage agency contact details and payment settings.
+          Manage agency contact details, logo, payment defaults, and Tatkal settings.
         </p>
       </div>
 
@@ -124,16 +162,26 @@ export default function AdminSettingsPage() {
               />
             </div>
             <div>
-              <label htmlFor="set-logo" className="field-label">
-                Logo storage path
+              <label htmlFor="set-logo-file" className="field-label">
+                Agency logo (JPG, PNG, or WEBP, up to 5 MB)
               </label>
               <input
-                id="set-logo"
-                type="text"
-                value={form.logoPath}
-                onChange={updateField('logoPath')}
-                className="field-input"
+                id="set-logo-file"
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp"
+                onChange={handleLogoChange}
+                className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
               />
+              {form.logoPath && !logoFile ? (
+                <p className="mt-1 text-xs text-emerald-700">
+                  Logo is uploaded. Select a new file to replace it.
+                </p>
+              ) : null}
+              {logoError ? (
+                <p className="field-error" role="alert">
+                  {logoError}
+                </p>
+              ) : null}
             </div>
           </div>
           <div>
@@ -152,12 +200,12 @@ export default function AdminSettingsPage() {
 
         <section className="card-surface space-y-4 p-6">
           <h2 className="text-base font-semibold text-slate-900">
-            Payment settings
+            Payment &amp; Tatkal settings
           </h2>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="set-upi" className="field-label">
-                UPI ID
+                Default UPI ID
               </label>
               <input
                 id="set-upi"
@@ -180,14 +228,28 @@ export default function AdminSettingsPage() {
               />
             </div>
             <div>
-              <label htmlFor="set-qr" className="field-label">
-                Payment QR storage path
+              <label htmlFor="set-tatkal-cutoff" className="field-label">
+                Tatkal customer cut-off label
               </label>
               <input
-                id="set-qr"
+                id="set-tatkal-cutoff"
                 type="text"
-                value={form.paymentQrPath}
-                onChange={updateField('paymentQrPath')}
+                value={form.tatkalCustomerCutOffLabel}
+                onChange={updateField('tatkalCustomerCutOffLabel')}
+                className="field-input"
+              />
+            </div>
+            <div>
+              <label htmlFor="set-tatkal-max" className="field-label">
+                Max passengers per Tatkal request
+              </label>
+              <input
+                id="set-tatkal-max"
+                type="number"
+                min="1"
+                max="6"
+                value={form.tatkalMaxPassengers}
+                onChange={updateField('tatkalMaxPassengers')}
                 className="field-input"
               />
             </div>

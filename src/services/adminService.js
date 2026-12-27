@@ -936,7 +936,7 @@ export async function getAdminAgencySettings() {
     const { data, error } = await supabase
       .from('agency_settings')
       .select(
-        'id, agency_name, phone, email, address, logo_path, payment_qr_path, upi_id, currency'
+        'id, agency_name, phone, email, address, logo_path, payment_qr_path, upi_id, currency, tatkal_customer_cutoff_label, tatkal_max_passengers'
       )
       .limit(1)
       .maybeSingle();
@@ -951,9 +951,10 @@ export async function getAdminAgencySettings() {
         email: data.email || '',
         address: data.address || '',
         logoPath: data.logo_path || '',
-        paymentQrPath: data.payment_qr_path || '',
         upiId: data.upi_id || '',
         currency: data.currency || 'INR',
+        tatkalCustomerCutOffLabel: data.tatkal_customer_cutoff_label || '',
+        tatkalMaxPassengers: data.tatkal_max_passengers ?? 4,
       },
       error: null,
     };
@@ -967,19 +968,42 @@ export async function saveAdminAgencySettings(form) {
   if (notReady) return { error: notReady };
 
   try {
+    const parsedMax = Number(form.tatkalMaxPassengers);
     const { error } = await supabase.rpc('update_agency_settings', {
       p_agency_name: form.agencyName.trim(),
       p_phone: form.phone.trim(),
       p_email: form.email.trim(),
       p_address: form.address.trim() || null,
-      p_logo_path: form.logoPath.trim() || null,
-      p_payment_qr_path: form.paymentQrPath.trim() || null,
       p_upi_id: form.upiId.trim() || null,
       p_currency: form.currency.trim() || 'INR',
+      p_tatkal_customer_cutoff_label:
+        (form.tatkalCustomerCutOffLabel || '').trim() || null,
+      p_tatkal_max_passengers:
+        Number.isInteger(parsedMax) && parsedMax > 0 ? parsedMax : 4,
     });
     return { error: error ? toFriendlyError(error) : null };
   } catch (err) {
     return { error: toFriendlyError(err) };
+  }
+}
+
+export async function uploadAgencyAsset(assetType, file) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: null, error: notReady };
+
+  try {
+    const formData = new FormData();
+    formData.append('asset_type', assetType);
+    formData.append('file', file);
+
+    const { data, error } = await supabase.functions.invoke(
+      'upload_agency_asset',
+      { body: formData }
+    );
+    if (error) return { data: null, error: toFriendlyError(error) };
+    return { data, error: null };
+  } catch (err) {
+    return { data: null, error: toFriendlyError(err) };
   }
 }
 
