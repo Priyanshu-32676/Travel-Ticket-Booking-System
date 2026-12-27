@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { withCors } from '../_shared/cors.ts';
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -13,7 +14,7 @@ function detectImageMime(bytes: Uint8Array): string | null {
   return null;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withCors(async (req) => {
   if (req.method !== 'POST') return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405 });
   const authHeader = req.headers.get('Authorization');
   if (!authHeader) return new Response(JSON.stringify({ error: 'AUTH_REQUIRED' }), { status: 401 });
@@ -62,4 +63,4 @@ Deno.serve(async (req) => {
   }
 
   return new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } });
-});
+}));
