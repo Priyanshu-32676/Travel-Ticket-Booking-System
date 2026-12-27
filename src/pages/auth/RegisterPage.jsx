@@ -12,7 +12,6 @@ export default function RegisterPage() {
   useDocumentTitle('Register');
   const navigate = useNavigate();
   const { settings } = useAgencySettings();
-  const hasApprovedPolicies = Boolean(settings?.termsText && settings?.privacyText);
 
   const [form, setForm] = useState({
     fullName: '',
@@ -72,7 +71,6 @@ export default function RegisterPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!hasApprovedPolicies) return;
 
     const nextErrors = {
       fullName: validateField('fullName', form.fullName),
@@ -125,15 +123,6 @@ export default function RegisterPage() {
           Register to submit booking requests, review quotations, and download tickets.
         </p>
 
-        {!hasApprovedPolicies ? (
-          <div
-            role="status"
-            className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
-          >
-            New registrations are temporarily unavailable. Please check back later.
-          </div>
-        ) : null}
-
         <form
           method="POST"
           noValidate
@@ -141,7 +130,7 @@ export default function RegisterPage() {
           onSubmit={handleSubmit}
           className="mt-6 space-y-4"
         >
-          <fieldset disabled={!hasApprovedPolicies || submitting} className="space-y-4">
+          <fieldset disabled={submitting} className="space-y-4">
             <legend className="sr-only">Account registration details</legend>
 
             <div>
@@ -318,7 +307,7 @@ export default function RegisterPage() {
 
             <button
               type="submit"
-              disabled={!hasApprovedPolicies || submitting}
+              disabled={submitting}
               className="btn-primary w-full"
             >
               {submitting ? 'Creating account...' : 'Create account'}
