@@ -1,0 +1,37 @@
+const FRIENDLY_ERROR_MAP = {
+  invalid_credentials: 'The email/mobile number or password you entered is incorrect.',
+  email_not_confirmed: 'Please verify your email address before signing in.',
+  user_already_exists: 'An account with this email or mobile number already exists.',
+  over_request_rate_limit: 'Too many attempts. Please wait a moment and try again.',
+  session_expired: 'Your session has expired. Please sign in again.',
+  network_error: 'Unable to connect right now. Check your internet connection and try again.',
+  unauthorized: 'You do not have permission to access this page.',
+};
+
+export function toFriendlyError(error, fallback = 'Something went wrong. Please try again.') {
+  if (!error) return fallback;
+
+  const code = error.code || error.error_code || '';
+  if (code && FRIENDLY_ERROR_MAP[code]) {
+    return FRIENDLY_ERROR_MAP[code];
+  }
+
+  const message = (error.message || '').toLowerCase();
+  if (message.includes('invalid login credentials')) {
+    return FRIENDLY_ERROR_MAP.invalid_credentials;
+  }
+  if (message.includes('email not confirmed')) {
+    return FRIENDLY_ERROR_MAP.email_not_confirmed;
+  }
+  if (message.includes('already registered') || message.includes('duplicate')) {
+    return FRIENDLY_ERROR_MAP.user_already_exists;
+  }
+  if (message.includes('failed to fetch') || message.includes('network')) {
+    return FRIENDLY_ERROR_MAP.network_error;
+  }
+  if (message.includes('jwt') || message.includes('expired')) {
+    return FRIENDLY_ERROR_MAP.session_expired;
+  }
+
+  return fallback;
+}

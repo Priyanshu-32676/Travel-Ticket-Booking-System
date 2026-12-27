@@ -1,0 +1,118 @@
+import { createContext, useCallback, useEffect, useState } from 'react';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { toFriendlyError } from '../utils/errorMessages';
+
+export const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [session, setSession] = useState(null);
+  const [user, setUser] = useState(null);
+  const [role, setRole] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  // Role resolution will be wired to Member 1's authorized Supabase source
+  // once docs/DATABASE_SCHEMA.md and docs/BACKEND_CONTRACT.md are provided.
+  const resolveRole = useCallback(async (authUser) => {
+    if (!authUser) return null;
+    return null;
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) {
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+
+    async function initAuth() {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (!active) return;
+
+        if (error) {
+          setSession(null);
+          setUser(null);
+          setRole(null);
+        } else {
+          const currentSession = data?.session ?? null;
+          setSession(currentSession);
+          setUser(currentSession?.user ?? null);
+          const resolvedRole = await resolveRole(currentSession?.user ?? null);
+          if (active) setRole(resolvedRole);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    initAuth();
+
+    const { data: subscription } = supabase.auth.onAuthStateChange(
+      async (event, nextSession) => {
+        if (!active) return;
+
+        if (event === 'SIGNED_OUT') {
+          setSession(null);
+          setUser(null);
+          setRole(null);
+          return;
+        }
+
+        if (event === 'TOKEN_REFRESHED' && !nextSession) {
+          setSessionExpired(true);
+        }
+
+        setSession(nextSession ?? null);
+        setUser(nextSession?.user ?? null);
+        setSessionExpired(false);
+
+        const resolvedRole = await resolveRole(nextSession?.user ?? null);
+        if (active) setRole(resolvedRole);
+      }
+    );
+
+    return () => {
+      active = false;
+      subscription?.subscription?.unsubscribe();
+    };
+  }, [resolveRole]);
+
+  const signOut = useCallback(async () => {
+    if (!supabase) return { error: null };
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        return { error: toFriendlyError(error) };
+      }
+      setSession(null);
+      setUser(null);
+      setRole(null);
+      return { error: null };
+    } catch (err) {
+      return { error: toFriendlyError(err) };
+    }
+  }, []);
+
+  const clearSessionExpired = useCallback(() => {
+    setSessionExpired(false);
+  }, []);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        session,
+        user,
+        role,
+        loading,
+        isAuthenticated: Boolean(session && user),
+        sessionExpired,
+        clearSessionExpired,
+        signOut,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
