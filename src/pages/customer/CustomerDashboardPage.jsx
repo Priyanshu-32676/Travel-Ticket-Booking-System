@@ -5,12 +5,15 @@ import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
+import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getCustomerDashboardData } from '../../services/bookingService';
 import { formatDate, getBookingStatusMeta } from '../../utils/formatters';
 
 export default function CustomerDashboardPage() {
   useDocumentTitle('Dashboard');
+  const { user } = useAuth();
+  const customerName = user?.user_metadata?.full_name || '';
 
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -37,6 +40,9 @@ export default function CustomerDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
+          <p className="text-sm font-medium text-brand-700">
+            Welcome{customerName ? `, ${customerName}` : ''}
+          </p>
           <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
           <p className="mt-1 text-sm text-slate-600">
             Overview of your booking requests, pending payments, and issued tickets.

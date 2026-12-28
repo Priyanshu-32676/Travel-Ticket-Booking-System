@@ -188,7 +188,13 @@ export default function AdminTicketsPage() {
         </div>
 
         {selectedBooking ? (
-          <dl className="grid gap-3 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-4">
+          <dl
+            className={`grid gap-x-6 gap-y-4 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2 ${
+              selectedBooking.travelType === 'Train'
+                ? 'lg:grid-cols-5'
+                : 'lg:grid-cols-4'
+            }`}
+          >
             <div>
               <dt className="text-xs font-medium text-slate-500">Customer</dt>
               <dd className="mt-0.5 font-medium text-slate-900">
@@ -215,6 +221,14 @@ export default function AdminTicketsPage() {
                 {formatDate(selectedBooking.journeyDate)}
               </dd>
             </div>
+            {selectedBooking.travelType === 'Train' ? (
+              <div>
+                <dt className="text-xs font-medium text-slate-500">Class</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">
+                  {selectedBooking.trainClass || 'Not provided'}
+                </dd>
+              </div>
+            ) : null}
           </dl>
         ) : null}
 

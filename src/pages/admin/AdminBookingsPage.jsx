@@ -184,10 +184,17 @@ export default function AdminBookingsPage({ requestsOnly = false }) {
               const meta = getBookingStatusMeta(item.status);
               return (
                 <div key={item.id} className="card-surface space-y-2 p-4 text-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-900">
-                      {item.reference}
-                    </span>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1">
+                      <span className="block font-semibold text-slate-900">
+                        {item.reference}
+                      </span>
+                      {item.travelType === 'Train' ? (
+                        <span className="inline-flex items-center rounded-md border border-brand-200 bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800">
+                          Class: {item.trainClass || 'Not provided'}
+                        </span>
+                      ) : null}
+                    </div>
                     <StatusBadge label={meta.label} variant={meta.variant} />
                   </div>
                   {item.customerName ? (
@@ -197,7 +204,11 @@ export default function AdminBookingsPage({ requestsOnly = false }) {
                     </p>
                   ) : null}
                   <p className="text-slate-700">
-                    {item.travelType} · {item.source} to {item.destination}
+                    {item.travelType}
+                    {item.travelType === 'Train' && item.bookingType
+                      ? ` (${item.bookingType === 'tatkal' ? 'Tatkal' : 'Normal'})`
+                      : ''}{' '}
+                    · {item.source} to {item.destination}
                   </p>
                   <p className="text-xs text-slate-500">
                     {formatDate(item.journeyDate)}
@@ -231,8 +242,15 @@ export default function AdminBookingsPage({ requestsOnly = false }) {
                   const meta = getBookingStatusMeta(item.status);
                   return (
                     <tr key={item.id}>
-                      <td className="px-4 py-3 font-medium text-slate-900">
-                        {item.reference}
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-slate-900">
+                          {item.reference}
+                        </div>
+                        {item.travelType === 'Train' ? (
+                          <span className="mt-1 inline-flex items-center rounded-md border border-brand-200 bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800">
+                            Class: {item.trainClass || 'Not provided'}
+                          </span>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3 text-slate-700">
                         <div>{item.customerName}</div>
@@ -244,6 +262,9 @@ export default function AdminBookingsPage({ requestsOnly = false }) {
                       </td>
                       <td className="px-4 py-3 text-slate-700">
                         {item.travelType}
+                        {item.travelType === 'Train' && item.bookingType
+                          ? ` (${item.bookingType === 'tatkal' ? 'Tatkal' : 'Normal'})`
+                          : ''}
                       </td>
                       <td className="px-4 py-3 text-slate-700">
                         {item.source} to {item.destination}
