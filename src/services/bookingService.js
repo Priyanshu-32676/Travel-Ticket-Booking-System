@@ -1,5 +1,6 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { toFriendlyError } from '../utils/errorMessages';
+import { mapRefundRow } from './refundService';
 
 export const CANCELLABLE_BOOKING_STATUSES = [
   'request_submitted',
@@ -230,6 +231,7 @@ export async function getMyBookingDetails(bookingId) {
       { data: payments },
       { data: tickets },
       { data: history },
+      { data: refund },
     ] = await Promise.all([
       supabase
         .from('passengers')
@@ -261,6 +263,13 @@ export async function getMyBookingDetails(bookingId) {
         .select('id, old_status, new_status, remarks, created_at')
         .eq('booking_id', bookingId)
         .order('created_at', { ascending: true }),
+      supabase
+        .from('refunds')
+        .select(
+          'id, booking_id, payment_id, customer_id, initiated_by, reason, amount_due, currency, refund_upi_id, refund_amount, refund_utr, refund_date, proof_path, locked_at, completed_by, completed_at, created_at, target_at'
+        )
+        .eq('booking_id', bookingId)
+        .maybeSingle(),
     ]);
 
     const latestQuotation = quotations?.[0] || null;
@@ -351,6 +360,7 @@ export async function getMyBookingDetails(bookingId) {
           remarks: h.remarks,
           createdAt: h.created_at,
         })),
+        refund: mapRefundRow(refund),
       },
       error: null,
     };

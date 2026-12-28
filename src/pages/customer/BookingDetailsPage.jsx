@@ -18,8 +18,13 @@ import {
   getMyBookingDetails,
 } from '../../services/bookingService';
 import { acceptQuotation, rejectQuotation } from '../../services/paymentService';
+import {
+  getRefundProofSignedUrl,
+  submitRefundUpi,
+} from '../../services/refundService';
 import { getConfirmedTicketSignedUrl } from '../../services/ticketService';
 import {
+  formatCurrency,
   formatDate,
   formatDateTime,
   getBookingStatusMeta,
@@ -32,6 +37,12 @@ const PROGRESS_STEPS = [
   { id: 'payment', label: 'Payment' },
   { id: 'processing', label: 'Processing' },
   { id: 'confirmed', label: 'Confirmed' },
+];
+
+const REFUND_PROGRESS_STEPS = [
+  { id: 'payment_verified', label: 'Payment verified' },
+  { id: 'refund_processing', label: 'Refund processing' },
+  { id: 'refunded', label: 'Refunded' },
 ];
 
 function getProgressIndex(status) {
@@ -83,6 +94,12 @@ function getWhatToDoNow(booking) {
       return booking.ticket
         ? 'Your booking is confirmed. Download your ticket below.'
         : 'Booking confirmed. Your ticket will appear here soon.';
+    case 'refund_processing':
+      return booking.refund?.lockedAt
+        ? 'Ticket not available. Refund is processing to your locked destination.'
+        : 'Ticket not available. Refund is processing. Confirm or update your refund UPI ID below.';
+    case 'refunded':
+      return 'Your full refund has been completed.';
     case 'cancelled':
       return 'This booking has been cancelled.';
     default:
@@ -102,6 +119,8 @@ export default function BookingDetailsPage() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelRemarks, setCancelRemarks] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const [refundUpiInput, setRefundUpiInput] = useState('');
+  const [savingRefundUpi, setSavingRefundUpi] = useState(false);
 
   async function fetchDetails() {
     setLoading(true);
@@ -112,6 +131,7 @@ export default function BookingDetailsPage() {
       setBooking(null);
     } else {
       setBooking(result.data);
+      setRefundUpiInput(result.data?.refund?.refundUpiId || '');
     }
     setLoading(false);
   }
@@ -144,6 +164,34 @@ export default function BookingDetailsPage() {
     const { url, error: urlError } = await getConfirmedTicketSignedUrl(ticketId);
     if (urlError || !url) {
       toast.error(urlError || 'Unable to download ticket right now.');
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  async function handleSaveRefundUpi(useOriginalMethod = false) {
+    setSavingRefundUpi(true);
+    const { error: upiError } = await submitRefundUpi(
+      id,
+      useOriginalMethod ? null : refundUpiInput
+    );
+    setSavingRefundUpi(false);
+    if (upiError) {
+      toast.error(upiError);
+      return;
+    }
+    toast.success(
+      useOriginalMethod
+        ? 'Refund set to original payment method.'
+        : 'Refund UPI ID saved.'
+    );
+    fetchDetails();
+  }
+
+  async function handleDownloadRefundProof(refundId) {
+    const { url, error: urlError } = await getRefundProofSignedUrl(refundId);
+    if (urlError || !url) {
+      toast.error(urlError || 'Unable to download refund proof.');
       return;
     }
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -211,7 +259,42 @@ export default function BookingDetailsPage() {
               <StatusBadge label={statusMeta.label} variant={statusMeta.variant} />
             </div>
 
-            {booking.status !== 'cancelled' ? (
+            {booking.status === 'refund_processing' ||
+            booking.status === 'refunded' ? (
+              <nav aria-label="Refund progress">
+                <ol className="grid gap-2 sm:grid-cols-3">
+                  {REFUND_PROGRESS_STEPS.map((stepItem, idx) => {
+                    const currentRefundIdx =
+                      booking.status === 'refunded' ? 2 : 1;
+                    const done = idx < currentRefundIdx;
+                    const current = idx === currentRefundIdx;
+                    return (
+                      <li
+                        key={stepItem.id}
+                        aria-current={current ? 'step' : undefined}
+                        className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium ${
+                          current
+                            ? 'border-action-500 bg-action-50 text-action-700'
+                            : done
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                              : 'border-slate-200 bg-slate-50 text-slate-500'
+                        }`}
+                      >
+                        {done ? (
+                          <Check
+                            className="h-3.5 w-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-current" />
+                        )}
+                        <span>{stepItem.label}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </nav>
+            ) : booking.status !== 'cancelled' ? (
               <nav aria-label="Booking progress">
                 <ol className="grid gap-2 sm:grid-cols-6">
                   {PROGRESS_STEPS.map((stepItem, idx) => {
@@ -445,6 +528,140 @@ export default function BookingDetailsPage() {
               <p className="mt-2 text-sm text-slate-600">
                 Booking confirmed. Your ticket will appear here soon.
               </p>
+            </section>
+          ) : null}
+
+          {booking.refund &&
+          (booking.status === 'refund_processing' ||
+            booking.status === 'refunded') ? (
+            <section className="card-surface space-y-4 p-6">
+              <h2 className="text-lg font-semibold text-slate-900">
+                {booking.status === 'refunded'
+                  ? 'Refund completed'
+                  : 'Ticket not available. Refund is processing'}
+              </h2>
+              <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <div>
+                  <dt className="text-xs font-medium text-slate-500">
+                    Full refundable amount
+                  </dt>
+                  <dd className="mt-1 font-semibold text-slate-900">
+                    {formatCurrency(
+                      booking.refund.amountDue,
+                      booking.refund.currency
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-slate-500">Reason</dt>
+                  <dd className="mt-1 text-slate-900">
+                    {booking.refund.reason}
+                  </dd>
+                </div>
+                {booking.refund.targetAt &&
+                booking.status === 'refund_processing' ? (
+                  <div>
+                    <dt className="text-xs font-medium text-slate-500">
+                      Expected by
+                    </dt>
+                    <dd className="mt-1 text-slate-900">
+                      {formatDateTime(booking.refund.targetAt)}
+                    </dd>
+                  </div>
+                ) : null}
+                {booking.status === 'refunded' ? (
+                  <>
+                    <div>
+                      <dt className="text-xs font-medium text-slate-500">
+                        Refunded amount
+                      </dt>
+                      <dd className="mt-1 font-semibold text-emerald-700">
+                        {formatCurrency(
+                          booking.refund.refundAmount,
+                          booking.refund.currency
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-slate-500">
+                        Refund UTR
+                      </dt>
+                      <dd className="mt-1 font-mono text-slate-900">
+                        {booking.refund.refundUtr}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-slate-500">
+                        Refund date
+                      </dt>
+                      <dd className="mt-1 text-slate-900">
+                        {formatDate(booking.refund.refundDate)}
+                      </dd>
+                    </div>
+                  </>
+                ) : null}
+              </dl>
+
+              {booking.status === 'refund_processing' ? (
+                booking.refund.lockedAt ? (
+                  <p className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+                    Refund destination locked:{' '}
+                    <span className="font-semibold text-slate-900">
+                      {booking.refund.refundUpiId || 'Original payment method'}
+                    </span>
+                  </p>
+                ) : (
+                  <div className="space-y-3 border-t border-slate-200 pt-4">
+                    <div className="max-w-md">
+                      <label htmlFor="refund-upi" className="field-label">
+                        Your UPI ID for refund
+                      </label>
+                      <input
+                        id="refund-upi"
+                        type="text"
+                        value={refundUpiInput}
+                        disabled={savingRefundUpi}
+                        onChange={(e) => setRefundUpiInput(e.target.value)}
+                        placeholder="yourname@bank"
+                        className="field-input"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      <button
+                        type="button"
+                        disabled={savingRefundUpi || !refundUpiInput.trim()}
+                        onClick={() => handleSaveRefundUpi(false)}
+                        className="btn-primary"
+                      >
+                        {savingRefundUpi ? 'Saving...' : 'Save refund UPI'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingRefundUpi}
+                        onClick={() => handleSaveRefundUpi(true)}
+                        className="btn-secondary"
+                      >
+                        Use original payment method
+                      </button>
+                    </div>
+                  </div>
+                )
+              ) : null}
+
+              {booking.status === 'refunded' && booking.refund.proofPath ? (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleDownloadRefundProof(booking.refund.id)
+                    }
+                    className="btn-secondary"
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    <span>Download refund proof</span>
+                  </button>
+                </div>
+              ) : null}
             </section>
           ) : null}
 

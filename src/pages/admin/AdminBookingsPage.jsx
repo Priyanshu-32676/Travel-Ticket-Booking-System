@@ -22,6 +22,8 @@ const STATUS_OPTIONS = [
   'booking_in_progress',
   'confirmed',
   'cancelled',
+  'refund_processing',
+  'refunded',
 ];
 
 export default function AdminBookingsPage({ requestsOnly = false }) {
@@ -163,6 +165,25 @@ export default function AdminBookingsPage({ requestsOnly = false }) {
             </select>
           </div>
         </form>
+        {!requestsOnly ? (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setStatusFilter((prev) =>
+                  prev === 'refund_processing' ? '' : 'refund_processing'
+                )
+              }
+              className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                statusFilter === 'refund_processing'
+                  ? 'border-action-500 bg-action-50 text-action-700'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              Refunds pending
+            </button>
+          </div>
+        ) : null}
       </search>
 
       {loading ? <LoadingState label="Loading bookings..." /> : null}

@@ -84,6 +84,8 @@ const BOOKING_STATUS_META = {
   booking_in_progress: { label: 'Booking in progress', variant: 'info' },
   confirmed: { label: 'Confirmed', variant: 'success' },
   cancelled: { label: 'Cancelled', variant: 'neutral' },
+  refund_processing: { label: 'Refund processing', variant: 'warning' },
+  refunded: { label: 'Refunded', variant: 'neutral' },
 };
 
 export function getBookingStatusMeta(status) {

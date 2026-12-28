@@ -1,5 +1,6 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { toFriendlyError } from '../utils/errorMessages';
+import { mapRefundRow } from './refundService';
 import { getSignedDownloadUrl } from './paymentService';
 
 function assertSupabaseReady() {
@@ -226,6 +227,7 @@ export async function getAdminBookingDetail(bookingId) {
       { data: payments },
       { data: tickets },
       { data: history },
+      { data: refund },
     ] = await Promise.all([
       supabase
         .from('profiles')
@@ -261,6 +263,13 @@ export async function getAdminBookingDetail(bookingId) {
         .select('id, old_status, new_status, remarks, created_at')
         .eq('booking_id', bookingId)
         .order('created_at', { ascending: true }),
+      supabase
+        .from('refunds')
+        .select(
+          'id, booking_id, payment_id, customer_id, initiated_by, reason, amount_due, currency, refund_upi_id, refund_amount, refund_utr, refund_date, proof_path, locked_at, completed_by, completed_at, created_at, target_at'
+        )
+        .eq('booking_id', bookingId)
+        .maybeSingle(),
     ]);
 
     return {
@@ -324,6 +333,7 @@ export async function getAdminBookingDetail(bookingId) {
           remarks: h.remarks,
           createdAt: h.created_at,
         })),
+        refund: mapRefundRow(refund),
       },
       error: null,
     };
@@ -820,11 +830,20 @@ export async function getAdminRevenueReport({
         travelType: r.travel_type || '',
         passengerCount: r.passenger_count || 0,
         journeyDate: r.journey_date || '',
+        bookingStatus: r.booking_status || '',
+        grossPaid: Number(r.gross_paid || 0),
+        refundedAmount: Number(r.refunded_amount || 0),
         totalPaid: Number(r.total_paid || 0),
         currency: r.currency || 'INR',
         ticketNumber: r.ticket_number || '',
-        actualTicketCost: Number(r.actual_ticket_cost || 0),
-        agencyEarning: Number(r.agency_earning || 0),
+        actualTicketCost:
+          r.actual_ticket_cost === null || r.actual_ticket_cost === undefined
+            ? null
+            : Number(r.actual_ticket_cost),
+        agencyEarning:
+          r.agency_earning === null || r.agency_earning === undefined
+            ? null
+            : Number(r.agency_earning),
         collectorAdminId: r.collector_admin_id || '',
         collectingAdminName: r.collector_admin_name || '',
       })),
