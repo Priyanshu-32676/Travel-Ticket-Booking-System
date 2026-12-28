@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Check, Download } from 'lucide-react';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import BookingFeedbackCard from '../../components/booking/BookingFeedbackCard';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -446,6 +447,11 @@ export default function BookingDetailsPage() {
               </p>
             </section>
           ) : null}
+
+          <BookingFeedbackCard
+            bookingId={booking.id}
+            isEligible={booking.status === 'confirmed' && Boolean(booking.ticket)}
+          />
 
           {booking.history?.length ? (
             <section className="card-surface p-6">

@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   QrCode,
   Settings,
   Ticket,
@@ -88,6 +89,7 @@ export default function AdminSidebarLayout() {
       items: [
         { to: '/admin/customers', label: 'Customers', icon: Users },
         { to: '/admin/quotations', label: 'Quotations', icon: FileSpreadsheet },
+        { to: '/admin/feedback', label: 'Feedback', icon: MessageSquare },
         {
           to: '/admin/my-payment-details',
           label: 'My Payment Details',
