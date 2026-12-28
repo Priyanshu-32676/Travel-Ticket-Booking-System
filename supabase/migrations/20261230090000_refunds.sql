@@ -231,8 +231,8 @@ BEGIN
   IF v_admin_id IS NULL OR NOT private.is_admin() THEN
     RAISE EXCEPTION 'FORBIDDEN_ROLE: Verified admin required' USING ERRCODE = 'P0001';
   END IF;
-  IF length(v_utr) = 0 OR p_refund_date IS NULL OR p_refund_date > v_ist_today THEN
-    RAISE EXCEPTION 'VALIDATION_ERROR: Valid UTR and non-future IST refund_date required' USING ERRCODE = 'P0001';
+  IF v_utr !~ '^[A-Z0-9_-]{6,64}$' OR p_refund_date IS NULL OR p_refund_date > v_ist_today THEN
+    RAISE EXCEPTION 'VALIDATION_ERROR: Valid UTR (6-64 alphanumeric chars) and non-future IST refund_date required' USING ERRCODE = 'P0001';
   END IF;
 
   SELECT * INTO v_b FROM public.bookings WHERE id = p_booking_id FOR UPDATE;
@@ -391,7 +391,7 @@ BEGIN
     RAISE EXCEPTION 'FORBIDDEN_ROLE: Verified admin required' USING ERRCODE = 'P0001';
   END IF;
 
-  IF p_file_path IS NULL OR p_file_path NOT LIKE (p_refund_id::text || '/%') THEN
+  IF p_file_path IS NULL OR p_file_path !~ ('^' || p_refund_id::text || '/[0-9a-f-]{36}\.(jpeg|png|webp)$') THEN
     RAISE EXCEPTION 'VALIDATION_ERROR: Invalid proof storage path' USING ERRCODE = 'P0001';
   END IF;
 

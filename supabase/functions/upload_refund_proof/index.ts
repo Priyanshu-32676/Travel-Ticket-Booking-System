@@ -30,14 +30,26 @@ Deno.serve(withCors(async (req) => {
   const mime = detectImageMime(bytes);
   if (!mime) return new Response(JSON.stringify({ error: 'INVALID_FILE_FORMAT' }), { status: 400 });
 
-  // Pre-verify refund eligibility via caller-scoped RLS before uploading
+  // Pre-verify caller is a verified admin, assigned to the booking, and refund is in refund_processing
+  const { data: roleRow } = await userClient.from('user_roles').select('role').eq('user_id', user.id).single();
+  if (!roleRow || roleRow.role !== 'admin') {
+    return new Response(JSON.stringify({ error: 'FORBIDDEN_ROLE' }), { status: 403 });
+  }
   const { data: refundRow, error: preErr } = await userClient
     .from('refunds')
-    .select('id, locked_at, completed_at, proof_path')
+    .select('id, booking_id, locked_at, completed_at, proof_path')
     .eq('id', refundId)
     .single();
   if (preErr || !refundRow || !refundRow.locked_at || refundRow.completed_at || refundRow.proof_path) {
     return new Response(JSON.stringify({ error: 'INVALID_REFUND_STATE_OR_UNAUTHORIZED' }), { status: 403 });
+  }
+  const { data: bookingRow } = await userClient
+    .from('bookings')
+    .select('assigned_admin_id, status')
+    .eq('id', refundRow.booking_id)
+    .single();
+  if (!bookingRow || bookingRow.assigned_admin_id !== user.id || bookingRow.status !== 'refund_processing') {
+    return new Response(JSON.stringify({ error: 'FORBIDDEN_ROLE' }), { status: 403 });
   }
 
   const ext = mime.split('/')[1];
