@@ -416,6 +416,10 @@ BEGIN
     RAISE EXCEPTION 'VALIDATION_ERROR: Refund proof already attached' USING ERRCODE = 'P0001';
   END IF;
 
+  IF NOT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = 'refund-proofs' AND name = p_file_path) THEN
+    RAISE EXCEPTION 'NOT_FOUND: Refund proof object missing in storage' USING ERRCODE = 'P0001';
+  END IF;
+
   UPDATE public.refunds SET proof_path = p_file_path WHERE id = p_refund_id;
   PERFORM private.log_audit(p_admin_id, 'UPLOAD_REFUND_PROOF', 'refunds', p_refund_id, '{}'::jsonb);
   RETURN jsonb_build_object('refund_id', p_refund_id, 'proof_path', p_file_path);

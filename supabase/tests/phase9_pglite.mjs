@@ -28,6 +28,11 @@ await db.exec(`
     file_size_limit INTEGER,
     allowed_mime_types TEXT[]
   );
+  CREATE TABLE storage.objects (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    bucket_id TEXT NOT NULL,
+    name TEXT NOT NULL
+  );
   CREATE PUBLICATION supabase_realtime;
 `);
 
@@ -97,7 +102,30 @@ await db.exec(`SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.clai
 await db.exec(`SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claim.sub', '${admin1}', true); SELECT public.lock_refund_destination('${bId}', 'cust1@upi');`);
 console.log('PASS: Customer UPI submitted and locked by assigned admin');
 
-// 5. Duplicate/original UTR rejected, partial amount rejected, then full refund completed
+// 5. Invalid UTR, missing storage object, invalid proof path, then full refund
+await assert.rejects(
+  db.exec(`SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claim.sub', '${admin1}', true); SELECT public.complete_refund('${bId}', 1600, '   ', CURRENT_DATE, false);`),
+  /Valid UTR/
+);
+const rRow = await db.query(`SELECT id FROM public.refunds WHERE booking_id = '${bId}'`);
+const rId = rRow.rows[0].id;
+await assert.rejects(
+  db.exec(`SELECT public.finalize_refund_proof('${admin1}', '${rId}', 'bad/path.png');`),
+  /Invalid proof storage path/
+);
+const validPath = `${rId}/11111111-1111-1111-1111-111111111111.png`;
+await assert.rejects(
+  db.exec(`SELECT public.finalize_refund_proof('${admin1}', '${rId}', '${validPath}');`),
+  /Refund proof object missing in storage/
+);
+await db.exec(`INSERT INTO storage.objects (bucket_id, name) VALUES ('refund-proofs', '${validPath}');`);
+await db.exec(`SELECT public.finalize_refund_proof('${admin1}', '${rId}', '${validPath}');`);
+await assert.rejects(
+  db.exec(`SELECT public.finalize_refund_proof('${admin1}', '${rId}', '${rId}/22222222-2222-2222-2222-222222222222.png');`),
+  /Refund proof already attached/
+);
+console.log('PASS: Invalid UTR, invalid path, missing storage object, and duplicate proof rejected');
+
 await assert.rejects(
   db.exec(`SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claim.sub', '${admin1}', true); SELECT public.complete_refund('${bId}', 1600, 'ORIGUTR1', CURRENT_DATE, false);`),
   /cannot match original payment UTR/
