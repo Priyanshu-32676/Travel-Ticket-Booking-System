@@ -45,9 +45,16 @@ Deno.serve(withCors(async (req) => {
     bucket = 'agency-assets';
     filePath = data.collector_qr_path;
   } else if (refund_id) {
-    const { data, error } = await userClient.from('refunds').select('proof_path').eq('id', refund_id).single();
+    const { data, error } = await userClient
+      .from('refunds')
+      .select('proof_path, completed_at, customer_id')
+      .eq('id', refund_id)
+      .single();
     if (error || !data || !data.proof_path) {
       return new Response(JSON.stringify({ error: 'UNAUTHORIZED_OR_NOT_FOUND' }), { status: 403 });
+    }
+    if (!data.completed_at && data.customer_id === user.id) {
+      return new Response(JSON.stringify({ error: 'REFUND_NOT_COMPLETED' }), { status: 403 });
     }
     bucket = 'refund-proofs';
     filePath = data.proof_path;

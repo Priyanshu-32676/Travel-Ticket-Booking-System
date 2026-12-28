@@ -247,6 +247,9 @@ BEGIN
   IF v_r.locked_at IS NULL THEN
     RAISE EXCEPTION 'INVALID_STATUS_TRANSITION: Refund destination must be locked first' USING ERRCODE = 'P0001';
   END IF;
+  IF COALESCE(p_attach_proof, false) AND v_r.proof_path IS NULL THEN
+    RAISE EXCEPTION 'VALIDATION_ERROR: Refund proof must be uploaded first when p_attach_proof is true' USING ERRCODE = 'P0001';
+  END IF;
   IF p_amount IS DISTINCT FROM v_r.amount_due THEN
     RAISE EXCEPTION 'VALIDATION_ERROR: Refund amount must equal full verified payment' USING ERRCODE = 'P0001';
   END IF;
@@ -378,14 +381,41 @@ SET search_path = ''
 AS $$
 DECLARE
   v_r public.refunds%ROWTYPE;
+  v_b public.bookings%ROWTYPE;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = p_admin_id AND role = 'admin') THEN
-    RAISE EXCEPTION 'FORBIDDEN_ROLE: Admin required' USING ERRCODE = 'P0001';
+  IF NOT EXISTS (
+    SELECT 1 FROM auth.users u
+    JOIN public.user_roles ur ON ur.user_id = u.id
+    WHERE u.id = p_admin_id AND u.email_confirmed_at IS NOT NULL AND ur.role = 'admin'
+  ) THEN
+    RAISE EXCEPTION 'FORBIDDEN_ROLE: Verified admin required' USING ERRCODE = 'P0001';
   END IF;
-  SELECT * INTO v_r FROM public.refunds WHERE id = p_refund_id FOR UPDATE;
+
+  IF p_file_path IS NULL OR p_file_path NOT LIKE (p_refund_id::text || '/%') THEN
+    RAISE EXCEPTION 'VALIDATION_ERROR: Invalid proof storage path' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT * INTO v_r FROM public.refunds WHERE id = p_refund_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'NOT_FOUND: Refund not found' USING ERRCODE = 'P0001';
   END IF;
+
+  SELECT * INTO v_b FROM public.bookings WHERE id = v_r.booking_id FOR UPDATE;
+  SELECT * INTO v_r FROM public.refunds WHERE id = p_refund_id FOR UPDATE;
+
+  IF v_b.assigned_admin_id IS DISTINCT FROM p_admin_id THEN
+    RAISE EXCEPTION 'FORBIDDEN_ROLE: Assigned admin required' USING ERRCODE = 'P0001';
+  END IF;
+  IF v_b.status <> 'refund_processing' OR v_r.completed_at IS NOT NULL THEN
+    RAISE EXCEPTION 'INVALID_STATUS_TRANSITION: Refund not in processing state' USING ERRCODE = 'P0001';
+  END IF;
+  IF v_r.locked_at IS NULL THEN
+    RAISE EXCEPTION 'INVALID_STATUS_TRANSITION: Refund destination must be locked first' USING ERRCODE = 'P0001';
+  END IF;
+  IF v_r.proof_path IS NOT NULL THEN
+    RAISE EXCEPTION 'VALIDATION_ERROR: Refund proof already attached' USING ERRCODE = 'P0001';
+  END IF;
+
   UPDATE public.refunds SET proof_path = p_file_path WHERE id = p_refund_id;
   PERFORM private.log_audit(p_admin_id, 'UPLOAD_REFUND_PROOF', 'refunds', p_refund_id, '{}'::jsonb);
   RETURN jsonb_build_object('refund_id', p_refund_id, 'proof_path', p_file_path);

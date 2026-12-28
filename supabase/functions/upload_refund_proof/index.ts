@@ -30,6 +30,16 @@ Deno.serve(withCors(async (req) => {
   const mime = detectImageMime(bytes);
   if (!mime) return new Response(JSON.stringify({ error: 'INVALID_FILE_FORMAT' }), { status: 400 });
 
+  // Pre-verify refund eligibility via caller-scoped RLS before uploading
+  const { data: refundRow, error: preErr } = await userClient
+    .from('refunds')
+    .select('id, locked_at, completed_at, proof_path')
+    .eq('id', refundId)
+    .single();
+  if (preErr || !refundRow || !refundRow.locked_at || refundRow.completed_at || refundRow.proof_path) {
+    return new Response(JSON.stringify({ error: 'INVALID_REFUND_STATE_OR_UNAUTHORIZED' }), { status: 403 });
+  }
+
   const ext = mime.split('/')[1];
   const objectPath = `${refundId}/${crypto.randomUUID()}.${ext}`;
 
