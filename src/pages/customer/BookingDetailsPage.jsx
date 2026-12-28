@@ -250,42 +250,85 @@ export default function BookingDetailsPage() {
               </div>
             ) : null}
 
-            <dl className="grid gap-3 border-t border-slate-200 pt-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            <dl className="grid gap-x-6 gap-y-4 border-t border-slate-200 pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <dt className="text-xs font-medium text-slate-500">Travel type</dt>
-                <dd className="mt-0.5 text-slate-900">{booking.travelType}</dd>
+                <dd className="mt-1 font-medium text-slate-900">{booking.travelType}</dd>
               </div>
               <div>
                 <dt className="text-xs font-medium text-slate-500">Route</dt>
-                <dd className="mt-0.5 text-slate-900">
+                <dd className="mt-1 font-medium text-slate-900">
                   {booking.source} to {booking.destination}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs font-medium text-slate-500">Journey date</dt>
-                <dd className="mt-0.5 text-slate-900">
+                <dd className="mt-1 font-medium text-slate-900">
                   {formatDate(booking.journeyDate)}
                 </dd>
               </div>
               {booking.returnDate ? (
                 <div>
                   <dt className="text-xs font-medium text-slate-500">Return date</dt>
-                  <dd className="mt-0.5 text-slate-900">
+                  <dd className="mt-1 font-medium text-slate-900">
                     {formatDate(booking.returnDate)}
                   </dd>
                 </div>
               ) : null}
               {booking.specialRequirements ? (
-                <div className="sm:col-span-2">
+                <div className="sm:col-span-2 lg:col-span-4">
                   <dt className="text-xs font-medium text-slate-500">
                     Special requirements
                   </dt>
-                  <dd className="mt-0.5 text-slate-800">
+                  <dd className="mt-1 text-slate-800">
                     {booking.specialRequirements}
                   </dd>
                 </div>
               ) : null}
             </dl>
+            {booking.travelType === 'Train' ? (
+              <div className="border-t border-slate-200 pt-4">
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Train details
+                </h3>
+                <dl className="mt-3 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                  <div>
+                    <dt className="text-xs font-medium text-slate-500">
+                      Booking type
+                    </dt>
+                    <dd className="mt-1 font-medium text-slate-900">
+                      {booking.bookingType
+                        ? booking.bookingType === 'tatkal'
+                          ? 'Tatkal'
+                          : 'Normal'
+                        : 'Not provided'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-slate-500">
+                      Train number or name
+                    </dt>
+                    <dd className="mt-1 font-medium text-slate-900">
+                      {booking.trainNumberOrName || 'Not provided'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-slate-500">Class</dt>
+                    <dd className="mt-1 font-medium text-slate-900">
+                      {booking.trainClass || 'Not provided'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-slate-500">
+                      Boarding station
+                    </dt>
+                    <dd className="mt-1 font-medium text-slate-900">
+                      {booking.boardingStation || 'Not provided'}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            ) : null}
           </section>
 
           {booking.passengers?.length ? (
@@ -300,6 +343,9 @@ export default function BookingDetailsPage() {
                     <span className="font-medium text-slate-900">{p.fullName}</span>
                     <span className="capitalize text-slate-600">
                       {p.age} yrs · {p.gender} · {p.passengerType}
+                      {booking.travelType === 'Train'
+                        ? ` · Berth: ${p.berthPreference || 'Not provided'}`
+                        : ''}
                     </span>
                   </li>
                 ))}

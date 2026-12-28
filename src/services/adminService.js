@@ -123,7 +123,7 @@ export async function listAdminBookings({
     let query = supabase
       .from('bookings')
       .select(
-        'id, booking_reference, customer_id, travel_type, source, destination, journey_date, passenger_count, status, assigned_admin_id, created_at'
+        'id, booking_reference, customer_id, travel_type, booking_type, train_class, source, destination, journey_date, passenger_count, status, assigned_admin_id, created_at'
       );
 
     if (travelType) query = query.eq('travel_type', travelType);
@@ -162,6 +162,7 @@ export async function listAdminBookings({
       customerPhone: profileMap[r.customer_id]?.phone || '',
       travelType: r.travel_type,
       bookingType: r.booking_type || null,
+      trainClass: r.train_class || null,
       source: r.source,
       destination: r.destination,
       journeyDate: r.journey_date,
@@ -869,7 +870,7 @@ export async function listAdminTickets() {
       supabase
         .from('bookings')
         .select(
-          'id, booking_reference, customer_id, travel_type, source, destination, journey_date, status'
+          'id, booking_reference, customer_id, travel_type, booking_type, train_class, source, destination, journey_date, status'
         )
         .in('status', ['booking_in_progress', 'confirmed']),
     ]);
@@ -899,6 +900,8 @@ export async function listAdminTickets() {
         bookingReference: b.booking_reference,
         customerName: profileMap[b.customer_id]?.full_name || '',
         travelType: b.travel_type,
+        bookingType: b.booking_type || null,
+        trainClass: b.train_class || null,
         source: b.source,
         destination: b.destination,
         journeyDate: b.journey_date,

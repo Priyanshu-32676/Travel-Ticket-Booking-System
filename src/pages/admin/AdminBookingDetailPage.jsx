@@ -231,7 +231,7 @@ export default function AdminBookingDetailPage() {
               <h2 className="text-lg font-semibold text-slate-900">
                 Journey details
               </h2>
-              <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+              <dl className="mt-4 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-xs font-medium text-slate-500">
                     Reference
@@ -292,6 +292,51 @@ export default function AdminBookingDetailPage() {
                   </div>
                 ) : null}
               </dl>
+              {booking.travelType === 'Train' ? (
+                <div className="mt-5 border-t border-slate-200 pt-4">
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Train details
+                  </h3>
+                  <dl className="mt-3 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
+                    <div>
+                      <dt className="text-xs font-medium text-slate-500">
+                        Booking type
+                      </dt>
+                      <dd className="mt-1 font-medium text-slate-900">
+                        {booking.bookingType
+                          ? booking.bookingType === 'tatkal'
+                            ? 'Tatkal'
+                            : 'Normal'
+                          : 'Not provided'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-slate-500">
+                        Train number or name
+                      </dt>
+                      <dd className="mt-1 font-medium text-slate-900">
+                        {booking.trainNumberOrName || 'Not provided'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-slate-500">
+                        Class
+                      </dt>
+                      <dd className="mt-1 font-medium text-slate-900">
+                        {booking.trainClass || 'Not provided'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-slate-500">
+                        Boarding station
+                      </dt>
+                      <dd className="mt-1 font-medium text-slate-900">
+                        {booking.boardingStation || 'Not provided'}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              ) : null}
             </section>
 
             <section className="card-surface p-6">
@@ -310,6 +355,9 @@ export default function AdminBookingDetailPage() {
                       </span>
                       <span className="capitalize text-slate-600">
                         {p.age} yrs · {p.gender} · {p.passengerType}
+                        {booking.travelType === 'Train'
+                          ? ` · Berth: ${p.berthPreference || 'Not provided'}`
+                          : ''}
                       </span>
                     </li>
                   ))}

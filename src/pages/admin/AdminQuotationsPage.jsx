@@ -25,6 +25,7 @@ export default function AdminQuotationsPage() {
 
   const [quotations, setQuotations] = useState([]);
   const [bookings, setBookings] = useState([]);
+  const [allBookings, setAllBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -54,7 +55,9 @@ export default function AdminQuotationsPage() {
       setQuotations(result.data || []);
     }
 
-    const eligibleBookings = (bookingsResult.data || []).filter(
+    const loadedBookings = bookingsResult.data || [];
+    setAllBookings(loadedBookings);
+    const eligibleBookings = loadedBookings.filter(
       (b) => b.status === 'under_review' || b.status === 'quotation_rejected'
     );
     setBookings(eligibleBookings);
@@ -146,6 +149,9 @@ export default function AdminQuotationsPage() {
     loadQuotations();
   }
 
+  const selectedBooking =
+    allBookings.find((b) => b.id === form.bookingId) || null;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -177,7 +183,13 @@ export default function AdminQuotationsPage() {
         <h2 className="text-base font-semibold text-slate-900">
           Create draft quotation
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div
+          className={`grid gap-4 sm:grid-cols-2 ${
+            selectedBooking?.travelType === 'Train'
+              ? 'lg:grid-cols-3'
+              : 'lg:grid-cols-2'
+          }`}
+        >
           <div>
             <label htmlFor="q-booking" className="field-label">
               Booking <span aria-hidden="true">*</span>
@@ -215,6 +227,23 @@ export default function AdminQuotationsPage() {
               className="field-input"
             />
           </div>
+          {selectedBooking?.travelType === 'Train' ? (
+            <div>
+              <label htmlFor="q-train-class" className="field-label">
+                Class
+              </label>
+              <input
+                id="q-train-class"
+                type="text"
+                readOnly
+                disabled
+                value={selectedBooking.trainClass || 'Not provided'}
+                className="field-input"
+              />
+            </div>
+          ) : null}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label htmlFor="q-base" className="field-label">
               Base amount <span aria-hidden="true">*</span>

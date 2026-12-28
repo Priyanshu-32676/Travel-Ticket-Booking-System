@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CreditCard, Inbox, Ticket } from 'lucide-react';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
+import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getAdminDashboardStats } from '../../services/adminService';
 
@@ -16,6 +17,8 @@ const STAT_CARDS = [
 
 export default function AdminDashboardPage() {
   useDocumentTitle('Admin dashboard');
+  const { user } = useAuth();
+  const adminName = user?.user_metadata?.full_name || '';
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -62,6 +65,9 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-8">
       <div>
+        <p className="text-sm font-medium text-brand-700">
+          Welcome, Admin{adminName ? ` — ${adminName}` : ''}
+        </p>
         <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
         <p className="mt-1 text-sm text-slate-600">
           Review items that need action and track overall booking activity.
