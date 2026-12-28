@@ -177,6 +177,26 @@ This document lists the remaining backend items needed by the React frontend (`f
   - `src/pages/admin/AdminTicketsPage.jsx`
   - `src/services/adminService.js`
 
+### 1.13 Booking Refunds (Ticket Not Available)
+- **Screens:** `AdminBookingDetailPage`, `AdminBookingsPage`, `BookingDetailsPage`
+- **Statuses / Timeline Needed:**
+  - `payment_verified` -> `refund_processing` -> `refunded`
+- **Fields / Functions Needed:**
+  - Admin action **"Ticket not available"**: RPC (e.g. `mark_ticket_unavailable`) requiring `p_booking_id` (`uuid`) and `p_reason` (`text`), transitioning booking to `refund_processing` and storing the reason (`refund_reason` / `unavailable_reason`).
+  - Customer action on `refund_processing`: RPC allowing the booking's customer to submit/update their `customer_refund_upi_id` (`text`), while displaying `"Ticket not available. Refund is processing"` and the admin's reason.
+  - Admin action **"Mark as refunded"**: RPC (e.g. `mark_booking_refunded`) requiring `p_booking_id` (`uuid`), `p_refund_amount` (`numeric(12,2)`), `p_refund_utr` (`text`), and `p_refunded_at` (`timestamptz` or `date`), transitioning booking to `refunded`.
+  - Expose `refund_reason`, `customer_refund_upi_id`, `refund_amount`, `refund_utr`, and `refunded_at` on `bookings` (or a `booking_refunds` table) for customer (own booking) and admin reads.
+  - Support filtering by `refund_processing` (`"Refunds pending"`) in admin booking lists.
+- **Who May Access:**
+  - `admin`: mark ticket unavailable, view customer refund UPI ID, mark as refunded, filter `"Refunds pending"`.
+  - `customer`: view refund status/reason/details for own booking and submit own refund UPI ID.
+- **Waiting Frontend Files:**
+  - `src/pages/admin/AdminBookingDetailPage.jsx`
+  - `src/pages/admin/AdminBookingsPage.jsx`
+  - `src/pages/customer/BookingDetailsPage.jsx`
+  - `src/services/adminService.js`
+  - `src/services/bookingService.js`
+
 ---
 
 ## 2. Open Questions from `docs/FRONTEND_QUESTIONS.md`
