@@ -1060,4 +1060,72 @@ export async function getAdminReports() {
   }
 }
 
+export async function listAdminFeedback({ rating = '', limit = null } = {}) {
+  const notReady = assertSupabaseReady();
+  if (notReady) return { data: [], error: notReady };
+
+  try {
+    let query = supabase
+      .from('booking_feedback')
+      .select('booking_id, customer_id, rating, comment, skipped, created_at')
+      .eq('skipped', false)
+      .order('created_at', { ascending: false });
+
+    if (rating !== '' && rating !== null && rating !== undefined) {
+      query = query.eq('rating', Number(rating));
+    }
+
+    if (limit && Number(limit) > 0) {
+      query = query.limit(Number(limit));
+    }
+
+    const { data, error } = await query;
+    if (error) return { data: [], error: toFriendlyError(error) };
+
+    const rows = (data || []).filter((r) => !r.skipped);
+    if (rows.length === 0) return { data: [], error: null };
+
+    const bookingIds = [
+      ...new Set(rows.map((r) => r.booking_id).filter(Boolean)),
+    ];
+    const customerIds = [
+      ...new Set(rows.map((r) => r.customer_id).filter(Boolean)),
+    ];
+
+    let bookingMap = {};
+    if (bookingIds.length > 0) {
+      const { data: bookings } = await supabase
+        .from('bookings')
+        .select('id, booking_reference')
+        .in('id', bookingIds);
+      bookingMap = Object.fromEntries((bookings || []).map((b) => [b.id, b]));
+    }
+
+    let profileMap = {};
+    if (customerIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name')
+        .in('id', customerIds);
+      profileMap = Object.fromEntries((profiles || []).map((p) => [p.id, p]));
+    }
+
+    return {
+      data: rows.map((r) => ({
+        bookingId: r.booking_id,
+        bookingReference: bookingMap[r.booking_id]?.booking_reference || '',
+        customerId: r.customer_id,
+        customerName: profileMap[r.customer_id]?.full_name || '',
+        rating: r.rating,
+        comment: r.comment || '',
+        skipped: Boolean(r.skipped),
+        createdAt: r.created_at,
+      })),
+      error: null,
+    };
+  } catch (err) {
+    return { data: [], error: toFriendlyError(err) };
+  }
+}
+
 

@@ -165,6 +165,18 @@ This document lists the remaining backend items needed by the React frontend (`f
   - `src/pages/admin/AdminReportsPage.jsx`
   - `src/services/adminService.js`
 
+### 1.12 Admin Ticket Deletion (Audit-Safe)
+- **Screen:** Admin Tickets (`AdminTicketsPage`)
+- **Fields / Function Needed:**
+  - Edge Function `delete_confirmed_ticket` (or SQL RPC + storage cleanup) allowing an `admin` to delete **only** a wrongly uploaded ticket (`tickets` row and its `confirmed-tickets` storage object), with a required `reason` (`text`).
+  - Must **never** delete `bookings`, `payments`, `quotations`, `booking_status_history`, or `audit_logs`.
+  - Must record an immutable `audit_logs` entry (`actor_id`, `action = 'delete_ticket'`, `table_name = 'tickets'`, `record_id`, `reason`).
+  - Update booking status back to `booking_in_progress` if the deleted ticket was the only ticket on a `confirmed` booking (or keep `booking_in_progress`).
+- **Who May Access:** Authenticated `admin` only.
+- **Waiting Frontend Files:**
+  - `src/pages/admin/AdminTicketsPage.jsx`
+  - `src/services/adminService.js`
+
 ---
 
 ## 2. Open Questions from `docs/FRONTEND_QUESTIONS.md`

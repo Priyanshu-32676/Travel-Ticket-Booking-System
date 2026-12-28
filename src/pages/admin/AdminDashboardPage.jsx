@@ -5,7 +5,12 @@ import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { getAdminDashboardStats } from '../../services/adminService';
+import {
+  getAdminDashboardStats,
+  listAdminFeedback,
+} from '../../services/adminService';
+import { getFeedbackRatingMeta } from '../../utils/feedback';
+import { formatDateTime } from '../../utils/formatters';
 
 const STAT_CARDS = [
   { key: 'totalBookings', label: 'Total bookings' },
@@ -20,18 +25,23 @@ export default function AdminDashboardPage() {
   const { user } = useAuth();
   const adminName = user?.user_metadata?.full_name || '';
   const [stats, setStats] = useState(null);
+  const [recentFeedback, setRecentFeedback] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   async function loadStats() {
     setLoading(true);
     setError('');
-    const result = await getAdminDashboardStats();
+    const [result, feedbackResult] = await Promise.all([
+      getAdminDashboardStats(),
+      listAdminFeedback({ limit: 3 }),
+    ]);
     if (result.error) {
       setError(result.error);
     } else {
       setStats(result.data);
     }
+    setRecentFeedback(feedbackResult.data || []);
     setLoading(false);
   }
 
@@ -136,6 +146,64 @@ export default function AdminDashboardPage() {
                 </div>
               ))}
             </div>
+          </section>
+
+          <section aria-labelledby="latest-feedback-heading" className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                id="latest-feedback-heading"
+                className="text-base font-semibold text-slate-900"
+              >
+                Latest feedback
+              </h2>
+              <Link
+                to="/admin/feedback"
+                className="text-sm font-medium text-brand-800 hover:underline"
+              >
+                View all
+              </Link>
+            </div>
+            {recentFeedback.length === 0 ? (
+              <div className="card-surface p-5 text-sm text-slate-600">
+                No customer ratings submitted yet.
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-3">
+                {recentFeedback.map((item) => {
+                  const meta = getFeedbackRatingMeta(item.rating);
+                  return (
+                    <div
+                      key={item.bookingId}
+                      className="card-surface space-y-2 p-5 text-sm"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                          <span aria-hidden="true">{meta?.emoji}</span>
+                          <span>{item.rating} / 5</span>
+                        </span>
+                        <Link
+                          to={`/admin/bookings/${item.bookingId}`}
+                          className="text-xs font-medium text-brand-800 hover:underline"
+                        >
+                          {item.bookingReference || 'Booking'}
+                        </Link>
+                      </div>
+                      <p className="font-medium text-slate-800">
+                        {item.customerName || 'Customer'}
+                      </p>
+                      {item.comment ? (
+                        <p className="line-clamp-2 text-slate-600">
+                          {item.comment}
+                        </p>
+                      ) : null}
+                      <p className="text-xs text-slate-500">
+                        {formatDateTime(item.createdAt)}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
         </>
       ) : null}
