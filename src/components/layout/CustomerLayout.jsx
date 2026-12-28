@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import logoImg from '../../assets/logo.png';
+import InactivityWarningBanner from '../common/InactivityWarningBanner';
 import { listNotifications } from '../../services/notificationService';
 
 function sidebarLinkClass({ isActive }) {
@@ -162,6 +163,7 @@ export default function CustomerLayout() {
         </header>
 
         <main id="main-content" className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+          <InactivityWarningBanner />
           <Outlet />
         </main>
       </div>

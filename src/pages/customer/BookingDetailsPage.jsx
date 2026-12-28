@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Check, Download } from 'lucide-react';
+import { ArrowLeft, Check, Download, Mail, Phone } from 'lucide-react';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import BookingFeedbackCard from '../../components/booking/BookingFeedbackCard';
 import ErrorState from '../../components/common/ErrorState';
@@ -452,6 +452,41 @@ export default function BookingDetailsPage() {
             bookingId={booking.id}
             isEligible={booking.status === 'confirmed' && Boolean(booking.ticket)}
           />
+
+          {settings?.phone || settings?.email ? (
+            <section className="card-surface space-y-3 p-6">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  Need help?
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Contact us if you have questions about this booking.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                {settings?.phone ? (
+                  <a
+                    href={`tel:${settings.phone}`}
+                    className="btn-secondary"
+                  >
+                    <Phone className="h-4 w-4" aria-hidden="true" />
+                    <span>Call</span>
+                  </a>
+                ) : null}
+                {settings?.email ? (
+                  <a
+                    href={`mailto:${settings.email}?subject=${encodeURIComponent(
+                      `Booking Help: ${booking.reference}`
+                    )}`}
+                    className="btn-secondary"
+                  >
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                    <span>Email</span>
+                  </a>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
 
           {booking.history?.length ? (
             <section className="card-surface p-6">

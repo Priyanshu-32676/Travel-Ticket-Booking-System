@@ -1,8 +1,14 @@
-import { createContext, useCallback, useEffect, useState } from 'react';
+import { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { toFriendlyError } from '../utils/errorMessages';
 
 export const AuthContext = createContext(null);
+
+export const IDLE_TIMEOUT_MINUTES = 15;
+export const IDLE_WARNING_MINUTES = 14;
+const LAST_ACTIVITY_STORAGE_KEY = 'yatrasetu_last_activity_at';
+const ACTIVITY_THROTTLE_MS = 1000;
+const SLEEP_CHECK_INTERVAL_MS = 30 * 1000;
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
@@ -11,6 +17,9 @@ export function AuthProvider({ children }) {
   const [roleError, setRoleError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [inactivityWarning, setInactivityWarning] = useState(false);
+  const lastActivityRef = useRef(0);
+  const inactivityWarningRef = useRef(false);
 
   const resolveRole = useCallback(async (authUser) => {
     if (!authUser || !supabase) {
@@ -127,6 +136,13 @@ export function AuthProvider({ children }) {
       setUser(null);
       setRole(null);
       setRoleError(null);
+      setInactivityWarning(false);
+      inactivityWarningRef.current = false;
+      try {
+        localStorage.removeItem(LAST_ACTIVITY_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
       return { error: null };
     } catch (err) {
       return { error: toFriendlyError(err) };
@@ -136,6 +152,172 @@ export function AuthProvider({ children }) {
   const clearSessionExpired = useCallback(() => {
     setSessionExpired(false);
   }, []);
+
+  const stayLoggedIn = useCallback(() => {
+    const now = Date.now();
+    lastActivityRef.current = now;
+    inactivityWarningRef.current = false;
+    setInactivityWarning(false);
+    try {
+      localStorage.setItem(LAST_ACTIVITY_STORAGE_KEY, String(now));
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !session || !user) {
+      inactivityWarningRef.current = false;
+      setInactivityWarning(false);
+      return undefined;
+    }
+
+    const warningMs = IDLE_WARNING_MINUTES * 60 * 1000;
+    const timeoutMs = IDLE_TIMEOUT_MINUTES * 60 * 1000;
+    let timerId = null;
+    let intervalId = null;
+    let cancelled = false;
+
+    const readLastActivity = () => {
+      try {
+        const raw = localStorage.getItem(LAST_ACTIVITY_STORAGE_KEY);
+        const parsed = raw ? Number(raw) : NaN;
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const writeLastActivity = (now) => {
+      lastActivityRef.current = now;
+      try {
+        localStorage.setItem(LAST_ACTIVITY_STORAGE_KEY, String(now));
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    const expireSessionForInactivity = async () => {
+      if (cancelled) return;
+      cancelled = true;
+      if (timerId) clearTimeout(timerId);
+      if (intervalId) clearInterval(intervalId);
+      inactivityWarningRef.current = false;
+      setInactivityWarning(false);
+      try {
+        localStorage.removeItem(LAST_ACTIVITY_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      try {
+        await supabase.auth.signOut();
+      } catch {
+        // Ignore signOut errors during expiration
+      }
+      setSession(null);
+      setUser(null);
+      setRole(null);
+      setRoleError(null);
+      setSessionExpired(true);
+    };
+
+    const evaluateInactivity = () => {
+      if (cancelled) return;
+      const last = readLastActivity() ?? lastActivityRef.current;
+      const elapsed = Date.now() - last;
+
+      if (elapsed >= timeoutMs) {
+        expireSessionForInactivity();
+        return;
+      }
+
+      if (timerId) clearTimeout(timerId);
+
+      if (elapsed >= warningMs) {
+        inactivityWarningRef.current = true;
+        setInactivityWarning(true);
+        timerId = setTimeout(evaluateInactivity, timeoutMs - elapsed);
+      } else {
+        inactivityWarningRef.current = false;
+        setInactivityWarning(false);
+        timerId = setTimeout(evaluateInactivity, warningMs - elapsed);
+      }
+    };
+
+    const now = Date.now();
+    const existingLast = readLastActivity();
+    if (!existingLast) {
+      writeLastActivity(now);
+    } else {
+      lastActivityRef.current = existingLast;
+    }
+    evaluateInactivity();
+
+    const handleActivity = (event) => {
+      // Do not dismiss the 14-minute warning from passive mousemove/scroll
+      if (
+        inactivityWarningRef.current &&
+        (event.type === 'mousemove' || event.type === 'scroll')
+      ) {
+        return;
+      }
+      const current = Date.now();
+      if (
+        !inactivityWarningRef.current &&
+        current - lastActivityRef.current < ACTIVITY_THROTTLE_MS
+      ) {
+        return;
+      }
+      writeLastActivity(current);
+      evaluateInactivity();
+    };
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'hidden') return;
+      evaluateInactivity();
+    };
+
+    const handleStorage = (e) => {
+      if (e.key !== LAST_ACTIVITY_STORAGE_KEY) return;
+      if (!e.newValue) {
+        evaluateInactivity();
+        return;
+      }
+      const next = Number(e.newValue);
+      if (Number.isFinite(next) && next > 0) {
+        lastActivityRef.current = next;
+        evaluateInactivity();
+      }
+    };
+
+    const events = [
+      'mousemove',
+      'mousedown',
+      'keydown',
+      'scroll',
+      'touchstart',
+      'click',
+    ];
+    for (const ev of events) {
+      window.addEventListener(ev, handleActivity, { passive: true });
+    }
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    window.addEventListener('storage', handleStorage);
+    intervalId = setInterval(evaluateInactivity, SLEEP_CHECK_INTERVAL_MS);
+
+    return () => {
+      cancelled = true;
+      if (timerId) clearTimeout(timerId);
+      if (intervalId) clearInterval(intervalId);
+      for (const ev of events) {
+        window.removeEventListener(ev, handleActivity);
+      }
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [session, user]);
 
   return (
     <AuthContext.Provider
@@ -148,6 +330,8 @@ export function AuthProvider({ children }) {
         loading,
         isAuthenticated: Boolean(session && user),
         sessionExpired,
+        inactivityWarning,
+        stayLoggedIn,
         clearSessionExpired,
         signOut,
       }}
