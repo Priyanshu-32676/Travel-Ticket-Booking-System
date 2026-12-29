@@ -5,6 +5,7 @@ import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
+import CustomerAnnouncement from '../../components/announcements/CustomerAnnouncement';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getCustomerDashboardData } from '../../services/bookingService';
@@ -53,6 +54,8 @@ export default function CustomerDashboardPage() {
           <span>New booking</span>
         </Link>
       </div>
+
+      <CustomerAnnouncement />
 
       {loading ? <LoadingState label="Loading dashboard..." /> : null}
       {!loading && error ? (
