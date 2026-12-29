@@ -7,6 +7,7 @@ import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { razorpayEnabled } from '../../services/razorpayService';
 import {
   createDraftQuotation,
   expireOverdueQuotations,
@@ -170,7 +171,7 @@ export default function AdminQuotationsPage() {
         </button>
       </div>
 
-      {!hasPaymentDetails ? (
+      {!razorpayEnabled && !hasPaymentDetails ? (
         <div
           role="status"
           className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
@@ -359,7 +360,7 @@ export default function AdminQuotationsPage() {
                     {q.status === 'draft' ? (
                       <button
                         type="button"
-                        disabled={!hasPaymentDetails}
+                        disabled={!razorpayEnabled && !hasPaymentDetails}
                         onClick={() => handleSend(q.id)}
                         className="font-medium text-brand-800 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
                       >

@@ -113,22 +113,22 @@ export default function QuotationCard({ quotation, onAccept, onReject }) {
           ) : null}
 
           <div className="flex flex-wrap gap-3">
-            <button
+            {onAccept ? <button
               type="button"
               disabled={!canRespond}
               onClick={() => setConfirmAction('accept')}
               className="btn-primary"
             >
               Accept quotation
-            </button>
-            <button
+            </button> : null}
+            {onReject ? <button
               type="button"
               disabled={!canRespond}
               onClick={() => setConfirmAction('reject')}
               className="btn-secondary"
             >
               Reject quotation
-            </button>
+            </button> : null}
           </div>
         </div>
       ) : null}
