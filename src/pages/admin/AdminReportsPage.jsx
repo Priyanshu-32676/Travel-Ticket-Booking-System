@@ -99,11 +99,14 @@ export default function AdminReportsPage() {
     const headers = [
       'Journey Date',
       'Booking Reference',
+      'Status',
       'Ticket Number',
       'Passengers',
       'Travel Type',
       'Collecting Admin',
-      'Verified Paid (INR)',
+      'Gross Paid (INR)',
+      'Refunded (INR)',
+      'Net Paid (INR)',
       'Actual Ticket Cost (INR)',
       'Agency Earning (INR)',
     ];
@@ -114,13 +117,16 @@ export default function AdminReportsPage() {
         [
           formatIndiaDate(r.journeyDate),
           r.bookingReference,
+          r.bookingStatus,
           r.ticketNumber,
           r.passengerCount,
           r.travelType,
           r.collectingAdminName,
+          r.grossPaid,
+          r.refundedAmount,
           r.totalPaid,
-          r.actualTicketCost,
-          r.agencyEarning,
+          r.actualTicketCost ?? '',
+          r.agencyEarning ?? '',
         ]
           .map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`)
           .join(',')
@@ -297,8 +303,15 @@ export default function AdminReportsPage() {
                   {row.collectingAdminName || '—'}
                 </p>
                 <p className="text-xs text-slate-600">
-                  Ticket cost: {formatINR(row.actualTicketCost)} · Agency earning:{' '}
-                  {formatINR(row.agencyEarning)}
+                  Gross: {formatINR(row.grossPaid)} · Refunded:{' '}
+                  {formatINR(row.refundedAmount)} · Ticket cost:{' '}
+                  {row.actualTicketCost !== null
+                    ? formatINR(row.actualTicketCost)
+                    : '—'}{' '}
+                  · Agency earning:{' '}
+                  {row.agencyEarning !== null
+                    ? formatINR(row.agencyEarning)
+                    : '—'}
                 </p>
               </div>
             ))}
@@ -314,7 +327,9 @@ export default function AdminReportsPage() {
                   <th scope="col" className="px-4 py-3">Type</th>
                   <th scope="col" className="px-4 py-3">Passengers</th>
                   <th scope="col" className="px-4 py-3">Collector</th>
-                  <th scope="col" className="px-4 py-3 text-right">Verified paid</th>
+                  <th scope="col" className="px-4 py-3 text-right">Gross paid</th>
+                  <th scope="col" className="px-4 py-3 text-right">Refunded</th>
+                  <th scope="col" className="px-4 py-3 text-right">Net paid</th>
                   <th scope="col" className="px-4 py-3 text-right">Ticket cost</th>
                   <th scope="col" className="px-4 py-3 text-right">Agency earning</th>
                 </tr>
@@ -340,14 +355,24 @@ export default function AdminReportsPage() {
                     <td className="px-4 py-3 text-slate-700">
                       {row.collectingAdminName || '—'}
                     </td>
+                    <td className="px-4 py-3 text-right text-slate-700">
+                      {formatINR(row.grossPaid)}
+                    </td>
+                    <td className="px-4 py-3 text-right text-slate-700">
+                      {formatINR(row.refundedAmount)}
+                    </td>
                     <td className="px-4 py-3 text-right font-medium text-slate-900">
                       {formatINR(row.totalPaid)}
                     </td>
                     <td className="px-4 py-3 text-right text-slate-700">
-                      {formatINR(row.actualTicketCost)}
+                      {row.actualTicketCost !== null
+                        ? formatINR(row.actualTicketCost)
+                        : '—'}
                     </td>
                     <td className="px-4 py-3 text-right font-medium text-emerald-700">
-                      {formatINR(row.agencyEarning)}
+                      {row.agencyEarning !== null
+                        ? formatINR(row.agencyEarning)
+                        : '—'}
                     </td>
                   </tr>
                 ))}

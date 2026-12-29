@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
@@ -14,6 +14,13 @@ import {
   startBookingProcessing,
   startBookingReview,
 } from '../../services/adminService';
+import {
+  completeRefund,
+  getRefundProofSignedUrl,
+  initiateRefund,
+  lockRefundDestination,
+  uploadRefundProof,
+} from '../../services/refundService';
 import { CANCELLABLE_BOOKING_STATUSES } from '../../services/bookingService';
 import {
   formatCurrency,
@@ -34,6 +41,15 @@ export default function AdminBookingDetailPage() {
   const [confirmAction, setConfirmAction] = useState(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelRemarks, setCancelRemarks] = useState('');
+  const [unavailableOpen, setUnavailableOpen] = useState(false);
+  const [unavailableReason, setUnavailableReason] = useState('');
+  const [refundUtr, setRefundUtr] = useState('');
+  const [refundDate, setRefundDate] = useState(() =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(
+      new Date()
+    )
+  );
+  const [proofFile, setProofFile] = useState(null);
 
   async function loadDetail() {
     setLoading(true);
@@ -92,6 +108,66 @@ export default function AdminBookingDetailPage() {
     toast.success('Booking cancelled.');
     setCancelRemarks('');
     loadDetail();
+  }
+
+  async function handleInitiateRefund() {
+    if (!unavailableReason.trim()) {
+      toast.error('Please enter a reason.');
+      return;
+    }
+    setConfirmAction(null);
+    await runAction(
+      () => initiateRefund(booking.id, unavailableReason),
+      'Refund initiated.'
+    );
+    setUnavailableOpen(false);
+    setUnavailableReason('');
+  }
+
+  async function handleUploadRefundProof() {
+    if (!booking?.refund?.id || !proofFile) return;
+    setBusy(true);
+    const { error: uploadErr } = await uploadRefundProof(
+      booking.refund.id,
+      proofFile
+    );
+    setBusy(false);
+    if (uploadErr) {
+      toast.error(uploadErr);
+      return;
+    }
+    toast.success('Refund proof uploaded.');
+    setProofFile(null);
+    loadDetail();
+  }
+
+  async function handleDownloadRefundProof() {
+    if (!booking?.refund?.id) return;
+    const { url, error: urlErr } = await getRefundProofSignedUrl(
+      booking.refund.id
+    );
+    if (urlErr || !url) {
+      toast.error(urlErr || 'Unable to download refund proof.');
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  async function handleCompleteRefund() {
+    if (!booking?.refund) return;
+    setConfirmAction(null);
+    await runAction(
+      () =>
+        completeRefund({
+          bookingId: booking.id,
+          amount: booking.refund.amountDue,
+          utr: refundUtr,
+          refundDate,
+          attachProof: Boolean(booking.refund.proofPath),
+        }),
+      'Booking marked as refunded.'
+    );
+    setRefundUtr('');
   }
 
   const statusMeta = getBookingStatusMeta(booking?.status);
@@ -156,31 +232,215 @@ export default function AdminBookingDetailPage() {
         );
       case 'payment_verified':
         return (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              runAction(
-                () => startBookingProcessing(booking.id),
-                'Booking moved to booking in progress.'
-              )
-            }
-            className="btn-primary w-full"
-          >
-            Start booking processing
-          </button>
+          <div className="space-y-3">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                runAction(
+                  () => startBookingProcessing(booking.id),
+                  'Booking moved to booking in progress.'
+                )
+              }
+              className="btn-primary w-full"
+            >
+              Start booking processing
+            </button>
+            {!booking.tickets?.length ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setUnavailableOpen((prev) => !prev)}
+                className="btn-secondary w-full border-amber-300 text-amber-800 hover:bg-amber-50"
+              >
+                Ticket not available
+              </button>
+            ) : null}
+          </div>
         );
       case 'booking_in_progress':
         return (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setConfirmAction('confirm')}
-            className="btn-primary w-full"
-          >
-            Confirm booking
-          </button>
+          <div className="space-y-3">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setConfirmAction('confirm')}
+              className="btn-primary w-full"
+            >
+              Confirm booking
+            </button>
+            {!booking.tickets?.length ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setUnavailableOpen((prev) => !prev)}
+                className="btn-secondary w-full border-amber-300 text-amber-800 hover:bg-amber-50"
+              >
+                Ticket not available
+              </button>
+            ) : null}
+          </div>
         );
+      case 'refund_processing': {
+        const rf = booking.refund;
+        if (!rf) {
+          return (
+            <p className="text-sm text-slate-600">
+              Refund record is being processed.
+            </p>
+          );
+        }
+        return (
+          <div className="space-y-4 text-sm">
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-1">
+              <p className="font-semibold text-slate-900">
+                Full refund due: {formatCurrency(rf.amountDue, rf.currency)}
+              </p>
+              <p className="text-xs text-slate-600">Reason: {rf.reason}</p>
+              <p className="text-xs text-slate-600">
+                Destination:{' '}
+                <span className="font-medium text-slate-900">
+                  {rf.refundUpiId || 'Original payment method'}
+                </span>
+              </p>
+            </div>
+
+            {!rf.lockedAt ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmAction('lock_refund')}
+                className="btn-primary w-full"
+              >
+                Lock refund destination
+              </button>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-xs font-medium text-emerald-700">
+                  Destination locked on {formatDateTime(rf.lockedAt)}
+                </p>
+
+                {!rf.proofPath ? (
+                  <div className="space-y-2 border-t border-slate-200 pt-3">
+                    <label htmlFor="refund-proof-file" className="field-label">
+                      Refund proof (optional, JPG/PNG/WEBP, max 5 MB)
+                    </label>
+                    <input
+                      id="refund-proof-file"
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.webp"
+                      disabled={busy}
+                      onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                      className="block w-full text-xs text-slate-600 file:mr-2 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-2.5 file:py-1.5 file:text-xs file:font-medium"
+                    />
+                    {proofFile ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={handleUploadRefundProof}
+                        className="btn-secondary w-full"
+                      >
+                        Upload refund proof
+                      </button>
+                    ) : null}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleDownloadRefundProof}
+                    className="btn-secondary w-full"
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    <span>Download refund proof</span>
+                  </button>
+                )}
+
+                <div className="space-y-3 border-t border-slate-200 pt-3">
+                  <div>
+                    <label htmlFor="refund-amount" className="field-label">
+                      Refund amount ({rf.currency})
+                    </label>
+                    <input
+                      id="refund-amount"
+                      type="number"
+                      readOnly
+                      disabled
+                      value={rf.amountDue}
+                      className="field-input"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="refund-utr" className="field-label">
+                      Refund UTR <span aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      id="refund-utr"
+                      type="text"
+                      required
+                      disabled={busy}
+                      value={refundUtr}
+                      onChange={(e) => setRefundUtr(e.target.value)}
+                      placeholder="6-64 character UTR"
+                      className="field-input"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="refund-date" className="field-label">
+                      Refund date <span aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      id="refund-date"
+                      type="date"
+                      required
+                      disabled={busy}
+                      value={refundDate}
+                      onChange={(e) => setRefundDate(e.target.value)}
+                      className="field-input"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy || !refundUtr.trim() || !refundDate}
+                    onClick={() => setConfirmAction('complete_refund')}
+                    className="btn-primary w-full"
+                  >
+                    Mark as refunded
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      }
+      case 'refunded': {
+        const rf = booking.refund;
+        return (
+          <div className="space-y-2 text-sm">
+            <p className="font-medium text-slate-900">
+              Full refund completed.
+            </p>
+            {rf ? (
+              <div className="space-y-1 text-xs text-slate-600">
+                <p>
+                  Amount: {formatCurrency(rf.refundAmount, rf.currency)}
+                </p>
+                <p>UTR: {rf.refundUtr}</p>
+                <p>Date: {formatDate(rf.refundDate)}</p>
+                {rf.proofPath ? (
+                  <button
+                    type="button"
+                    onClick={handleDownloadRefundProof}
+                    className="btn-secondary mt-2 w-full"
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    <span>Download refund proof</span>
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        );
+      }
       case 'confirmed':
         return (
           <p className="text-sm font-medium text-emerald-700">
@@ -407,6 +667,34 @@ export default function AdminBookingDetailPage() {
 
               {renderNextAction()}
 
+              {unavailableOpen &&
+              (booking.status === 'payment_verified' ||
+                booking.status === 'booking_in_progress') ? (
+                <div className="space-y-3 border-t border-slate-200 pt-4">
+                  <label htmlFor="unavailable-reason" className="field-label">
+                    Reason ticket is not available{' '}
+                    <span aria-hidden="true">*</span>
+                  </label>
+                  <textarea
+                    id="unavailable-reason"
+                    rows={2}
+                    maxLength={500}
+                    value={unavailableReason}
+                    onChange={(e) => setUnavailableReason(e.target.value)}
+                    placeholder="Explain why the ticket cannot be issued"
+                    className="field-input"
+                  />
+                  <button
+                    type="button"
+                    disabled={busy || !unavailableReason.trim()}
+                    onClick={() => setConfirmAction('initiate_refund')}
+                    className="btn-primary w-full"
+                  >
+                    Initiate full refund
+                  </button>
+                </div>
+              ) : null}
+
               {canCancel ? (
                 <div className="border-t border-slate-200 pt-4">
                   <label htmlFor="admin-cancel-remarks" className="field-label">
@@ -471,6 +759,46 @@ export default function AdminBookingDetailPage() {
           setConfirmAction(null);
           runAction(() => confirmBooking(booking.id), 'Booking confirmed.');
         }}
+        onCancel={() => setConfirmAction(null)}
+        busy={busy}
+      />
+
+      <ConfirmDialog
+        open={confirmAction === 'initiate_refund'}
+        title="Mark ticket unavailable & initiate refund?"
+        message={`Initiate a full refund for booking ${booking?.reference}?`}
+        confirmLabel="Initiate refund"
+        onConfirm={handleInitiateRefund}
+        onCancel={() => setConfirmAction(null)}
+        busy={busy}
+      />
+
+      <ConfirmDialog
+        open={confirmAction === 'lock_refund'}
+        title="Lock refund destination?"
+        message={`Lock refund destination (${booking?.refund?.refundUpiId || 'Original payment method'}) before transferring funds?`}
+        confirmLabel="Lock destination"
+        onConfirm={() => {
+          setConfirmAction(null);
+          runAction(
+            () =>
+              lockRefundDestination(
+                booking.id,
+                booking?.refund?.refundUpiId || null
+              ),
+            'Refund destination locked.'
+          );
+        }}
+        onCancel={() => setConfirmAction(null)}
+        busy={busy}
+      />
+
+      <ConfirmDialog
+        open={confirmAction === 'complete_refund'}
+        title="Mark booking as refunded?"
+        message={`Confirm full refund of ${formatCurrency(booking?.refund?.amountDue, booking?.refund?.currency)} with UTR ${refundUtr}?`}
+        confirmLabel="Mark as refunded"
+        onConfirm={handleCompleteRefund}
         onCancel={() => setConfirmAction(null)}
         busy={busy}
       />
