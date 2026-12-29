@@ -64,6 +64,15 @@ const AdminSettingsPage = lazy(
 const AdminReportsPage = lazy(() => import('../pages/admin/AdminReportsPage'));
 const AdminFeedbackPage = lazy(() => import('../pages/admin/AdminFeedbackPage'));
 
+import RideFeatureGuard from '../components/ridemate/RideFeatureGuard';
+
+const RideMateLandingPage = lazy(() => import('../pages/ridemate/RideMateLandingPage'));
+const RideMateJoinPage = lazy(() => import('../pages/ridemate/RideMateJoinPage'));
+const RideMateVerificationPage = lazy(() => import('../pages/ridemate/RideMateVerificationPage'));
+const RideMateVehiclesPage = lazy(() => import('../pages/ridemate/RideMateVehiclesPage'));
+const RideMateAddVehiclePage = lazy(() => import('../pages/ridemate/RideMateAddVehiclePage'));
+const AdminRideMatePage = lazy(() => import('../pages/admin/AdminRideMatePage'));
+
 export default function AppRoutes() {
   return (
     <Suspense fallback={<LoadingState label="Loading..." />}>
@@ -125,6 +134,14 @@ export default function AppRoutes() {
             </Route>
           </Route>
         </Route>
+
+        {/* RideMate Routes (Feature-flagged) */}
+        <Route path="/ridemate" element={<RideFeatureGuard><RideMateLandingPage /></RideFeatureGuard>} />
+        <Route path="/customer/ridemate/join" element={<RideFeatureGuard><RideMateJoinPage /></RideFeatureGuard>} />
+        <Route path="/customer/ridemate/verification" element={<RideFeatureGuard><RideMateVerificationPage /></RideFeatureGuard>} />
+        <Route path="/customer/ridemate/vehicles" element={<RideFeatureGuard><RideMateVehiclesPage /></RideFeatureGuard>} />
+        <Route path="/customer/ridemate/vehicles/new" element={<RideFeatureGuard><RideMateAddVehiclePage /></RideFeatureGuard>} />
+        <Route path="/admin/ridemate" element={<RideFeatureGuard><AdminRideMatePage /></RideFeatureGuard>} />
 
         {/* Fallback */}
         <Route element={<PublicLayout />}>
