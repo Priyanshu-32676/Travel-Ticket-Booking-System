@@ -17,7 +17,7 @@ import {
   cancelBooking,
   getMyBookingDetails,
 } from '../../services/bookingService';
-import { acceptQuotation, rejectQuotation } from '../../services/paymentService';
+import { rejectQuotation } from '../../services/paymentService';
 import {
   getRefundProofSignedUrl,
   submitRefundUpi,
@@ -140,15 +140,7 @@ export default function BookingDetailsPage() {
     fetchDetails();
   }, [id]);
 
-  async function handleAcceptQuotation(quotationId) {
-    const { error: acceptError } = await acceptQuotation(quotationId);
-    if (acceptError) {
-      toast.error(acceptError);
-      return;
-    }
-    toast.success('Quotation accepted.');
-    fetchDetails();
-  }
+  const [nowMs] = useState(() => Date.now());
 
   async function handleRejectQuotation(quotationId, remarks) {
     const { error: rejectError } = await rejectQuotation(quotationId, remarks);
@@ -213,7 +205,15 @@ export default function BookingDetailsPage() {
     fetchDetails();
   }
 
+  const isQuotationExpired = Boolean(
+    booking?.quotation?.validUntil &&
+      new Date(booking.quotation.validUntil).getTime() < nowMs
+  );
+
   const showPaymentSection =
+    (booking?.status === 'quotation_sent' &&
+      booking?.quotation?.status === 'sent' &&
+      !isQuotationExpired) ||
     booking?.status === 'payment_pending' ||
     booking?.status === 'payment_rejected';
 
@@ -440,14 +440,30 @@ export default function BookingDetailsPage() {
           {booking.quotation && booking.quotation.status !== 'draft' ? (
             <QuotationCard
               quotation={booking.quotation}
-              onAccept={handleAcceptQuotation}
               onReject={handleRejectQuotation}
             />
+          ) : null}
+
+          {booking.status === 'quotation_sent' && isQuotationExpired ? (
+            <section className="card-surface p-6">
+              <div
+                role="alert"
+                className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+              >
+                This quotation has expired. Please contact our support team to request an updated quotation before making a payment.
+              </div>
+            </section>
           ) : null}
 
           {showPaymentSection ? (
             <section className="card-surface space-y-5 p-6">
               <h2 className="text-lg font-semibold text-slate-900">Payment</h2>
+
+              {booking.status === 'quotation_sent' ? (
+                <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+                  Submitting your payment receipt will automatically accept this quotation and send your payment for verification.
+                </div>
+              ) : null}
 
               {booking.status === 'payment_rejected' &&
               booking.payment?.rejectionReason ? (
