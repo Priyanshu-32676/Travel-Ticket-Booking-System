@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
+import AdminPolicyManager from '../../components/admin/AdminPolicyManager';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   getAdminAgencySettings,
@@ -260,6 +261,8 @@ export default function AdminSettingsPage() {
           {saving ? 'Saving...' : 'Save settings'}
         </button>
       </form>
+
+      <AdminPolicyManager />
     </div>
   );
 }

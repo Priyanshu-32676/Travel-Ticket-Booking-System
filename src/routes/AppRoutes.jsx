@@ -79,6 +79,10 @@ export default function AppRoutes() {
             path="/refund-and-cancellation"
             element={<PolicyPage type="refund" />}
           />
+          <Route
+            path="/refund-policy"
+            element={<PolicyPage type="refund" />}
+          />
 
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
