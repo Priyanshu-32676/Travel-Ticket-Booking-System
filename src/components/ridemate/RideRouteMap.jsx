@@ -1,23 +1,54 @@
 import { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet';
+import L from 'leaflet';
 import { Maximize2, Minimize2, RotateCw, Crosshair } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import { fetchRoadRoute } from '../../services/geoapifyService';
 
-function FitRouteBounds({ pickup, destination, coordinates, recenterTick }) {
+function createPinIcon(color) {
+  return L.divIcon({
+    className: '',
+    html: `<span style="display:block;width:16px;height:16px;border-radius:9999px;background:${color};border:3px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.35);"></span>`,
+    iconSize: [16, 16],
+    iconAnchor: [8, 8],
+  });
+}
+
+const pickupIcon = createPinIcon('#FF6B2C');
+const destinationIcon = createPinIcon('#12B76A');
+const stopIcon = createPinIcon('#0B1739');
+
+function FitRouteBounds({ pickup, destination, stops = [], coordinates, recenterTick, expanded }) {
   const map = useMap();
+  const boundsKey = [
+    pickup?.latitude,
+    pickup?.longitude,
+    destination?.latitude,
+    destination?.longitude,
+    stops.length,
+    coordinates?.length || 0,
+    recenterTick,
+    expanded,
+  ].join('|');
+
   useEffect(() => {
+    map.invalidateSize();
     const pts = coordinates?.length
       ? coordinates
-      : [[pickup.latitude, pickup.longitude], [destination.latitude, destination.longitude]];
+      : [
+          [pickup.latitude, pickup.longitude],
+          ...stops.filter((s) => s?.latitude != null && s?.longitude != null).map((s) => [s.latitude, s.longitude]),
+          [destination.latitude, destination.longitude],
+        ];
     if (pts.length >= 2) {
-      map.fitBounds(pts, { padding: [36, 36] });
+      map.fitBounds(pts, { padding: [40, 40] });
     }
-  }, [map, pickup, destination, coordinates, recenterTick]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, boundsKey]);
   return null;
 }
 
-export default function RideRouteMap({ pickup, destination }) {
+export default function RideRouteMap({ pickup, destination, stops = [], onRouteLoaded, onRouteStateChange }) {
   const [route, setRoute] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -25,27 +56,87 @@ export default function RideRouteMap({ pickup, destination }) {
   const [recenterTick, setRecenterTick] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
 
+  const waypointsKey = [pickup, ...stops, destination]
+    .filter((p) => p?.latitude != null && p?.longitude != null)
+    .map((p) => `${p.latitude.toFixed(5)},${p.longitude.toFixed(5)}`)
+    .join('|');
+
   useEffect(() => {
-    if (!pickup?.latitude || !destination?.latitude) return;
+    if (!pickup?.latitude || !destination?.latitude) {
+      setRoute(null);
+      setError('');
+      setLoading(false);
+      onRouteStateChange?.({
+        distanceMeters: null,
+        durationSeconds: null,
+        routeGeometry: null,
+        routeStatus: 'idle',
+        routeError: '',
+        routeKey: '',
+      });
+      return;
+    }
     const ctrl = new AbortController();
+    const activeKey = waypointsKey;
     setRoute(null);
     setError('');
     setLoading(true);
-    fetchRoadRoute([pickup, destination], { signal: ctrl.signal })
+    onRouteStateChange?.({
+      distanceMeters: null,
+      durationSeconds: null,
+      routeGeometry: null,
+      routeStatus: 'loading',
+      routeError: '',
+      routeKey: activeKey,
+    });
+    const waypoints = [pickup, ...stops.filter((s) => s?.latitude != null && s?.longitude != null), destination];
+    fetchRoadRoute(waypoints, { signal: ctrl.signal })
       .then(({ route: r, error: err }) => {
         if (ctrl.signal.aborted) return;
         setLoading(false);
-        if (err) setError(err);
-        else setRoute(r);
+        if (err || !r) {
+          const msg = err || 'Route preview unavailable.';
+          setError(msg);
+          onRouteLoaded?.(null);
+          onRouteStateChange?.({
+            distanceMeters: null,
+            durationSeconds: null,
+            routeGeometry: null,
+            routeStatus: 'error',
+            routeError: msg,
+            routeKey: activeKey,
+          });
+        } else {
+          setRoute(r);
+          onRouteLoaded?.(r);
+          onRouteStateChange?.({
+            distanceMeters: r.distanceMeters ?? 0,
+            durationSeconds: r.durationSeconds ?? 0,
+            routeGeometry: r.coordinates ?? [],
+            routeStatus: 'success',
+            routeError: '',
+            routeKey: activeKey,
+          });
+        }
       })
       .catch((e) => {
         if (e?.name !== 'AbortError') {
           setLoading(false);
           setError('Route preview unavailable.');
+          onRouteLoaded?.(null);
+          onRouteStateChange?.({
+            distanceMeters: null,
+            durationSeconds: null,
+            routeGeometry: null,
+            routeStatus: 'error',
+            routeError: 'Route preview unavailable.',
+            routeKey: activeKey,
+          });
         }
       });
     return () => ctrl.abort();
-  }, [pickup, destination, refreshTick]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waypointsKey, refreshTick]);
 
   if (!pickup?.latitude || !destination?.latitude) return null;
 
@@ -59,9 +150,12 @@ export default function RideRouteMap({ pickup, destination }) {
       <div className={expanded ? 'relative flex-1' : 'relative h-64 w-full sm:h-72'}>
         <MapContainer center={center} zoom={11} className="h-full w-full">
           <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-          <FitRouteBounds pickup={pickup} destination={destination} coordinates={route?.coordinates} recenterTick={recenterTick} />
-          <Marker position={[pickup.latitude, pickup.longitude]} />
-          <Marker position={[destination.latitude, destination.longitude]} />
+          <FitRouteBounds pickup={pickup} destination={destination} stops={stops} coordinates={route?.coordinates} recenterTick={recenterTick} expanded={expanded} />
+          <Marker position={[pickup.latitude, pickup.longitude]} icon={pickupIcon} />
+          {stops.filter((s) => s?.latitude != null && s?.longitude != null).map((s, idx) => (
+            <Marker key={`${s.latitude}-${s.longitude}-${idx}`} position={[s.latitude, s.longitude]} icon={stopIcon} />
+          ))}
+          <Marker position={[destination.latitude, destination.longitude]} icon={destinationIcon} />
           {route?.coordinates?.length ? (
             <Polyline positions={route.coordinates} pathOptions={{ color: '#1D4ED8', weight: 5 }} />
           ) : null}

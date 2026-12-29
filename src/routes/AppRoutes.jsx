@@ -71,6 +71,7 @@ const RideMateJoinPage = lazy(() => import('../pages/ridemate/RideMateJoinPage')
 const RideMateVerificationPage = lazy(() => import('../pages/ridemate/RideMateVerificationPage'));
 const RideMateVehiclesPage = lazy(() => import('../pages/ridemate/RideMateVehiclesPage'));
 const RideMateAddVehiclePage = lazy(() => import('../pages/ridemate/RideMateAddVehiclePage'));
+const RideMateOfferPage = lazy(() => import('../pages/ridemate/RideMateOfferPage'));
 const AdminRideMatePage = lazy(() => import('../pages/admin/AdminRideMatePage'));
 
 export default function AppRoutes() {
@@ -141,6 +142,7 @@ export default function AppRoutes() {
         <Route path="/customer/ridemate/verification" element={<RideFeatureGuard><RideMateVerificationPage /></RideFeatureGuard>} />
         <Route path="/customer/ridemate/vehicles" element={<RideFeatureGuard><RideMateVehiclesPage /></RideFeatureGuard>} />
         <Route path="/customer/ridemate/vehicles/new" element={<RideFeatureGuard><RideMateAddVehiclePage /></RideFeatureGuard>} />
+        <Route path="/customer/ridemate/offer" element={<RideFeatureGuard><RideMateOfferPage /></RideFeatureGuard>} />
         <Route path="/admin/ridemate" element={<RideFeatureGuard><AdminRideMatePage /></RideFeatureGuard>} />
 
         {/* Fallback */}
