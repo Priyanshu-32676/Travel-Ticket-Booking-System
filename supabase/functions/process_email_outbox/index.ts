@@ -1,18 +1,14 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { withCors } from '../_shared/cors.ts';
+import { formatDateOnly, formatTrainClass, sanitizeAppUrl } from '../_shared/email/formatters.ts';
+import { renderTransactionalEmail } from '../_shared/email/templates.ts';
+import { AgencyBrand, EmailContext } from '../_shared/email/types.ts';
 
 export const MAX_ATTEMPTS = 5;
 export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024; // 5 MB raw (~6.67 MB Base64)
 const SUPPORTED_EXT_RE = /\.(pdf|jpe?g|png|webp)$/i;
 
-export function escapeHtml(str: string): string {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+export { escapeHtml } from '../_shared/email/formatters.ts';
 
 export function arrayBufferToBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
@@ -29,46 +25,6 @@ export function computeNextRetryIso(attemptCount: number, nowMs = Date.now()): s
   return new Date(nowMs + delaySec * 1000).toISOString();
 }
 
-export function renderEmailTemplate(
-  eventType: string,
-  bookingRef: string,
-  appBaseUrl: string,
-  bookingId?: string | null,
-  hasAttachment = false,
-  supportEmail = 'yatrasetutravels30@gmail.com'
-) {
-  const safeRef = escapeHtml(bookingRef || 'Booking');
-  const bookingUrl = bookingId ? `${appBaseUrl}/customer/bookings/${bookingId}` : `${appBaseUrl}/customer/bookings`;
-  const subjects: Record<string, string> = {
-    BOOKING_REQUEST_RECEIVED: `Booking Request Received - ${safeRef}`,
-    QUOTATION_RECEIVED: `Quotation Ready for Payment - ${safeRef}`,
-    PAYMENT_RECEIPT_SUBMITTED: `Payment Receipt Submitted - ${safeRef}`,
-    PAYMENT_VERIFIED: `Payment Verified - ${safeRef}`,
-    PAYMENT_REJECTED: `Payment Rejected - Action Required - ${safeRef}`,
-    BOOKING_CONFIRMED: `Booking Confirmed - ${safeRef}`,
-    TICKET_AVAILABLE: `Your Ticket is Ready - ${safeRef}`,
-    TICKET_REPLACED: `Updated Ticket Available - ${safeRef}`,
-    BOOKING_CANCELLED: `Booking Cancelled - ${safeRef}`,
-    REFUND_INITIATED: `Refund Initiated - ${safeRef}`,
-    REFUND_COMPLETED: `Refund Completed - ${safeRef}`,
-  };
-  const subject = subjects[eventType] ?? `Booking Update - ${safeRef}`;
-  const attachmentNote =
-    (eventType === 'TICKET_AVAILABLE' || eventType === 'TICKET_REPLACED')
-      ? hasAttachment
-        ? '<p>Your ticket is attached to this email. You can also download it anytime from your booking page.</p>'
-        : '<p>Please log in to your booking page to download your ticket securely.</p>'
-      : '';
-  const htmlContent = `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;">
-    <h2>YatraSetu Travels</h2>
-    <p>Update for booking <strong>${safeRef}</strong>: <strong>${escapeHtml(eventType.replace(/_/g, ' '))}</strong>.</p>
-    ${attachmentNote}
-    <p><a href="${escapeHtml(bookingUrl)}">View Booking Details</a></p>
-    <p style="color:#64748b;font-size:12px;">Need help? Contact us at <a href="mailto:${escapeHtml(supportEmail)}">${escapeHtml(supportEmail)}</a>.</p>
-  </div>`;
-  return { subject, htmlContent };
-}
-
 export function timingSafeEqual(a: string, b: string): boolean {
   const enc = new TextEncoder();
   const ab = enc.encode(a);
@@ -81,10 +37,7 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export function isAuthorizedSchedulerRequest(
-  req: Request,
-  schedulerSecret: string
-): boolean {
+export function isAuthorizedSchedulerRequest(req: Request, schedulerSecret: string): boolean {
   if (!schedulerSecret) return false;
   const headerSecret = req.headers.get('x-scheduler-secret') ?? '';
   if (!headerSecret) return false;
@@ -102,9 +55,7 @@ export async function updateOutboxRow(
     .update(patch)
     .eq('id', id)
     .select('id');
-  if (error) {
-    throw new Error(`DB_UPDATE_FAILED:${error.message}`);
-  }
+  if (error) throw new Error(`DB_UPDATE_FAILED:${error.message}`);
   if (!Array.isArray(data) || data.length !== 1) {
     throw new Error(`DB_UPDATE_ROW_MISMATCH:expected_1_got_${Array.isArray(data) ? data.length : 0}`);
   }
@@ -120,9 +71,9 @@ Deno.serve(withCors(async (req) => {
   const brevoKey = Deno.env.get('BREVO_API_KEY') ?? '';
   const fromEmail = Deno.env.get('EMAIL_FROM_ADDRESS') ?? '';
   const fromName = Deno.env.get('EMAIL_FROM_NAME') ?? 'YatraSetu Travels';
-  const appBaseUrl = Deno.env.get('APP_BASE_URL') ?? 'https://yatrasetu-travels.netlify.app';
-
+  const appBaseUrl = sanitizeAppUrl(Deno.env.get('APP_BASE_URL') ?? 'https://yatrasetu-travels.netlify.app');
   const schedulerSecret = Deno.env.get('EMAIL_SCHEDULER_SECRET') ?? '';
+
   if (!serviceKey || !isAuthorizedSchedulerRequest(req, schedulerSecret)) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
   }
@@ -131,8 +82,21 @@ Deno.serve(withCors(async (req) => {
   }
 
   const adminClient = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
-  const { data: settings } = await adminClient.from('agency_settings').select('email').limit(1).maybeSingle();
-  const supportEmail = settings?.email || 'yatrasetutravels30@gmail.com';
+  const { data: settings } = await adminClient
+    .from('agency_settings')
+    .select('agency_name, email, phone, address')
+    .limit(1)
+    .maybeSingle();
+
+  const brand: AgencyBrand = {
+    name: settings?.agency_name || 'YatraSetu Travels',
+    tagline: 'Your journey starts here.',
+    email: settings?.email || 'yatrasetutravels30@gmail.com',
+    phone: settings?.phone || '+91 9142762401',
+    address: settings?.address || 'KL University, Vijayawada',
+    websiteUrl: appBaseUrl,
+    logoUrl: `${appBaseUrl}/favicon.png`,
+  };
 
   const { data: events, error } = await adminClient.rpc('claim_email_outbox_batch', {
     p_batch_size: 10,
@@ -154,22 +118,32 @@ Deno.serve(withCors(async (req) => {
       continue;
     }
 
-    let bookingRef = ev.booking_id ?? '';
-    if (ev.booking_id) {
-      const { data: b } = await adminClient.from('bookings').select('booking_reference').eq('id', ev.booking_id).maybeSingle();
-      if (b?.booking_reference) bookingRef = b.booking_reference;
-    }
+    const { data: profile } = await adminClient
+      .from('profiles')
+      .select('full_name')
+      .eq('id', ev.recipient_user_id)
+      .maybeSingle();
+
+    const { data: b } = ev.booking_id
+      ? await adminClient
+          .from('bookings')
+          .select('booking_reference, travel_type, booking_type, train_number, train_class, boarding_station, source, destination, journey_date, passenger_count, status')
+          .eq('id', ev.booking_id)
+          .maybeSingle()
+      : { data: null };
 
     let attachments: Array<{ name: string; content: string }> = [];
+    let ticketNumber: string | null = null;
     if ((ev.event_type === 'TICKET_AVAILABLE' || ev.event_type === 'TICKET_REPLACED') && ev.booking_id) {
       const { data: ticket } = await adminClient
         .from('tickets')
-        .select('file_path, file_name')
+        .select('ticket_number, file_path, file_name')
         .eq('booking_id', ev.booking_id)
         .order('uploaded_at', { ascending: false })
         .limit(1)
         .maybeSingle();
 
+      ticketNumber = ticket?.ticket_number ?? null;
       if (ticket?.file_path && ticket?.file_name && SUPPORTED_EXT_RE.test(ticket.file_name)) {
         const { data: fileBlob, error: dlError } = await adminClient.storage.from('tickets').download(ticket.file_path);
         if (!dlError && fileBlob && fileBlob.size > 0 && fileBlob.size <= MAX_ATTACHMENT_BYTES) {
@@ -179,16 +153,51 @@ Deno.serve(withCors(async (req) => {
       }
     }
 
-    const { subject, htmlContent } = renderEmailTemplate(ev.event_type, bookingRef, appBaseUrl, ev.booking_id, attachments.length > 0, supportEmail);
+    const { data: q } = ev.event_type === 'QUOTATION_RECEIVED' && ev.booking_id
+      ? await adminClient.from('quotations').select('amount, service_charge, total_amount, currency, valid_until').eq('booking_id', ev.booking_id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      : { data: null };
+
+    const { data: p } = (ev.event_type === 'PAYMENT_RECEIPT_SUBMITTED' || ev.event_type === 'PAYMENT_VERIFIED' || ev.event_type === 'PAYMENT_REJECTED') && ev.booking_id
+      ? await adminClient.from('payments').select('amount, currency, utr_number, created_at, verified_at, rejection_reason').eq('booking_id', ev.booking_id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      : { data: null };
+
+    const { data: r } = (ev.event_type === 'REFUND_INITIATED' || ev.event_type === 'REFUND_COMPLETED') && ev.booking_id
+      ? await adminClient.from('refunds').select('amount_due, refund_amount, currency, reason, created_at, refund_date, refund_utr, status, destination_locked_at').eq('booking_id', ev.booking_id).limit(1).maybeSingle()
+      : { data: null };
+
+    const ctx: EmailContext = {
+      eventType: ev.event_type,
+      bookingId: ev.booking_id,
+      customerName: profile?.full_name ?? null,
+      brand,
+      journey: {
+        bookingReference: b?.booking_reference ?? '',
+        travelType: b?.travel_type ?? 'Travel',
+        bookingType: b?.booking_type ?? null,
+        trainNumber: b?.train_number ?? null,
+        trainClass: formatTrainClass(b?.train_class),
+        boardingStation: b?.boarding_station ?? null,
+        source: b?.source ?? '',
+        destination: b?.destination ?? '',
+        journeyDate: formatDateOnly(b?.journey_date),
+        passengerCount: b?.passenger_count ?? 1,
+        statusLabel: String(b?.status ?? ev.event_type).replace(/_/g, ' '),
+      },
+      quotation: q ? { amount: Number(q.amount), serviceCharge: Number(q.service_charge), totalAmount: Number(q.total_amount), currency: q.currency, validUntil: q.valid_until } : null,
+      payment: p ? { amount: Number(p.amount), currency: p.currency, utrNumber: p.utr_number, submittedAt: p.created_at, verifiedAt: p.verified_at, rejectionReason: p.rejection_reason } : null,
+      ticket: (ev.event_type === 'TICKET_AVAILABLE' || ev.event_type === 'TICKET_REPLACED') ? { ticketNumber, hasAttachment: attachments.length > 0 } : null,
+      refund: r ? { amountDue: Number(r.amount_due), refundAmount: r.refund_amount ? Number(r.refund_amount) : null, currency: r.currency, reason: r.reason, initiatedAt: r.created_at, refundDate: r.refund_date, refundUtr: r.refund_utr, status: r.status, upiLocked: Boolean(r.destination_locked_at) } : null,
+    };
+
+    const { subject, htmlContent, textContent } = renderTransactionalEmail(ctx);
     const payload: Record<string, unknown> = {
       sender: { name: fromName, email: fromEmail },
       to: [{ email: toEmail }],
       subject,
       htmlContent,
+      textContent,
     };
-    if (attachments.length > 0) {
-      payload.attachment = attachments;
-    }
+    if (attachments.length > 0) payload.attachment = attachments;
 
     try {
       const res = await fetch('https://api.brevo.com/v3/smtp/email', {
