@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import PassengerList from '../../components/booking/PassengerList';
@@ -32,17 +32,25 @@ const STEPS = [
 export default function NewBookingPage() {
   useDocumentTitle('New booking');
   const { settings } = useAgencySettings();
+  const location = useLocation();
+  const navState = location.state || {};
 
   const maxTatkalPassengers = Number(settings?.tatkalMaxPassengers) || 4;
+  const initialTravelType = navState.serviceType === 'train'
+    ? 'Train'
+    : navState.serviceType === 'bus'
+      ? 'Bus'
+      : 'Flight';
 
   const [step, setStep] = useState(1);
   const stepHeadingRef = useRef(null);
 
   const [journey, setJourney] = useState({
-    travelType: 'Flight',
-    source: '',
-    destination: '',
-    journeyDate: '',
+    travelType: initialTravelType,
+    source: navState.origin || '',
+    destination: navState.destination || '',
+    journeyDate: navState.travelDate || '',
+    trainCategory: navState.bookingType === 'tatkal' ? 'Tatkal' : 'Normal',
     returnDate: '',
     specialRequirements: '',
     bookingType: 'normal',

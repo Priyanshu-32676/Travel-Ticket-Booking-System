@@ -19,10 +19,23 @@ const POLICY_CONFIG = {
 
 export default function PolicyPage({ type }) {
   const config = POLICY_CONFIG[type];
-  const { settings } = useAgencySettings();
+  const { settings, loading } = useAgencySettings();
   const content = config ? settings?.[config.field] : null;
 
-  useDocumentTitle(content ? config.title : 'Page not found');
+  useDocumentTitle(loading ? 'Loading...' : content ? config.title : 'Page not found');
+
+  if (loading) {
+    return (
+      <div className="container-page max-w-4xl py-10 sm:py-12" aria-busy="true">
+        <div className="h-8 w-64 animate-pulse rounded-lg bg-slate-200" />
+        <div className="card-surface mt-6 space-y-3 p-6 sm:p-8">
+          <div className="h-4 w-full animate-pulse rounded bg-slate-200" />
+          <div className="h-4 w-5/6 animate-pulse rounded bg-slate-200" />
+          <div className="h-4 w-4/6 animate-pulse rounded bg-slate-200" />
+        </div>
+      </div>
+    );
+  }
 
   // Publish each policy page only once owner-approved text exists.
   if (!config || !content) {
