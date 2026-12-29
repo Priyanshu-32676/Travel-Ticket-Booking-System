@@ -24,6 +24,7 @@ import {
 import yatrasetuHero from '../../assets/yatrasetu-hero.png';
 import RideMatePromoBanner from '../../components/ridemate/RideMatePromoBanner';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { getTodayIST } from '../../utils/istDate';
 
 const TRUST_ITEMS = [
   { icon: RefreshCw, title: 'Fast Refund Initiation', desc: 'Targeted within 1 hour of approval. Actual credit time depends on your bank or payment provider.' },
@@ -64,7 +65,7 @@ export default function HomePage() {
   useDocumentTitle('YatraSetu Travels — Train, Tatkal, Flight & Bus Booking Assistance');
   const navigate = useNavigate();
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getTodayIST();
   const [serviceTab, setServiceTab] = useState('train');
   const [bookingType, setBookingType] = useState('normal');
   const [origin, setOrigin] = useState('');

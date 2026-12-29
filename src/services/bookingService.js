@@ -96,7 +96,10 @@ export async function getCustomerDashboardData() {
     const totalBookings = rows.length;
     const confirmedBookings = rows.filter((b) => b.status === 'confirmed').length;
     const pendingPayments = rows.filter(
-      (b) => b.status === 'payment_pending' || b.status === 'payment_rejected'
+      (b) =>
+        b.status === 'payment_pending' ||
+        b.status === 'payment_rejected' ||
+        b.status === 'quotation_sent'
     ).length;
     const pendingBookings = rows.filter(
       (b) => b.status !== 'confirmed' && b.status !== 'cancelled'
@@ -281,7 +284,10 @@ export async function getMyBookingDetails(bookingId) {
       latestQuotation?.id &&
       latestQuotation?.collector_qr_path &&
       (booking.status === 'payment_pending' ||
-        booking.status === 'payment_rejected')
+        booking.status === 'payment_rejected' ||
+        (booking.status === 'quotation_sent' &&
+          latestQuotation?.status === 'sent' &&
+          (!latestQuotation?.valid_until || new Date(latestQuotation.valid_until).getTime() > Date.now())))
     ) {
       const { data: qrSigned } = await supabase.functions.invoke(
         'get_signed_download_url',
