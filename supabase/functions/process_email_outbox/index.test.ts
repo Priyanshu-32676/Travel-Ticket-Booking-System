@@ -48,3 +48,25 @@ Deno.test('computeNextRetryIso applies exponential backoff and MAX_ATTEMPTS is 5
   assertEquals(r2, 240 * 1000);
   assertEquals(MAX_ATTEMPTS, 5);
 });
+
+import { isAuthorizedSchedulerRequest } from './index.ts';
+
+Deno.test('isAuthorizedSchedulerRequest enforces constant-time EMAIL_SCHEDULER_SECRET and rejects forged/missing credentials', () => {
+  const secret = 'a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6';
+  const forgedJwt = `${btoa('{"alg":"HS256"}')}.${btoa('{"role":"service_role"}')}.sig`;
+
+  // Missing scheduler secret
+  assertEquals(isAuthorizedSchedulerRequest(new Request('http://localhost'), secret), false);
+  // Incorrect scheduler secret
+  assertEquals(isAuthorizedSchedulerRequest(new Request('http://localhost', { headers: { 'x-scheduler-secret': 'wrong-secret' } }), secret), false);
+  // Empty environment secret
+  assertEquals(isAuthorizedSchedulerRequest(new Request('http://localhost', { headers: { 'x-scheduler-secret': secret } }), ''), false);
+  // Customer JWT without scheduler secret
+  assertEquals(isAuthorizedSchedulerRequest(new Request('http://localhost', { headers: { Authorization: 'Bearer cust-jwt' } }), secret), false);
+  // Anonymous request
+  assertEquals(isAuthorizedSchedulerRequest(new Request('http://localhost', { headers: { Authorization: 'Bearer anon-jwt' } }), secret), false);
+  // Forged JWT claims without scheduler secret
+  assertEquals(isAuthorizedSchedulerRequest(new Request('http://localhost', { headers: { Authorization: `Bearer ${forgedJwt}` } }), secret), false);
+  // Valid scheduler request
+  assertEquals(isAuthorizedSchedulerRequest(new Request('http://localhost', { headers: { 'x-scheduler-secret': secret } }), secret), true);
+});
