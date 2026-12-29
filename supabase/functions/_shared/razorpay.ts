@@ -9,13 +9,19 @@ export function clients(req: Request) {
   };
 }
 
-export async function verifiedCustomer(req: Request) {
-  if (!req.headers.get('Authorization')) return null;
-  const { user, admin } = clients(req);
-  const { data, error } = await user.auth.getUser();
-  if (error || !data.user?.email_confirmed_at) return null;
-  const { data: role } = await admin.from('user_roles').select('role').eq('user_id', data.user.id).single();
-  return role?.role === 'customer' ? data.user : null;
+export async function authenticateCustomer(req: Request) {
+  const bearer = req.headers.get('Authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  if (!bearer) return { error: 'AUTH_REQUIRED', status: 401 } as const;
+  const { user } = clients(req);
+  // Edge Functions have no browser session. Validate the caller's token explicitly.
+  const { data, error } = await user.auth.getUser(bearer);
+  if (error || !data.user) return { error: 'AUTH_REQUIRED', status: 401 } as const;
+  if (!data.user.email_confirmed_at) return { error: 'EMAIL_NOT_CONFIRMED', status: 403 } as const;
+  const { data: role, error: roleError } = await user.from('user_roles')
+    .select('role').eq('user_id', data.user.id).single();
+  if (roleError) return { error: 'ROLE_CHECK_FAILED', status: 503 } as const;
+  if (role?.role !== 'customer') return { error: 'FORBIDDEN_ROLE', status: 403 } as const;
+  return { customer: data.user } as const;
 }
 
 export function credentials() {

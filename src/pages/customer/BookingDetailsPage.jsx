@@ -442,6 +442,7 @@ export default function BookingDetailsPage() {
           {booking.quotation && booking.quotation.status !== 'draft' ? (
             <QuotationCard
               quotation={booking.quotation}
+              hideAccept
               onReject={handleRejectQuotation}
             />
           ) : null}

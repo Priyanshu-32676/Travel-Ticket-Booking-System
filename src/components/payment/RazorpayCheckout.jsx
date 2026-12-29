@@ -12,6 +12,7 @@ export default function RazorpayCheckout({ bookingId, quotationId, onUpdate }) {
       await openRazorpayCheckout({
         bookingId, quotationId,
         onDismiss: () => { setBusy(false); onUpdate(); },
+        onFailure: (message) => toast.error(message),
         onResult: (verified) => {
           setBusy(false);
           if (verified) toast.success('Payment verified.');

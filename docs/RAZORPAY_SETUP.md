@@ -4,7 +4,7 @@ The integration supports INR payments for accepted quotations. Razorpay receives
 
 ## Setup
 
-1. Apply `supabase/migrations/20270101090000_razorpay.sql` with the normal Supabase migration workflow.
+1. Apply both Razorpay migrations, `20270101090000_razorpay.sql` and `20270102090000_razorpay_minimum.sql`, with the normal Supabase migration workflow.
 2. Create Razorpay test API keys and a separate webhook secret in the Razorpay Dashboard. Configure automatic capture for the merchant account.
 3. Set the following Supabase Edge Function secrets using the dashboard or CLI. Keep the key secret and webhook secret on the server.
 
@@ -30,6 +30,10 @@ The integration supports INR payments for accepted quotations. Razorpay receives
    ```
 
 7. Set `VITE_RAZORPAY_ENABLED=true` in the frontend environment and rebuild. The default is `false`. Keep the frontend and database settings aligned. The frontend flag controls display and the database setting controls new orders.
+
+The Edge Functions call the Razorpay REST API using Deno's `fetch`. No Node Razorpay SDK is required. The key ID is returned to Checkout by the server. The key secret never belongs in a `VITE_` variable.
+
+For local development, put the server variables in the ignored `.env` file or a separate ignored file and pass it to the Edge runtime with `npx supabase functions serve --env-file .env`. Start the frontend with `npm run dev`. The local Supabase stack and migrations must be running first. For hosted deployments, set Edge Function secrets in Supabase and configure the Vite flag in the hosting environment.
 
 ## Payment flow
 

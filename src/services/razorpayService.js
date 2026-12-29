@@ -19,12 +19,31 @@ function loadCheckout() {
 
 async function invoke(name, body) {
   if (!isSupabaseConfigured || !supabase) throw new Error('Payment service is unavailable.');
-  const { data, error } = await supabase.functions.invoke(name, { body });
-  if (error || data?.error || !data) throw new Error('Unable to complete the payment request. If money was deducted, check your booking before trying again.');
+  let { data, error } = await supabase.functions.invoke(name, { body });
+  if (error?.context?.status === 401 && supabase.auth) {
+    const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+    if (!refreshError && refreshed?.session) {
+      ({ data, error } = await supabase.functions.invoke(name, { body }));
+    }
+  }
+  if (error || data?.error || !data) {
+    let code = data?.error;
+    if (error?.context?.json) {
+      try { code = (await error.context.json())?.error; } catch { /* Use the fallback message. */ }
+    }
+    const message = code === 'AMOUNT_BELOW_MINIMUM' || code?.includes('razorpay_orders_minimum_paise')
+      ? 'Razorpay payments must be at least ₹1.'
+      : code === 'AUTH_REQUIRED' || error?.context?.status === 401 ? 'Please sign in again to pay.'
+        : code === 'EMAIL_NOT_CONFIRMED' ? 'Please verify your email before paying.'
+        : code === 'FORBIDDEN_ROLE' ? 'This account cannot pay for bookings.'
+        : code === 'ROLE_CHECK_FAILED' ? 'Unable to verify your account permissions. Please try again.'
+        : 'Unable to complete the payment request. If money was deducted, check your booking before trying again.';
+    throw new Error(message);
+  }
   return data;
 }
 
-export async function openRazorpayCheckout({ bookingId, quotationId, onResult, onDismiss }) {
+export async function openRazorpayCheckout({ bookingId, quotationId, onResult, onDismiss, onFailure }) {
   await loadCheckout();
   const order = await invoke('create_razorpay_order', { booking_id: bookingId, quotation_id: quotationId });
   const checkout = new window.Razorpay({
@@ -37,6 +56,9 @@ export async function openRazorpayCheckout({ bookingId, quotationId, onResult, o
       } catch { onResult(false); }
     },
     modal: { ondismiss: onDismiss },
+  });
+  checkout.on('payment.failed', (response) => {
+    onFailure?.(response?.error?.description || 'Payment failed. Please try again.');
   });
   checkout.open();
 }

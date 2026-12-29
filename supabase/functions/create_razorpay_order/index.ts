@@ -1,10 +1,11 @@
 import { withCors } from '../_shared/cors.ts';
-import { clients, credentials, json, razorpay, verifiedCustomer } from '../_shared/razorpay.ts';
+import { authenticateCustomer, clients, credentials, json, razorpay } from '../_shared/razorpay.ts';
 
 Deno.serve(withCors(async (req) => {
   if (req.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
-  const customer = await verifiedCustomer(req);
-  if (!customer) return json({ error: 'AUTH_REQUIRED' }, 401);
+  const auth = await authenticateCustomer(req);
+  if ('error' in auth) return json({ error: auth.error }, auth.status);
+  const { customer } = auth;
   let key: string;
   try { key = credentials().key; } catch { return json({ error: 'GATEWAY_NOT_CONFIGURED' }, 503); }
   const { booking_id, quotation_id } = await req.json();
@@ -14,6 +15,9 @@ Deno.serve(withCors(async (req) => {
     p_customer_id: customer.id, p_booking_id: booking_id, p_quotation_id: quotation_id,
   });
   if (error || !order) return json({ error: error?.message || 'ORDER_FAILED' }, 400);
+  if (!Number.isSafeInteger(order.amount_paise) || order.amount_paise < 100) {
+    return json({ error: 'AMOUNT_BELOW_MINIMUM' }, 400);
+  }
   if (order.state === 'creating' && !order.fresh) return json({ error: 'ORDER_RECONCILIATION_REQUIRED' }, 409);
   let orderId = order.gateway_order_id;
   if (order.fresh) {
@@ -21,7 +25,7 @@ Deno.serve(withCors(async (req) => {
     let created;
     try {
       created = await razorpay('orders', { amount: order.amount_paise, currency: order.currency, receipt: order.id, partial_payment: false });
-    } catch { return json({ error: 'ORDER_RECONCILIATION_REQUIRED' }, 503); }
+    } catch { return json({ error: 'ORDER_RECONCILIATION_REQUIRED' }, 500); }
     if (!/^order_[A-Za-z0-9]+$/.test(created.id || '') || created.amount !== order.amount_paise || created.currency !== order.currency) {
       return json({ error: 'ORDER_RECONCILIATION_REQUIRED' }, 503);
     }

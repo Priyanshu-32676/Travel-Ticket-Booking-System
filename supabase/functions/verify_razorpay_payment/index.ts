@@ -1,12 +1,15 @@
 import { withCors } from '../_shared/cors.ts';
-import { capturePayment, clients, credentials, json, validSignature, verifiedCustomer } from '../_shared/razorpay.ts';
+import { authenticateCustomer, capturePayment, clients, credentials, json, validSignature } from '../_shared/razorpay.ts';
 
 Deno.serve(withCors(async (req) => {
   if (req.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
-  const customer = await verifiedCustomer(req);
-  if (!customer) return json({ error: 'AUTH_REQUIRED' }, 401);
+  const auth = await authenticateCustomer(req);
+  if ('error' in auth) return json({ error: auth.error }, auth.status);
+  const { customer } = auth;
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = await req.json();
-  if (typeof razorpay_order_id !== 'string' || typeof razorpay_payment_id !== 'string' || typeof razorpay_signature !== 'string') {
+  if (typeof razorpay_order_id !== 'string' || !/^order_[A-Za-z0-9]+$/.test(razorpay_order_id) ||
+      typeof razorpay_payment_id !== 'string' || !/^pay_[A-Za-z0-9]+$/.test(razorpay_payment_id) ||
+      typeof razorpay_signature !== 'string' || !/^[a-fA-F0-9]{64}$/.test(razorpay_signature)) {
     return json({ error: 'VALIDATION_ERROR' }, 400);
   }
   const { admin } = clients(req);
