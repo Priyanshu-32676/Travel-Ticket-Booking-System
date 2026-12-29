@@ -1,92 +1,106 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import toast from 'react-hot-toast';
-import { MailCheck } from 'lucide-react';
+import { Loader2, MailCheck, RefreshCw } from 'lucide-react';
+import AuthLayout from '../../components/auth/AuthLayout';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { resendVerificationEmail } from '../../services/authService';
-import { isValidEmail } from '../../utils/validators';
+
+function maskEmail(email) {
+  if (!email || !email.includes('@')) return '';
+  const [local, domain] = email.split('@');
+  if (local.length <= 2) return `${local[0] || '*'}***@${domain}`;
+  return `${local[0]}${'*'.repeat(Math.min(4, local.length - 2))}${local[local.length - 1]}@${domain}`;
+}
 
 export default function VerifyEmailPage() {
-  useDocumentTitle('Verify email');
+  useDocumentTitle('Check Your Inbox — YatraSetu Travels');
   const location = useLocation();
-  const initialEmail = location.state?.email || '';
+  const email = location.state?.email || '';
+  const masked = maskEmail(email);
 
-  const [email, setEmail] = useState(initialEmail);
+  const [cooldown, setCooldown] = useState(0);
   const [resending, setResending] = useState(false);
+  const [statusMsg, setStatusMsg] = useState('');
+  const [error, setError] = useState('');
 
-  async function handleResend(e) {
-    e.preventDefault();
-    if (!isValidEmail(email)) {
-      toast.error('Enter a valid email address to resend the verification link.');
-      return;
-    }
+  useEffect(() => {
+    if (cooldown <= 0) return undefined;
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
+  async function handleResend() {
+    if (!email || cooldown > 0 || resending) return;
+    setError('');
+    setStatusMsg('');
     setResending(true);
-    const { error } = await resendVerificationEmail(email);
+    const { error: resendErr } = await resendVerificationEmail(email);
     setResending(false);
-
-    if (error) {
-      toast.error(error);
+    if (resendErr) {
+      setError(resendErr);
       return;
     }
-
-    toast.success('Verification link sent. Please check your inbox.');
+    setStatusMsg('Verification email resent. Please check your inbox.');
+    setCooldown(60);
   }
 
   return (
-    <div className="container-page max-w-md py-10 sm:py-12">
-      <div className="card-surface p-6 sm:p-8">
-        <div className="flex items-center gap-2 text-brand-800">
-          <MailCheck className="h-5 w-5" aria-hidden="true" />
-          <h1 className="text-2xl font-bold text-slate-900">Verify your email</h1>
+    <AuthLayout
+      headlineStart="Almost"
+      headlineHighlight="there."
+      description="Verify your email address to activate your YatraSetu Travels account."
+    >
+      <div className="mx-auto w-full max-w-md text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-[#F97316]">
+          <MailCheck className="h-7 w-7" />
         </div>
-
-        <p className="mt-3 text-sm text-slate-600">
-          {initialEmail ? (
-            <>
-              We sent a verification link to{' '}
-              <span className="font-medium text-slate-900">{initialEmail}</span>.
-              Open the link in your inbox to activate your account before logging in.
-            </>
+        <h1 className="mt-4 text-2xl font-extrabold text-[#0B1739] sm:text-3xl">Check your inbox</h1>
+        <p className="mt-2 text-sm text-[#64748B]">
+          {masked ? (
+            <>We&apos;ve sent a verification link to <strong className="text-[#0B1739]">{masked}</strong>.</>
           ) : (
-            'Open the verification link sent to your email address to activate your account before logging in.'
+            "We've sent a verification link to your registered email address."
           )}
         </p>
+        <p className="mt-2 text-xs text-[#64748B]">
+          If you don&apos;t see it within a minute, please check your spam or junk folder.
+        </p>
 
-        <form onSubmit={handleResend} noValidate className="mt-6 space-y-3">
-          <div>
-            <label htmlFor="verify-email-input" className="field-label">
-              Email address
-            </label>
-            <input
-              id="verify-email-input"
-              name="email"
-              type="email"
-              autoComplete="email"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
-              className="field-input"
-            />
+        {statusMsg ? (
+          <div className="mt-4 rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-[#12B76A]">
+            {statusMsg}
           </div>
-          <button
-            type="submit"
-            disabled={resending}
-            className="btn-secondary w-full"
-          >
-            {resending ? 'Sending...' : 'Resend verification email'}
-          </button>
-        </form>
+        ) : null}
+        {error ? (
+          <div role="alert" className="mt-4 rounded-xl bg-red-50 px-3.5 py-2 text-xs font-semibold text-[#DC2626]">
+            {error}
+          </div>
+        ) : null}
 
-        <div className="mt-5">
-          <Link to="/login" className="btn-primary w-full">
-            Go to Log in
-          </Link>
-        </div>
+        {email ? (
+          <button
+            type="button"
+            disabled={cooldown > 0 || resending}
+            onClick={handleResend}
+            className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#0B1739] text-xs font-bold text-[#0B1739] hover:bg-slate-50 disabled:opacity-50"
+          >
+            {resending ? (
+              <><Loader2 className="h-4 w-4 animate-spin" /> Resending...</>
+            ) : cooldown > 0 ? (
+              `Resend verification email (${cooldown}s)`
+            ) : (
+              <><RefreshCw className="h-4 w-4" /> Resend verification email</>
+            )}
+          </button>
+        ) : null}
+
+        <Link
+          to="/login"
+          className="mt-3 inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#F97316] text-sm font-bold text-white hover:bg-[#C2410C]"
+        >
+          Back to Login
+        </Link>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

@@ -1,17 +1,27 @@
-import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
-import PasswordInput from '../../components/common/PasswordInput';
-import { useAgencySettings } from '../../hooks/useAgencySettings';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, Loader2, Lock, Mail, Phone, User } from 'lucide-react';
+import AuthLayout from '../../components/auth/AuthLayout';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { registerCustomer } from '../../services/authService';
 import { normalizePhoneE164 } from '../../utils/formatters';
-import { isValidEmail, isValidPhone, validatePassword } from '../../utils/validators';
+
+function getPasswordStrength(pw) {
+  if (!pw) return null;
+  let score = 0;
+  if (pw.length >= 8) score += 1;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score += 1;
+  if (/\d/.test(pw)) score += 1;
+  if (/[^A-Za-z0-9]/.test(pw)) score += 1;
+  if (score <= 1) return { label: 'Weak', color: 'text-[#DC2626]', bar: 'bg-[#DC2626] w-1/3' };
+  if (score <= 3) return { label: 'Moderate', color: 'text-amber-600', bar: 'bg-amber-500 w-2/3' };
+  return { label: 'Strong', color: 'text-[#12B76A]', bar: 'bg-[#12B76A] w-full' };
+}
 
 export default function RegisterPage() {
-  useDocumentTitle('Register');
+  useDocumentTitle('Create Account — YatraSetu Travels');
   const navigate = useNavigate();
-  const { settings } = useAgencySettings();
+  const location = useLocation();
 
   const [form, setForm] = useState({
     fullName: '',
@@ -21,307 +31,222 @@ export default function RegisterPage() {
     confirmPassword: '',
     acceptedTerms: false,
   });
-  const [errors, setErrors] = useState({});
+  const [countryCode, setCountryCode] = useState('+91');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  const fullNameRef = useRef(null);
-  const emailRef = useRef(null);
-  const phoneRef = useRef(null);
-
-  function validateField(name, value, currentForm = form) {
-    switch (name) {
-      case 'fullName':
-        return value.trim().length >= 2 ? '' : 'Enter your full name.';
-      case 'email':
-        return isValidEmail(value) ? '' : 'Enter a valid email address.';
-      case 'phone':
-        return isValidPhone(value)
-          ? ''
-          : 'Enter a valid mobile number (10 digits for +91 or international format).';
-      case 'password':
-        return validatePassword(value);
-      case 'confirmPassword':
-        return value === currentForm.password ? '' : 'Passwords do not match.';
-      case 'acceptedTerms':
-        return value ? '' : 'You must accept the Terms and Privacy Policy.';
-      default:
-        return '';
-    }
-  }
-
-  function handleChange(field) {
-    return (e) => {
-      const value = field === 'acceptedTerms' ? e.target.checked : e.target.value;
-      const next = { ...form, [field]: value };
-      setForm(next);
-      if (errors[field]) {
-        setErrors((prev) => ({ ...prev, [field]: '' }));
-      }
-    };
-  }
-
-  function handleBlur(field) {
-    return () => {
-      const message = validateField(field, form[field]);
-      if (message) {
-        setErrors((prev) => ({ ...prev, [field]: message }));
-      }
-    };
-  }
+  const strength = getPasswordStrength(form.password);
+  const passwordsMatch = form.confirmPassword.length > 0 && form.password === form.confirmPassword;
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (submitting) return;
+    setError('');
 
-    const nextErrors = {
-      fullName: validateField('fullName', form.fullName),
-      email: validateField('email', form.email),
-      phone: validateField('phone', form.phone),
-      password: validateField('password', form.password),
-      confirmPassword: validateField('confirmPassword', form.confirmPassword),
-      acceptedTerms: validateField('acceptedTerms', form.acceptedTerms),
-    };
-
-    const hasError = Object.values(nextErrors).some(Boolean);
-    if (hasError) {
-      setErrors(nextErrors);
-      if (nextErrors.fullName) fullNameRef.current?.focus();
-      else if (nextErrors.email) emailRef.current?.focus();
-      else if (nextErrors.phone) phoneRef.current?.focus();
+    if (!form.fullName.trim() || !form.email.trim() || !form.phone.trim()) {
+      setError('Please fill in your full name, email address, and mobile number.');
+      return;
+    }
+    if (form.password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    if (!form.acceptedTerms) {
+      setError('Please agree to the Terms and Conditions and Privacy Policy.');
       return;
     }
 
+    const normalizedPhone = normalizePhoneE164(form.phone, countryCode);
     setSubmitting(true);
-    const { error } = await registerCustomer({
-      fullName: form.fullName,
-      email: form.email,
-      phone: form.phone,
+    const { data, error: signUpErr } = await registerCustomer({
+      fullName: form.fullName.trim(),
+      email: form.email.trim(),
+      phone: normalizedPhone,
       password: form.password,
     });
     setSubmitting(false);
 
-    if (error) {
-      toast.error(error);
+    if (signUpErr) {
+      setError(signUpErr);
       return;
     }
 
-    toast.success('Registration submitted. Check your email to verify your account.');
     navigate('/verify-email', {
-      replace: true,
-      state: { email: form.email.trim() },
+      state: { email: form.email.trim(), sessionCreated: Boolean(data?.session) },
     });
   }
 
-  const formattedPhonePreview = normalizePhoneE164(form.phone, '+91');
-
   return (
-    <div className="container-page max-w-md py-10 sm:py-12">
-      <div className="card-surface p-6 sm:p-8">
-        <h1 id="register-heading" className="text-2xl font-bold text-slate-900">
-          Create an account
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Register to submit booking requests, review quotations, and download tickets.
-        </p>
+    <AuthLayout
+      headlineStart="Every great journey"
+      headlineHighlight="begins with a step."
+      description="Create your YatraSetu account to request bookings, receive quotations, and download digital tickets."
+    >
+      <div className="mx-auto w-full max-w-md">
+        <h1 className="text-2xl font-extrabold text-[#0B1739] sm:text-3xl">Create your account</h1>
+        <p className="mt-1 text-sm text-[#64748B]">Join YatraSetu and make travel planning easier.</p>
 
-        <form
-          method="POST"
-          noValidate
-          aria-labelledby="register-heading"
-          onSubmit={handleSubmit}
-          className="mt-6 space-y-4"
-        >
-          <fieldset disabled={submitting} className="space-y-4">
-            <legend className="sr-only">Account registration details</legend>
-
-            <div>
-              <label htmlFor="reg-full-name" className="field-label">
-                Full name <span aria-hidden="true">*</span>
-              </label>
+        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5" noValidate>
+          <div>
+            <label htmlFor="reg-name" className="block text-xs font-bold text-[#0B1739]">Full Name</label>
+            <div className="relative mt-1">
+              <User className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
               <input
-                ref={fullNameRef}
-                id="reg-full-name"
-                name="fullName"
+                id="reg-name"
                 type="text"
                 autoComplete="name"
                 required
                 value={form.fullName}
-                onChange={handleChange('fullName')}
-                onBlur={handleBlur('fullName')}
-                aria-invalid={errors.fullName ? 'true' : undefined}
-                aria-describedby={errors.fullName ? 'reg-full-name-error' : undefined}
-                className="field-input"
+                onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))}
+                placeholder="Your full name"
+                className="h-12 w-full rounded-xl border border-slate-300 pl-11 pr-4 text-sm focus:border-[#0B1739] focus:outline-none"
               />
-              {errors.fullName ? (
-                <p id="reg-full-name-error" className="field-error" role="alert">
-                  {errors.fullName}
-                </p>
-              ) : null}
             </div>
+          </div>
 
-            <div>
-              <label htmlFor="reg-email" className="field-label">
-                Email address <span aria-hidden="true">*</span>
-              </label>
+          <div>
+            <label htmlFor="reg-email" className="block text-xs font-bold text-[#0B1739]">Email Address</label>
+            <div className="relative mt-1">
+              <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
               <input
-                ref={emailRef}
                 id="reg-email"
-                name="email"
                 type="email"
                 autoComplete="email"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
                 required
                 value={form.email}
-                onChange={handleChange('email')}
-                onBlur={handleBlur('email')}
-                aria-invalid={errors.email ? 'true' : undefined}
-                aria-describedby={errors.email ? 'reg-email-error' : undefined}
-                className="field-input"
+                onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                placeholder="you@example.com"
+                className="h-12 w-full rounded-xl border border-slate-300 pl-11 pr-4 text-sm focus:border-[#0B1739] focus:outline-none"
               />
-              {errors.email ? (
-                <p id="reg-email-error" className="field-error" role="alert">
-                  {errors.email}
-                </p>
-              ) : null}
             </div>
+          </div>
 
-            <div>
-              <label htmlFor="reg-phone" className="field-label">
-                Mobile number <span aria-hidden="true">*</span>
-              </label>
-              <p id="reg-phone-hint" className="mb-1.5 text-xs text-slate-500">
-                Saved in international format (+91 default for 10-digit Indian numbers).
-                {formattedPhonePreview ? ` Will be saved as ${formattedPhonePreview}.` : ''}
-              </p>
+          <div>
+            <label htmlFor="reg-phone" className="block text-xs font-bold text-[#0B1739]">Mobile Number</label>
+            <div className="mt-1 flex gap-2">
+              <select
+                aria-label="Country code"
+                value={countryCode}
+                onChange={(e) => setCountryCode(e.target.value)}
+                className="h-12 rounded-xl border border-slate-300 bg-slate-50 px-2.5 text-sm font-semibold text-[#0B1739]"
+              >
+                <option value="+91">+91 (IN)</option>
+                <option value="+1">+1 (US)</option>
+                <option value="+44">+44 (UK)</option>
+                <option value="+971">+971 (AE)</option>
+              </select>
+              <div className="relative flex-1">
+                <Phone className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
+                <input
+                  id="reg-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  required
+                  value={form.phone}
+                  onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                  placeholder="9876543210"
+                  className="h-12 w-full rounded-xl border border-slate-300 pl-11 pr-4 text-sm focus:border-[#0B1739] focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="reg-password" className="block text-xs font-bold text-[#0B1739]">Password</label>
+            <div className="relative mt-1">
+              <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
               <input
-                ref={phoneRef}
-                id="reg-phone"
-                name="phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                required
-                placeholder="9876543210 or +919876543210"
-                value={form.phone}
-                onChange={handleChange('phone')}
-                onBlur={handleBlur('phone')}
-                aria-invalid={errors.phone ? 'true' : undefined}
-                aria-describedby={`reg-phone-hint${errors.phone ? ' reg-phone-error' : ''}`}
-                className="field-input"
-              />
-              {errors.phone ? (
-                <p id="reg-phone-error" className="field-error" role="alert">
-                  {errors.phone}
-                </p>
-              ) : null}
-            </div>
-
-            <div>
-              <label htmlFor="reg-password" className="field-label">
-                Password <span aria-hidden="true">*</span>
-              </label>
-              <p id="reg-password-hint" className="mb-1.5 text-xs text-slate-500">
-                Minimum 8 characters.
-              </p>
-              <PasswordInput
                 id="reg-password"
-                name="password"
+                type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
-                minLength={8}
                 required
                 value={form.password}
-                onChange={handleChange('password')}
-                onBlur={handleBlur('password')}
-                error={errors.password}
-                describedBy="reg-password-hint"
+                onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
+                placeholder="Minimum 8 characters"
+                className="h-12 w-full rounded-xl border border-slate-300 pl-11 pr-11 text-sm focus:border-[#0B1739] focus:outline-none"
               />
-              {errors.password ? (
-                <p id="reg-password-error" className="field-error" role="alert">
-                  {errors.password}
-                </p>
-              ) : null}
+              <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-3 rounded-lg p-1 text-slate-500">
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
+            {strength ? (
+              <div className="mt-1.5 flex items-center gap-2">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                  <div className={`h-full transition-all ${strength.bar}`} />
+                </div>
+                <span className={`text-[11px] font-bold ${strength.color}`}>{strength.label}</span>
+              </div>
+            ) : null}
+          </div>
 
-            <div>
-              <label htmlFor="reg-confirm-password" className="field-label">
-                Confirm password <span aria-hidden="true">*</span>
-              </label>
-              <PasswordInput
-                id="reg-confirm-password"
-                name="confirmPassword"
+          <div>
+            <label htmlFor="reg-confirm" className="block text-xs font-bold text-[#0B1739]">Confirm Password</label>
+            <div className="relative mt-1">
+              <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
+              <input
+                id="reg-confirm"
+                type={showConfirm ? 'text' : 'password'}
                 autoComplete="new-password"
-                minLength={8}
                 required
                 value={form.confirmPassword}
-                onChange={handleChange('confirmPassword')}
-                onBlur={handleBlur('confirmPassword')}
-                error={errors.confirmPassword}
+                onChange={(e) => setForm((f) => ({ ...f, confirmPassword: e.target.value }))}
+                placeholder="Re-enter your password"
+                className="h-12 w-full rounded-xl border border-slate-300 pl-11 pr-11 text-sm focus:border-[#0B1739] focus:outline-none"
               />
-              {errors.confirmPassword ? (
-                <p id="reg-confirm-password-error" className="field-error" role="alert">
-                  {errors.confirmPassword}
-                </p>
-              ) : null}
+              <button type="button" aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'} onClick={() => setShowConfirm((v) => !v)} className="absolute right-3 top-3 rounded-lg p-1 text-slate-500">
+                {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
+            {form.confirmPassword ? (
+              <p className={`mt-1 text-[11px] font-semibold ${passwordsMatch ? 'text-[#12B76A]' : 'text-[#DC2626]'}`}>
+                {passwordsMatch ? 'Passwords match' : 'Passwords do not match'}
+              </p>
+            ) : null}
+          </div>
 
-            <div className="pt-1">
-              <div className="flex items-start gap-2.5">
-                <input
-                  id="reg-terms"
-                  name="acceptedTerms"
-                  type="checkbox"
-                  required
-                  checked={form.acceptedTerms}
-                  onChange={handleChange('acceptedTerms')}
-                  aria-invalid={errors.acceptedTerms ? 'true' : undefined}
-                  aria-describedby={errors.acceptedTerms ? 'reg-terms-error' : undefined}
-                  className="mt-1 h-4 w-4 rounded border-slate-300 accent-brand-800"
-                />
-                <label htmlFor="reg-terms" className="text-sm text-slate-700">
-                  I accept the{' '}
-                  {settings?.termsText ? (
-                    <Link to="/terms" className="font-medium text-brand-800 hover:underline">
-                      Terms
-                    </Link>
-                  ) : (
-                    'Terms'
-                  )}{' '}
-                  and{' '}
-                  {settings?.privacyText ? (
-                    <Link to="/privacy" className="font-medium text-brand-800 hover:underline">
-                      Privacy Policy
-                    </Link>
-                  ) : (
-                    'Privacy Policy'
-                  )}
-                  .
-                </label>
-              </div>
-              {errors.acceptedTerms ? (
-                <p id="reg-terms-error" className="field-error" role="alert">
-                  {errors.acceptedTerms}
-                </p>
-              ) : null}
+          <label className="flex items-start gap-2 text-xs text-[#64748B]">
+            <input
+              type="checkbox"
+              checked={form.acceptedTerms}
+              onChange={(e) => setForm((f) => ({ ...f, acceptedTerms: e.target.checked }))}
+              className="mt-0.5"
+            />
+            <span>
+              I agree to the{' '}
+              <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0B1739] underline">Terms and Conditions</Link>
+              {' '}and{' '}
+              <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0B1739] underline">Privacy Policy</Link>.
+            </span>
+          </label>
+
+          {error ? (
+            <div role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-[#DC2626]">
+              {error}
             </div>
+          ) : null}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="btn-primary w-full"
-            >
-              {submitting ? 'Creating account...' : 'Create account'}
-            </button>
-          </fieldset>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] text-sm font-bold text-white shadow-sm transition hover:bg-[#C2410C] disabled:opacity-60"
+          >
+            {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating Account...</> : 'Create Account'}
+          </button>
         </form>
 
-        <p className="mt-5 text-sm text-slate-600">
+        <p className="mt-5 text-center text-xs text-[#64748B]">
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-brand-800 hover:underline">
+          <Link to="/login" state={location.state} className="font-bold text-[#F97316] hover:underline">
             Log in
           </Link>
         </p>
       </div>
-    </div>
+    </AuthLayout>
   );
 }
