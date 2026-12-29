@@ -232,6 +232,7 @@ export async function getMyBookingDetails(bookingId) {
       { data: tickets },
       { data: history },
       { data: refund },
+      { data: gatewayOrder },
     ] = await Promise.all([
       supabase
         .from('passengers')
@@ -249,7 +250,7 @@ export async function getMyBookingDetails(bookingId) {
       supabase
         .from('payments')
         .select(
-          'id, quotation_id, amount, currency, utr_number, status, rejection_reason, verified_at, created_at'
+          'id, quotation_id, amount, currency, utr_number, gateway_provider, status, rejection_reason, verified_at, created_at'
         )
         .eq('booking_id', bookingId)
         .order('created_at', { ascending: false }),
@@ -270,6 +271,7 @@ export async function getMyBookingDetails(bookingId) {
         )
         .eq('booking_id', bookingId)
         .maybeSingle(),
+      supabase.from('razorpay_orders').select('booking_id, state').eq('booking_id', bookingId).maybeSingle(),
     ]);
 
     const latestQuotation = quotations?.[0] || null;
@@ -306,6 +308,7 @@ export async function getMyBookingDetails(bookingId) {
         passengerCount: booking.passenger_count,
         specialRequirements: booking.special_requirements,
         status: booking.status,
+        gatewayOrderState: gatewayOrder?.state || null,
         createdAt: booking.created_at,
         passengers: (passengers || []).map((p) => ({
           id: p.id,
@@ -338,6 +341,7 @@ export async function getMyBookingDetails(bookingId) {
               amount: latestPayment.amount,
               currency: latestPayment.currency,
               utrNumber: latestPayment.utr_number,
+              gatewayProvider: latestPayment.gateway_provider,
               status: latestPayment.status,
               rejectionReason: latestPayment.rejection_reason,
               verifiedAt: latestPayment.verified_at,

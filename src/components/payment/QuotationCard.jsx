@@ -3,7 +3,7 @@ import ConfirmDialog from '../common/ConfirmDialog';
 import StatusBadge from '../common/StatusBadge';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
 
-export default function QuotationCard({ quotation, onAccept, onReject }) {
+export default function QuotationCard({ quotation, onAccept, onReject, hideAccept = false }) {
   const [confirmAction, setConfirmAction] = useState(null);
   const [remarks, setRemarks] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -113,17 +113,17 @@ export default function QuotationCard({ quotation, onAccept, onReject }) {
           ) : null}
 
           <div className="flex flex-wrap gap-3">
-            <button
+            {!hideAccept ? <button
               type="button"
-              disabled={!canRespond}
+              disabled={!canRespond || !onAccept}
               onClick={() => setConfirmAction('accept')}
               className="btn-primary"
             >
               Accept quotation
-            </button>
+            </button> : null}
             <button
               type="button"
-              disabled={!canRespond}
+              disabled={!canRespond || !onReject}
               onClick={() => setConfirmAction('reject')}
               className="btn-secondary"
             >

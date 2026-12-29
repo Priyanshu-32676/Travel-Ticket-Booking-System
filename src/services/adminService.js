@@ -249,7 +249,7 @@ export async function getAdminBookingDetail(bookingId) {
       supabase
         .from('payments')
         .select(
-          'id, amount, currency, utr_number, status, rejection_reason, verified_at, created_at'
+          'id, amount, currency, utr_number, gateway_provider, status, rejection_reason, verified_at, created_at'
         )
         .eq('booking_id', bookingId)
         .order('created_at', { ascending: false }),
@@ -315,6 +315,7 @@ export async function getAdminBookingDetail(bookingId) {
           amount: p.amount,
           currency: p.currency,
           utrNumber: p.utr_number,
+          gatewayProvider: p.gateway_provider,
           status: p.status,
           rejectionReason: p.rejection_reason,
           createdAt: p.created_at,
@@ -580,6 +581,7 @@ export async function listAdminPayments() {
         amount,
         currency,
         utr_number,
+        gateway_provider,
         status,
         rejection_reason,
         verified_at,
@@ -612,6 +614,7 @@ export async function listAdminPayments() {
         amount: p.amount,
         currency: p.currency,
         utrNumber: p.utr_number,
+        gatewayProvider: p.gateway_provider,
         status: p.status,
         rejectionReason: p.rejection_reason,
         verifiedAt: p.verified_at,

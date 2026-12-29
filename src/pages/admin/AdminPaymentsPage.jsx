@@ -143,13 +143,13 @@ export default function AdminPaymentsPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-semibold text-slate-900">
-                    {item.bookingReference} · UTR: {item.utrNumber}
+                    {item.bookingReference} · {item.gatewayProvider === 'razorpay' ? 'Razorpay payment ID' : 'UTR'}: {item.utrNumber}
                   </p>
                   <p className="text-xs text-slate-500">
                     {formatCurrency(item.amount, item.currency)} ·{' '}
                     {formatDateTime(item.submittedAt)}
                   </p>
-                  {item.collectorName || item.collectorUpiId ? (
+                  {!item.gatewayProvider && (item.collectorName || item.collectorUpiId) ? (
                     <p className="mt-1 text-xs text-slate-700">
                       Expected account:{' '}
                       <span className="font-medium text-slate-900">
