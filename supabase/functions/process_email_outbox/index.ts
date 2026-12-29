@@ -1,0 +1,243 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import { withCors } from '../_shared/cors.ts';
+import { formatDateOnly, formatTrainClass, sanitizeAppUrl } from '../_shared/email/formatters.ts';
+import { renderTransactionalEmail } from '../_shared/email/templates.ts';
+import { AgencyBrand, EmailContext } from '../_shared/email/types.ts';
+
+export const MAX_ATTEMPTS = 5;
+export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024; // 5 MB raw (~6.67 MB Base64)
+const SUPPORTED_EXT_RE = /\.(pdf|jpe?g|png|webp)$/i;
+
+export { escapeHtml } from '../_shared/email/formatters.ts';
+
+export function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+export function computeNextRetryIso(attemptCount: number, nowMs = Date.now()): string {
+  const delaySec = Math.min(3600, Math.pow(2, Math.max(1, attemptCount)) * 60);
+  return new Date(nowMs + delaySec * 1000).toISOString();
+}
+
+export function timingSafeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  if (ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i++) {
+    diff |= ab[i] ^ bb[i];
+  }
+  return diff === 0;
+}
+
+export function isAuthorizedSchedulerRequest(req: Request, schedulerSecret: string): boolean {
+  if (!schedulerSecret) return false;
+  const headerSecret = req.headers.get('x-scheduler-secret') ?? '';
+  if (!headerSecret) return false;
+  return timingSafeEqual(headerSecret, schedulerSecret);
+}
+
+export async function updateOutboxRow(
+  // deno-lint-ignore no-explicit-any
+  adminClient: any,
+  id: string,
+  patch: Record<string, unknown>
+): Promise<void> {
+  const { data, error } = await adminClient
+    .from('email_outbox')
+    .update(patch)
+    .eq('id', id)
+    .select('id');
+  if (error) throw new Error(`DB_UPDATE_FAILED:${error.message}`);
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error(`DB_UPDATE_ROW_MISMATCH:expected_1_got_${Array.isArray(data) ? data.length : 0}`);
+  }
+}
+
+Deno.serve(withCors(async (req) => {
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: { 'Content-Type': 'application/json' } });
+  }
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const brevoKey = Deno.env.get('BREVO_API_KEY') ?? '';
+  const fromEmail = Deno.env.get('EMAIL_FROM_ADDRESS') ?? '';
+  const fromName = Deno.env.get('EMAIL_FROM_NAME') ?? 'YatraSetu Travels';
+  const appBaseUrl = sanitizeAppUrl(Deno.env.get('APP_BASE_URL') ?? 'https://yatrasetu-travels.netlify.app');
+  const schedulerSecret = Deno.env.get('EMAIL_SCHEDULER_SECRET') ?? '';
+
+  if (!serviceKey || !isAuthorizedSchedulerRequest(req, schedulerSecret)) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+  }
+  if (!brevoKey || !fromEmail) {
+    return new Response(JSON.stringify({ error: 'Email provider not configured' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+  }
+
+  const adminClient = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  const { data: settings } = await adminClient
+    .from('agency_settings')
+    .select('agency_name, email, phone, address')
+    .limit(1)
+    .maybeSingle();
+
+  const brand: AgencyBrand = {
+    name: settings?.agency_name || 'YatraSetu Travels',
+    tagline: 'Your journey starts here.',
+    email: settings?.email || 'yatrasetutravels30@gmail.com',
+    phone: settings?.phone || '+91 9142762401',
+    address: settings?.address || 'KL University, Vijayawada',
+    websiteUrl: appBaseUrl,
+    logoUrl: `${appBaseUrl}/favicon.png`,
+  };
+
+  const { data: events, error } = await adminClient.rpc('claim_email_outbox_batch', {
+    p_batch_size: 10,
+    p_stale_minutes: 5,
+  });
+
+  if (error) {
+    return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+  }
+
+  let sent = 0;
+  let failed = 0;
+  for (const ev of events ?? []) {
+    const { data: userData } = await adminClient.auth.admin.getUserById(ev.recipient_user_id);
+    const toEmail = userData?.user?.email;
+    if (!toEmail) {
+      await updateOutboxRow(adminClient, ev.id, { status: 'failed', last_error: 'NO_RECIPIENT_EMAIL' });
+      failed++;
+      continue;
+    }
+
+    const { data: profile } = await adminClient
+      .from('profiles')
+      .select('full_name')
+      .eq('id', ev.recipient_user_id)
+      .maybeSingle();
+
+    const { data: b } = ev.booking_id
+      ? await adminClient
+          .from('bookings')
+          .select('booking_reference, travel_type, booking_type, train_number, train_class, boarding_station, source, destination, journey_date, passenger_count, status')
+          .eq('id', ev.booking_id)
+          .maybeSingle()
+      : { data: null };
+
+    let attachments: Array<{ name: string; content: string }> = [];
+    let ticketNumber: string | null = null;
+    if ((ev.event_type === 'TICKET_AVAILABLE' || ev.event_type === 'TICKET_REPLACED') && ev.booking_id) {
+      const { data: ticket } = await adminClient
+        .from('tickets')
+        .select('ticket_number, file_path, file_name')
+        .eq('booking_id', ev.booking_id)
+        .order('uploaded_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      ticketNumber = ticket?.ticket_number ?? null;
+      if (ticket?.file_path && ticket?.file_name && SUPPORTED_EXT_RE.test(ticket.file_name)) {
+        const { data: fileBlob, error: dlError } = await adminClient.storage.from('tickets').download(ticket.file_path);
+        if (!dlError && fileBlob && fileBlob.size > 0 && fileBlob.size <= MAX_ATTACHMENT_BYTES) {
+          const buf = await fileBlob.arrayBuffer();
+          attachments = [{ name: ticket.file_name, content: arrayBufferToBase64(buf) }];
+        }
+      }
+    }
+
+    const { data: q } = ev.event_type === 'QUOTATION_RECEIVED' && ev.booking_id
+      ? await adminClient.from('quotations').select('amount, service_charge, total_amount, currency, valid_until').eq('booking_id', ev.booking_id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      : { data: null };
+
+    const { data: p } = (ev.event_type === 'PAYMENT_RECEIPT_SUBMITTED' || ev.event_type === 'PAYMENT_VERIFIED' || ev.event_type === 'PAYMENT_REJECTED') && ev.booking_id
+      ? await adminClient.from('payments').select('amount, currency, utr_number, created_at, verified_at, rejection_reason').eq('booking_id', ev.booking_id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      : { data: null };
+
+    const { data: r } = (ev.event_type === 'REFUND_INITIATED' || ev.event_type === 'REFUND_COMPLETED') && ev.booking_id
+      ? await adminClient.from('refunds').select('amount_due, refund_amount, currency, reason, created_at, refund_date, refund_utr, status, destination_locked_at').eq('booking_id', ev.booking_id).limit(1).maybeSingle()
+      : { data: null };
+
+    const ctx: EmailContext = {
+      eventType: ev.event_type,
+      bookingId: ev.booking_id,
+      customerName: profile?.full_name ?? null,
+      brand,
+      journey: {
+        bookingReference: b?.booking_reference ?? '',
+        travelType: b?.travel_type ?? 'Travel',
+        bookingType: b?.booking_type ?? null,
+        trainNumber: b?.train_number ?? null,
+        trainClass: formatTrainClass(b?.train_class),
+        boardingStation: b?.boarding_station ?? null,
+        source: b?.source ?? '',
+        destination: b?.destination ?? '',
+        journeyDate: formatDateOnly(b?.journey_date),
+        passengerCount: b?.passenger_count ?? 1,
+        statusLabel: String(b?.status ?? ev.event_type).replace(/_/g, ' '),
+      },
+      quotation: q ? { amount: Number(q.amount), serviceCharge: Number(q.service_charge), totalAmount: Number(q.total_amount), currency: q.currency, validUntil: q.valid_until } : null,
+      payment: p ? { amount: Number(p.amount), currency: p.currency, utrNumber: p.utr_number, submittedAt: p.created_at, verifiedAt: p.verified_at, rejectionReason: p.rejection_reason } : null,
+      ticket: (ev.event_type === 'TICKET_AVAILABLE' || ev.event_type === 'TICKET_REPLACED') ? { ticketNumber, hasAttachment: attachments.length > 0 } : null,
+      refund: r ? { amountDue: Number(r.amount_due), refundAmount: r.refund_amount ? Number(r.refund_amount) : null, currency: r.currency, reason: r.reason, initiatedAt: r.created_at, refundDate: r.refund_date, refundUtr: r.refund_utr, status: r.status, upiLocked: Boolean(r.destination_locked_at) } : null,
+    };
+
+    const { subject, htmlContent, textContent } = renderTransactionalEmail(ctx);
+    const payload: Record<string, unknown> = {
+      sender: { name: fromName, email: fromEmail },
+      to: [{ email: toEmail }],
+      subject,
+      htmlContent,
+      textContent,
+    };
+    if (attachments.length > 0) payload.attachment = attachments;
+
+    try {
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': brevoKey,
+          'Content-Type': 'application/json',
+          'X-Idempotency-Key': String(ev.idempotency_key ?? ev.id),
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        const body = await res.json().catch(() => ({}));
+        await updateOutboxRow(adminClient, ev.id, {
+          status: 'sent',
+          sent_at: new Date().toISOString(),
+          provider_message_id: body?.messageId ?? null,
+          last_error: null,
+        });
+        sent++;
+      } else {
+        const permanent = ev.attempt_count >= MAX_ATTEMPTS;
+        await updateOutboxRow(adminClient, ev.id, {
+          status: permanent ? 'failed' : 'pending',
+          next_retry_at: computeNextRetryIso(ev.attempt_count),
+          last_error: `HTTP_${res.status}`,
+        });
+        failed++;
+      }
+    } catch (err) {
+      const permanent = ev.attempt_count >= MAX_ATTEMPTS;
+      await updateOutboxRow(adminClient, ev.id, {
+        status: permanent ? 'failed' : 'pending',
+        next_retry_at: computeNextRetryIso(ev.attempt_count),
+        last_error: err instanceof Error ? err.message : 'NETWORK_ERROR',
+      }).catch(() => {});
+      failed++;
+    }
+  }
+
+  return new Response(JSON.stringify({ processed: (events ?? []).length, sent, failed }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+}));
