@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeftRight, Calendar, ChevronDown, MapPin, Search, ShieldCheck, Users, GraduationCap } from 'lucide-react';
+import { ArrowLeftRight, Calendar, ChevronDown, Search, ShieldCheck, Users, GraduationCap } from 'lucide-react';
 import RideMateNavbar from '../../components/ridemate/RideMateNavbar';
+import RideLocationSelector from '../../components/ridemate/RideLocationSelector';
+import RideRouteMap from '../../components/ridemate/RideRouteMap';
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
 import ridemateHero from '../../assets/ridemate-hero.png';
 
@@ -14,20 +16,28 @@ const FAQS = [
 
 export default function RideMateLandingPage() {
   const [tab, setTab] = useState('find');
-  const [fromLoc, setFromLoc] = useState('KL University Main Gate');
-  const [toLoc, setToLoc] = useState('Vijayawada Railway Station');
+  const [fromLoc, setFromLoc] = useState(null);
+  const [toLoc, setToLoc] = useState(null);
   const [travelDate, setTravelDate] = useState('');
   const [seats, setSeats] = useState(1);
+  const [searchError, setSearchError] = useState('');
   const [comingSoonMsg, setComingSoonMsg] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
 
   function handleSwap() {
     setFromLoc(toLoc);
     setToLoc(fromLoc);
+    setSearchError('');
   }
 
   function handleSearch(e) {
     e.preventDefault();
+    setSearchError('');
+    if (fromLoc && toLoc && (fromLoc.placeId && fromLoc.placeId === toLoc.placeId || fromLoc.formattedAddress === toLoc.formattedAddress)) {
+      setSearchError('Pickup and destination cannot be identical.');
+      setComingSoonMsg(false);
+      return;
+    }
     setComingSoonMsg(true);
   }
 
@@ -99,18 +109,17 @@ export default function RideMateLandingPage() {
           </div>
 
           <form onSubmit={handleSearch} className="mt-5 grid gap-3 lg:grid-cols-12">
-            <div className="relative lg:col-span-3">
-              <MapPin className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#FF6B2C]" aria-hidden="true" />
-              <input
-                type="text"
+            <div className="lg:col-span-3">
+              <RideLocationSelector
                 value={fromLoc}
-                onChange={(e) => setFromLoc(e.target.value)}
-                aria-label="From location"
-                className="w-full rounded-xl border border-slate-300 py-3 pl-9 pr-3 text-sm focus:border-[#0B1739] focus:outline-none"
+                onChange={setFromLoc}
+                placeholder="From (city, campus, station)"
+                ariaLabel="From location"
+                iconColor="#FF6B2C"
               />
             </div>
 
-            <div className="flex items-center justify-center lg:col-span-1">
+            <div className="flex items-start justify-center pt-1 lg:col-span-1">
               <button
                 type="button"
                 onClick={handleSwap}
@@ -121,14 +130,13 @@ export default function RideMateLandingPage() {
               </button>
             </div>
 
-            <div className="relative lg:col-span-3">
-              <MapPin className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#12B76A]" aria-hidden="true" />
-              <input
-                type="text"
+            <div className="lg:col-span-3">
+              <RideLocationSelector
                 value={toLoc}
-                onChange={(e) => setToLoc(e.target.value)}
-                aria-label="To location"
-                className="w-full rounded-xl border border-slate-300 py-3 pl-9 pr-3 text-sm focus:border-[#0B1739] focus:outline-none"
+                onChange={setToLoc}
+                placeholder="To (city, station, landmark)"
+                ariaLabel="To location"
+                iconColor="#12B76A"
               />
             </div>
 
@@ -163,6 +171,18 @@ export default function RideMateLandingPage() {
               </button>
             </div>
           </form>
+
+          {searchError ? (
+            <div role="alert" className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {searchError}
+            </div>
+          ) : null}
+
+          {fromLoc?.latitude && toLoc?.latitude ? (
+            <div className="mt-4">
+              <RideRouteMap pickup={fromLoc} destination={toLoc} />
+            </div>
+          ) : null}
 
           {comingSoonMsg ? (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">

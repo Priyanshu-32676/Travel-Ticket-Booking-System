@@ -15,6 +15,7 @@ import { validateRideDocumentFile } from '../services/rideDocumentService';
 
 describe('Phase 12B.2 RideMate Frontend', () => {
   it('shows unavailable message when VITE_RIDEMATE_ENABLED is false', () => {
+    vi.stubEnv('VITE_RIDEMATE_ENABLED', 'false');
     render(
       <MemoryRouter>
         <RideFeatureGuard>
@@ -23,6 +24,7 @@ describe('Phase 12B.2 RideMate Frontend', () => {
       </MemoryRouter>
     );
     expect(screen.getByText(/RideMate is Currently Unavailable/i)).toBeInTheDocument();
+    vi.unstubAllEnvs();
   });
 
   it('renders RideMate landing page heading', () => {
