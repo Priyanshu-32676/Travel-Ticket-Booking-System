@@ -70,3 +70,41 @@ Deno.test('isAuthorizedSchedulerRequest enforces constant-time EMAIL_SCHEDULER_S
   // Valid scheduler request
   assertEquals(isAuthorizedSchedulerRequest(new Request('http://localhost', { headers: { 'x-scheduler-secret': secret } }), secret), true);
 });
+
+import { assertRejects } from 'https://deno.land/std@0.224.0/assert/mod.ts';
+import { updateOutboxRow } from './index.ts';
+
+Deno.test('updateOutboxRow succeeds when 1 row updated and throws on DB error or 0 rows', async () => {
+  const okClient = {
+    from: () => ({
+      update: () => ({
+        eq: () => ({
+          select: async () => ({ data: [{ id: 'row-1' }], error: null }),
+        }),
+      }),
+    }),
+  };
+  await updateOutboxRow(okClient, 'row-1', { status: 'sent' });
+
+  const errClient = {
+    from: () => ({
+      update: () => ({
+        eq: () => ({
+          select: async () => ({ data: null, error: { message: 'permission denied' } }),
+        }),
+      }),
+    }),
+  };
+  await assertRejects(() => updateOutboxRow(errClient, 'row-1', { status: 'sent' }), Error, 'DB_UPDATE_FAILED');
+
+  const zeroClient = {
+    from: () => ({
+      update: () => ({
+        eq: () => ({
+          select: async () => ({ data: [], error: null }),
+        }),
+      }),
+    }),
+  };
+  await assertRejects(() => updateOutboxRow(zeroClient, 'row-1', { status: 'sent' }), Error, 'DB_UPDATE_ROW_MISMATCH');
+});

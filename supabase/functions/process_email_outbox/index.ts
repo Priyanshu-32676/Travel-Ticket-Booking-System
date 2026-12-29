@@ -91,6 +91,25 @@ export function isAuthorizedSchedulerRequest(
   return timingSafeEqual(headerSecret, schedulerSecret);
 }
 
+export async function updateOutboxRow(
+  // deno-lint-ignore no-explicit-any
+  adminClient: any,
+  id: string,
+  patch: Record<string, unknown>
+): Promise<void> {
+  const { data, error } = await adminClient
+    .from('email_outbox')
+    .update(patch)
+    .eq('id', id)
+    .select('id');
+  if (error) {
+    throw new Error(`DB_UPDATE_FAILED:${error.message}`);
+  }
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error(`DB_UPDATE_ROW_MISMATCH:expected_1_got_${Array.isArray(data) ? data.length : 0}`);
+  }
+}
+
 Deno.serve(withCors(async (req) => {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: { 'Content-Type': 'application/json' } });
@@ -130,7 +149,7 @@ Deno.serve(withCors(async (req) => {
     const { data: userData } = await adminClient.auth.admin.getUserById(ev.recipient_user_id);
     const toEmail = userData?.user?.email;
     if (!toEmail) {
-      await adminClient.from('email_outbox').update({ status: 'failed', last_error: 'NO_RECIPIENT_EMAIL' }).eq('id', ev.id);
+      await updateOutboxRow(adminClient, ev.id, { status: 'failed', last_error: 'NO_RECIPIENT_EMAIL' });
       failed++;
       continue;
     }
@@ -174,30 +193,39 @@ Deno.serve(withCors(async (req) => {
     try {
       const res = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
-        headers: { 'api-key': brevoKey, 'Content-Type': 'application/json' },
+        headers: {
+          'api-key': brevoKey,
+          'Content-Type': 'application/json',
+          'X-Idempotency-Key': String(ev.idempotency_key ?? ev.id),
+        },
         body: JSON.stringify(payload),
       });
 
       if (res.ok) {
         const body = await res.json().catch(() => ({}));
-        await adminClient.from('email_outbox').update({ status: 'sent', sent_at: new Date().toISOString(), provider_message_id: body?.messageId ?? null, last_error: null }).eq('id', ev.id);
+        await updateOutboxRow(adminClient, ev.id, {
+          status: 'sent',
+          sent_at: new Date().toISOString(),
+          provider_message_id: body?.messageId ?? null,
+          last_error: null,
+        });
         sent++;
       } else {
         const permanent = ev.attempt_count >= MAX_ATTEMPTS;
-        await adminClient.from('email_outbox').update({
+        await updateOutboxRow(adminClient, ev.id, {
           status: permanent ? 'failed' : 'pending',
           next_retry_at: computeNextRetryIso(ev.attempt_count),
           last_error: `HTTP_${res.status}`,
-        }).eq('id', ev.id);
+        });
         failed++;
       }
     } catch (err) {
       const permanent = ev.attempt_count >= MAX_ATTEMPTS;
-      await adminClient.from('email_outbox').update({
+      await updateOutboxRow(adminClient, ev.id, {
         status: permanent ? 'failed' : 'pending',
         next_retry_at: computeNextRetryIso(ev.attempt_count),
         last_error: err instanceof Error ? err.message : 'NETWORK_ERROR',
-      }).eq('id', ev.id);
+      }).catch(() => {});
       failed++;
     }
   }
