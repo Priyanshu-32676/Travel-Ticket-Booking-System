@@ -58,3 +58,81 @@ export async function cancelRide(rideId, reason) {
   const { data, error } = await supabase.rpc('cancel_ride', { p_ride_id: rideId, p_reason: reason });
   return { data, error: error?.message ?? null };
 }
+
+export async function searchRides({ pickupLat, pickupLon, destLat, destLon, radiusMeters = 5000 }) {
+  const { data, error } = await supabase.rpc('search_rides', {
+    p_pickup_lat: pickupLat,
+    p_pickup_lon: pickupLon,
+    p_dest_lat: destLat,
+    p_dest_lon: destLon,
+    p_radius_meters: radiusMeters,
+  });
+  return { data: data ?? [], error: error?.message ?? null };
+}
+
+export async function getMatchingRides({ pickupLat, pickupLon, destLat, destLon, desiredDepartureAt, requiredSeats = 1 }) {
+  const { data, error } = await supabase.rpc('get_matching_rides', {
+    p_pickup_lat: pickupLat,
+    p_pickup_lon: pickupLon,
+    p_dest_lat: destLat,
+    p_dest_lon: destLon,
+    p_desired_departure_at: desiredDepartureAt,
+    p_required_seats: Number(requiredSeats),
+  });
+  return { data: data ?? [], error: error?.message ?? null };
+}
+
+export async function createPassengerRideRequest(payload) {
+  const { data, error } = await supabase.rpc('create_passenger_ride_request', {
+    p_pickup_name: payload.pickup.displayName,
+    p_pickup_address: payload.pickup.formattedAddress || payload.pickup.displayName,
+    p_pickup_lat: payload.pickup.latitude,
+    p_pickup_lon: payload.pickup.longitude,
+    p_dest_name: payload.destination.displayName,
+    p_dest_address: payload.destination.formattedAddress || payload.destination.displayName,
+    p_dest_lat: payload.destination.latitude,
+    p_dest_lon: payload.destination.longitude,
+    p_desired_departure_at: payload.desiredDepartureAt,
+    p_required_seats: Number(payload.requiredSeats ?? 1),
+    p_flex_minutes: Number(payload.flexMinutes ?? 30),
+    p_visibility: payload.visibility ?? 'PUBLIC',
+  });
+  return { data, error: error?.message ?? null };
+}
+
+export async function updatePassengerRideRequest(requestId, { requiredSeats = null, notes = null }) {
+  const { data, error } = await supabase.rpc('update_passenger_ride_request', {
+    p_request_id: requestId,
+    p_required_seats: requiredSeats,
+    p_notes: notes,
+  });
+  return { data, error: error?.message ?? null };
+}
+
+export async function cancelPassengerRideRequest(requestId) {
+  const { data, error } = await supabase.rpc('cancel_passenger_ride_request', {
+    p_request_id: requestId,
+  });
+  return { data, error: error?.message ?? null };
+}
+
+export async function getMyPassengerRideRequests() {
+  const { data, error } = await supabase.rpc('get_my_passenger_ride_requests');
+  return { data: data ?? [], error: error?.message ?? null };
+}
+
+export async function searchPassengerRideRequests({ pickupLat, pickupLon, radiusMeters = 5000 }) {
+  const { data, error } = await supabase.rpc('search_passenger_ride_requests', {
+    p_pickup_lat: pickupLat,
+    p_pickup_lon: pickupLon,
+    p_radius_meters: radiusMeters,
+  });
+  return { data: data ?? [], error: error?.message ?? null };
+}
+
+export async function getMatchingPassengerRequests(rideId) {
+  const { data, error } = await supabase.rpc('get_matching_passenger_requests', {
+    p_ride_id: rideId,
+  });
+  return { data: data ?? [], error: error?.message ?? null };
+}

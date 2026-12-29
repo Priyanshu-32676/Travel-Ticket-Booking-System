@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeftRight, Calendar, ChevronDown, Search, ShieldCheck, Users, GraduationCap } from 'lucide-react';
 import RideMateNavbar from '../../components/ridemate/RideMateNavbar';
 import RideLocationSelector from '../../components/ridemate/RideLocationSelector';
@@ -30,6 +30,8 @@ export default function RideMateLandingPage() {
     setSearchError('');
   }
 
+  const navigate = useNavigate();
+
   function handleSearch(e) {
     e.preventDefault();
     setSearchError('');
@@ -38,7 +40,19 @@ export default function RideMateLandingPage() {
       setComingSoonMsg(false);
       return;
     }
-    setComingSoonMsg(true);
+    const target = tab === 'offer'
+      ? '/customer/ridemate/offer'
+      : tab === 'request'
+        ? '/customer/ridemate/request'
+        : '/customer/ridemate/find';
+    navigate(target, {
+      state: {
+        pickup: fromLoc,
+        destination: toLoc,
+        journeyDate: travelDate,
+        requiredSeats: seats,
+      },
+    });
   }
 
   return (
