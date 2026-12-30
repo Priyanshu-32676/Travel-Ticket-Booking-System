@@ -96,7 +96,10 @@ export async function getCustomerDashboardData() {
     const totalBookings = rows.length;
     const confirmedBookings = rows.filter((b) => b.status === 'confirmed').length;
     const pendingPayments = rows.filter(
-      (b) => b.status === 'payment_pending' || b.status === 'payment_rejected'
+      (b) =>
+        b.status === 'payment_pending' ||
+        b.status === 'payment_rejected' ||
+        b.status === 'quotation_sent'
     ).length;
     const pendingBookings = rows.filter(
       (b) => b.status !== 'confirmed' && b.status !== 'cancelled'
@@ -289,6 +292,7 @@ export async function getMyBookingDetails(bookingId) {
     const latestQuotation = quotations?.[0] || null;
     const latestPayment = payments?.[0] || null;
     const latestTicket = tickets?.[0] || null;
+
 
 
     return {

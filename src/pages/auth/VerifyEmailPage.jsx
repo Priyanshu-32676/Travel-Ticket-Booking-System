@@ -59,7 +59,7 @@ export default function VerifyEmailPage() {
           {masked ? (
             <>We&apos;ve sent a verification link to <strong className="text-[#0B1739]">{masked}</strong>.</>
           ) : (
-            "We've sent a verification link to your registered email address."
+            'To verify your email, open the verification link from your registration email.'
           )}
         </p>
         <p className="mt-2 text-xs text-[#64748B]">

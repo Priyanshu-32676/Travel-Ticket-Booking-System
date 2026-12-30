@@ -9,7 +9,11 @@
     "preview": "vite preview",
     "lint": "eslint src",
     "test": "vitest run",
-    "test:payments": "node tests/paymentMigration.mjs && node tests/paymentPdf.mjs"
+    "test:payments": "node tests/paymentMigration.mjs && node tests/paymentPdf.mjs",
+    "test:db:refunds": "node supabase/tests/phase9_pglite.mjs",
+    "test:db:payments": "node supabase/tests/phase10_pglite.mjs",
+    "test:db": "npm run test:db:refunds && npm run test:db:payments",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
@@ -40,6 +44,7 @@
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "vite": "^6.0.7",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "@playwright/test": "^1.66.1"
   }
 }
