@@ -182,7 +182,7 @@ Deno.serve(withCors(async (req) => {
       : { data: null };
 
     const { data: r } = (ev.event_type === 'REFUND_INITIATED' || ev.event_type === 'REFUND_COMPLETED') && ev.booking_id
-      ? await adminClient.from('refunds').select('amount_due, refund_amount, currency, reason, created_at, refund_date, refund_utr, status, locked_at').eq('booking_id', ev.booking_id).limit(1).maybeSingle()
+      ? await adminClient.from('refunds').select('amount_due, refund_amount, currency, reason, created_at, refund_date, refund_utr, locked_at').eq('booking_id', ev.booking_id).limit(1).maybeSingle()
       : { data: null };
 
     const ctx: EmailContext = {
@@ -206,7 +206,7 @@ Deno.serve(withCors(async (req) => {
       quotation: q ? { amount: Number(q.amount), serviceCharge: Number(q.service_charge), totalAmount: Number(q.total_amount), currency: q.currency, validUntil: q.valid_until } : null,
       payment: p ? { amount: Number(p.amount), currency: p.currency, utrNumber: p.utr_number, submittedAt: p.created_at, verifiedAt: p.verified_at, rejectionReason: p.rejection_reason } : null,
       ticket: (ev.event_type === 'TICKET_AVAILABLE' || ev.event_type === 'TICKET_REPLACED') ? { ticketNumber, hasAttachment: attachments.length > 0 } : null,
-      refund: r ? { amountDue: Number(r.amount_due), refundAmount: r.refund_amount ? Number(r.refund_amount) : null, currency: r.currency, reason: r.reason, initiatedAt: r.created_at, refundDate: r.refund_date, refundUtr: r.refund_utr, status: r.status, upiLocked: Boolean(r.locked_at) } : null,
+      refund: r ? { amountDue: Number(r.amount_due), refundAmount: r.refund_amount ? Number(r.refund_amount) : null, currency: r.currency, reason: r.reason, initiatedAt: r.created_at, refundDate: r.refund_date, refundUtr: r.refund_utr, upiLocked: Boolean(r.locked_at) } : null,
     };
 
     const { subject, htmlContent, textContent } = renderTransactionalEmail(ctx);

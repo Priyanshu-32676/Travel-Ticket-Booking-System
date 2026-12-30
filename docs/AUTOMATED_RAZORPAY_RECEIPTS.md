@@ -10,7 +10,18 @@ Checkout failures and dismissals do not mark bookings paid. An uncertain payment
 
 ## Configuration
 
-Use the existing Supabase project. No changes have been deployed by this work.
+Use the existing Supabase project.
+
+### Live status (30 December 2026)
+
+Applied to the live project: migrations `20270102100000` and `20270103100000`, and the functions `create_razorpay_order`, `verify_razorpay_payment`, `razorpay_webhook`, `generate_payment_receipt`, `get_signed_download_url`, `submit_payment`, `upload_admin_payment_qr` and `upload_agency_asset`. Each deployed function is a one-line entry file that imports its source from this repository, pinned to commit `63b558b`. A later change in the repository therefore reaches the live project only after a new deployment with a new commit.
+
+Not finished, so receipt PDFs are not produced yet:
+
+- `20270105090000_service_role_payment_reads.sql` is not applied. Until it is, the receipt worker cannot read `payments` and every receipt stays in `pending`. Payment capture does not depend on it.
+- `process_email_outbox` is still the older version. Deploy it only after that migration: the new version has no built-in fallback contact details, so without read access to `agency_settings` its emails would show none.
+- The Vault secret `receipt_worker_secret` exists. `RECEIPT_WORKER_SECRET` must be set to the same value, and the cron script must be run.
+- No real or test payment has been made against the live project after this rollout.
 
 Set these **Edge Function secrets** in Supabase. Use matching keys from the same Razorpay mode and a separate random webhook secret.
 
