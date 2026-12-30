@@ -319,6 +319,9 @@ export default function AdminBookingDetailPage() {
                 <p className="text-xs font-medium text-emerald-700">
                   Destination locked on {formatDateTime(rf.lockedAt)}
                 </p>
+                {booking.payments?.[0]?.gatewayProvider === 'razorpay' ? (
+                  <p className="text-sm text-slate-700">Issue the refund in Razorpay and confirm it has processed before recording the refund here.</p>
+                ) : null}
 
                 {!rf.proofPath ? (
                   <div className="space-y-2 border-t border-slate-200 pt-3">

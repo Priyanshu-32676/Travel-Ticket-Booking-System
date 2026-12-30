@@ -9,6 +9,8 @@ import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
 import PaymentInstructions from '../../components/payment/PaymentInstructions';
 import PaymentUploadForm from '../../components/payment/PaymentUploadForm';
+import RazorpayCheckout from '../../components/payment/RazorpayCheckout';
+import { razorpayEnabled } from '../../services/razorpayService';
 import QuotationCard from '../../components/payment/QuotationCard';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -218,7 +220,7 @@ export default function BookingDetailsPage() {
     booking?.status === 'payment_rejected';
 
   const canCancel = Boolean(
-    booking?.status && CANCELLABLE_BOOKING_STATUSES.includes(booking.status)
+    booking?.status && !booking.gatewayOrderState && CANCELLABLE_BOOKING_STATUSES.includes(booking.status)
   );
 
   const statusMeta = getBookingStatusMeta(booking?.status);
@@ -440,6 +442,7 @@ export default function BookingDetailsPage() {
           {booking.quotation && booking.quotation.status !== 'draft' ? (
             <QuotationCard
               quotation={booking.quotation}
+              hideAccept
               onReject={handleRejectQuotation}
             />
           ) : null}
@@ -461,7 +464,9 @@ export default function BookingDetailsPage() {
 
               {booking.status === 'quotation_sent' ? (
                 <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
-                  Submitting your payment receipt will automatically accept this quotation and send your payment for verification.
+                  {razorpayEnabled && booking.quotation?.currency === 'INR'
+                    ? 'Opening Razorpay Checkout accepts this quotation.'
+                    : 'Submitting your payment receipt will automatically accept this quotation and send your payment for verification.'}
                 </div>
               ) : null}
 
@@ -475,6 +480,11 @@ export default function BookingDetailsPage() {
                 </div>
               ) : null}
 
+              {razorpayEnabled && booking.quotation?.currency === 'INR' ? (
+                <RazorpayCheckout bookingId={booking.id} quotationId={booking.quotation?.id} onUpdate={fetchDetails} />
+              ) : booking.gatewayOrderState ? (
+                <p role="status">A gateway payment is in progress. Contact the agency for assistance.</p>
+              ) : (<>
               <PaymentInstructions
                 amount={booking.quotation?.totalAmount}
                 currency={booking.quotation?.currency}
@@ -491,6 +501,7 @@ export default function BookingDetailsPage() {
                 currency={booking.quotation?.currency}
                 onSubmitted={fetchDetails}
               />
+              </>)}
             </section>
           ) : null}
 
@@ -499,7 +510,7 @@ export default function BookingDetailsPage() {
               <h2 className="text-lg font-semibold text-slate-900">Payment</h2>
               <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm">
                 <p className="font-medium text-slate-900">
-                  UTR: {booking.payment.utrNumber}
+                  {booking.payment.gatewayProvider === 'razorpay' ? 'Razorpay payment ID' : 'UTR'}: {booking.payment.utrNumber}
                 </p>
                 {booking.payment.status === 'submitted' ? (
                   <p className="mt-1 text-sky-800">
@@ -626,6 +637,8 @@ export default function BookingDetailsPage() {
                       {booking.refund.refundUpiId || 'Original payment method'}
                     </span>
                   </p>
+                ) : booking.payment?.gatewayProvider === 'razorpay' ? (
+                  <p className="text-sm text-slate-700">Your refund will be sent to the original Razorpay payment method.</p>
                 ) : (
                   <div className="space-y-3 border-t border-slate-200 pt-4">
                     <div className="max-w-md">

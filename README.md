@@ -280,6 +280,10 @@ npx supabase functions deploy <function_name> --project-ref <your_project_ref> -
 
 ---
 
+## Razorpay integration
+
+See [Razorpay setup](docs/RAZORPAY_SETUP.md) for configuration, deployment, and refund handling.
+
 ## 🔑 Environment Variables
 
 **Frontend (`.env.local`)**:
