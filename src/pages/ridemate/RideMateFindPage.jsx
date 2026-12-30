@@ -220,8 +220,8 @@ export default function RideMateFindPage() {
   const filterControls = (
     <div className="space-y-4 text-xs">
       <div className="flex items-center justify-between">
-        <span className="font-extrabold uppercase tracking-wide text-[#0B1739]">Filters</span>
-        <button type="button" onClick={clearFilters} className="font-bold text-[#FF6B2C] hover:underline">Clear All</button>
+        <span className="font-bold uppercase tracking-wide text-ink">Filters</span>
+        <button type="button" onClick={clearFilters} className="font-bold text-action-700 hover:underline">Clear All</button>
       </div>
       <div>
         <label htmlFor="filter-vehicle" className="block font-semibold text-[#667085]">Vehicle Type</label>
@@ -278,7 +278,7 @@ export default function RideMateFindPage() {
             <RideLocationSelector value={pickup} onChange={setPickup} placeholder="Pickup location" ariaLabel="Pickup location" iconColor="#FF6B2C" />
           </div>
           <div className="flex items-center justify-center lg:col-span-1">
-            <button type="button" aria-label="Swap locations" onClick={() => { setPickup(destination); setDestination(pickup); }} className="rounded-xl border border-slate-200 p-2.5 text-[#0B1739] hover:bg-slate-50">
+            <button type="button" aria-label="Swap locations" onClick={() => { setPickup(destination); setDestination(pickup); }} className="rounded-xl border border-slate-200 p-2.5 text-ink hover:bg-slate-50">
               <ArrowLeftRight className="h-4 w-4" />
             </button>
           </div>
@@ -293,7 +293,7 @@ export default function RideMateFindPage() {
         </div>
         {searchError ? <div className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">{searchError}</div> : null}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <button type="submit" className="inline-flex items-center gap-2 rounded-xl bg-[#FF6B2C] px-5 py-2.5 text-sm font-bold text-white">
+          <button type="submit" className="inline-flex items-center gap-2 rounded-xl bg-action-700 px-5 py-2.5 text-sm font-bold text-white">
             <Search className="h-4 w-4" /> Search Rides
           </button>
           <div className="flex items-center gap-2">
@@ -303,10 +303,10 @@ export default function RideMateFindPage() {
               <option value="nearest">Sort: Nearest pickup</option>
               <option value="seats">Sort: Most seats</option>
             </select>
-            <button type="button" onClick={() => setViewMode(viewMode === 'list' ? 'map' : 'list')} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-[#0B1739]">
+            <button type="button" onClick={() => setViewMode(viewMode === 'list' ? 'map' : 'list')} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-ink">
               {viewMode === 'list' ? <><MapIcon className="h-3.5 w-3.5" /> Map View</> : <><List className="h-3.5 w-3.5" /> List View</>}
             </button>
-            <button type="button" onClick={() => setMobileFiltersOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-[#0B1739] lg:hidden">
+            <button type="button" onClick={() => setMobileFiltersOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-ink lg:hidden">
               <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
             </button>
           </div>
@@ -328,7 +328,7 @@ export default function RideMateFindPage() {
           ) : error ? (
             <div className="rounded-3xl border border-rose-200 bg-rose-50 p-6 text-center">
               <p className="text-sm font-bold text-rose-800">{error}</p>
-              <button type="button" onClick={() => runSearch()} className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#0B1739] px-4 py-2 text-xs font-bold text-white">
+              <button type="button" onClick={() => runSearch()} className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-ink px-4 py-2 text-xs font-bold text-white">
                 <RefreshCw className="h-3.5 w-3.5" /> Retry
               </button>
             </div>
@@ -345,10 +345,10 @@ export default function RideMateFindPage() {
           ) : hasSearched && filteredRides.length === 0 ? (
             <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
               <Filter className="mx-auto h-10 w-10 text-[#667085]" />
-              <h2 className="mt-3 text-xl font-extrabold text-[#101828]">No matching rides found yet.</h2>
+              <h2 className="mt-3 text-xl font-bold text-[#101828]">No matching rides found yet.</h2>
               <p className="mt-1 text-sm text-[#667085]">Post your travel request so drivers heading your way can discover your journey.</p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
-                <button type="button" onClick={handleRequestRide} className="rounded-xl bg-[#FF6B2C] px-5 py-2.5 text-sm font-bold text-white">Request a Ride</button>
+                <button type="button" onClick={handleRequestRide} className="rounded-xl bg-action-700 px-5 py-2.5 text-sm font-bold text-white">Request a Ride</button>
                 <button type="button" onClick={clearFilters} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-[#101828]">Clear Filters</button>
               </div>
             </div>
@@ -358,16 +358,16 @@ export default function RideMateFindPage() {
                 <div
                   key={r.ride_id}
                   onClick={() => setSelectedRideId(r.ride_id)}
-                  className={`rounded-3xl border bg-white p-5 shadow-sm transition ${selectedRideId === r.ride_id ? 'border-[#FF6B2C]' : 'border-slate-200'}`}
+                  className={`rounded-3xl border bg-white p-5 shadow-sm transition ${selectedRideId === r.ride_id ? 'border-action-700' : 'border-slate-200'}`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0B1739] text-xs font-extrabold text-white">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">
                         {r.driver_initials || 'DR'}
                       </div>
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-extrabold text-[#101828]">{r.driver_name || 'Verified Member'}</span>
+                          <span className="text-sm font-bold text-[#101828]">{r.driver_name || 'Verified Member'}</span>
                           {r.driver_verified ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ShieldCheck className="h-3 w-3" /> Verified</span> : null}
                           {r.college_verified ? <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700">{r.college_name || 'Campus Verified'}</span> : null}
                         </div>
@@ -376,7 +376,7 @@ export default function RideMateFindPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       {hasSearchCriteria && r.match_label ? (
-                        <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-[#FF6B2C]">{r.match_label}</span>
+                        <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-action-700">{r.match_label}</span>
                       ) : previewMode ? (
                         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-[#667085]">Preview Ride</span>
                       ) : null}
@@ -387,7 +387,7 @@ export default function RideMateFindPage() {
                   <div className="mt-4 grid gap-4 sm:grid-cols-12">
                     <div className="space-y-1.5 text-xs sm:col-span-6">
                       <div className="flex items-center gap-2 font-bold text-[#101828]">
-                        <MapPin className="h-3.5 w-3.5 text-[#FF6B2C]" /> {r.pickup_name}
+                        <MapPin className="h-3.5 w-3.5 text-action-700" /> {r.pickup_name}
                       </div>
                       {r.stops?.length ? <div className="pl-5 text-[11px] text-[#667085]">Via: {r.stops.join(' • ')}</div> : null}
                       <div className="flex items-center gap-2 font-bold text-[#101828]">
@@ -411,7 +411,7 @@ export default function RideMateFindPage() {
                       </div>
                       <Link
                         to={previewMode ? `/customer/ridemate/rides/${r.ride_id}?preview=1` : `/customer/ridemate/rides/${r.ride_id}`}
-                        className="mt-2 inline-flex items-center gap-1 rounded-xl bg-[#0B1739] px-4 py-2 text-xs font-bold text-white"
+                        className="mt-2 inline-flex items-center gap-1 rounded-xl bg-ink px-4 py-2 text-xs font-bold text-white"
                       >
                         <Car className="h-3.5 w-3.5" /> View Details
                       </Link>

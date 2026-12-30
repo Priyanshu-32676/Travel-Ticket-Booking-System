@@ -124,7 +124,7 @@ export default function AdminTicketsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="text-3xl font-bold text-ink">
           {needsTicketOnly ? 'Bookings needing tickets' : 'Tickets'}
         </h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -189,7 +189,7 @@ export default function AdminTicketsPage() {
 
         {selectedBooking ? (
           <dl
-            className={`grid gap-x-6 gap-y-4 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2 ${
+            className={`grid gap-x-6 gap-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2 ${
               selectedBooking.travelType === 'Train'
                 ? 'lg:grid-cols-5'
                 : 'lg:grid-cols-4'
@@ -243,12 +243,12 @@ export default function AdminTicketsPage() {
             accept=".pdf,.jpg,.jpeg,.png,.webp"
             required
             onChange={(e) => setFile(e.target.files?.[0] || null)}
-            className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
+            className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
           />
         </div>
 
         {file ? (
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
             <p className="mb-2 text-xs font-medium text-slate-600">
               File preview: {file.name} ({Math.round(file.size / 1024)} KB)
             </p>

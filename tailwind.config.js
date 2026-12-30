@@ -4,6 +4,16 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Brand navy surfaces and the lighter orange used on top of them.
+        ink: {
+          DEFAULT: '#0B1739',
+          soft: '#142650',
+          line: '#2A3C6B',
+        },
+        glow: {
+          DEFAULT: '#FF9A5C',
+          strong: '#FF8438',
+        },
         brand: {
           50: '#eff4fb',
           100: '#dbe6f6',
@@ -20,10 +30,16 @@ export default {
           500: '#f97316',
           600: '#ea580c',
           700: '#c2410c',
+          800: '#9a3412',
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['Hanken Grotesk Variable', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        display: ['Bricolage Grotesque Variable', 'Hanken Grotesk Variable', 'system-ui', 'sans-serif'],
+      },
+      boxShadow: {
+        card: '0 1px 2px rgb(11 23 57 / 0.04), 0 4px 16px -6px rgb(11 23 57 / 0.08)',
+        lift: '0 24px 60px -24px rgb(11 23 57 / 0.35)',
       },
     },
   },

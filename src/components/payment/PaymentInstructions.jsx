@@ -142,7 +142,7 @@ export default function PaymentInstructions({
                 type="button"
                 onClick={() => setZoomed(false)}
                 aria-label="Close enlarged QR code"
-                className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100"
+                className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

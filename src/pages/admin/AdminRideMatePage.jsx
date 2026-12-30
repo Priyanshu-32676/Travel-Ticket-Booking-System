@@ -69,11 +69,11 @@ export default function AdminRideMatePage() {
 
   return (
     <div className="min-h-screen bg-[#F7F9FC] text-[#101828]">
-      <header className="border-b border-white/10 bg-[#0B1739] text-white">
+      <header className="border-b border-white/10 bg-ink text-white">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <ShieldCheck className="h-6 w-6 text-[#FF6B2C]" aria-hidden="true" />
-            <span className="text-lg font-extrabold">RideMate <span className="text-[#FF9158]">Admin</span></span>
+            <ShieldCheck className="h-6 w-6 text-glow" aria-hidden="true" />
+            <span className="text-lg font-bold">RideMate <span className="text-glow">Admin</span></span>
           </div>
           <nav className="flex flex-wrap items-center gap-2 text-xs font-semibold sm:text-sm">
             {ADMIN_TABS.map((t) => (
@@ -81,7 +81,7 @@ export default function AdminRideMatePage() {
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`rounded-lg px-3 py-1.5 transition ${tab === t.id ? 'bg-[#FF6B2C] text-white' : 'text-slate-300 hover:bg-white/10'}`}
+                className={`rounded-lg px-3 py-1.5 transition ${tab === t.id ? 'bg-action-700 text-white' : 'text-slate-300 hover:bg-white/10'}`}
               >
                 {t.label}
               </button>
@@ -97,15 +97,15 @@ export default function AdminRideMatePage() {
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="text-xs font-semibold text-[#667085]">Pending Members</div>
-            <div className="mt-1 text-2xl font-extrabold text-[#101828]">{pending.members?.length ?? 0}</div>
+            <div className="mt-1 text-2xl font-bold text-[#101828]">{pending.members?.length ?? 0}</div>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="text-xs font-semibold text-[#667085]">Pending Vehicles</div>
-            <div className="mt-1 text-2xl font-extrabold text-[#101828]">{pending.vehicles?.length ?? 0}</div>
+            <div className="mt-1 text-2xl font-bold text-[#101828]">{pending.vehicles?.length ?? 0}</div>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="text-xs font-semibold text-[#667085]">Pending Documents</div>
-            <div className="mt-1 text-2xl font-extrabold text-[#101828]">{docs.length}</div>
+            <div className="mt-1 text-2xl font-bold text-[#101828]">{docs.length}</div>
           </div>
         </div>
 
@@ -157,7 +157,7 @@ export default function AdminRideMatePage() {
                   {docs.map((d) => (
                     <li key={d.id} className="flex items-center justify-between border-b pb-2">
                       <span>{formatDocCategory(d.doc_category)}</span>
-                      <button type="button" onClick={() => openDocDrawer(d)} className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B1739] hover:underline">
+                      <button type="button" onClick={() => openDocDrawer(d)} className="inline-flex items-center gap-1 text-xs font-semibold text-ink hover:underline">
                         <Eye className="h-3.5 w-3.5" /> Review
                       </button>
                     </li>
@@ -181,7 +181,7 @@ export default function AdminRideMatePage() {
               <p><strong>Status:</strong> <span className="capitalize">{selectedDoc.status}</span></p>
               {selectedDoc.expires_at ? <p><strong>Expires:</strong> {selectedDoc.expires_at}</p> : null}
               {signedUrl ? (
-                <a href={signedUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block rounded-lg bg-[#0B1739] px-4 py-2 text-xs font-semibold text-white">
+                <a href={signedUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-white">
                   Open Secure 60s Preview
                 </a>
               ) : (

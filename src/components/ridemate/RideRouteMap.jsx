@@ -165,14 +165,14 @@ export default function RideRouteMap({ pickup, destination, stops = [], onRouteL
           <button
             type="button"
             onClick={() => setRecenterTick((t) => t + 1)}
-            className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#0B1739] shadow"
+            className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-ink shadow"
           >
             <Crosshair className="h-3.5 w-3.5" /> Recenter
           </button>
           <button
             type="button"
             onClick={() => setExpanded((e) => !e)}
-            className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#0B1739] shadow"
+            className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-ink shadow"
           >
             {expanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             {expanded ? 'Close' : 'Expand Map'}
@@ -195,7 +195,7 @@ export default function RideRouteMap({ pickup, destination, stops = [], onRouteL
         <button
           type="button"
           onClick={() => setRefreshTick((t) => t + 1)}
-          className="inline-flex items-center gap-1 font-semibold text-[#0B1739] hover:text-[#FF6B2C]"
+          className="inline-flex items-center gap-1 font-semibold text-ink hover:text-action-700"
         >
           <RotateCw className="h-3.5 w-3.5" /> Recalculate
         </button>

@@ -419,11 +419,11 @@ export default function RideMateOfferPage() {
       <RideMateLayout previewMode={isDevPreviewActive()}>
         <div className="mx-auto max-w-xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
           <CheckCircle2 className="mx-auto h-12 w-12 text-[#12B76A]" />
-          <h1 className="mt-4 text-2xl font-extrabold text-[#101828]">Ride Published</h1>
-          <p className="mt-2 text-sm text-[#667085]">Reference: <span className="font-mono font-bold text-[#0B1739]">{publishedRef}</span></p>
+          <h1 className="mt-4 text-2xl font-bold text-[#101828]">Ride Published</h1>
+          <p className="mt-2 text-sm text-[#667085]">Reference: <span className="font-mono font-bold text-ink">{publishedRef}</span></p>
           <p className="mt-1 text-xs text-[#667085]">{pickup?.displayName} &rarr; {destination?.displayName}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <button type="button" onClick={() => { setPublishedRef(''); setStep(1); }} className="rounded-xl bg-[#FF6B2C] px-5 py-2.5 text-sm font-bold text-white">
+            <button type="button" onClick={() => { setPublishedRef(''); setStep(1); }} className="rounded-xl bg-action-700 px-5 py-2.5 text-sm font-bold text-white">
               Offer Another Ride
             </button>
             <Link to="/ridemate" className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-[#101828]">
@@ -438,8 +438,8 @@ export default function RideMateOfferPage() {
   const summaryPanel = (
     <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-extrabold uppercase tracking-wide text-[#0B1739]">Live Journey Summary</h3>
-        <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold text-[#FF6B2C]">Step 0{step}/05</span>
+        <h3 className="text-sm font-bold uppercase tracking-wide text-ink">Live Journey Summary</h3>
+        <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold text-action-700">Step 0{step}/05</span>
       </div>
 
       {hasValidRoute ? (
@@ -452,7 +452,7 @@ export default function RideMateOfferPage() {
 
       <div className="space-y-2.5 text-xs">
         <div className="flex items-start gap-2">
-          <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-[#FF6B2C]" />
+          <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-action-700" />
           <div>
             <div className="font-semibold text-[#667085]">Pickup</div>
             <div className="font-bold text-[#101828]">{pickup?.displayName || 'Not selected'}</div>
@@ -460,7 +460,7 @@ export default function RideMateOfferPage() {
         </div>
         {stops.length > 0 ? (
           <div className="flex items-start gap-2">
-            <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-[#0B1739]" />
+            <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-ink" />
             <div>
               <div className="font-semibold text-[#667085]">Intermediate Stops</div>
               <div className="font-medium text-[#101828]">{stops.map((s) => s.displayName).join(' • ')}</div>
@@ -517,7 +517,7 @@ export default function RideMateOfferPage() {
             key={lbl}
             type="button"
             onClick={() => { if (idx + 1 <= step) setStep(idx + 1); }}
-            className={step === idx + 1 ? 'text-[#FF6B2C]' : step > idx + 1 ? 'text-[#12B76A]' : 'text-[#667085]'}
+            className={step === idx + 1 ? 'text-action-700' : step > idx + 1 ? 'text-[#12B76A]' : 'text-[#667085]'}
           >
             {lbl}
           </button>
@@ -528,7 +528,7 @@ export default function RideMateOfferPage() {
         <button
           type="button"
           onClick={() => setMobileSummaryOpen((o) => !o)}
-          className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-[#0B1739] shadow-sm"
+          className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-ink shadow-sm"
         >
           <span>Live Journey Summary &amp; Map</span>
           {mobileSummaryOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -545,12 +545,12 @@ export default function RideMateOfferPage() {
               <button
                 type="button"
                 onClick={() => { setPickup(destination); setDestination(pickup); }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1739]"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink"
               >
                 <ArrowLeftRight className="h-3.5 w-3.5" /> Swap Pickup &amp; Destination
               </button>
               <RideLocationSelector value={destination} onChange={setDestination} placeholder="Destination location" ariaLabel="Destination location" iconColor="#12B76A" />
-              <button type="button" onClick={handleStep1Continue} className="w-full rounded-xl bg-[#FF6B2C] py-3 text-sm font-bold text-white">
+              <button type="button" onClick={handleStep1Continue} className="w-full rounded-xl bg-action-700 py-3 text-sm font-bold text-white">
                 Continue to Schedule
               </button>
             </div>
@@ -579,7 +579,7 @@ export default function RideMateOfferPage() {
               </div>
               <div className="flex gap-3">
                 <button type="button" onClick={() => setStep(1)} className="flex-1 rounded-xl border border-slate-300 py-3 text-sm font-semibold">Back</button>
-                <button type="button" onClick={handleStep2Continue} className="flex-1 rounded-xl bg-[#FF6B2C] py-3 text-sm font-bold text-white">Continue to Vehicle</button>
+                <button type="button" onClick={handleStep2Continue} className="flex-1 rounded-xl bg-action-700 py-3 text-sm font-bold text-white">Continue to Vehicle</button>
               </div>
             </div>
           ) : null}
@@ -605,10 +605,10 @@ export default function RideMateOfferPage() {
                       type="button"
                       disabled={!eligible}
                       onClick={() => handleSelectVehicle(v)}
-                      className={`relative rounded-2xl border-2 p-4 text-left transition ${selected ? 'border-[#FF6B2C] bg-orange-50/40' : 'border-slate-200'} ${!eligible ? 'cursor-not-allowed opacity-60' : 'hover:border-slate-300'}`}
+                      className={`relative rounded-2xl border-2 p-4 text-left transition ${selected ? 'border-action-700 bg-orange-50/40' : 'border-slate-200'} ${!eligible ? 'cursor-not-allowed opacity-60' : 'hover:border-slate-300'}`}
                     >
                       {selected ? (
-                        <span className="absolute right-3 top-3 rounded-full bg-[#FF6B2C] p-0.5 text-white">
+                        <span className="absolute right-3 top-3 rounded-full bg-action-700 p-0.5 text-white">
                           <Check className="h-3.5 w-3.5" />
                         </span>
                       ) : null}
@@ -619,7 +619,7 @@ export default function RideMateOfferPage() {
                         <div className="text-sm font-bold text-[#101828]">{v.manufacturer} {v.model}</div>
                         <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>{badgeLabel}</span>
                       </div>
-                      <div className="mt-1.5 inline-block rounded border-2 border-slate-800 bg-amber-50 px-2 py-0.5 font-mono text-xs font-extrabold tracking-wider text-slate-900">
+                      <div className="mt-1.5 inline-block rounded border-2 border-slate-800 bg-amber-50 px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-slate-900">
                         {formatRegistrationNumber(v.registration_number)}
                       </div>
                       <div className="mt-2 text-xs text-[#667085]">
@@ -633,7 +633,7 @@ export default function RideMateOfferPage() {
                 })}
                 <Link
                   to="/customer/ridemate/vehicles/new"
-                  className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 p-4 text-center text-sm font-bold text-[#0B1739] hover:border-[#FF6B2C] hover:text-[#FF6B2C]"
+                  className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 p-4 text-center text-sm font-bold text-ink hover:border-action-700 hover:text-action-700"
                 >
                   <Plus className="mb-1 h-5 w-5" />
                   + Add New Vehicle
@@ -708,7 +708,7 @@ export default function RideMateOfferPage() {
 
               <div className="flex gap-3">
                 <button type="button" onClick={() => setStep(2)} className="flex-1 rounded-xl border border-slate-300 py-3 text-sm font-semibold">Back</button>
-                <button type="button" onClick={handleStep3Continue} className="flex-1 rounded-xl bg-[#FF6B2C] py-3 text-sm font-bold text-white">Continue to Preferences</button>
+                <button type="button" onClick={handleStep3Continue} className="flex-1 rounded-xl bg-action-700 py-3 text-sm font-bold text-white">Continue to Preferences</button>
               </div>
             </div>
           ) : null}
@@ -754,7 +754,7 @@ export default function RideMateOfferPage() {
               </div>
               <div className="flex gap-3">
                 <button type="button" onClick={() => setStep(3)} className="flex-1 rounded-xl border border-slate-300 py-3 text-sm font-semibold">Back</button>
-                <button type="button" onClick={() => setStep(5)} className="flex-1 rounded-xl bg-[#FF6B2C] py-3 text-sm font-bold text-white">Review &amp; Publish</button>
+                <button type="button" onClick={() => setStep(5)} className="flex-1 rounded-xl bg-action-700 py-3 text-sm font-bold text-white">Review &amp; Publish</button>
               </div>
             </div>
           ) : null}
@@ -765,8 +765,8 @@ export default function RideMateOfferPage() {
 
               <div className="rounded-2xl border border-slate-200 p-4">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase text-[#0B1739]"><MapPin className="h-3.5 w-3.5 text-[#FF6B2C]" /> A. Journey Details</span>
-                  <button type="button" onClick={() => setStep(1)} className="inline-flex items-center gap-1 text-xs font-bold text-[#FF6B2C]"><Edit3 className="h-3 w-3" /> Edit</button>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-ink"><MapPin className="h-3.5 w-3.5 text-action-700" /> A. Journey Details</span>
+                  <button type="button" onClick={() => setStep(1)} className="inline-flex items-center gap-1 text-xs font-bold text-action-700"><Edit3 className="h-3 w-3" /> Edit</button>
                 </div>
                 <div className="grid gap-1 text-xs text-[#667085]">
                   <div>Pickup: <strong className="text-[#101828]">{pickup?.displayName || 'Not set'}</strong></div>
@@ -778,8 +778,8 @@ export default function RideMateOfferPage() {
 
               <div className="rounded-2xl border border-slate-200 p-4">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase text-[#0B1739]"><Calendar className="h-3.5 w-3.5 text-[#FF6B2C]" /> B. Schedule</span>
-                  <button type="button" onClick={() => setStep(2)} className="inline-flex items-center gap-1 text-xs font-bold text-[#FF6B2C]"><Edit3 className="h-3 w-3" /> Edit</button>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-ink"><Calendar className="h-3.5 w-3.5 text-action-700" /> B. Schedule</span>
+                  <button type="button" onClick={() => setStep(2)} className="inline-flex items-center gap-1 text-xs font-bold text-action-700"><Edit3 className="h-3 w-3" /> Edit</button>
                 </div>
                 <div className="grid gap-1 text-xs text-[#667085]">
                   <div>Departure: <strong className="text-[#101828]">{formatISTDateTime(journeyDate, departureTime)}</strong></div>
@@ -790,8 +790,8 @@ export default function RideMateOfferPage() {
 
               <div className="rounded-2xl border border-slate-200 p-4">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase text-[#0B1739]"><Car className="h-3.5 w-3.5 text-[#FF6B2C]" /> C. Vehicle Details</span>
-                  <button type="button" onClick={() => setStep(3)} className="inline-flex items-center gap-1 text-xs font-bold text-[#FF6B2C]"><Edit3 className="h-3 w-3" /> Edit</button>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-ink"><Car className="h-3.5 w-3.5 text-action-700" /> C. Vehicle Details</span>
+                  <button type="button" onClick={() => setStep(3)} className="inline-flex items-center gap-1 text-xs font-bold text-action-700"><Edit3 className="h-3 w-3" /> Edit</button>
                 </div>
                 {selectedVehicle ? (
                   <div className="flex items-center gap-4 text-xs text-[#667085]">
@@ -809,8 +809,8 @@ export default function RideMateOfferPage() {
 
               <div className="rounded-2xl border border-slate-200 p-4">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase text-[#0B1739]"><Users className="h-3.5 w-3.5 text-[#FF6B2C]" /> D. Ride Preferences</span>
-                  <button type="button" onClick={() => setStep(4)} className="inline-flex items-center gap-1 text-xs font-bold text-[#FF6B2C]"><Edit3 className="h-3 w-3" /> Edit</button>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-ink"><Users className="h-3.5 w-3.5 text-action-700" /> D. Ride Preferences</span>
+                  <button type="button" onClick={() => setStep(4)} className="inline-flex items-center gap-1 text-xs font-bold text-action-700"><Edit3 className="h-3 w-3" /> Edit</button>
                 </div>
                 <div className="grid gap-1 text-xs text-[#667085]">
                   <div>Visibility: <strong className="text-[#101828]">{VISIBILITY_LABELS[visibility]}</strong></div>
@@ -830,8 +830,8 @@ export default function RideMateOfferPage() {
 
               <div className="flex flex-wrap gap-3">
                 <button type="button" onClick={() => setStep(4)} className="rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold">Back</button>
-                <button type="button" disabled={submitting} onClick={() => handleSaveOrPublish(false)} className="rounded-xl border border-[#0B1739] px-4 py-3 text-sm font-bold text-[#0B1739] disabled:opacity-50">Save as Draft</button>
-                <button type="button" disabled={!canPublish} onClick={() => handleSaveOrPublish(true)} className="flex-1 rounded-xl bg-[#FF6B2C] py-3 text-sm font-bold text-white disabled:opacity-50">
+                <button type="button" disabled={submitting} onClick={() => handleSaveOrPublish(false)} className="rounded-xl border border-ink px-4 py-3 text-sm font-bold text-ink disabled:opacity-50">Save as Draft</button>
+                <button type="button" disabled={!canPublish} onClick={() => handleSaveOrPublish(true)} className="flex-1 rounded-xl bg-action-700 py-3 text-sm font-bold text-white disabled:opacity-50">
                   {submitting ? 'Publishing...' : 'Publish Ride'}
                 </button>
               </div>

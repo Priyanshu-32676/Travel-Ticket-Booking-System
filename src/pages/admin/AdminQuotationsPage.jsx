@@ -150,7 +150,7 @@ export default function AdminQuotationsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Quotations</h1>
+          <h1 className="text-3xl font-bold text-ink">Quotations</h1>
           <p className="mt-1 text-sm text-slate-600">
             Create draft quotations, send them to customers, and track responses.
           </p>

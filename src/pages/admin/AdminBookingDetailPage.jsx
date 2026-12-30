@@ -288,7 +288,7 @@ export default function AdminBookingDetailPage() {
         }
         return (
           <div className="space-y-4 text-sm">
-            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-1">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-1">
               <p className="font-semibold text-slate-900">
                 Full refund due: {formatCurrency(rf.amountDue, rf.currency)}
               </p>
@@ -330,7 +330,7 @@ export default function AdminBookingDetailPage() {
                       accept=".jpg,.jpeg,.png,.webp"
                       disabled={busy}
                       onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                      className="block w-full text-xs text-slate-600 file:mr-2 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-2.5 file:py-1.5 file:text-xs file:font-medium"
+                      className="block w-full text-xs text-slate-600 file:mr-2 file:rounded-lg file:border file:border-slate-300 file:bg-white file:px-2.5 file:py-1.5 file:text-xs file:font-medium"
                     />
                     {proofFile ? (
                       <button
@@ -465,13 +465,13 @@ export default function AdminBookingDetailPage() {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Back to All Bookings</span>
         </Link>
-        <h1 className="mt-2 text-2xl font-bold text-slate-900">Manage booking</h1>
+        <h1 className="mt-2 text-3xl font-bold text-ink">Manage booking</h1>
       </div>
 
       {conflictNotice ? (
         <div
           role="alert"
-          className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+          className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
         >
           {conflictNotice}
         </div>
@@ -603,7 +603,7 @@ export default function AdminBookingDetailPage() {
                 Passengers ({booking.passengers?.length || 0})
               </h2>
               {booking.passengers?.length ? (
-                <ul className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200">
+                <ul className="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200">
                   {booking.passengers.map((p, idx) => (
                     <li
                       key={p.id || idx}
@@ -633,7 +633,7 @@ export default function AdminBookingDetailPage() {
                 <h2 className="text-lg font-semibold text-slate-900">
                   Quotations
                 </h2>
-                <ul className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200 text-sm">
+                <ul className="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200 text-sm">
                   {booking.quotations.map((q) => (
                     <li
                       key={q.id}

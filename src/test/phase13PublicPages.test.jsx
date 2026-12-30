@@ -45,17 +45,17 @@ describe('Phase 13C Public Pages (Services, Contact, Policy)', () => {
     );
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Travel services for\s*every journey\./i);
-    expect(screen.getByRole('heading', { name: /Normal Train Booking/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Tatkal Booking Assistance/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Train Ticket Booking/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Tatkal/i)).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Flight Ticket Booking/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Bus Ticket Booking/i })).toBeInTheDocument();
     expect(screen.getByText(/Your journey\./i)).toBeInTheDocument();
 
     const buttons = screen.getAllByRole('button', { name: /Request Booking/i });
-    fireEvent.click(buttons[1]); // Tatkal Booking Assistance
+    fireEvent.click(buttons[0]); // Train Ticket Booking
     const state = JSON.parse(screen.getByTestId('booking-probe').textContent);
     expect(state.serviceType).toBe('train');
-    expect(state.bookingType).toBe('tatkal');
+    expect(state.bookingType).toBe('normal');
   });
 
   it('renders ContactPage with dynamic tel:, mailto:, and address', () => {

@@ -48,7 +48,7 @@ export default function RideMateVehiclesPage() {
           <h1 className="text-2xl font-bold text-[#101828]">My Vehicles</h1>
           <p className="text-sm text-[#667085]">Manage your vehicles and keep their verification documents up to date.</p>
         </div>
-        <Link to="/customer/ridemate/vehicles/new" className="inline-flex items-center gap-2 rounded-xl bg-[#FF6B2C] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#FF9158]">
+        <Link to="/customer/ridemate/vehicles/new" className="inline-flex items-center gap-2 rounded-xl bg-action-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-action-800">
           <Plus className="h-4 w-4" /> Add Vehicle
         </Link>
       </div>
@@ -60,7 +60,7 @@ export default function RideMateVehiclesPage() {
           <Car className="mx-auto h-10 w-10 text-slate-400" aria-hidden="true" />
           <h2 className="mt-3 text-base font-bold text-[#101828]">No vehicles registered yet.</h2>
           <p className="mt-1 text-sm text-[#667085]">Add your bike, scooter or car to start preparing for shared journeys.</p>
-          <Link to="/customer/ridemate/vehicles/new" className="mt-5 inline-block rounded-xl bg-[#FF6B2C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#FF9158]">
+          <Link to="/customer/ridemate/vehicles/new" className="mt-5 inline-block rounded-xl bg-action-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-action-800">
             Register Your First Vehicle
           </Link>
         </div>

@@ -43,9 +43,9 @@ export default function RideMateRideDetailsPage() {
     return (
       <RideMateLayout previewMode={previewMode}>
         <div className="mx-auto max-w-xl rounded-3xl border border-rose-200 bg-white p-8 text-center shadow-sm">
-          <h1 className="text-xl font-extrabold text-[#101828]">Ride Unavailable</h1>
+          <h1 className="text-xl font-bold text-[#101828]">Ride Unavailable</h1>
           <p className="mt-2 text-sm text-[#667085]">{error || 'This ride is no longer available.'}</p>
-          <Link to={previewMode ? '/customer/ridemate/find?preview=1' : '/customer/ridemate/find'} className="mt-5 inline-block rounded-xl bg-[#FF6B2C] px-5 py-2.5 text-sm font-bold text-white">
+          <Link to={previewMode ? '/customer/ridemate/find?preview=1' : '/customer/ridemate/find'} className="mt-5 inline-block rounded-xl bg-action-700 px-5 py-2.5 text-sm font-bold text-white">
             Back to Search
           </Link>
         </div>
@@ -58,7 +58,7 @@ export default function RideMateRideDetailsPage() {
   return (
     <RideMateLayout previewMode={previewMode}>
       <div className="mb-4">
-        <Link to={previewMode ? '/customer/ridemate/find?preview=1' : '/customer/ridemate/find'} className="text-xs font-bold text-[#0B1739] hover:underline">
+        <Link to={previewMode ? '/customer/ridemate/find?preview=1' : '/customer/ridemate/find'} className="text-xs font-bold text-ink hover:underline">
           &larr; Back to Find a Ride
         </Link>
       </div>
@@ -67,12 +67,12 @@ export default function RideMateRideDetailsPage() {
         <div className="space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#0B1739] text-sm font-extrabold text-white">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">
                 {ride.driver_initials || 'DR'}
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-lg font-extrabold text-[#101828]">{ride.driver_name || 'Verified Member'}</h1>
+                  <h1 className="text-lg font-bold text-[#101828]">{ride.driver_name || 'Verified Member'}</h1>
                   {ride.driver_verified ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ShieldCheck className="h-3 w-3" /> Verified</span> : null}
                 </div>
                 <div className="font-mono text-xs text-[#667085]">{ride.ride_reference}</div>
@@ -84,7 +84,7 @@ export default function RideMateRideDetailsPage() {
           </div>
 
           <div className="space-y-2 rounded-2xl bg-slate-50 p-4 text-xs">
-            <div className="flex items-center gap-2 font-bold text-[#101828]"><MapPin className="h-4 w-4 text-[#FF6B2C]" /> {ride.pickup_name} {ride.pickup_area ? `(${ride.pickup_area})` : ''}</div>
+            <div className="flex items-center gap-2 font-bold text-[#101828]"><MapPin className="h-4 w-4 text-action-700" /> {ride.pickup_name} {ride.pickup_area ? `(${ride.pickup_area})` : ''}</div>
             {ride.stops?.length ? <div className="pl-6 text-[#667085]">Stops: {ride.stops.join(' • ')}</div> : null}
             <div className="flex items-center gap-2 font-bold text-[#101828]"><MapPin className="h-4 w-4 text-[#12B76A]" /> {ride.destination_name} {ride.destination_area ? `(${ride.destination_area})` : ''}</div>
           </div>

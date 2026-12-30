@@ -55,7 +55,7 @@ export default function MyTicketsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">My tickets</h1>
+        <h1 className="text-3xl font-bold text-ink">My tickets</h1>
         <p className="mt-1 text-sm text-slate-600">
           Download your issued tickets using secure links once payment is verified.
         </p>
