@@ -46,7 +46,7 @@ Last updated: 31 December 2026 (IST). Branch: `claude/vigilant-newton-dt435o`.
 
 1. **Legal advice** on private vehicles, pillion passengers and insurance in each state. See `docs/ridemate/` and `docs/ridemate/LEGAL_DRAFTS.md`.
 2. **Deploy the website code in this branch.** Phone confirmation, settings and safety reports need its admin screens.
-3. **Someone who reviews documents and reads safety reports daily.** One designated reviewer is set up, so members can now upload documents.
+3. **Someone who reviews documents and reads safety reports daily.** One designated reviewer is set up. The website still hides document upload while `VITE_RIDEMATE_ENROLLMENT_ONLY=true`.
 4. **A map tile provider.** The maps still use the public OpenStreetMap tile server, which is not meant for production traffic.
 5. **Restrict the Geoapify key** to the production domain. It is a browser key, so anyone can see it.
 6. **Schedule the clean-up job.**
