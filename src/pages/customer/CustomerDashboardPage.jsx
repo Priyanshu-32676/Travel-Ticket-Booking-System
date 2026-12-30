@@ -1,178 +1,80 @@
+import RecentPayments from '../../components/payment/RecentPayments';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, FileText, PlusCircle } from 'lucide-react';
-import EmptyState from '../../components/common/EmptyState';
+import { Bell, CalendarDays, FileText, PlusCircle, Ticket, Users } from 'lucide-react';
 import ErrorState from '../../components/common/ErrorState';
-import LoadingState from '../../components/common/LoadingState';
-import StatusBadge from '../../components/common/StatusBadge';
 import CustomerAnnouncement from '../../components/announcements/CustomerAnnouncement';
+import StatusBadge from '../../components/common/StatusBadge';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getCustomerDashboardData } from '../../services/bookingService';
+import { listMyTickets } from '../../services/ticketService';
 import { formatDate, getBookingStatusMeta } from '../../utils/formatters';
+
+function BookingGroup({ title, items, empty }) {
+  return <section className="card-surface motion-enter p-4 sm:p-5">
+    <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+    {items.length ? <ul className="mt-3 divide-y divide-slate-200">{items.map(b => {
+      const meta = getBookingStatusMeta(b.status);
+      const action = b.status === 'payment_rejected' ? 'Retry payment' : b.status === 'payment_pending' ? 'View payment'
+        : b.status === 'quotation_sent' ? 'View quotation' : 'View booking';
+      return <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+        <div className="min-w-0"><p className="font-semibold text-slate-900">{b.source} → {b.destination}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600"><span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4" /> {formatDate(b.journeyDate)}</span><span>{b.travelType}</span><span className="inline-flex items-center gap-1"><Users className="h-4 w-4" /> {b.passengerCount} passenger(s)</span></p>
+          <p className="text-xs text-slate-500">{b.reference}</p></div>
+        <div className="flex flex-wrap items-center gap-2"><StatusBadge label={meta.label} variant={meta.variant} />
+          <Link className="btn-secondary" to={'/customer/bookings/' + b.id}>{action}</Link>
+        </div>
+      </li>;
+    })}</ul> : <p className="mt-2 text-sm text-slate-600">{empty}</p>}
+  </section>;
+}
 
 export default function CustomerDashboardPage() {
   useDocumentTitle('Dashboard');
   const { user } = useAuth();
-  const customerName = user?.user_metadata?.full_name || '';
-
   const [dashboard, setDashboard] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [tickets, setTickets] = useState([]);
   const [error, setError] = useState('');
-
-  async function loadDashboard() {
-    setLoading(true);
-    setError('');
-    const result = await getCustomerDashboardData();
-    if (result.error) {
-      setError(result.error);
-      setDashboard(null);
-    } else {
-      setDashboard(result.data);
-    }
+  const [loading, setLoading] = useState(true);
+  async function load() {
+    setLoading(true); setError('');
+    const [result, ticketResult] = await Promise.all([getCustomerDashboardData(), listMyTickets()]);
+    if (result.error) setError(result.error);
+    else setDashboard(result.data);
+    setTickets((ticketResult.data || []).slice(0, 3));
     setLoading(false);
   }
-
-  useEffect(() => {
-    loadDashboard();
-  }, []);
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-brand-700">
-            Welcome{customerName ? `, ${customerName}` : ''}
-          </p>
-          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Overview of your booking requests, pending payments, and issued tickets.
-          </p>
-        </div>
-        <Link to="/customer/bookings/new" className="btn-primary">
-          <PlusCircle className="h-4 w-4" aria-hidden="true" />
-          <span>New booking</span>
-        </Link>
+  useEffect(() => { load(); }, []);
+  return <div className="animate-page-fade space-y-5">
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div><p className="text-sm font-medium text-brand-700">Welcome{user?.user_metadata?.full_name ? ', ' + user.user_metadata.full_name : ''}</p>
+        <h1 className="text-2xl font-bold text-slate-900">Your travel dashboard</h1>
+        <p className="text-sm text-slate-600">Manage your journeys and see what needs your attention.</p></div>
+      <Link className="btn-primary" to="/customer/bookings/new"><PlusCircle className="h-4 w-4" /> Book a Ticket</Link>
+    </header>
+    <CustomerAnnouncement />
+    {loading && <div role="status" className="card-surface space-y-3 p-5"><div className="skeleton h-5 w-1/3 rounded" /><div className="skeleton h-12 rounded" /></div>}
+    {!loading && error && <ErrorState message={error} onRetry={load} />}
+    {!loading && !error && dashboard && <>
+      <BookingGroup title="Upcoming journeys" items={dashboard.upcoming || []} empty="No upcoming confirmed journeys." />
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <BookingGroup title="Active booking requests" items={dashboard.activeRequests || []} empty="No active requests." />
+        <BookingGroup title="Payments to review" items={dashboard.paymentRequests || []} empty="No payments need your attention." />
       </div>
-
-      <CustomerAnnouncement />
-
-      {loading ? <LoadingState label="Loading dashboard..." /> : null}
-      {!loading && error ? (
-        <ErrorState message={error} onRetry={loadDashboard} />
-      ) : null}
-
-      {!loading && !error && dashboard ? (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="card-surface p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                Total bookings
-              </p>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
-                {dashboard.totalBookings}
-              </p>
-            </div>
-            <div className="card-surface p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                Pending bookings
-              </p>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
-                {dashboard.pendingBookings}
-              </p>
-            </div>
-            <div className="card-surface p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                Confirmed bookings
-              </p>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
-                {dashboard.confirmedBookings}
-              </p>
-            </div>
-            <div className="card-surface p-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                Pending payments
-              </p>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
-                {dashboard.pendingPayments}
-              </p>
-            </div>
-          </div>
-
-          <div className="card-surface flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
-            <div className="flex items-center gap-2 text-slate-700">
-              <Bell className="h-4 w-4 text-brand-800" aria-hidden="true" />
-              <span>
-                Unread notifications:{' '}
-                <strong className="text-slate-900">
-                  {dashboard.unreadNotifications}
-                </strong>
-              </span>
-            </div>
-            <Link
-              to="/customer/notifications"
-              className="font-medium text-brand-800 hover:underline"
-            >
-              View notifications
-            </Link>
-          </div>
-
-          {dashboard.recentBookings.length === 0 ? (
-            <EmptyState
-              icon={FileText}
-              title="No recent booking activity"
-              description="Start a new booking request to receive a quotation from the agency."
-              action={
-                <Link to="/customer/bookings/new" className="btn-primary">
-                  Send booking request
-                </Link>
-              }
-            />
-          ) : (
-            <section className="card-surface p-6">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold text-slate-900">
-                  Recent bookings
-                </h2>
-                <Link
-                  to="/customer/bookings"
-                  className="text-sm font-medium text-brand-800 hover:underline"
-                >
-                  View all
-                </Link>
-              </div>
-              <ul className="mt-4 divide-y divide-slate-200">
-                {dashboard.recentBookings.map((item) => {
-                  const statusMeta = getBookingStatusMeta(item.status);
-                  return (
-                    <li
-                      key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
-                    >
-                      <div>
-                        <Link
-                          to={`/customer/bookings/${item.id}`}
-                          className="font-semibold text-brand-900 hover:underline"
-                        >
-                          {item.reference}
-                        </Link>
-                        <p className="text-slate-600">
-                          {item.travelType} · {item.source} to {item.destination} ·{' '}
-                          {formatDate(item.journeyDate)}
-                        </p>
-                      </div>
-                      <StatusBadge
-                        label={statusMeta.label}
-                        variant={statusMeta.variant}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-        </>
-      ) : null}
-    </div>
-  );
+      <RecentPayments />
+      <section className="card-surface motion-enter p-5"><div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-lg font-semibold"><Ticket className="h-5 w-5" /> Recent tickets</h2>
+        <Link to="/customer/tickets" className="text-sm font-medium text-brand-800 hover:underline">My tickets</Link></div>
+        {tickets.length ? <ul className="mt-3 divide-y divide-slate-200">{tickets.map(t => <li key={t.id} className="py-2 text-sm">
+          <Link className="font-medium text-brand-800 hover:underline" to={'/customer/bookings/' + t.bookingId}>{t.source} → {t.destination}</Link>
+          <p className="text-slate-600">{t.bookingReference} · {formatDate(t.journeyDate)}</p></li>)}</ul>
+          : <p className="mt-2 text-sm text-slate-600">Issued tickets will appear here.</p>}
+      </section>
+      <div className="flex flex-wrap items-center gap-4 text-sm">
+        <Link className="btn-secondary" to="/customer/notifications"><Bell className="h-4 w-4" /> Notifications ({dashboard.unreadNotifications} unread)</Link>
+        <Link className="btn-secondary" to="/customer/history"><FileText className="h-4 w-4" /> View history</Link>
+      </div>
+    </>}
+  </div>;
 }

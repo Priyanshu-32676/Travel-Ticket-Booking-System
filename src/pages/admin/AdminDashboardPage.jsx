@@ -1,9 +1,11 @@
+import PaymentMonitoring from '../../components/payment/PaymentMonitoring';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CreditCard, Inbox, Ticket } from 'lucide-react';
+import { ArrowRight, Inbox, Ticket } from 'lucide-react';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import AdminAnnouncementForm from '../../components/announcements/AdminAnnouncementForm';
+import RailRadarUsageCard from '../../components/train/RailRadarUsageCard';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
@@ -17,7 +19,6 @@ const STAT_CARDS = [
   { key: 'totalBookings', label: 'Total bookings' },
   { key: 'pendingRequests', label: 'Pending requests' },
   { key: 'quotationsSent', label: 'Quotations sent' },
-  { key: 'paymentsToVerify', label: 'Payments to verify' },
   { key: 'confirmedBookings', label: 'Confirmed bookings' },
 ];
 
@@ -59,10 +60,10 @@ export default function AdminDashboardPage() {
           icon: Inbox,
         },
         {
-          label: 'Payments to verify',
-          count: stats.paymentsToVerify ?? 0,
-          to: '/admin/payments?filter=needs_action',
-          icon: CreditCard,
+          label: 'Under review',
+          count: stats.underReview ?? 0,
+          to: '/admin/bookings?status=under_review',
+          icon: Inbox,
         },
         {
           label: 'Bookings needing tickets',
@@ -74,7 +75,7 @@ export default function AdminDashboardPage() {
     : [];
 
   return (
-    <div className="space-y-8">
+    <div className="animate-page-fade space-y-6">
       <div>
         <p className="text-sm font-medium text-brand-700">
           Welcome, Admin{adminName ? ` — ${adminName}` : ''}
@@ -84,8 +85,6 @@ export default function AdminDashboardPage() {
           Review items that need action and track overall booking activity.
         </p>
       </div>
-
-      <AdminAnnouncementForm />
 
       {loading ? <LoadingState label="Loading dashboard..." /> : null}
       {!loading && error ? (
@@ -101,7 +100,7 @@ export default function AdminDashboardPage() {
             >
               Needs action
             </h2>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {needsActionItems.map(({ label, count, to, icon: Icon }) => (
                 <Link
                   key={label}
@@ -137,7 +136,7 @@ export default function AdminDashboardPage() {
             >
               Overview
             </h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {STAT_CARDS.map(({ key, label }) => (
                 <div key={key} className="card-surface p-5">
                   <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
@@ -151,6 +150,7 @@ export default function AdminDashboardPage() {
             </div>
           </section>
 
+          <PaymentMonitoring />
           <section aria-labelledby="latest-feedback-heading" className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2
@@ -210,6 +210,11 @@ export default function AdminDashboardPage() {
           </section>
         </>
       ) : null}
+      <details className="card-surface p-4">
+        <summary className="cursor-pointer font-semibold text-slate-900">Customer announcements</summary>
+        <div className="mt-4"><AdminAnnouncementForm /></div>
+      </details>
+      <RailRadarUsageCard />
     </div>
   );
 }

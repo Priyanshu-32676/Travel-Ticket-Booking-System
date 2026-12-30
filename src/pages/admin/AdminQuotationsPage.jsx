@@ -7,11 +7,9 @@ import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { razorpayEnabled } from '../../services/razorpayService';
 import {
   createDraftQuotation,
   expireOverdueQuotations,
-  getMyPaymentDetails,
   listAdminBookings,
   listAdminQuotations,
   sendQuotation,
@@ -39,14 +37,12 @@ export default function AdminQuotationsPage() {
     notes: '',
   });
   const [submitting, setSubmitting] = useState(false);
-  const [hasPaymentDetails, setHasPaymentDetails] = useState(false);
 
   async function loadQuotations() {
     setLoading(true);
     setError('');
-    const [result, payResult, bookingsResult] = await Promise.all([
+    const [result, bookingsResult] = await Promise.all([
       listAdminQuotations(),
-      getMyPaymentDetails(),
       listAdminBookings({ sort: 'created_desc' }),
     ]);
     if (result.error) {
@@ -76,9 +72,6 @@ export default function AdminQuotationsPage() {
       }
     }
 
-    setHasPaymentDetails(
-      Boolean(payResult.data?.accountHolderName && payResult.data?.upiId)
-    );
     setLoading(false);
   }
 
@@ -170,15 +163,6 @@ export default function AdminQuotationsPage() {
           Expire overdue quotations
         </button>
       </div>
-
-      {!razorpayEnabled && !hasPaymentDetails ? (
-        <div
-          role="status"
-          className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
-        >
-          Only the assigned admin can send a quotation, and payment details must be saved in My Payment Details first.
-        </div>
-      ) : null}
 
       <form onSubmit={handleSubmit} className="card-surface space-y-4 p-6">
         <h2 className="text-base font-semibold text-slate-900">
@@ -360,7 +344,7 @@ export default function AdminQuotationsPage() {
                     {q.status === 'draft' ? (
                       <button
                         type="button"
-                        disabled={!razorpayEnabled && !hasPaymentDetails}
+                        disabled={false}
                         onClick={() => handleSend(q.id)}
                         className="font-medium text-brand-800 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
                       >

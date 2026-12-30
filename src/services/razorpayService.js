@@ -31,34 +31,49 @@ async function invoke(name, body) {
     if (error?.context?.json) {
       try { code = (await error.context.json())?.error; } catch { /* Use the fallback message. */ }
     }
-    const message = code === 'AMOUNT_BELOW_MINIMUM' || code?.includes('razorpay_orders_minimum_paise')
+    const message = code === 'PAYMENT_PROCESSING' || code === 'PAYMENT_ALREADY_EXISTS'
+      ? 'A payment may already exist. Refresh payment status before trying again.'
+      : code === 'AMOUNT_BELOW_MINIMUM' || code?.includes('razorpay_orders_minimum_paise')
       ? 'Razorpay payments must be at least ₹1.'
       : code === 'AUTH_REQUIRED' || error?.context?.status === 401 ? 'Please sign in again to pay.'
         : code === 'EMAIL_NOT_CONFIRMED' ? 'Please verify your email before paying.'
         : code === 'FORBIDDEN_ROLE' ? 'This account cannot pay for bookings.'
         : code === 'ROLE_CHECK_FAILED' ? 'Unable to verify your account permissions. Please try again.'
         : 'Unable to complete the payment request. If money was deducted, check your booking before trying again.';
-    throw new Error(message);
+    const failure = new Error(message);
+    failure.code = code;
+    throw failure;
   }
   return data;
 }
 
-export async function openRazorpayCheckout({ bookingId, quotationId, onResult, onDismiss, onFailure }) {
+export function refreshRazorpayPayment(bookingId) {
+  return invoke('verify_razorpay_payment', { booking_id: bookingId });
+}
+
+export async function openRazorpayCheckout({ bookingId, quotationId, onResult, onDismiss, onFailure, onVerifying }) {
   await loadCheckout();
   const order = await invoke('create_razorpay_order', { booking_id: bookingId, quotation_id: quotationId });
+  let verifying = false;
   const checkout = new window.Razorpay({
     key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
     name: 'YatraSetu Travels', description: 'Travel booking payment',
     handler: async (response) => {
+      if (verifying) return;
+      verifying = true;
+      onVerifying?.();
       try {
         const result = await invoke('verify_razorpay_payment', response);
         onResult(result.status === 'payment_verified');
-      } catch { onResult(false); }
+      } catch (error) {
+        if (error.code === 'INVALID_SIGNATURE') onResult(false, 'verification_failed');
+        else onResult(false);
+      }
     },
-    modal: { ondismiss: onDismiss },
+    modal: { ondismiss: () => { if (!verifying) onDismiss?.(); } },
   });
   checkout.on('payment.failed', (response) => {
-    onFailure?.(response?.error?.description || 'Payment failed. Please try again.');
+    if (!verifying) onFailure?.(response?.error?.description || 'Payment was not completed.');
   });
   checkout.open();
 }

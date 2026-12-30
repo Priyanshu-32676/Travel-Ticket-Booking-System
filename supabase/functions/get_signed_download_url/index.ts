@@ -28,8 +28,8 @@ Deno.serve(withCors(async (req) => {
   let filePath = '';
 
   if (receipt_id) {
-    const { data, error } = await userClient.from('payment_receipts').select('file_path').eq('id', receipt_id).single();
-    if (error || !data) return new Response(JSON.stringify({ error: 'UNAUTHORIZED_OR_NOT_FOUND' }), { status: 403 });
+    const { data, error } = await userClient.from('payment_receipts').select('file_path,generation_state').eq('id', receipt_id).single();
+    if (error || !data?.file_path || (data.generation_state && data.generation_state !== 'ready')) return new Response(JSON.stringify({ error: 'UNAUTHORIZED_OR_NOT_FOUND' }), { status: 403 });
     bucket = 'payment-receipts';
     filePath = data.file_path;
   } else if (ticket_id) {
@@ -72,7 +72,7 @@ Deno.serve(withCors(async (req) => {
   const adminClient = createClient(supabaseUrl, serviceKey);
   const { data: signed, error: signErr } = await adminClient.storage
     .from(bucket)
-    .createSignedUrl(filePath, 60);
+    .createSignedUrl(filePath, 60, receipt_id && body.download === true ? { download: 'payment-receipt.pdf' } : undefined);
 
   if (signErr || !signed) {
     return new Response(JSON.stringify({ error: 'SIGNED_URL_FAILED' }), { status: 500 });

@@ -8,7 +8,7 @@ export function formatDate(value, pattern = 'dd MMM yyyy') {
 }
 
 export function formatDateTime(value) {
-  return formatDate(value, 'dd MMM yyyy, hh:mm a');
+  return formatIndiaDateTime(value);
 }
 
 export function formatIndiaDate(value) {
@@ -20,6 +20,16 @@ export function formatIndiaDate(value) {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
+  }).format(date);
+}
+
+export function formatIndiaDateTime(value) {
+  if (!value) return '';
+  const date = typeof value === 'string' ? parseISO(value) : new Date(value);
+  if (!isValid(date)) return '';
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hour12: true,
   }).format(date);
 }
 

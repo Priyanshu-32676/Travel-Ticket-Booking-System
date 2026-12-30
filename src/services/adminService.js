@@ -72,15 +72,20 @@ export async function getAdminDashboardStats() {
       { data: bookings, error: bErr },
       { data: payments, error: pErr },
       { data: tickets, error: tErr },
+      { count: underReview, error: reviewErr },
+      { count: rejectedPayments, error: rejectedErr },
     ] = await Promise.all([
       supabase.from('bookings').select('id, status'),
       supabase.from('payments').select('id, status'),
       supabase.from('tickets').select('booking_id'),
+      supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'under_review'),
+      supabase.from('payments').select('id', { count: 'exact', head: true }).eq('status', 'rejected'),
     ]);
 
     if (bErr) return { data: null, error: toFriendlyError(bErr) };
     if (pErr) return { data: null, error: toFriendlyError(pErr) };
     if (tErr) return { data: null, error: toFriendlyError(tErr) };
+    if (reviewErr || rejectedErr) return { data: null, error: toFriendlyError(reviewErr || rejectedErr) };
 
     const bRows = bookings || [];
     const pRows = payments || [];
@@ -89,6 +94,8 @@ export async function getAdminDashboardStats() {
     return {
       data: {
         totalBookings: bRows.length,
+        underReview: underReview || 0,
+        rejectedPayments: rejectedPayments || 0,
         newRequests: bRows.filter((b) => b.status === 'request_submitted').length,
         pendingRequests: bRows.filter(
           (b) => b.status === 'request_submitted' || b.status === 'under_review'

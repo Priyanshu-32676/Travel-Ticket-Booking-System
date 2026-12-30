@@ -1,5 +1,5 @@
 import { withCors } from '../_shared/cors.ts';
-import { authenticateCustomer, clients, credentials, json, razorpay } from '../_shared/razorpay.ts';
+import { authenticateCustomer, clients, credentials, json, razorpay, reconcileOrder, recoverCreatingOrder } from '../_shared/razorpay.ts';
 
 Deno.serve(withCors(async (req) => {
   if (req.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
@@ -18,8 +18,18 @@ Deno.serve(withCors(async (req) => {
   if (!Number.isSafeInteger(order.amount_paise) || order.amount_paise < 100) {
     return json({ error: 'AMOUNT_BELOW_MINIMUM' }, 400);
   }
-  if (order.state === 'creating' && !order.fresh) return json({ error: 'ORDER_RECONCILIATION_REQUIRED' }, 409);
   let orderId = order.gateway_order_id;
+  if (order.state === 'creating' && !order.fresh) {
+    try { orderId = await recoverCreatingOrder(order); } catch { return json({ error: 'ORDER_RECONCILIATION_REQUIRED' }, 503); }
+    if (!orderId) return json({ error: 'ORDER_RECONCILIATION_REQUIRED' }, 409);
+    order.state = 'ready';
+  }
+  if (!order.fresh && order.state === 'ready' && orderId) {
+    try {
+      const reconciliation = await reconcileOrder(orderId);
+      if (reconciliation.status !== 'unpaid') return json({ error: 'PAYMENT_PROCESSING' }, 409);
+    } catch { return json({ error: 'PAYMENT_PROCESSING' }, 503); }
+  }
   if (order.fresh) {
     // A timeout may still create an order. Leave the reservation in creating state for reconciliation.
     let created;

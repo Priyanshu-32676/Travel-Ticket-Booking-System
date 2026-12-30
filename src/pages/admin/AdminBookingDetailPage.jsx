@@ -217,19 +217,12 @@ export default function AdminBookingDetailPage() {
       case 'payment_rejected':
         return (
           <p className="text-sm text-slate-600">
-            Waiting for customer payment submission.
+            Waiting for the customer to complete Razorpay Checkout.
           </p>
         );
       case 'receipt_submitted':
       case 'payment_verification':
-        return (
-          <Link
-            to="/admin/payments?filter=needs_action"
-            className="btn-primary w-full"
-          >
-            Verify payment
-          </Link>
-        );
+        return <p className="text-sm text-slate-600">This is a historical payment awaiting verification. Manual payment approval is disabled.</p>;
       case 'payment_verified':
         return (
           <div className="space-y-3">
@@ -289,6 +282,9 @@ export default function AdminBookingDetailPage() {
               Refund record is being processed.
             </p>
           );
+        }
+        if (booking.payments?.[0]?.gatewayProvider === 'razorpay') {
+          return <p className="text-sm text-slate-600">Refund status is synchronized from Razorpay. Manage any authorized refund in your Razorpay dashboard.</p>;
         }
         return (
           <div className="space-y-4 text-sm">

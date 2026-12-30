@@ -29,10 +29,13 @@ Deno.serve(withCors(async (req) => {
     return new Response(JSON.stringify({ error: 'AUTH_REQUIRED' }), { status: 401 });
   }
 
+  const { data: role } = await userClient.from('user_roles').select('role').eq('user_id', user.id).single();
+  if (role?.role !== 'admin') return new Response(JSON.stringify({ error: 'FORBIDDEN_ROLE' }), { status: 403 });
+
   const form = await req.formData();
   const assetType = String(form.get('asset_type') || '');
   const file = form.get('file') as File | null;
-  if (!['logo', 'payment_qr'].includes(assetType) || !file || file.size <= 0 || file.size > MAX_BYTES) {
+  if (assetType !== 'logo' || !file || file.size <= 0 || file.size > MAX_BYTES) {
     return new Response(JSON.stringify({ error: 'VALIDATION_ERROR' }), { status: 400 });
   }
 

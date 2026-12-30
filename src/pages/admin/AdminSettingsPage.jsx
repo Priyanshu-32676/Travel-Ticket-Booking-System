@@ -113,7 +113,7 @@ export default function AdminSettingsPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Agency settings</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Manage agency contact details, logo, payment defaults, and Tatkal settings.
+          Manage agency contact details, logo, and Tatkal settings.
         </p>
       </div>
 
@@ -201,21 +201,9 @@ export default function AdminSettingsPage() {
 
         <section className="card-surface space-y-4 p-6">
           <h2 className="text-base font-semibold text-slate-900">
-            Payment &amp; Tatkal settings
+            Currency &amp; Tatkal settings
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="set-upi" className="field-label">
-                Default UPI ID
-              </label>
-              <input
-                id="set-upi"
-                type="text"
-                value={form.upiId}
-                onChange={updateField('upiId')}
-                className="field-input"
-              />
-            </div>
             <div>
               <label htmlFor="set-currency" className="field-label">
                 Currency

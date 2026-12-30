@@ -1,11 +1,13 @@
 import { Suspense, lazy } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import LoadingState from '../components/common/LoadingState';
 import PublicLayout from '../components/layout/PublicLayout';
 import ProtectedRoute from './ProtectedRoute';
 import RoleRoute from './RoleRoute';
 
 import HomePage from '../pages/public/HomePage';
+import AboutPage from '../pages/public/AboutPage';
+const LiveTrainStatusPage = lazy(() => import('../pages/public/LiveTrainStatusPage'));
 import ServicesPage from '../pages/public/ServicesPage';
 import ContactPage from '../pages/public/ContactPage';
 import PolicyPage from '../pages/public/PolicyPage';
@@ -35,6 +37,9 @@ const NotificationsPage = lazy(
   () => import('../pages/customer/NotificationsPage')
 );
 const ProfilePage = lazy(() => import('../pages/customer/ProfilePage'));
+const CustomerPaymentsPage = lazy(() => import('../pages/customer/CustomerPaymentsPage'));
+const PaymentSuccessPage = lazy(() => import('../pages/customer/PaymentSuccessPage'));
+const CustomerHistoryPage = lazy(() => import('../pages/customer/CustomerHistoryPage'));
 
 const AdminDashboardPage = lazy(
   () => import('../pages/admin/AdminDashboardPage')
@@ -55,14 +60,12 @@ const AdminPaymentsPage = lazy(
   () => import('../pages/admin/AdminPaymentsPage')
 );
 const AdminTicketsPage = lazy(() => import('../pages/admin/AdminTicketsPage'));
-const AdminPaymentDetailsPage = lazy(
-  () => import('../pages/admin/AdminPaymentDetailsPage')
-);
 const AdminSettingsPage = lazy(
   () => import('../pages/admin/AdminSettingsPage')
 );
 const AdminReportsPage = lazy(() => import('../pages/admin/AdminReportsPage'));
 const AdminFeedbackPage = lazy(() => import('../pages/admin/AdminFeedbackPage'));
+const AdminHistoryPage = lazy(() => import('../pages/admin/AdminHistoryPage'));
 
 export default function AppRoutes() {
   return (
@@ -72,6 +75,8 @@ export default function AppRoutes() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/services" element={<ServicesPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/live-train-status" element={<LiveTrainStatusPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/terms" element={<PolicyPage type="terms" />} />
           <Route path="/privacy" element={<PolicyPage type="privacy" />} />
@@ -99,7 +104,12 @@ export default function AppRoutes() {
               <Route path="bookings/new" element={<NewBookingPage />} />
               <Route path="bookings" element={<MyBookingsPage />} />
               <Route path="bookings/:id" element={<BookingDetailsPage />} />
+              <Route path="bookings/:id/payment-success" element={<PaymentSuccessPage />} />
+              <Route path="payments" element={<CustomerPaymentsPage />} />
               <Route path="tickets" element={<MyTicketsPage />} />
+              <Route path="trains" element={<Navigate to="/customer/live-train-status" replace />} />
+              <Route path="live-train-status" element={<LiveTrainStatusPage customerAccess />} />
+              <Route path="history" element={<CustomerHistoryPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="profile" element={<ProfilePage />} />
             </Route>
@@ -121,10 +131,11 @@ export default function AppRoutes() {
               <Route path="tickets" element={<AdminTicketsPage />} />
               <Route
                 path="my-payment-details"
-                element={<AdminPaymentDetailsPage />}
+                element={<AdminPaymentsPage />}
               />
               <Route path="settings" element={<AdminSettingsPage />} />
               <Route path="reports" element={<AdminReportsPage />} />
+              <Route path="history" element={<AdminHistoryPage />} />
               <Route path="feedback" element={<AdminFeedbackPage />} />
             </Route>
           </Route>

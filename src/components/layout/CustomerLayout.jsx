@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   Bell,
+  History,
   FileText,
   LayoutDashboard,
   LogOut,
   Menu,
   PlusCircle,
   Ticket,
+  TrainFront,
   User,
   X,
 } from 'lucide-react';
@@ -48,7 +50,10 @@ export default function CustomerLayout() {
     { to: '/customer', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/customer/bookings/new', label: 'New Booking', icon: PlusCircle },
     { to: '/customer/bookings', label: 'My Bookings', icon: FileText, end: true },
+    { to: '/customer/live-train-status', label: 'Live Train Status', icon: TrainFront },
     { to: '/customer/tickets', label: 'My Tickets', icon: Ticket },
+    { to: '/customer/payments', label: 'Payment history', icon: History, end: true },
+    { to: '/customer/history', label: 'Travel history', icon: History, end: true },
     {
       to: '/customer/notifications',
       label: 'Notifications',
