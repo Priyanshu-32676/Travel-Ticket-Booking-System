@@ -5,6 +5,13 @@ function getApiKey() {
   return String(import.meta.env.VITE_GEOAPIFY_API_KEY ?? '').trim();
 }
 
+// 401 and 403 mean Geoapify refused our key (wrong key, or this website is not on its allowed list).
+// Retrying cannot fix that, so say so and show the code for whoever looks after the site.
+function failure(res, message) {
+  if (res.status === 401 || res.status === 403) return `The location service refused this website (code ${res.status}). Please contact YatraSetu support.`;
+  return `${message} Please try again. (code ${res.status})`;
+}
+
 export function normalizeGeoapifyFeature(feature) {
   const p = feature?.properties ?? {};
   const coords = feature?.geometry?.coordinates ?? [];
@@ -41,7 +48,7 @@ export async function autocompleteLocation(query, { signal } = {}) {
   const url = `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(clean)}&filter=countrycode:in&limit=8&apiKey=${encodeURIComponent(apiKey)}`;
   const res = await fetch(url, { signal });
   if (res.status === 429) return { results: [], error: 'Too many location requests. Please wait a moment.' };
-  if (!res.ok) return { results: [], error: 'Unable to fetch location suggestions.' };
+  if (!res.ok) return { results: [], error: failure(res, 'Unable to fetch location suggestions.') };
 
   const data = await res.json();
   const seen = new Set();
@@ -62,9 +69,10 @@ export async function reverseGeocodeLocation(lat, lon, { signal } = {}) {
   if (!apiKey) return { location: null, error: 'Reverse geocoding is not configured.' };
 
   const url = `https://api.geoapify.com/v1/geocode/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&apiKey=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, { signal });
+  let res;
+  try { res = await fetch(url, { signal }); } catch { return { location: null, error: 'Could not reach the location service. Check your connection and try again.' }; }
   if (res.status === 429) return { location: null, error: 'Rate limit reached. Please try again.' };
-  if (!res.ok) return { location: null, error: 'Unable to resolve address for this location.' };
+  if (!res.ok) return { location: null, error: failure(res, 'Unable to find the address of this place.') };
 
   const data = await res.json();
   const first = data?.features?.[0];
@@ -83,7 +91,7 @@ export async function fetchRoadRoute(waypoints, { signal } = {}) {
   const url = `https://api.geoapify.com/v1/routing?waypoints=${encodeURIComponent(wpParam)}&mode=drive&apiKey=${encodeURIComponent(apiKey)}`;
   const res = await fetch(url, { signal });
   if (res.status === 429) return { route: null, error: 'Routing rate limit reached.' };
-  if (!res.ok) return { route: null, error: 'Road route unavailable.' };
+  if (!res.ok) return { route: null, error: failure(res, 'Road route unavailable.') };
 
   const data = await res.json();
   const feat = data?.features?.[0];
