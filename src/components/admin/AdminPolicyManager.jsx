@@ -75,15 +75,18 @@ export default function AdminPolicyManager() {
     }
     setSaving(true);
     setError('');
-    const { error: uErr } = await supabase
+    const { data: updatedRow, error: uErr } = await supabase
       .from('agency_settings')
       .update({ [currentPolicy.dbField]: currentDraft })
-      .eq('id', settingsId);
+      .eq('id', settingsId)
+      .select(`id, ${currentPolicy.dbField}`)
+      .maybeSingle();
     setSaving(false);
     setConfirming(false);
-    if (uErr) {
-      setError(uErr.message);
-      toast.error(uErr.message);
+    if (uErr || !updatedRow) {
+      const msg = uErr?.message || 'Update failed: no agency settings row was updated.';
+      setError(msg);
+      toast.error(msg);
       return;
     }
     setPublished((prev) => ({ ...prev, [activeKey]: currentDraft }));

@@ -8,7 +8,11 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint src",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:db:refunds": "node supabase/tests/phase9_pglite.mjs",
+    "test:db:payments": "node supabase/tests/phase10_pglite.mjs",
+    "test:db": "npm run test:db:refunds && npm run test:db:payments",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
@@ -20,7 +24,9 @@
     "react-router-dom": "^7.1.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^4.3.4",

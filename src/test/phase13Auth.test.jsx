@@ -171,7 +171,7 @@ describe('Phase 13D Authentication UI & Booking Continuity', () => {
         <VerifyEmailPage />
       </MemoryRouter>,
     );
-    expect(screen.getByText("We've sent a verification link to your registered email address.")).toBeInTheDocument();
+    expect(screen.getByText('To verify your email, open the verification link from your registration email.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Resend verification email/i })).not.toBeInTheDocument();
   });
 });

@@ -15,7 +15,16 @@ describe('Phase 13C.2 AdminPolicyManager', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
-    mockUpdate.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
+    mockUpdate.mockReturnValue({
+      eq: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          maybeSingle: vi.fn().mockResolvedValue({
+            data: { id: 'settings-1', terms_and_conditions: 'Updated terms draft' },
+            error: null,
+          }),
+        }),
+      }),
+    });
     vi.mocked(supabase.from).mockReturnValue({
       select: vi.fn().mockReturnValue({
         limit: vi.fn().mockReturnValue({
@@ -57,7 +66,13 @@ describe('Phase 13C.2 AdminPolicyManager', () => {
   });
 
   it('handles permission/update errors gracefully without clearing draft', async () => {
-    mockUpdate.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: { message: 'Forbidden: admin only' } }) });
+    mockUpdate.mockReturnValue({
+      eq: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          maybeSingle: vi.fn().mockResolvedValue({ data: null, error: { message: 'Forbidden: admin only' } }),
+        }),
+      }),
+    });
     render(<AdminPolicyManager />);
     await screen.findByDisplayValue('Published terms');
 

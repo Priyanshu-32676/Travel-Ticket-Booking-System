@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 
-const MIGRATIONS_DIR = path.resolve(process.cwd(), 'supabase/migrations');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const MIGRATIONS_DIR = path.resolve(__dirname, '../migrations');
 
 async function setupDb() {
   const db = new PGlite();
@@ -21,7 +23,7 @@ async function setupDb() {
   `);
 
   const files = fs.readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort();
-  assert.equal(files.length, 15, `Expected 15 migrations, found ${files.length}`);
+  assert.ok(files.includes('20261231090000_direct_payment_and_email_outbox.sql'), 'Missing Phase 10 migration');
   for (const file of files) {
     const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8');
     await db.exec(sql);

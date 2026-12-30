@@ -8,6 +8,7 @@ import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { createBookingRequest } from '../../services/bookingService';
 import { formatDate } from '../../utils/formatters';
+import { getTodayIST } from '../../utils/istDate';
 
 const TRAVEL_TYPES = [
   { value: 'Flight', label: 'Flight' },
@@ -42,6 +43,12 @@ export default function NewBookingPage() {
       ? 'Bus'
       : 'Flight';
 
+  const initialBookingType = initialTravelType === 'Train' && navState.bookingType === 'tatkal' ? 'tatkal' : 'normal';
+  const rawCount = Number(navState.passengers);
+  const initialCount = Number.isInteger(rawCount) && rawCount > 0
+    ? Math.min(rawCount, initialBookingType === 'tatkal' ? maxTatkalPassengers : 9)
+    : 1;
+
   const [step, setStep] = useState(1);
   const stepHeadingRef = useRef(null);
 
@@ -50,15 +57,16 @@ export default function NewBookingPage() {
     source: navState.origin || '',
     destination: navState.destination || '',
     journeyDate: navState.travelDate || '',
-    trainCategory: navState.bookingType === 'tatkal' ? 'Tatkal' : 'Normal',
     returnDate: '',
     specialRequirements: '',
-    bookingType: 'normal',
+    bookingType: initialBookingType,
     trainNumberOrName: '',
     trainClass: '',
     boardingStation: '',
   });
-  const [passengers, setPassengers] = useState([{ ...EMPTY_PASSENGER }]);
+  const [passengers, setPassengers] = useState(() =>
+    Array.from({ length: initialCount }, () => ({ ...EMPTY_PASSENGER })),
+  );
   const [journeyErrors, setJourneyErrors] = useState({});
   const [passengerErrors, setPassengerErrors] = useState({ list: '', items: [] });
   const [submitting, setSubmitting] = useState(false);
@@ -66,7 +74,7 @@ export default function NewBookingPage() {
 
   const isTrain = journey.travelType === 'Train';
   const isTatkal = isTrain && journey.bookingType === 'tatkal';
-  const todayIso = new Date().toISOString().split('T')[0];
+  const todayIso = getTodayIST();
 
   function moveStep(nextStep) {
     setStep(nextStep);
