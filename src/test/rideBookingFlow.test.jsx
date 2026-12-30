@@ -7,12 +7,17 @@ import RideMateBookingPage from '../pages/ridemate/RideMateBookingPage';
 import RideMateMyRidesPage from '../pages/ridemate/RideMateMyRidesPage';
 import { RideSettingsPanel } from '../components/ridemate/RideAdminPanels';
 import * as service from '../services/rideBookingService';
+import * as payments from '../services/ridePaymentService';
 import * as rideService from '../services/rideService';
 import { readableRideError } from '../services/rideRpc';
 import { explainMatch, luggageCode, repeatDates } from '../utils/rideFormat';
 
 vi.mock('../services/rideBookingService');
 vi.mock('../services/rideService');
+vi.mock('../services/ridePaymentService', async (original) => {
+  const real = await original();
+  return { ...Object.fromEntries(Object.keys(real).map((k) => [k, vi.fn()])), rupees: real.rupees };
+});
 vi.mock('../components/ridemate/RideMateLayout', () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock('../components/ridemate/RideRouteMap', () => ({ default: () => <div data-testid="map" /> }));
 vi.mock('../components/ridemate/RideLocationSelector', () => ({ default: ({ ariaLabel, value }) => <span>{ariaLabel}: {value?.displayName}</span> }));
@@ -42,6 +47,8 @@ beforeEach(() => {
   service.getRideMessages.mockResolvedValue({ data: [], error: null });
   service.getRideLocation.mockResolvedValue({ data: null, error: null });
   service.subscribeToRideBooking.mockReturnValue(() => {});
+  payments.getRideContributions.mockResolvedValue({});
+  payments.getRideBookingPayment.mockResolvedValue({ data: { amount_paise: 0 }, error: null });
 });
 
 describe('seat request form', () => {

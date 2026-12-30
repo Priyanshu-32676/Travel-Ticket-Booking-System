@@ -20,9 +20,11 @@ import RideMateLayout from '../../components/ridemate/RideMateLayout';
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
 import RideLocationSelector from '../../components/ridemate/RideLocationSelector';
 import RideRouteMap from '../../components/ridemate/RideRouteMap';
+import RideContributionFields from '../../components/ridemate/RideContributionFields';
 import { DEV_PREVIEW_DATA, isDevPreviewActive } from '../../services/rideDevPreview';
 import { getMyRideVehicles, TWO_WHEELER_TYPES } from '../../services/rideVehicleService';
 import { cancelRide, computeMaxOfferableSeats, configureRide, createRide, publishRide, updateRide } from '../../services/rideService';
+import { getPayoutAccount, getRidePaymentSettings, maxContributionRupees, savePayoutAccount, setRideContribution } from '../../services/ridePaymentService';
 import { LUGGAGE_LABELS, luggageCode } from '../../utils/rideFormat';
 import { AuthContext } from '../../context/AuthContext';
 
@@ -186,6 +188,9 @@ export default function RideMateOfferPage() {
   const [draftBase, setDraftBase] = useState('');
   const [instantBooking, setInstantBooking] = useState(false);
   const [comfort, setComfort] = useState({ ac: false, smoking: false, pets: false });
+  const [paySettings, setPaySettings] = useState({ payments_enabled: false });
+  const [share, setShare] = useState(0);
+  const [payout, setPayout] = useState({ upi: '', name: '' });
   const [submitting, setSubmitting] = useState(false);
   const [publishedRef, setPublishedRef] = useState('');
   const [error, setError] = useState('');
@@ -240,6 +245,8 @@ export default function RideMateOfferPage() {
     getMyRideVehicles().then(({ data }) => {
       setVehicles(data);
     });
+    getRidePaymentSettings().then(setPaySettings);
+    getPayoutAccount().then((a) => { if (a) setPayout({ upi: a.upi_id, name: a.account_name }); });
   }, []);
 
   const selectedVehicle = vehicles.find((v) => v.id === selectedVehicleId) || null;
@@ -289,6 +296,11 @@ export default function RideMateOfferPage() {
   const hasValidSchedule = !isDepartureInPastIST(journeyDate, departureTime);
   const hasValidVehicle = Boolean(selectedVehicle && isVehicleEligible(selectedVehicle) && maxOfferable >= 1 && seatsOffered >= 1 && seatsOffered <= maxOfferable);
   const canPublish = hasValidRoute && routeState.routeStatus !== 'error' && routeState.routeStatus !== 'loading' && hasValidSchedule && hasValidVehicle && safetyAccepted && !submitting;
+
+  const maxShare = maxContributionRupees({
+    settings: paySettings, vehicleType: selectedVehicle?.vehicle_type, occupants: existingOccupants, seats: seatsOffered,
+    distanceMeters: isCurrentRouteReady ? routeState.distanceMeters : null,
+  });
 
   const estimatedArrival = useMemo(
     () => computeEstimatedArrivalIST(journeyDate, departureTime, durationMinutes != null ? durationMinutes * 60 : null),
@@ -428,6 +440,11 @@ export default function RideMateOfferPage() {
         },
       });
       if (rErr) { setSubmitting(false); setError(rErr); return; }
+      if (paySettings.payments_enabled) {
+        const { error: aErr } = share > 0 ? await savePayoutAccount(payout) : { error: null };
+        const { error: sErr } = aErr ? { error: aErr } : await setRideContribution(currentDraftId, share);
+        if (sErr) { setSubmitting(false); setError(sErr); return; }
+      }
     }
 
     if (publishNow && currentDraftId) {
@@ -790,6 +807,7 @@ export default function RideMateOfferPage() {
                   </label>
                 ))}
               </div>
+              {paySettings.payments_enabled ? <RideContributionFields max={maxShare} value={share} onChange={setShare} payout={payout} onPayoutChange={setPayout} /> : null}
               <div>
                 <label htmlFor="offer-notes" className="block text-xs font-semibold text-[#667085]">Additional Instructions</label>
                 <textarea id="offer-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Pickup landmark or timing notes..." />
@@ -861,6 +879,7 @@ export default function RideMateOfferPage() {
                   {selectedVehicle && TWO_WHEELER_TYPES.includes(selectedVehicle.vehicle_type) ? (
                     <div>Helmet availability: <strong className="text-[#101828]">{helmetAvailable ? 'Spare helmet available' : 'Passenger must bring helmet'}</strong></div>
                   ) : null}
+                  {paySettings.payments_enabled ? <div>Petrol and toll share: <strong className="text-[#101828]">{share ? `₹${share} per seat` : 'Free'}</strong></div> : null}
                   <div>Additional instructions: <strong className="text-[#101828]">{notes || 'None'}</strong></div>
                 </div>
               </div>

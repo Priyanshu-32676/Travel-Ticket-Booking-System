@@ -9,6 +9,7 @@ import RideMateOfferPage, {
 } from '../pages/ridemate/RideMateOfferPage';
 import { DEV_PREVIEW_DATA, isDevPreviewActive } from '../services/rideDevPreview';
 import * as rideVehicleService from '../services/rideVehicleService';
+import * as ridePayments from '../services/ridePaymentService';
 import * as rideService from '../services/rideService';
 import { AuthContext } from '../context/AuthContext';
 
@@ -106,6 +107,14 @@ vi.mock('../services/rideVehicleService', async (importOriginal) => {
   };
 });
 
+vi.mock('../services/ridePaymentService', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getRidePaymentSettings: vi.fn(),
+  getPayoutAccount: vi.fn(),
+  savePayoutAccount: vi.fn(),
+  setRideContribution: vi.fn(),
+}));
+
 vi.mock('../services/rideService', async (importOriginal) => {
   const actual = await importOriginal();
   return {
@@ -143,6 +152,8 @@ describe('RideMateOfferPage behavioral workflow', () => {
     vi.clearAllMocks();
     mockRouteBehavior = { status: 'success', distanceMeters: 11700, durationSeconds: 660 };
     mockUserId = 'user-1';
+    ridePayments.getRidePaymentSettings.mockResolvedValue({ payments_enabled: false });
+    ridePayments.getPayoutAccount.mockResolvedValue(null);
     vi.mocked(isDevPreviewActive).mockReturnValue(false);
     vi.mocked(rideVehicleService.getMyRideVehicles).mockResolvedValue({
       data: DEV_PREVIEW_DATA.vehicles,
@@ -305,6 +316,37 @@ describe('RideMateOfferPage behavioral workflow', () => {
     fireEvent.click(screen.getByRole('button', { name: /Save as Draft/i }));
     await waitFor(() => expect(rideService.createRide).toHaveBeenCalledTimes(1));
     expect(rideService.publishRide).not.toHaveBeenCalled();
+  });
+
+  it('saves the petrol share and UPI ID before publishing, and hides both while payments are off', async () => {
+    const toReview = async () => {
+      await completeStep1And2();
+      fireEvent.click(screen.getByText(/Honda CB350/i));
+      fireEvent.click(screen.getByRole('button', { name: /Continue to Preferences/i }));
+    };
+    const off = renderOfferPage();
+    await toReview();
+    expect(screen.queryByText('Petrol and toll share')).not.toBeInTheDocument();
+    off.unmount();
+    sessionStorage.clear();
+
+    ridePayments.getRidePaymentSettings.mockResolvedValue({ payments_enabled: true, car_paise_per_km: 800, two_wheeler_paise_per_km: 250 });
+    ridePayments.savePayoutAccount.mockResolvedValue({ data: {}, error: null });
+    ridePayments.setRideContribution.mockResolvedValue({ data: {}, error: null });
+    renderOfferPage();
+    await toReview();
+    expect(await screen.findByText(/At most ₹14 for this trip/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Amount per seat/i), { target: { value: '12' } });
+    fireEvent.change(screen.getByLabelText('Your UPI ID'), { target: { value: 'dev@okbank' } });
+    fireEvent.change(screen.getByLabelText('Name on that account'), { target: { value: 'Dev' } });
+    fireEvent.click(screen.getByRole('button', { name: /Review & Publish/i }));
+    expect(screen.getByText('₹12 per seat')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /Publish Ride/i }));
+    await screen.findByText(/Ride Published/i);
+    expect(ridePayments.savePayoutAccount).toHaveBeenCalledWith({ upi: 'dev@okbank', name: 'Dev' });
+    expect(ridePayments.setRideContribution).toHaveBeenCalledWith('ride-12345678', 12);
+    expect(ridePayments.setRideContribution.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(rideService.publishRide).mock.invocationCallOrder[0]);
   });
 
   it('allows retry after failed publication', async () => {

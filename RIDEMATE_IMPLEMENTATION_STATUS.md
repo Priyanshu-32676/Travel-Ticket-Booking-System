@@ -35,7 +35,7 @@ Last updated: 31 December 2026 (IST). Branch: `claude/vigilant-newton-dt435o`.
 
 ## Not built
 
-- Contributions, fuel and toll estimates, ride payments, refunds, settlements and the driver contribution dashboard. The existing business model for this pilot is free ride matching, and the legal position on taking money in private vehicles is unresolved.
+- Automatic payouts and refunds, and a driver earnings page. Petrol and toll payments are built but not deployed and switched off: see `docs/ridemate/CONTRIBUTION_PAYMENTS.md`. The legal position on taking money in private vehicles is unresolved, so the pilot stays free.
 - Intermediate stops in the offer form, saved places, and college or community rides.
 - PWA install and offline support.
 - Analytics beyond the admin counts.
@@ -66,9 +66,9 @@ Last updated: 31 December 2026 (IST). Branch: `claude/vigilant-newton-dt435o`.
 
 | Check | Result |
 | --- | --- |
-| Unit tests (`npm test`) | 137 of 137 passed |
+| Unit tests (`npm test`) | 146 of 146 passed |
 | Browser tests (`npm run test:e2e`) | 11 of 11 passed. They cover the public site, not the ride pages. |
-| Database tests (`npm run test:db`) | Passed: refunds, payments, RideMate foundation, RideMate bookings |
+| Database tests (`npm run test:db`) | Passed: refunds, payments, RideMate foundation, RideMate bookings, RideMate payments |
 | Parallel booking (`npm run test:db:ridemate:parallel`, real Postgres 16) | Passed. 24 people booking at the same moment never exceeded 2 seats on any section. |
 | Lint and build | 0 errors, 2 old warnings. Build succeeds. |
 | Search speed, 10,000 rides, 4 CPU cores | 15 ms average with 1 client; 79 ms and 253 searches a second with 20 clients |
