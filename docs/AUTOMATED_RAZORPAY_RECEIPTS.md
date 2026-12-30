@@ -20,7 +20,8 @@ Not finished, so receipt PDFs are not produced yet:
 
 - `20270105090000_service_role_payment_reads.sql` is not applied. Until it is, the receipt worker cannot read `payments` and every receipt stays in `pending`. Payment capture does not depend on it.
 - `process_email_outbox` is still the older version. Deploy it only after that migration: the new version has no built-in fallback contact details, so without read access to `agency_settings` its emails would show none.
-- The Vault secret `receipt_worker_secret` exists. `RECEIPT_WORKER_SECRET` must be set to the same value, and the cron script must be run.
+- `20270105100000_receipt_worker_secret_check.sql` and the matching `generate_payment_receipt` version are not live. They let the worker check its caller against the Vault secret `receipt_worker_secret`, which exists, so `RECEIPT_WORKER_SECRET` becomes optional. Without that Edge secret a receipt starts with the next scheduled run, within about a minute.
+- `supabase/scripts/setup_receipt_cron.sql` has not been run.
 - No real or test payment has been made against the live project after this rollout.
 
 Set these **Edge Function secrets** in Supabase. Use matching keys from the same Razorpay mode and a separate random webhook secret.

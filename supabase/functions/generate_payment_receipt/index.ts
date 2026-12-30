@@ -9,13 +9,18 @@ function matches(a: string, b: string) {
   return diff === 0;
 }
 
-// Scheduler and the verified capture handler use the same server-only worker secret.
+// The scheduler sends the Vault secret. RECEIPT_WORKER_SECRET is optional and, when set to
+// the same value, also lets the capture handler start the worker without waiting a minute.
 Deno.serve(async req => {
   if (req.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
-  if (!matches(req.headers.get('x-receipt-worker-secret') || '', Deno.env.get('RECEIPT_WORKER_SECRET') || '')) {
-    return json({ error: 'UNAUTHORIZED' }, 401);
-  }
+  const provided = req.headers.get('x-receipt-worker-secret') || '';
+  if (provided.length < 32 || provided.length > 256) return json({ error: 'UNAUTHORIZED' }, 401);
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  if (!matches(provided, Deno.env.get('RECEIPT_WORKER_SECRET') || '')) {
+    const { data: allowed, error: checkError } = await admin.rpc('check_receipt_worker_secret', { p_secret: provided });
+    if (checkError) return json({ error: 'AUTH_CHECK_FAILED' }, 503);
+    if (allowed !== true) return json({ error: 'UNAUTHORIZED' }, 401);
+  }
   const { data: rows, error } = await admin.rpc('claim_payment_receipts', { p_limit: 1 });
   if (error) return json({ error: 'CLAIM_FAILED' }, 503);
   let completed = 0;
