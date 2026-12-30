@@ -25,6 +25,8 @@ export default function RideMapPicker({ initialLocation, onConfirm, onCancel }) 
     setCoords([lat, lon]);
     setLoading(true);
     setError('');
+    // Without this, Confirm would save the previous place while the pin shows a new one.
+    setResolved(null);
     const { location, error: err } = await reverseGeocodeLocation(lat, lon);
     setLoading(false);
     if (err) setError(err);
