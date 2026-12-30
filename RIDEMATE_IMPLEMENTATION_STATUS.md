@@ -1,8 +1,8 @@
 # RideMate implementation status
 
-Last updated: 31 December 2026 (IST). Branch: `claude/vigilant-newton-dt435o`.
+Last updated: 31 December 2026 (IST). Branch: `main`.
 
-**RideMate rides are not live.** The production database has the new migration (applied 31 December 2026 IST), but the production website still runs the older code in registration-only mode, and the ride, booking, chat and live location switches are all off. Do not turn on rides until the blockers below are closed.
+**The website and switches are live, but no state is open yet, so no ride can be published.** Rides, bookings, chat and live location were switched on at the owner's request on 31 December 2026 (IST). Petrol and toll payments are off. The blockers below that are still open were not closed first.
 
 ## Completed (built and tested in this repository)
 
@@ -31,11 +31,10 @@ Last updated: 31 December 2026 (IST). Branch: `claude/vigilant-newton-dt435o`.
 | Editing | A published ride's time, route and vehicle cannot be edited. The driver cancels and publishes again. |
 | Moderation | Reviews can be hidden in the database (`ride_reviews.is_hidden`), but there is no admin screen for it. |
 | Member approval | Approving a member does not force the reviewer to approve an identity document first. The screen asks for confirmation only. |
-| Clean-up job | `expire_outdated_rides()` exists, but nothing runs it yet. |
 
 ## Not built
 
-- Automatic payouts and refunds, and a driver earnings page. Petrol and toll payments are built but not deployed and switched off: see `docs/ridemate/CONTRIBUTION_PAYMENTS.md`. The legal position on taking money in private vehicles is unresolved, so the pilot stays free.
+- Automatic payouts and refunds, and a driver earnings page. Petrol and toll payments are deployed but switched off: see `docs/ridemate/CONTRIBUTION_PAYMENTS.md`. The legal position on taking money in private vehicles is unresolved, so the pilot stays free.
 - Intermediate stops in the offer form, saved places, and college or community rides.
 - PWA install and offline support.
 - Analytics beyond the admin counts.
@@ -45,12 +44,11 @@ Last updated: 31 December 2026 (IST). Branch: `claude/vigilant-newton-dt435o`.
 ## Blockers before rides can go live
 
 1. **Legal advice** on private vehicles, pillion passengers and insurance in each state. See `docs/ridemate/` and `docs/ridemate/LEGAL_DRAFTS.md`.
-2. **Deploy the website code in this branch.** Phone confirmation, settings and safety reports need its admin screens.
-3. **Someone who reviews documents and reads safety reports daily.** One designated reviewer is set up. The website still hides document upload while `VITE_RIDEMATE_ENROLLMENT_ONLY=true`.
+2. **Open a state.** On 30 December 2026 the owner asked for everything to go live. The website is deployed, and rides, bookings, chat and live location are switched on (set directly in the database, so there is no `ride_admin_audit` entry). No state is open yet, so no ride can be published. A reviewer opens one in **RideMate Admin > Settings** and records the legal basis.
+3. **Someone who reviews documents and reads safety reports daily.** One designated reviewer is set up. Document upload is now open on the website.
 4. **A map tile provider.** The maps still use the public OpenStreetMap tile server, which is not meant for production traffic.
 5. **Restrict the Geoapify key** to the production domain. It is a browser key, so anyone can see it.
-6. **Schedule the clean-up job.**
-7. **A test on staging with real phones**: Realtime chat, location sharing and document upload.
+6. **A test on staging with real phones**: Realtime chat, location sharing and document upload.
 
 ## Migration
 

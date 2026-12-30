@@ -19,7 +19,7 @@ Other endings: `REJECTED`, `EXPIRED`, `CANCELLED_BY_DRIVER`, `CANCELLED_BY_PASSE
 
 ## Deployment order
 
-On production, the migration in step 3 and step 4 are done. The website deployment and everything after step 4 are still open.
+On production, steps 3, 4, 5, 7 and 8 are done (30 December 2026). Step 6 is still open: until a state is opened, no ride can be published. Steps 1 and 2 were not done.
 
 1. Back up the database.
 2. Apply the migration to staging. Run through one full ride with two test accounts.

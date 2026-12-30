@@ -2,7 +2,7 @@
 
 A driver can ask passengers to share petrol and toll. The passenger pays YatraSetu through Razorpay. After the ride, an admin sends the money to the driver by UPI.
 
-**Status: built and tested, not live.** The switch `payments_enabled` is off by default. While it is off, every ride is free and no amount or pay button appears.
+**Status (30 December 2026): deployed, switched off.** The migration, both functions (pinned to commit `5cf862f`) and the website are live. The switch `payments_enabled` is off. While it is off, every ride is free and no amount or pay button appears. Not done: steps 3, 5 and 6 of the deployment list below.
 
 This is separate from ticket payments. It has its own tables (`ride_payments`, `ride_payout_accounts`), its own functions (`ridemate_payment`, `ridemate_payment_webhook`) and its own service file. It uses the same Razorpay account and keys.
 
