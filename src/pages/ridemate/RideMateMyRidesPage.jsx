@@ -4,8 +4,8 @@ import toast from 'react-hot-toast';
 import RideMateLayout from '../../components/ridemate/RideMateLayout';
 import RideStatusBadge from '../../components/ridemate/RideStatusBadge';
 import { getMyRideBookings, getRideUpdates, markRideUpdatesRead } from '../../services/rideBookingService';
-import { cancelRide, getMyRides } from '../../services/rideService';
-import { formatRideTime, isLiveBooking } from '../../utils/rideFormat';
+import { cancelRide, getMyRides, repeatRide } from '../../services/rideService';
+import { REPEAT_OPTIONS, formatRideTime, isLiveBooking, repeatDates } from '../../utils/rideFormat';
 
 const TABS = [['booked', 'My Bookings'], ['requests', 'Ride Requests'], ['offered', 'My Offered Rides'], ['history', 'History'], ['updates', 'Updates']];
 const OPEN_RIDE = ['DRAFT', 'PUBLISHED', 'FULL', 'IN_PROGRESS'];
@@ -25,7 +25,7 @@ function BookingRow({ b }) {
   );
 }
 
-function RideRow({ r, onCancel }) {
+function RideRow({ r, onCancel, onRepeat }) {
   return (
     <div className="card-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -33,7 +33,13 @@ function RideRow({ r, onCancel }) {
         <RideStatusBadge status={r.status} />
       </div>
       <p className="mt-1 text-sm text-slate-600">{formatRideTime(r.departure_at)} &middot; {r.ride_reference} &middot; up to {r.reserved_seats} of {r.seats_offered} seats taken</p>
-      {onCancel && ['DRAFT', 'PUBLISHED', 'FULL'].includes(r.status) ? <button type="button" onClick={() => onCancel(r)} className="mt-2 text-sm font-bold text-rose-700 hover:underline">Cancel ride</button> : null}
+      {onCancel && ['DRAFT', 'PUBLISHED', 'FULL'].includes(r.status) ? <button type="button" onClick={() => onCancel(r)} className="mr-4 mt-2 text-sm font-bold text-rose-700 hover:underline">Cancel ride</button> : null}
+      {onRepeat && r.status === 'PUBLISHED' ? (
+        <select aria-label={`Repeat ride ${r.ride_reference}`} value="" onChange={(e) => onRepeat(r, e.target.value)} className="mt-2 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm font-semibold text-ink">
+          <option value="" disabled>Repeat this ride…</option>
+          {Object.entries(REPEAT_OPTIONS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      ) : null}
     </div>
   );
 }
@@ -57,6 +63,14 @@ export default function RideMateMyRidesPage() {
     else { toast.success('Ride cancelled'); load(); }
   }
 
+  async function repeat(ride, pattern) {
+    const dates = repeatDates(ride.departure_at, pattern);
+    if (!window.confirm(`Publish this ride again on ${dates.length} dates, ${formatRideTime(dates[0])} to ${formatRideTime(dates.at(-1))}?`)) return;
+    const { data, error } = await repeatRide(ride.id, dates);
+    if (error) toast.error(error);
+    else { toast.success(`${data.created} rides published`); load(); }
+  }
+
   async function readAll() {
     await markRideUpdatesRead(state.updates.filter((u) => !u.is_read).map((u) => u.id));
     load();
@@ -72,7 +86,7 @@ export default function RideMateMyRidesPage() {
   const items = {
     booked: live(state.passenger).map((b) => <BookingRow key={b.id} b={b} />),
     requests: requests.map((b) => <BookingRow key={b.id} b={b} />),
-    offered: state.rides.filter((r) => OPEN_RIDE.includes(r.status)).map((r) => <RideRow key={r.id} r={r} onCancel={cancel} />),
+    offered: state.rides.filter((r) => OPEN_RIDE.includes(r.status)).map((r) => <RideRow key={r.id} r={r} onCancel={cancel} onRepeat={repeat} />),
     history: [
       ...past([...state.passenger, ...state.driver]).map((b) => <BookingRow key={b.id} b={b} />),
       ...state.rides.filter((r) => !OPEN_RIDE.includes(r.status)).map((r) => <RideRow key={r.id} r={r} />),

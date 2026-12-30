@@ -9,7 +9,7 @@ import { RideSettingsPanel } from '../components/ridemate/RideAdminPanels';
 import * as service from '../services/rideBookingService';
 import * as rideService from '../services/rideService';
 import { readableRideError } from '../services/rideRpc';
-import { explainMatch, luggageCode } from '../utils/rideFormat';
+import { explainMatch, luggageCode, repeatDates } from '../utils/rideFormat';
 
 vi.mock('../services/rideBookingService');
 vi.mock('../services/rideService');
@@ -153,6 +153,14 @@ it('turns database errors into plain sentences', () => {
   expect(readableRideError('FORBIDDEN')).toBe('This action is not allowed.');
   expect(readableRideError('permission denied for table rides')).toBe('Something went wrong. Please try again.');
   expect(readableRideError(undefined)).toBeNull();
+});
+
+it('repeats at the same Indian time and skips weekends when asked', () => {
+  // Friday 1 Jan 2027, 01:00 IST (still Thursday in UTC).
+  const dates = repeatDates('2026-12-31T19:30:00Z', 'weekdays');
+  expect(dates[0]).toBe('2027-01-03T19:30:00.000Z');
+  expect(dates).toHaveLength(5);
+  expect(repeatDates('2026-12-31T19:30:00Z', 'weekly')).toHaveLength(4);
 });
 
 it('explains a match with real numbers only', () => {

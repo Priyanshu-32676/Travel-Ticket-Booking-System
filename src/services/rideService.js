@@ -93,6 +93,8 @@ export async function configureRide(rideId, { route, options }) {
   });
 }
 
+export const repeatRide = (rideId, departures) => rideRpc('repeat_ride', { p_ride_id: rideId, p_departures: departures });
+
 export async function getMyRides() {
   const { data, error } = await rideRpc('get_my_rides');
   return { data: data ?? [], error };

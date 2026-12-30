@@ -249,6 +249,18 @@ const stale = await book(CHITRA, old, P.vja, P.hyd, 1, key(11));
 await root(`UPDATE public.rides SET departure_at = now() - interval '4 hours' WHERE id = $1`, [old]);
 await root('SELECT public.expire_outdated_rides()');
 assert.equal((await root('SELECT status FROM public.ride_bookings WHERE id = $1', [stale.booking_id]))[0].status, 'EXPIRED');
+// --- Repeating a ride
+const src = await draft({ hours: 200 });
+await fails(DRIVER, `public.repeat_ride('${src}', ARRAY[now() + interval '224 hours'])`, /INVALID_STATUS/);
+await call(DRIVER, `public.publish_ride('${src}')`);
+const total = async () => (await root('SELECT count(*)::int c FROM public.rides'))[0].c;
+const before = await total();
+await fails(DRIVER, `public.repeat_ride('${src}', ARRAY[now() + interval '224 hours', now() + interval '225 hours'])`, /TIME_CONFLICT/);
+assert.equal(await total(), before);
+await fails(ANITA, `public.repeat_ride('${src}', ARRAY[now() + interval '224 hours'])`, /NOT_FOUND/);
+assert.equal((await call(DRIVER, `public.repeat_ride('${src}', ARRAY[now() + interval '224 hours', now() + interval '248 hours'])`)).created, 2);
+ok('repeating a ride publishes every date or none, and only for its own driver');
+
 // --- Approval withdrawn after publishing
 const last = await draft({ hours: 70, instant: true });
 await call(DRIVER, `public.publish_ride('${last}')`);

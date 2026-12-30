@@ -4,6 +4,20 @@ export function formatRideTime(iso) {
   return `${new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }).format(d)} IST`;
 }
 
+const DAY = 86400000;
+// India has no daylight saving, so adding whole days keeps the same local time.
+export const REPEAT_OPTIONS = { daily: 'Next 7 days', weekdays: 'Next 5 weekdays', weekly: 'Same day, next 4 weeks' };
+export function repeatDates(iso, pattern) {
+  const start = new Date(iso).getTime();
+  if (pattern === 'weekly') return [1, 2, 3, 4].map((n) => new Date(start + n * 7 * DAY).toISOString());
+  const dates = [];
+  for (let n = 1; dates.length < (pattern === 'weekdays' ? 5 : 7); n += 1) {
+    const istDay = new Date(start + n * DAY + 5.5 * 3600000).getUTCDay();
+    if (pattern !== 'weekdays' || (istDay !== 0 && istDay !== 6)) dates.push(new Date(start + n * DAY).toISOString());
+  }
+  return dates;
+}
+
 export const BOOKING_STATUS = {
   REQUESTED: { label: 'Waiting for driver', tone: 'amber' },
   CONFIRMED: { label: 'Confirmed', tone: 'green' },

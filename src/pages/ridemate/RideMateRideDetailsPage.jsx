@@ -6,6 +6,7 @@ import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
 import RideBookingForm from '../../components/ridemate/RideBookingForm';
 import RideRouteMap from '../../components/ridemate/RideRouteMap';
 import { getDevPreviewRides, isDevPreviewActive } from '../../services/rideDevPreview';
+import { TWO_WHEELER_TYPES } from '../../services/rideVehicleService';
 import { getRideDetails } from '../../services/rideService';
 import { LUGGAGE_LABELS } from '../../utils/rideFormat';
 
@@ -116,7 +117,7 @@ export default function RideMateRideDetailsPage() {
               <div className="text-sm font-bold text-[#101828]">{ride.manufacturer} {ride.model} ({ride.vehicle_colour})</div>
               <div>Registration: <strong className="whitespace-nowrap font-mono text-[#101828]">{ride.masked_registration || 'Masked'}</strong></div>
               <div>Luggage: <strong>{LUGGAGE_LABELS[ride.luggage_allowance] || ride.luggage_allowance || 'Standard'}</strong> &bull; Visibility: <strong>{ride.visibility === 'COLLEGE_ONLY' ? 'College Only' : 'Public'}</strong></div>
-              {ride.helmet_available != null ? <div>Helmet: <strong>{ride.helmet_available ? 'Spare helmet available' : 'Bring your own helmet'}</strong></div> : null}
+              {ride.helmet_available != null && TWO_WHEELER_TYPES.includes(ride.vehicle_type) ? <div>Helmet: <strong>{ride.helmet_available ? 'Spare helmet available' : 'Bring your own helmet'}</strong></div> : null}
             </div>
           </div>
 

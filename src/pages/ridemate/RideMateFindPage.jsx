@@ -274,6 +274,7 @@ export default function RideMateFindPage() {
 
   return (
     <RideMateLayout previewMode={previewMode}>
+      <h1 className="section-heading mb-4">Find a Ride</h1>
       <form onSubmit={runSearch} className="mb-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="grid gap-3 lg:grid-cols-12">
           <div className="lg:col-span-4">

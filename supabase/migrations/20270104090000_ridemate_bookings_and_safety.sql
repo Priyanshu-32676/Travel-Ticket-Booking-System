@@ -565,6 +565,38 @@ BEGIN
 END;
 $$;
 
+-- Copies a published ride to other dates. Each copy passes every publish_ride check; one failure undoes all.
+CREATE FUNCTION public.repeat_ride(p_ride_id UUID, p_departures TIMESTAMPTZ[])
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE v_uid UUID := auth.uid(); v_r public.rides%ROWTYPE; v_at TIMESTAMPTZ; v_id UUID; v_count INTEGER := 0;
+BEGIN
+  IF v_uid IS NULL OR NOT private.ride_access_allowed() THEN RAISE EXCEPTION 'FORBIDDEN: Verified membership required' USING ERRCODE = 'P0001'; END IF;
+  SELECT * INTO v_r FROM public.rides WHERE id = p_ride_id AND rider_id = v_uid;
+  IF NOT FOUND THEN RAISE EXCEPTION 'NOT_FOUND: Ride not found' USING ERRCODE = 'P0001'; END IF;
+  IF v_r.status IN ('DRAFT', 'CANCELLED') THEN RAISE EXCEPTION 'INVALID_STATUS: Publish this ride before you repeat it' USING ERRCODE = 'P0001'; END IF;
+  IF coalesce(cardinality(p_departures), 0) NOT BETWEEN 1 AND 14 THEN RAISE EXCEPTION 'VALIDATION_ERROR: Choose 1 to 14 dates' USING ERRCODE = 'P0001'; END IF;
+  FOREACH v_at IN ARRAY p_departures LOOP
+    IF v_at IS NULL OR v_at > now() + interval '60 days' THEN RAISE EXCEPTION 'VALIDATION_ERROR: Dates must be within 60 days' USING ERRCODE = 'P0001'; END IF;
+    INSERT INTO public.rides (rider_id, vehicle_id, pickup_name, pickup_address, pickup_lat, pickup_lon, pickup_city, pickup_state,
+      destination_name, destination_address, destination_lat, destination_lon, destination_city, destination_state,
+      departure_at, estimated_arrival_at, route_distance_meters, route_duration_seconds, existing_occupants, seats_offered,
+      waiting_time_minutes, max_detour_meters, luggage_allowance, helmet_available, notes, visibility,
+      instant_booking, ac_available, smoking_allowed, pets_allowed)
+    VALUES (v_uid, v_r.vehicle_id, v_r.pickup_name, v_r.pickup_address, v_r.pickup_lat, v_r.pickup_lon, v_r.pickup_city, v_r.pickup_state,
+      v_r.destination_name, v_r.destination_address, v_r.destination_lat, v_r.destination_lon, v_r.destination_city, v_r.destination_state,
+      v_at, v_at + make_interval(secs => v_r.route_duration_seconds), v_r.route_distance_meters, v_r.route_duration_seconds, v_r.existing_occupants, v_r.seats_offered,
+      v_r.waiting_time_minutes, v_r.max_detour_meters, v_r.luggage_allowance, v_r.helmet_available, v_r.notes, v_r.visibility,
+      v_r.instant_booking, v_r.ac_available, v_r.smoking_allowed, v_r.pets_allowed)
+    RETURNING id INTO v_id;
+    INSERT INTO public.ride_route_geometry (ride_id, route_line, is_provisional)
+    SELECT v_id, route_line, is_provisional FROM public.ride_route_geometry WHERE ride_id = p_ride_id;
+    PERFORM public.publish_ride(v_id);
+    v_count := v_count + 1;
+  END LOOP;
+  RETURN jsonb_build_object('created', v_count);
+END;
+$$;
+
 -- 7. Search and details -------------------------------------------------------
 DROP FUNCTION public.get_matching_rides(DOUBLE PRECISION, DOUBLE PRECISION, DOUBLE PRECISION, DOUBLE PRECISION, TIMESTAMPTZ, INTEGER);
 CREATE FUNCTION public.get_matching_rides(
@@ -1187,7 +1219,7 @@ DECLARE f REGPROCEDURE;
 BEGIN
   FOR f IN SELECT p.oid::regprocedure FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.proname IN (
-      'configure_ride', 'get_matching_rides', 'request_ride_booking', 'respond_ride_booking', 'cancel_ride_booking', 'advance_ride_booking',
+      'configure_ride', 'repeat_ride', 'get_matching_rides', 'request_ride_booking', 'respond_ride_booking', 'cancel_ride_booking', 'advance_ride_booking',
       'issue_ride_start_code', 'verify_ride_start_code', 'get_my_ride_bookings', 'send_ride_message', 'mark_ride_messages_read',
       'update_ride_location', 'stop_ride_location', 'submit_ride_review', 'submit_ride_report', 'get_my_ride_reports',
       'confirm_ride_member_phone', 'get_ride_admin_overview', 'get_ride_admin_rides', 'admin_cancel_ride', 'set_ride_feature_flag',
