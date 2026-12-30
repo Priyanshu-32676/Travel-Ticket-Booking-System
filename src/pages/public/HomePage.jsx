@@ -34,8 +34,7 @@ const TRUST_ITEMS = [
 ];
 
 const SERVICES = [
-  { icon: Train, title: 'Train Ticket Booking', desc: 'Normal reservation requests across Indian Railways routes with personal assistance.', serviceType: 'train', bookingType: 'normal' },
-  { icon: Zap, title: 'Tatkal Booking Assistance', desc: 'Priority assistance for urgent last-minute Tatkal train ticket requests.', serviceType: 'train', bookingType: 'tatkal' },
+  { icon: Train, title: 'Train Ticket Booking', desc: 'Reservation requests across Indian Railways routes with personal assistance.', serviceType: 'train', bookingType: 'normal' },
   { icon: Plane, title: 'Flight Ticket Booking', desc: 'Domestic and international flight ticket assistance with clear quotations.', serviceType: 'flight', bookingType: 'normal' },
   { icon: Bus, title: 'Bus Ticket Booking', desc: 'Intercity bus ticket requests tailored to your schedule and boarding preference.', serviceType: 'bus', bookingType: 'normal' },
 ];
@@ -49,7 +48,6 @@ const STEPS = [
 
 const FAQS = [
   { q: 'How do I request a ticket?', a: 'Select your travel mode above, enter your route, date, and passenger count, and submit your request through the booking form.' },
-  { q: 'How does Tatkal booking assistance work?', a: 'Choose Train and select Tatkal booking. Our team reviews your request and assists with urgent Tatkal reservation processing.' },
   { q: 'When do I need to pay?', a: 'You only pay after our team reviews your request and sends you a quotation with the fare and service charges.' },
   { q: 'How do I receive my quotation?', a: 'Your quotation appears in your customer dashboard and is also sent to your registered email address.' },
   { q: 'What happens if my ticket cannot be booked?', a: 'If your ticket cannot be confirmed, our team initiates a full refund of your verified payment.' },
@@ -68,7 +66,7 @@ function scrollToId(id) {
 }
 
 export default function HomePage() {
-  useDocumentTitle('YatraSetu Travels — Train, Tatkal, Flight & Bus Booking Assistance');
+  useDocumentTitle('YatraSetu Travels — Train, Flight & Bus Booking Assistance');
   const navigate = useNavigate();
   const { hash } = useLocation();
   useEffect(() => {
@@ -81,7 +79,6 @@ export default function HomePage() {
 
   const todayStr = getTodayIST();
   const [serviceTab, setServiceTab] = useState('train');
-  const [bookingType, setBookingType] = useState('normal');
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
   const [travelDate, setTravelDate] = useState(todayStr);
@@ -108,7 +105,7 @@ export default function HomePage() {
     navigate('/customer/bookings/new', {
       state: {
         serviceType: serviceTab,
-        bookingType: serviceTab === 'train' ? bookingType : 'normal',
+        bookingType: 'normal',
         origin: origin.trim(),
         destination: destination.trim(),
         travelDate,
@@ -137,7 +134,7 @@ export default function HomePage() {
               <span className="block text-glow">our responsibility.</span>
             </h1>
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-300">
-              From everyday travel to urgent Tatkal bookings, get personal assistance for your train, flight and bus journeys.
+              Get personal booking assistance for your train, flight and bus journeys, from request to digital ticket.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <button type="button" onClick={() => scrollToId('booking-panel')} className="btn-glow">
@@ -197,22 +194,6 @@ export default function HomePage() {
               </div>
             ) : (
               <>
-                {serviceTab === 'train' ? (
-                  <div className="mb-5 inline-flex rounded-lg bg-slate-100 p-1" role="group" aria-label="Train booking type">
-                    {[['normal', 'Normal booking'], ['tatkal', 'Tatkal booking']].map(([value, label]) => (
-                      <button
-                        key={value}
-                        type="button"
-                        aria-pressed={bookingType === value}
-                        onClick={() => setBookingType(value)}
-                        className={`min-h-[40px] rounded-md px-4 text-sm font-semibold transition-colors ${bookingType === value ? 'bg-white text-ink shadow-sm' : 'text-slate-600 hover:text-ink'}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-
                 <div className="grid items-end gap-x-3 gap-y-4 md:grid-cols-[minmax(0,1fr)_44px_minmax(0,1fr)]">
                   <div>
                     <label htmlFor="home-origin" className="block text-sm font-medium text-slate-600">From</label>
@@ -268,7 +249,7 @@ export default function HomePage() {
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <h2 className="display-title">Travel your way</h2>
-            <p className="mt-3 max-w-sm text-lg leading-relaxed text-slate-600">One platform for your everyday journeys and last-minute travel needs.</p>
+            <p className="mt-3 max-w-sm text-lg leading-relaxed text-slate-600">One platform for your train, flight and bus journeys.</p>
           </div>
           <ul className="divide-y divide-slate-200 border-y border-slate-200 lg:col-span-8">
             {SERVICES.map((s) => {

@@ -4,7 +4,6 @@ import toast from 'react-hot-toast';
 import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import PassengerList from '../../components/booking/PassengerList';
 import TrainFields from '../../components/booking/TrainFields';
-import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { createBookingRequest } from '../../services/bookingService';
 import { formatDate } from '../../utils/formatters';
@@ -32,21 +31,18 @@ const STEPS = [
 
 export default function NewBookingPage() {
   useDocumentTitle('New booking');
-  const { settings } = useAgencySettings();
   const location = useLocation();
   const navState = location.state || {};
 
-  const maxTatkalPassengers = Number(settings?.tatkalMaxPassengers) || 4;
   const initialTravelType = navState.serviceType === 'train'
     ? 'Train'
     : navState.serviceType === 'bus'
       ? 'Bus'
       : 'Flight';
 
-  const initialBookingType = initialTravelType === 'Train' && navState.bookingType === 'tatkal' ? 'tatkal' : 'normal';
   const rawCount = Number(navState.passengers);
   const initialCount = Number.isInteger(rawCount) && rawCount > 0
-    ? Math.min(rawCount, initialBookingType === 'tatkal' ? maxTatkalPassengers : 9)
+    ? Math.min(rawCount, 9)
     : 1;
 
   const [step, setStep] = useState(1);
@@ -59,7 +55,7 @@ export default function NewBookingPage() {
     journeyDate: navState.travelDate || '',
     returnDate: '',
     specialRequirements: '',
-    bookingType: initialBookingType,
+    bookingType: 'normal',
     trainNumberOrName: '',
     trainClass: '',
     boardingStation: '',
@@ -73,7 +69,6 @@ export default function NewBookingPage() {
   const [submittedBooking, setSubmittedBooking] = useState(null);
 
   const isTrain = journey.travelType === 'Train';
-  const isTatkal = isTrain && journey.bookingType === 'tatkal';
   const todayIso = getTodayIST();
 
   function moveStep(nextStep) {
@@ -150,8 +145,6 @@ export default function NewBookingPage() {
     let listError = '';
     if (passengers.length === 0) {
       listError = 'Add at least one passenger.';
-    } else if (isTatkal && passengers.length > maxTatkalPassengers) {
-      listError = `Tatkal requests allow at most ${maxTatkalPassengers} passengers.`;
     }
 
     setPassengerErrors({ list: listError, items: itemErrors });
@@ -159,7 +152,6 @@ export default function NewBookingPage() {
   }
 
   function handleAddPassenger() {
-    if (isTatkal && passengers.length >= maxTatkalPassengers) return;
     setPassengers((prev) => [...prev, { ...EMPTY_PASSENGER }]);
   }
 
@@ -448,7 +440,6 @@ export default function NewBookingPage() {
             <PassengerList
               passengers={passengers}
               errors={passengerErrors}
-              maxPassengers={isTatkal ? maxTatkalPassengers : undefined}
               showBerthPreference={isTrain}
               onAdd={handleAddPassenger}
               onRemove={handleRemovePassenger}
@@ -493,7 +484,6 @@ export default function NewBookingPage() {
                 <dt className="text-xs font-medium text-slate-500">Travel type</dt>
                 <dd className="mt-0.5 font-medium text-slate-900">
                   {journey.travelType}
-                  {isTrain ? ` (${journey.bookingType})` : ''}
                 </dd>
               </div>
               {isTrain ? (

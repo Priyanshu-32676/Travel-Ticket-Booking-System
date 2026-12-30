@@ -10,7 +10,7 @@ export default function AboutPage() {
       <PageHero
         title="About us"
         highlight=""
-        intro="YatraSetu Travels provides personal booking assistance for train, Tatkal, flight and bus journeys. Our team reviews your request and shares a quotation before you decide to pay."
+        intro="YatraSetu Travels provides personal booking assistance for train, flight and bus journeys. Our team reviews your request and shares a quotation before you decide to pay."
         image={servicesHero}
         imageAlt=""
       />

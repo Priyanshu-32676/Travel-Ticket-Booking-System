@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Bus, CheckCircle2, IndianRupee, Plane, Train, Zap } from 'lucide-react';
+import { Bus, CheckCircle2, IndianRupee, Plane, Train } from 'lucide-react';
 import servicesHero from '../../assets/services-hero.webp';
 import RideMatePromoBanner from '../../components/ridemate/RideMatePromoBanner';
 import PageHero from '../../components/layout/PageHero';
@@ -10,24 +10,13 @@ const SERVICE_SECTIONS = [
   {
     id: 'train-normal',
     icon: Train,
-    title: 'Normal Train Booking',
+    title: 'Train Ticket Booking',
     serviceType: 'train',
     bookingType: 'normal',
     description: 'End-to-end assistance for standard Indian Railways reservations across sleeper, AC, and chair car classes.',
     options: ['Sleeper (SL), 3A, 2A, 1A, CC, EC', 'Berth & quota preferences', 'Multi-passenger group requests'],
     required: ['Origin & destination stations', 'Journey date & class preference', 'Passenger names, ages & genders'],
     conditions: 'Ticket confirmation depends on seat availability at the time of processing.',
-  },
-  {
-    id: 'train-tatkal',
-    icon: Zap,
-    title: 'Tatkal Booking Assistance',
-    serviceType: 'train',
-    bookingType: 'tatkal',
-    description: 'Focused assistance for urgent last-minute Tatkal train ticket requests.',
-    options: ['AC & Non-AC Tatkal classes', 'Priority request review', 'Fast digital ticket delivery'],
-    required: ['Confirmed passenger details in advance', 'Valid ID details as per railway rules', 'Timely quotation payment'],
-    conditions: 'Tatkal bookings are subject to strict railway opening windows and live seat availability.',
   },
   {
     id: 'flight',

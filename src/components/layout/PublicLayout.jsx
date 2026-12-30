@@ -193,7 +193,7 @@ export default function PublicLayout() {
               <span className="font-display text-lg font-bold text-white">YatraSetu Travels</span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
-              Personal booking assistance for train, Tatkal, flight, and bus journeys with transparent quotations and digital ticket delivery.
+              Personal booking assistance for train, flight, and bus journeys with transparent quotations and digital ticket delivery.
             </p>
           </div>
 
@@ -201,7 +201,6 @@ export default function PublicLayout() {
             <h3 className="text-base font-semibold text-white">Services</h3>
             <ul className="mt-4 space-y-3 text-sm">
               <li><Link to="/services" className="hover:text-white">Train Tickets</Link></li>
-              <li><Link to="/services" className="hover:text-white">Tatkal Assistance</Link></li>
               <li><Link to="/services" className="hover:text-white">Flight Tickets</Link></li>
               <li><Link to="/services" className="hover:text-white">Bus Tickets</Link></li>
               <li>{isRideMateEnabled() ? <Link to="/ridemate" className="hover:text-white">RideMate</Link> : (<button type="button" onClick={() => scrollToSection('ridemate-promo')} className="hover:text-white">RideMate (Coming Soon)</button>)}</li>
