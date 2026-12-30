@@ -19,6 +19,8 @@ Other endings: `REJECTED`, `EXPIRED`, `CANCELLED_BY_DRIVER`, `CANCELLED_BY_PASSE
 
 ## Deployment order
 
+On production, the migration in step 3 and step 4 are done. The website deployment and everything after step 4 are still open.
+
 1. Back up the database.
 2. Apply the migration to staging. Run through one full ride with two test accounts.
 3. Apply it to production, then deploy the website. All ride switches are still off at this point.

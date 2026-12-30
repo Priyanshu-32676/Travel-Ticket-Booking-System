@@ -2,7 +2,7 @@
 
 Last updated: 31 December 2026 (IST). Branch: `claude/vigilant-newton-dt435o`.
 
-**RideMate rides are not live.** Production still runs in registration-only mode, the new migration has not been applied to any Supabase project, and every new feature switch starts off. Do not turn on rides until the blockers below are closed.
+**RideMate rides are not live.** The production database has the new migration (applied 31 December 2026 IST), but the production website still runs the older code in registration-only mode, and the ride, booking, chat and live location switches are all off. Do not turn on rides until the blockers below are closed.
 
 ## Completed (built and tested in this repository)
 
@@ -45,8 +45,8 @@ Last updated: 31 December 2026 (IST). Branch: `claude/vigilant-newton-dt435o`.
 ## Blockers before rides can go live
 
 1. **Legal advice** on private vehicles, pillion passengers and insurance in each state. See `docs/ridemate/` and `docs/ridemate/LEGAL_DRAFTS.md`.
-2. **Approve and apply the migration** to a staging Supabase project first, then production, after a backup.
-3. **At least one designated reviewer** in `ride_reviewers`, and someone who reads safety reports daily.
+2. **Deploy the website code in this branch.** Phone confirmation, settings and safety reports need its admin screens.
+3. **Someone who reviews documents and reads safety reports daily.** One designated reviewer is set up, so members can now upload documents.
 4. **A map tile provider.** The maps still use the public OpenStreetMap tile server, which is not meant for production traffic.
 5. **Restrict the Geoapify key** to the production domain. It is a browser key, so anyone can see it.
 6. **Schedule the clean-up job.**
@@ -59,7 +59,8 @@ Last updated: 31 December 2026 (IST). Branch: `claude/vigilant-newton-dt435o`.
 - Adds 11 tables, 3 feature switches and 4 ride columns. It deletes no data and drops no table or column.
 - Replaces `publish_ride`, `update_ride`, `cancel_ride`, `get_ride_details`, `get_matching_rides` and `expire_outdated_rides`.
 - Removes client access to `search_rides`, which the website did not use and which ignored blocked members.
-- `get_matching_rides` has a new result shape, so apply the migration and deploy the website together.
+- `get_matching_rides` has a new result shape. The older website never calls it while ride pages are paused, so deploy this branch before you switch rides on.
+- **Production:** applied in one step without a staging run or a separate backup, after a trial on a local copy of the production schema. Afterwards the ride functions, columns, constraints, indexes, policies and table grants matched this repository, and counts of existing bookings, payments and tickets were unchanged.
 
 ## Test results
 
@@ -72,7 +73,9 @@ Last updated: 31 December 2026 (IST). Branch: `claude/vigilant-newton-dt435o`.
 | Lint and build | 0 errors, 2 old warnings. Build succeeds. |
 | Search speed, 10,000 rides, 4 CPU cores | 15 ms average with 1 client; 79 ms and 253 searches a second with 20 clients |
 
-**Not tested:** a real Supabase project, Realtime delivery, PostgREST, Edge Functions, real GPS, and 1,000 or more people at once. Ride pages were checked in a browser with sample data only.
+On production, only read-only checks were run: the reviewer can open the admin functions, a customer cannot, and search returns nothing.
+
+**Not tested:** a full ride on a real Supabase project, Realtime delivery, PostgREST, Edge Functions, real GPS, and 1,000 or more people at once. Ride pages were checked in a browser with sample data only.
 
 The refund database test used to fail between 00:00 and 05:30 IST because it compared a UTC date with an Indian date. The test is fixed. The refund code was correct.
 
