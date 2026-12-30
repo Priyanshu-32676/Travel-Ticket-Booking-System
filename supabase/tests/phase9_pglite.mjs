@@ -107,7 +107,7 @@ console.log('PASS: Customer UPI submitted and locked by assigned admin');
 
 // 5. Invalid UTR, missing storage object, invalid proof path, then full refund
 await assert.rejects(
-  db.exec(`SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claim.sub', '${admin1}', true); SELECT public.complete_refund('${bId}', 1600, '   ', CURRENT_DATE, false);`),
+  db.exec(`SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claim.sub', '${admin1}', true); SELECT public.complete_refund('${bId}', 1600, '   ', (now() AT TIME ZONE 'Asia/Kolkata')::date, false);`),
   /Valid UTR/
 );
 const rRow = await db.query(`SELECT id FROM public.refunds WHERE booking_id = '${bId}'`);
@@ -130,14 +130,14 @@ await assert.rejects(
 console.log('PASS: Invalid UTR, invalid path, missing storage object, and duplicate proof rejected');
 
 await assert.rejects(
-  db.exec(`SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claim.sub', '${admin1}', true); SELECT public.complete_refund('${bId}', 1600, 'ORIGUTR1', CURRENT_DATE, false);`),
+  db.exec(`SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claim.sub', '${admin1}', true); SELECT public.complete_refund('${bId}', 1600, 'ORIGUTR1', (now() AT TIME ZONE 'Asia/Kolkata')::date, false);`),
   /cannot match original payment UTR/
 );
 await assert.rejects(
-  db.exec(`SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claim.sub', '${admin1}', true); SELECT public.complete_refund('${bId}', 1500, 'REFUTR1', CURRENT_DATE, false);`),
+  db.exec(`SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claim.sub', '${admin1}', true); SELECT public.complete_refund('${bId}', 1500, 'REFUTR1', (now() AT TIME ZONE 'Asia/Kolkata')::date, false);`),
   /must equal full verified payment/
 );
-await db.exec(`SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claim.sub', '${admin1}', true); SELECT public.complete_refund('${bId}', 1600, 'REFUTR1', CURRENT_DATE, false);`);
+await db.exec(`SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claim.sub', '${admin1}', true); SELECT public.complete_refund('${bId}', 1600, 'REFUTR1', (now() AT TIME ZONE 'Asia/Kolkata')::date, false);`);
 console.log('PASS: complete_refund enforces full amount, unique UTR, and sets status=refunded');
 
 // 6. Revenue report shows gross_paid=1600, refunded_amount=1600, total_paid=0, agency_earning=0

@@ -17,6 +17,7 @@ function createPinIcon(color) {
 const pickupIcon = createPinIcon('#FF6B2C');
 const destinationIcon = createPinIcon('#12B76A');
 const stopIcon = createPinIcon('#0B1739');
+const vehicleIcon = createPinIcon('#1D4ED8');
 
 function FitRouteBounds({ pickup, destination, stops = [], coordinates, recenterTick, expanded }) {
   const map = useMap();
@@ -48,7 +49,7 @@ function FitRouteBounds({ pickup, destination, stops = [], coordinates, recenter
   return null;
 }
 
-export default function RideRouteMap({ pickup, destination, stops = [], onRouteLoaded, onRouteStateChange }) {
+export default function RideRouteMap({ pickup, destination, stops = [], onRouteLoaded, onRouteStateChange, vehiclePosition = null }) {
   const [route, setRoute] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -156,6 +157,7 @@ export default function RideRouteMap({ pickup, destination, stops = [], onRouteL
             <Marker key={`${s.latitude}-${s.longitude}-${idx}`} position={[s.latitude, s.longitude]} icon={stopIcon} />
           ))}
           <Marker position={[destination.latitude, destination.longitude]} icon={destinationIcon} />
+          {vehiclePosition ? <Marker position={[vehiclePosition.latitude, vehiclePosition.longitude]} icon={vehicleIcon} title="Vehicle" /> : null}
           {route?.coordinates?.length ? (
             <Polyline positions={route.coordinates} pathOptions={{ color: '#1D4ED8', weight: 5 }} />
           ) : null}

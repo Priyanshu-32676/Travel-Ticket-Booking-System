@@ -1,17 +1,27 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Car, Home, Menu, ShieldCheck, UserCheck, X } from 'lucide-react';
+import { Car, Home, LifeBuoy, ListChecks, Menu, PlusCircle, Search, ShieldCheck, UserCheck, X } from 'lucide-react';
 
-const NAV_ITEMS = [
-  { to: '/ridemate', label: 'RideMate Home', icon: Home },
+const HOME = { to: '/ridemate', label: 'RideMate Home', icon: Home };
+const ACCOUNT_ITEMS = [
   { to: '/customer/ridemate/verification', label: 'Verification', icon: ShieldCheck },
   { to: '/customer/ridemate/vehicles', label: 'My Vehicles', icon: Car },
   { to: '/customer/ridemate/join', label: 'Onboarding', icon: UserCheck },
+];
+const RIDE_ITEMS = [
+  { to: '/customer/ridemate/find', label: 'Find', icon: Search },
+  { to: '/customer/ridemate/offer', label: 'Offer', icon: PlusCircle },
+  { to: '/customer/ridemate/rides', label: 'My Rides', icon: ListChecks },
+  { to: '/customer/ridemate/safety', label: 'Safety', icon: LifeBuoy },
 ];
 
 export default function RideMateLayout({ children, previewMode = false }) {
   const { pathname } = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // While only registration is open, ride pages are paused and should not be offered.
+  const ridesOpen = import.meta.env.VITE_RIDEMATE_ENROLLMENT_ONLY !== 'true';
+  const allItems = ridesOpen ? [HOME, ...RIDE_ITEMS, ...ACCOUNT_ITEMS] : [HOME, ...ACCOUNT_ITEMS];
+  const bottomItems = ridesOpen ? [HOME, ...RIDE_ITEMS] : allItems;
 
   return (
     <div className="min-h-screen bg-[#F7F9FC] pb-20 text-[#101828] md:pb-8">
@@ -24,8 +34,8 @@ export default function RideMateLayout({ children, previewMode = false }) {
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-6 text-sm font-medium text-slate-200 md:flex">
-            {NAV_ITEMS.map((item) => (
+          <nav className="hidden items-center gap-5 text-sm font-medium text-slate-200 lg:flex">
+            {allItems.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
@@ -34,10 +44,9 @@ export default function RideMateLayout({ children, previewMode = false }) {
                 {item.label}
               </Link>
             ))}
-            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-slate-300">My Rides (Coming Soon)</span>
           </nav>
 
-          <div className="hidden items-center gap-3 md:flex">
+          <div className="hidden items-center gap-3 lg:flex">
             {previewMode ? (
               <span className="rounded-full bg-amber-500/20 px-2.5 py-1 text-xs font-semibold text-amber-300">
                 Dev Preview
@@ -51,7 +60,7 @@ export default function RideMateLayout({ children, previewMode = false }) {
           <button
             type="button"
             onClick={() => setDrawerOpen(!drawerOpen)}
-            className="rounded-lg p-2 text-slate-200 hover:bg-white/10 md:hidden"
+            className="rounded-lg p-2 text-slate-200 hover:bg-white/10 lg:hidden"
             aria-label="Toggle menu"
           >
             {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -59,9 +68,9 @@ export default function RideMateLayout({ children, previewMode = false }) {
         </div>
 
         {drawerOpen ? (
-          <div className="border-t border-white/10 bg-ink-soft px-4 py-3 md:hidden">
+          <div className="border-t border-white/10 bg-ink-soft px-4 py-3 lg:hidden">
             <div className="flex flex-col gap-2 text-sm">
-              {NAV_ITEMS.map((item) => (
+              {allItems.map((item) => (
                 <Link key={item.to} to={item.to} onClick={() => setDrawerOpen(false)} className="py-1.5 text-slate-200">
                   {item.label}
                 </Link>
@@ -78,7 +87,7 @@ export default function RideMateLayout({ children, previewMode = false }) {
 
       {/* Mobile Bottom Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-slate-200 bg-white py-2 md:hidden" aria-label="Mobile RideMate navigation">
-        {NAV_ITEMS.map((item) => {
+        {bottomItems.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.to;
           return (

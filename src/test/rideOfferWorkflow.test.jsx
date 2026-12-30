@@ -113,6 +113,8 @@ vi.mock('../services/rideService', async (importOriginal) => {
     createRide: vi.fn(),
     updateRide: vi.fn(),
     publishRide: vi.fn(),
+    configureRide: vi.fn(),
+    cancelRide: vi.fn(),
   };
 });
 
@@ -149,6 +151,8 @@ describe('RideMateOfferPage behavioral workflow', () => {
     vi.mocked(rideService.createRide).mockResolvedValue({ data: { ride_id: 'ride-12345678' }, error: null });
     vi.mocked(rideService.updateRide).mockResolvedValue({ data: {}, error: null });
     vi.mocked(rideService.publishRide).mockResolvedValue({ data: {}, error: null });
+    vi.mocked(rideService.configureRide).mockResolvedValue({ data: {}, error: null });
+    vi.mocked(rideService.cancelRide).mockResolvedValue({ data: {}, error: null });
   });
 
   it('rejects missing pickup on Step 01', () => {
