@@ -47,7 +47,7 @@ Last updated: 31 December 2026 (IST). Branch: `main`.
 2. **Open a state.** On 30 December 2026 the owner asked for everything to go live. The website is deployed, and rides, bookings, chat and live location are switched on (set directly in the database, so there is no `ride_admin_audit` entry). No state is open yet, so no ride can be published. A reviewer opens one in **RideMate Admin > Settings** and records the legal basis.
 3. **Someone who reviews documents and reads safety reports daily.** One designated reviewer is set up. Document upload is now open on the website.
 4. **A map tile provider.** The maps still use the public OpenStreetMap tile server, which is not meant for production traffic.
-5. **Restrict the Geoapify key** in `netlify.toml` to `https://yatrasetu-travels.netlify.app` in the Geoapify account. It works on the live site, but on 31 December 2026 (IST) it also accepted requests from any other website. It is a browser key, so anyone can see it.
+5. **Replace the Geoapify key in Netlify.** The key saved there does not accept `https://yatrasetu-travels.netlify.app`, so address search, maps and routes get 401 on the live site. Save the new key as `VITE_GEOAPIFY_API_KEY` in Netlify, redeploy, then limit it to this website in the Geoapify account. Do not put it in `netlify.toml`: the production build did not go live with the key there.
 6. **A test on staging with real phones**: Realtime chat, location sharing and document upload.
 
 ## Migration
