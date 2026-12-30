@@ -79,7 +79,7 @@ export async function getCustomerDashboardData() {
         supabase
           .from('bookings')
           .select(
-            'id, booking_reference, travel_type, source, destination, journey_date, status, created_at'
+            'id, booking_reference, travel_type, train_number_or_name, source, destination, journey_date, passenger_count, status, created_at'
           )
           .order('created_at', { ascending: false }),
         supabase
@@ -105,6 +105,12 @@ export async function getCustomerDashboardData() {
       (b) => b.status !== 'confirmed' && b.status !== 'cancelled'
     ).length;
 
+    const mapBooking = b => ({
+      id: b.id, reference: b.booking_reference, travelType: b.travel_type,
+      trainNumberOrName: b.train_number_or_name, source: b.source, destination: b.destination,
+      journeyDate: b.journey_date, passengerCount: b.passenger_count, status: b.status,
+    });
+    const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
     return {
       data: {
         totalBookings,
@@ -112,6 +118,12 @@ export async function getCustomerDashboardData() {
         confirmedBookings,
         pendingPayments,
         unreadNotifications: unreadCount || 0,
+        upcoming: rows.filter(b => b.status === 'confirmed' && b.journey_date >= today)
+          .sort((a, b) => a.journey_date.localeCompare(b.journey_date)).slice(0, 3).map(mapBooking),
+        activeRequests: rows.filter(b => ['request_submitted', 'under_review', 'quotation_sent', 'booking_in_progress'].includes(b.status)).slice(0, 3).map(mapBooking),
+        paymentRequests: rows.filter(b => ['payment_pending', 'payment_rejected', 'receipt_submitted', 'payment_verification'].includes(b.status)).slice(0, 3).map(mapBooking),
+        bookedTrains: rows.filter(b => String(b.travel_type).toLowerCase() === 'train' && b.train_number_or_name && b.journey_date >= today &&
+          !['cancelled', 'refunded'].includes(b.status)).slice(0, 5).map(mapBooking),
         recentBookings: rows.slice(0, 5).map((b) => ({
           id: b.id,
           reference: b.booking_reference,
@@ -253,7 +265,7 @@ export async function getMyBookingDetails(bookingId) {
       supabase
         .from('payments')
         .select(
-          'id, quotation_id, amount, currency, utr_number, gateway_provider, status, rejection_reason, verified_at, created_at'
+          'id, quotation_id, amount, currency, utr_number, gateway_provider, status, rejection_reason, verified_at, created_at, gateway_method, gateway_paid_at, gateway_refund_state, gateway_refund_last_state, gateway_refunded_paise, payment_receipts(id,receipt_number,generation_state,generated_at)'
         )
         .eq('booking_id', bookingId)
         .order('created_at', { ascending: false }),
@@ -281,22 +293,7 @@ export async function getMyBookingDetails(bookingId) {
     const latestPayment = payments?.[0] || null;
     const latestTicket = tickets?.[0] || null;
 
-    let collectorQrUrl = null;
-    if (
-      latestQuotation?.id &&
-      latestQuotation?.collector_qr_path &&
-      (booking.status === 'payment_pending' ||
-        booking.status === 'payment_rejected' ||
-        (booking.status === 'quotation_sent' &&
-          latestQuotation?.status === 'sent' &&
-          (!latestQuotation?.valid_until || new Date(latestQuotation.valid_until).getTime() > Date.now())))
-    ) {
-      const { data: qrSigned } = await supabase.functions.invoke(
-        'get_signed_download_url',
-        { body: { quotation_id: latestQuotation.id } }
-      );
-      collectorQrUrl = qrSigned?.signedUrl || null;
-    }
+
 
     return {
       data: {
@@ -337,7 +334,7 @@ export async function getMyBookingDetails(bookingId) {
               acceptedAt: latestQuotation.accepted_at,
               collectorAccountName: latestQuotation.collector_account_name,
               collectorUpiId: latestQuotation.collector_upi_id,
-              collectorQrUrl,
+
             }
           : null,
         payment: latestPayment
@@ -352,6 +349,12 @@ export async function getMyBookingDetails(bookingId) {
               rejectionReason: latestPayment.rejection_reason,
               verifiedAt: latestPayment.verified_at,
               createdAt: latestPayment.created_at,
+              method: latestPayment.gateway_method,
+              paidAt: latestPayment.gateway_paid_at,
+              refundState: latestPayment.gateway_refund_state,
+              refundLastState: latestPayment.gateway_refund_last_state,
+              refundedPaise: latestPayment.gateway_refunded_paise,
+              receipt: latestPayment.payment_receipts?.find(r => r.receipt_number) || null,
             }
           : null,
         ticket: latestTicket

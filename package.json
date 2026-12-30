@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint src",
     "test": "vitest run",
+    "test:payments": "node tests/paymentMigration.mjs && node tests/paymentPdf.mjs",
     "test:db:refunds": "node supabase/tests/phase9_pglite.mjs",
     "test:db:payments": "node supabase/tests/phase10_pglite.mjs",
     "test:db": "npm run test:db:refunds && npm run test:db:payments",
@@ -29,19 +30,22 @@
     "@electric-sql/pglite": "^0.6.4",
     "@electric-sql/pglite-postgis": "^0.3.4",
     "@eslint/js": "^9.39.5",
-    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
+    "esbuild": "^0.25.12",
     "eslint": "^9.39.5",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "fontkit": "^2.0.4",
     "globals": "^17.15.1",
     "jsdom": "^29.1.1",
+    "pdf-lib": "^1.17.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "vite": "^6.0.7",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "@playwright/test": "^1.66.1"
   }
 }

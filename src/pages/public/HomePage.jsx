@@ -1,6 +1,6 @@
 import { isRideMateEnabled } from '../../services/rideFeatureFlag';
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
   Bus,
@@ -22,7 +22,7 @@ import {
   Train,
   Zap,
 } from 'lucide-react';
-import yatrasetuHero from '../../assets/yatrasetu-hero.png';
+import yatrasetuHero from '../../assets/yatrasetu-hero.webp';
 import RideMatePromoBanner from '../../components/ridemate/RideMatePromoBanner';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getTodayIST } from '../../utils/istDate';
@@ -65,6 +65,14 @@ const FAQS = [
 export default function HomePage() {
   useDocumentTitle('YatraSetu Travels — Train, Tatkal, Flight & Bus Booking Assistance');
   const navigate = useNavigate();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash) return;
+    const frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView?.({
+      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    }));
+    return () => cancelAnimationFrame(frame);
+  }, [hash]);
 
   const todayStr = getTodayIST();
   const [serviceTab, setServiceTab] = useState('train');
@@ -116,15 +124,15 @@ export default function HomePage() {
   return (
     <div>
       {/* Hero Section */}
-      <section className="bg-[#0B1739] pb-24 pt-10 text-white sm:pb-28 sm:pt-14">
+      <section className="bg-[#0B1739] pb-16 pt-7 text-white sm:pb-20 sm:pt-10">
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-6">
-            <span className="inline-block rounded-full border border-white/15 bg-[#142650] px-3.5 py-1 text-xs font-bold tracking-wide text-[#F97316]">
+          <div className="space-y-4 lg:col-span-6">
+            <span className="inline-block rounded-full border border-white/15 bg-[#142650] px-3.5 py-1 text-xs font-bold tracking-wide text-[#FB923C]">
               YatraSetu Travels
             </span>
-            <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+            <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
               Your journey,
-              <span className="block text-[#F97316]">our responsibility.</span>
+              <span className="block text-[#FB923C]">our responsibility.</span>
             </h1>
             <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
               From everyday travel to urgent Tatkal bookings, get personal assistance for your train, flight and bus journeys.
@@ -133,7 +141,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => document.getElementById('booking-panel')?.scrollIntoView({ behavior: 'smooth' })}
-                className="inline-flex min-h-[44px] items-center rounded-xl bg-[#F97316] px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#C2410C]"
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-[#C2410C] px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#9A3412]"
               >
                 Start Booking
               </button>
@@ -151,15 +159,15 @@ export default function HomePage() {
             <img
               src={yatrasetuHero}
               alt="YatraSetu Travels train, flight and bus booking assistance"
-              className="max-h-72 w-auto object-contain drop-shadow-[0_18px_36px_rgba(0,0,0,0.45)] sm:max-h-80"
+              className="max-h-44 w-full object-contain sm:max-h-64 lg:max-h-72"
             />
           </div>
         </div>
       </section>
 
       {/* Floating Smart Booking Panel */}
-      <section id="booking-panel" className="mx-auto -mt-14 max-w-6xl px-4 sm:px-6">
-        <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5 shadow-xl sm:p-6">
+      <section id="booking-panel" className="scroll-mt-20 mx-auto -mt-10 max-w-6xl px-4 sm:px-6">
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 shadow-sm sm:p-6">
           <div className="mb-4 flex flex-wrap gap-2 border-b border-[#E2E8F0] pb-3" role="tablist" aria-label="Travel service">
             {[
               { id: 'train', label: 'Train', icon: Train },
@@ -244,7 +252,7 @@ export default function HomePage() {
               {formError ? <div className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-[#DC2626]">{formError}</div> : null}
 
               <div className="flex justify-end">
-                <button type="submit" className="min-h-[44px] w-full rounded-xl bg-[#F97316] px-6 py-3 text-sm font-bold text-white hover:bg-[#C2410C] sm:w-auto">
+                <button type="submit" className="min-h-[44px] w-full rounded-xl bg-[#C2410C] px-6 py-3 text-sm font-bold text-white hover:bg-[#9A3412] sm:w-auto">
                   Start Booking
                 </button>
               </div>
@@ -253,14 +261,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Trust & Service Highlights */}
+{/* Trust & Service Highlights */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {TRUST_ITEMS.map((item) => {
             const Icon = item.icon;
             return (
-              <div key={item.title} className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
-                <Icon className="h-5 w-5 text-[#F97316]" />
+              <div key={item.title} className="rounded-lg border border-[#E2E8F0] bg-white p-4">
+                <Icon className="h-5 w-5 text-[#FB923C]" />
                 <h3 className="mt-2.5 text-sm font-bold text-[#0B1739]">{item.title}</h3>
                 <p className="mt-1 text-xs leading-relaxed text-[#475569]">{item.desc}</p>
               </div>
@@ -281,7 +289,7 @@ export default function HomePage() {
             return (
               <div key={s.title} className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                 <div>
-                  <div className="inline-flex rounded-xl bg-orange-50 p-3 text-[#F97316]">
+                  <div className="inline-flex rounded-xl bg-orange-50 p-3 text-[#FB923C]">
                     <Icon className="h-6 w-6" />
                   </div>
                   <h3 className="mt-4 text-base font-extrabold text-[#0B1739]">{s.title}</h3>
@@ -310,7 +318,7 @@ export default function HomePage() {
             return (
               <div key={st.step} className="relative rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-[#F97316]">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-[#FB923C]">
                     <StepIcon className="h-5 w-5" />
                   </span>
                   <span className="rounded-full bg-[#0B1739] px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider text-white">STEP {st.step}</span>

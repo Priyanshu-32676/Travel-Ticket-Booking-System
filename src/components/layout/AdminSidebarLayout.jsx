@@ -7,12 +7,12 @@ import {
   FileSpreadsheet,
   FileText,
   Inbox,
+  History,
   Car,
   LayoutDashboard,
   LogOut,
   Menu,
   MessageSquare,
-  QrCode,
   Settings,
   Ticket,
   Users,
@@ -61,6 +61,7 @@ export default function AdminSidebarLayout() {
       items: [
         { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
         { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
+        { to: '/admin/history', label: 'History & records', icon: History },
       ],
     },
     {
@@ -75,9 +76,8 @@ export default function AdminSidebarLayout() {
         { to: '/admin/bookings', label: 'All Bookings', icon: FileText },
         {
           to: '/admin/payments',
-          label: 'Payments',
+          label: 'Payment history',
           icon: CreditCard,
-          count: counts.paymentsToVerify,
         },
         {
           to: '/admin/tickets',
@@ -94,11 +94,6 @@ export default function AdminSidebarLayout() {
         { to: '/admin/quotations', label: 'Quotations', icon: FileSpreadsheet },
         { to: '/admin/feedback', label: 'Feedback', icon: MessageSquare },
         ...(isRideMateEnabled() ? [{ to: '/admin/ridemate', label: 'RideMate', icon: Car }] : []),
-        {
-          to: '/admin/my-payment-details',
-          label: 'My Payment Details',
-          icon: QrCode,
-        },
         { to: '/admin/settings', label: 'Settings', icon: Settings },
       ],
     },

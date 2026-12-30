@@ -1,5 +1,6 @@
+import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Check, Download, Mail, Phone } from 'lucide-react';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
@@ -7,19 +8,16 @@ import BookingFeedbackCard from '../../components/booking/BookingFeedbackCard';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
-import PaymentInstructions from '../../components/payment/PaymentInstructions';
-import PaymentUploadForm from '../../components/payment/PaymentUploadForm';
+import PaymentSuccess from '../../components/payment/PaymentSuccess';
 import RazorpayCheckout from '../../components/payment/RazorpayCheckout';
-import { razorpayEnabled } from '../../services/razorpayService';
 import QuotationCard from '../../components/payment/QuotationCard';
-import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   CANCELLABLE_BOOKING_STATUSES,
   cancelBooking,
   getMyBookingDetails,
 } from '../../services/bookingService';
-import { rejectQuotation } from '../../services/paymentService';
+import { acceptQuotation, rejectQuotation } from '../../services/paymentService';
 import {
   getRefundProofSignedUrl,
   submitRefundUpi,
@@ -29,6 +27,7 @@ import {
   formatCurrency,
   formatDate,
   formatDateTime,
+  formatIndiaDateTime,
   getBookingStatusMeta,
 } from '../../utils/formatters';
 
@@ -83,12 +82,12 @@ function getWhatToDoNow(booking) {
     case 'quotation_rejected':
       return 'You rejected the quotation. The agency may send a revised quotation or you can cancel.';
     case 'payment_pending':
-      return 'Pay the quoted amount using the agency payment details below and submit your UTR and receipt.';
+      return 'Pay the accepted quotation securely with Razorpay below.';
     case 'receipt_submitted':
     case 'payment_verification':
       return 'Your payment proof has been submitted and is awaiting verification.';
     case 'payment_rejected':
-      return 'Your payment was rejected. Review the reason below and submit updated payment details.';
+      return 'Your previous payment was unsuccessful. You can retry securely with Razorpay.';
     case 'payment_verified':
     case 'booking_in_progress':
       return 'Your payment is verified. The agency is processing your ticket.';
@@ -111,8 +110,9 @@ function getWhatToDoNow(booking) {
 
 export default function BookingDetailsPage() {
   const { id } = useParams();
-  useDocumentTitle('Booking details');
+  const navigate = useNavigate();
   const { settings } = useAgencySettings();
+  useDocumentTitle('Booking details');
 
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -143,6 +143,13 @@ export default function BookingDetailsPage() {
   }, [id]);
 
   const [nowMs] = useState(() => Date.now());
+
+  async function handleAcceptQuotation(quotationId) {
+    const { error: acceptError } = await acceptQuotation(quotationId);
+    if (acceptError) { toast.error(acceptError); return; }
+    toast.success('Quotation accepted.');
+    await fetchDetails();
+  }
 
   async function handleRejectQuotation(quotationId, remarks) {
     const { error: rejectError } = await rejectQuotation(quotationId, remarks);
@@ -212,12 +219,8 @@ export default function BookingDetailsPage() {
       new Date(booking.quotation.validUntil).getTime() < nowMs
   );
 
-  const showPaymentSection =
-    (booking?.status === 'quotation_sent' &&
-      booking?.quotation?.status === 'sent' &&
-      !isQuotationExpired) ||
-    booking?.status === 'payment_pending' ||
-    booking?.status === 'payment_rejected';
+  const showPaymentSection = ['payment_pending', 'payment_rejected'].includes(booking?.status) &&
+    booking?.quotation?.status === 'accepted' && !isQuotationExpired;
 
   const canCancel = Boolean(
     booking?.status && !booking.gatewayOrderState && CANCELLABLE_BOOKING_STATUSES.includes(booking.status)
@@ -248,7 +251,16 @@ export default function BookingDetailsPage() {
       {!loading && !error && booking ? (
         <div className="space-y-6">
           {/* Progress Bar & What to do now */}
-          <section className="card-surface space-y-5 p-6">
+          <section id="booking-summary" className="card-surface space-y-5 p-4 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-slate-600">{booking.travelType} journey</p>
+                <h2 className="mt-1 break-words text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{booking.source} → {booking.destination}</h2>
+                <p className="mt-1 text-sm text-slate-600">{formatDate(booking.journeyDate)} · {booking.passengerCount ?? booking.passengers?.length ?? '—'} passenger(s)</p>
+              </div>
+              {booking.quotation?.totalAmount != null && <div><p className="text-xs font-medium text-slate-500">Quoted total</p>
+                <p className="text-lg font-bold text-slate-900">{formatCurrency(booking.quotation.totalAmount, booking.quotation.currency)}</p></div>}
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
@@ -296,7 +308,7 @@ export default function BookingDetailsPage() {
                   })}
                 </ol>
               </nav>
-            ) : booking.status !== 'cancelled' ? (
+            ) : !['cancelled', 'quotation_rejected', 'payment_rejected'].includes(booking.status) ? (
               <nav aria-label="Booking progress">
                 <ol className="grid gap-2 sm:grid-cols-6">
                   {PROGRESS_STEPS.map((stepItem, idx) => {
@@ -336,7 +348,9 @@ export default function BookingDetailsPage() {
               </div>
             ) : null}
 
-            <dl className="grid gap-x-6 gap-y-4 border-t border-slate-200 pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <details className="border-t border-slate-200 pt-3">
+              <summary className="cursor-pointer text-sm font-semibold text-brand-800">Journey details</summary>
+            <dl className="mt-3 grid gap-x-6 gap-y-4 border-t border-slate-200 pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <dt className="text-xs font-medium text-slate-500">Travel type</dt>
                 <dd className="mt-1 font-medium text-slate-900">{booking.travelType}</dd>
@@ -415,6 +429,7 @@ export default function BookingDetailsPage() {
                 </dl>
               </div>
             ) : null}
+            </details>
           </section>
 
           {booking.passengers?.length ? (
@@ -442,7 +457,7 @@ export default function BookingDetailsPage() {
           {booking.quotation && booking.quotation.status !== 'draft' ? (
             <QuotationCard
               quotation={booking.quotation}
-              hideAccept
+              onAccept={handleAcceptQuotation}
               onReject={handleRejectQuotation}
             />
           ) : null}
@@ -461,53 +476,21 @@ export default function BookingDetailsPage() {
           {showPaymentSection ? (
             <section className="card-surface space-y-5 p-6">
               <h2 className="text-lg font-semibold text-slate-900">Payment</h2>
-
-              {booking.status === 'quotation_sent' ? (
-                <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
-                  {razorpayEnabled && booking.quotation?.currency === 'INR'
-                    ? 'Opening Razorpay Checkout accepts this quotation.'
-                    : 'Submitting your payment receipt will automatically accept this quotation and send your payment for verification.'}
-                </div>
-              ) : null}
-
-              {booking.status === 'payment_rejected' &&
-              booking.payment?.rejectionReason ? (
-                <div
-                  role="alert"
-                  className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
-                >
-                  Previous payment rejected: {booking.payment.rejectionReason}
-                </div>
-              ) : null}
-
-              {razorpayEnabled && booking.quotation?.currency === 'INR' ? (
-                <RazorpayCheckout bookingId={booking.id} quotationId={booking.quotation?.id} onUpdate={fetchDetails} />
-              ) : booking.gatewayOrderState ? (
-                <p role="status">A gateway payment is in progress. Contact the agency for assistance.</p>
-              ) : (<>
-              <PaymentInstructions
-                amount={booking.quotation?.totalAmount}
-                currency={booking.quotation?.currency}
-                collectorName={booking.quotation?.collectorAccountName}
-                collectorUpiId={booking.quotation?.collectorUpiId}
-                collectorQrUrl={booking.quotation?.collectorQrUrl}
-                paymentInstructions={settings?.paymentInstructions}
-              />
-
-              <PaymentUploadForm
-                bookingId={booking.id}
-                quotationId={booking.quotation?.id}
-                amount={booking.quotation?.totalAmount}
-                currency={booking.quotation?.currency}
-                onSubmitted={fetchDetails}
-              />
-              </>)}
+              <RazorpayCheckout bookingId={booking.id} quotationId={booking.quotation.id} gatewayOrderState={booking.gatewayOrderState} onUpdate={fetchDetails} onVerified={() => navigate('/customer/bookings/' + booking.id + '/payment-success')} />
             </section>
           ) : null}
 
-          {booking.payment && !showPaymentSection ? (
+          {booking.payment?.gatewayProvider === 'razorpay' && booking.payment.status === 'verified' ? (
+            <PaymentSuccess booking={booking} />
+          ) : null}
+          {booking.payment && booking.payment.gatewayProvider !== 'razorpay' && !showPaymentSection ? (
             <section className="card-surface p-6">
               <h2 className="text-lg font-semibold text-slate-900">Payment</h2>
+              {booking.payment.status === 'verified' && <div role="status" className="motion-enter mt-3 rounded-md border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+                <p className="font-semibold">Payment verified</p>
+                <p>Your payment for {booking.reference} has been verified.</p>
+                <p className="mt-1">{formatCurrency(booking.payment.amount, booking.payment.currency)} · {formatIndiaDateTime(booking.payment.verifiedAt || booking.payment.createdAt)} IST</p>
+              </div>}
               <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm">
                 <p className="font-medium text-slate-900">
                   {booking.payment.gatewayProvider === 'razorpay' ? 'Razorpay payment ID' : 'UTR'}: {booking.payment.utrNumber}

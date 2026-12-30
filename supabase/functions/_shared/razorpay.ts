@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
 export function clients(req: Request) {
   const url = Deno.env.get('SUPABASE_URL')!;
@@ -56,14 +56,96 @@ export async function capturePayment(paymentId: string, expectedOrderId?: string
   const payment = await razorpay(`payments/${paymentId}`);
   if (payment.id !== paymentId || !/^order_[A-Za-z0-9]+$/.test(payment.order_id || '') ||
       (expectedOrderId && payment.order_id !== expectedOrderId)) throw new Error('PAYMENT_MISMATCH');
-  if (payment.status !== 'captured' || payment.captured !== true) return { status: 'pending' };
+  if (!['captured', 'refunded'].includes(payment.status) || payment.captured !== true) return { status: 'pending' };
   const { admin } = clients(new Request('https://localhost'));
-  const { data, error } = await admin.rpc('capture_razorpay_payment', {
+  const { data, error } = await admin.rpc('record_captured_razorpay_payment', {
     p_order_id: payment.order_id, p_payment_id: payment.id,
     p_amount_paise: payment.amount, p_currency: payment.currency,
+    p_method: payment.method || null, p_paid_at: paymentDate(payment.created_at),
   });
   if (error) throw new Error('CAPTURE_RECORD_FAILED');
+  if (payment.amount_refunded > 0 && ['partial','full'].includes(payment.refund_status)) await syncRefund(payment, 'processed').catch(() => {});
+  await kickReceiptWorker();
   return data;
+}
+
+function paymentDate(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) ? new Date(value * 1000).toISOString() : new Date().toISOString();
+}
+
+export async function syncAttempt(payment: Record<string, any>) {
+  if (!/^pay_[A-Za-z0-9]+$/.test(payment.id || '') || !/^order_[A-Za-z0-9]+$/.test(payment.order_id || '')) return false;
+  const status = payment.status === 'refunded' ? 'captured' : payment.status;
+  if (!['created','authorized','captured','failed'].includes(status)) return false;
+  if (status === 'captured' && payment.captured !== true) return false;
+  const { admin } = clients(new Request('https://localhost'));
+  const { data, error } = await admin.rpc('sync_razorpay_attempt', {
+    p_order: payment.order_id, p_payment: payment.id, p_amount: payment.amount, p_currency: payment.currency,
+    p_status: status, p_method: payment.method || null, p_created: paymentDate(payment.created_at),
+  });
+  if (error) throw new Error('ATTEMPT_SYNC_FAILED');
+  return data === true;
+}
+
+export async function syncRefund(payment: Record<string, any>, refundStatus: string) {
+  if (!/^pay_[A-Za-z0-9]+$/.test(payment.id || '') || !Number.isSafeInteger(payment.amount_refunded)) return;
+  const amount = refundStatus === 'processed' ? payment.amount_refunded : 0;
+  const state = refundStatus === 'failed' ? 'failed' : refundStatus !== 'processed' ? 'processing'
+    : amount >= payment.amount ? 'refunded' : amount > 0 ? 'partial' : 'processing';
+  const { admin } = clients(new Request('https://localhost'));
+  const { error } = await admin.rpc('sync_razorpay_refund', { p_payment: payment.id, p_amount: amount, p_state: state });
+  if (error) throw new Error('REFUND_SYNC_FAILED');
+}
+
+async function kickReceiptWorker() {
+  const secret = Deno.env.get('RECEIPT_WORKER_SECRET'), url = Deno.env.get('SUPABASE_URL');
+  if (!secret || !url) return;
+  const request = fetch(url + '/functions/v1/generate_payment_receipt', {
+    method: 'POST', headers: { 'x-receipt-worker-secret': secret }, signal: AbortSignal.timeout(30000),
+  }).catch(() => {});
+  const runtime = (globalThis as unknown as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime;
+  if (runtime) runtime.waitUntil(request);
+  else await Promise.race([request, new Promise(resolve => setTimeout(resolve, 1200))]);
+}
+
+// A timed-out order creation may have succeeded at Razorpay. Recover by the
+// server-generated receipt without issuing another create request.
+export async function recoverCreatingOrder(order: { id: string; amount_paise: number; currency: string }) {
+  const found = await razorpay('orders?receipt=' + encodeURIComponent(order.id) + '&count=100');
+  if (!Array.isArray(found.items)) throw new Error('INVALID_GATEWAY_RESPONSE');
+  const matches = found.items.filter((item: Record<string, unknown>) =>
+    item.receipt === order.id && item.amount === order.amount_paise && item.currency === order.currency &&
+    typeof item.id === 'string' && /^order_[A-Za-z0-9]+$/.test(item.id));
+  if (matches.length !== 1) return null;
+  const { admin } = clients(new Request('https://localhost'));
+  const { error } = await admin.from('razorpay_orders').update({
+    gateway_order_id: matches[0].id, state: 'ready', updated_at: new Date().toISOString(),
+  }).eq('id', order.id).eq('state', 'creating');
+  if (error) throw new Error('ORDER_RECOVERY_FAILED');
+  return matches[0].id as string;
+}
+
+export async function knownOrder(orderId: string) {
+  const { admin } = clients(new Request('https://localhost'));
+  const { data, error } = await admin.from('razorpay_orders').select('id').eq('gateway_order_id', orderId).maybeSingle();
+  if (error) throw new Error('ORDER_LOOKUP_FAILED');
+  return Boolean(data);
+}
+
+// Recover a missed browser callback from the gateway before allowing another attempt.
+export async function reconcileOrder(orderId: string) {
+  if (!/^order_[A-Za-z0-9]+$/.test(orderId)) throw new Error('INVALID_ORDER_ID');
+  const result = await razorpay('orders/' + orderId + '/payments');
+  if (!Array.isArray(result.items)) throw new Error('INVALID_GATEWAY_RESPONSE');
+  for (const payment of result.items) {
+    if (payment.order_id === orderId && !['captured','refunded'].includes(payment.status)) await syncAttempt(payment);
+  }
+  const captured = result.items.find((p: { status: string; id: string; order_id: string }) =>
+    p.order_id === orderId && ['captured', 'refunded'].includes(p.status));
+  if (captured) return await capturePayment(captured.id, orderId);
+  const pending = result.items.some((p: { status: string; order_id: string }) =>
+    p.order_id === orderId && ['authorized', 'created'].includes(p.status));
+  return { status: pending ? 'pending' : 'unpaid' };
 }
 
 export function json(data: unknown, status = 200) {

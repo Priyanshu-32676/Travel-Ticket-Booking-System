@@ -59,7 +59,7 @@ describe('Phase 13D.3 Payment QR Eligibility & Dashboard Counts', () => {
     expect(data.totalBookings).toBe(6);
   });
 
-  it('loads collectorQrUrl for valid quotation_sent and skips for expired quotation_sent', async () => {
+  it('does not request legacy collector QR images for valid or expired quotations', async () => {
     const futureIso = new Date(Date.now() + 3600 * 1000).toISOString();
     const pastIso = new Date(Date.now() - 3600 * 1000).toISOString();
 
@@ -95,9 +95,8 @@ describe('Phase 13D.3 Payment QR Eligibility & Dashboard Counts', () => {
 
     const validRes = await getMyBookingDetails('b-1');
     expect(validRes.error).toBeNull();
-    expect(supabase.functions.invoke).toHaveBeenCalledWith('get_signed_download_url', {
-      body: { quotation_id: 'q-1' },
-    });
+    expect(validRes.data.quotation.id).toBe('q-1');
+    expect(supabase.functions.invoke).not.toHaveBeenCalled();
 
     vi.clearAllMocks();
     vi.mocked(supabase.from).mockImplementation(makeFromMock(pastIso));

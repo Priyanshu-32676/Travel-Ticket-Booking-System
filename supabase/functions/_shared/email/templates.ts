@@ -99,6 +99,24 @@ export function renderTransactionalEmail(ctx: EmailContext): RenderedEmail {
       break;
     }
 
+    case 'PAYMENT_RECEIPT_READY': {
+      subject = buildSubject('Your Digital Payment Receipt', ref);
+      preheader = 'Your payment receipt is attached.';
+      heading = 'Payment received';
+      badgeLabel = 'Paid';
+      badgeTone = 'green';
+      const p = ctx.payment;
+      bodyHtml = `
+        <p style="margin:0 0 12px 0;font-size:15px;line-height:1.6;">Your payment has been received successfully. Your digital payment receipt is attached.</p>
+        ${p ? renderKeyValueTable([['Amount paid', formatCurrency(p.amount, p.currency)]]) : ''}
+        ${journeyHtml}
+        ${renderAlertBox('Your ticket will be confirmed separately after our team processes the booking.', 'info')}
+        ${renderButton('View Booking', actionUrl, 'primary')}
+      `;
+      textSummary = 'Your payment has been received. Your digital receipt is attached. Ticket confirmation will follow separately.';
+      break;
+    }
+
     case 'PAYMENT_VERIFIED': {
       subject = buildSubject('Payment Verified', ref);
       preheader = 'Your payment is verified. Our team is now processing your booking.';
