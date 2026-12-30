@@ -11,6 +11,3 @@
   VITE_RIDEMATE_ENABLED = "true"
   VITE_RIDEMATE_PUBLIC_ONLY = "false"
   VITE_RIDEMATE_ENROLLMENT_ONLY = "false"
-  # Browser key: every visitor can see it, so limit it to this website in the Geoapify account.
-  # Overrides the value saved in Netlify.
-  VITE_GEOAPIFY_API_KEY = "cc1fe7f0c917404392609f7447864c27"
