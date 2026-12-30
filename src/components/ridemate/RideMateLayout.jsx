@@ -15,12 +15,12 @@ export default function RideMateLayout({ children, previewMode = false }) {
 
   return (
     <div className="min-h-screen bg-[#F7F9FC] pb-20 text-[#101828] md:pb-8">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B1739] text-white">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-ink text-white">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between px-4 py-3 sm:px-6">
           <Link to="/ridemate" className="flex items-center gap-2.5">
             <img src="/favicon.png" alt="YatraSetu" className="h-8 w-8 rounded-lg bg-white p-0.5" />
-            <span className="text-base font-extrabold tracking-tight sm:text-lg">
-              YatraSetu <span className="text-[#FF6B2C]">RideMate</span>
+            <span className="text-base font-bold tracking-tight sm:text-lg">
+              YatraSetu <span className="text-glow">RideMate</span>
             </span>
           </Link>
 
@@ -29,7 +29,7 @@ export default function RideMateLayout({ children, previewMode = false }) {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`transition hover:text-white ${pathname === item.to ? 'font-bold text-[#FF9158]' : ''}`}
+                className={`transition hover:text-white ${pathname === item.to ? 'font-bold text-glow' : ''}`}
               >
                 {item.label}
               </Link>
@@ -59,7 +59,7 @@ export default function RideMateLayout({ children, previewMode = false }) {
         </div>
 
         {drawerOpen ? (
-          <div className="border-t border-white/10 bg-[#142653] px-4 py-3 md:hidden">
+          <div className="border-t border-white/10 bg-ink-soft px-4 py-3 md:hidden">
             <div className="flex flex-col gap-2 text-sm">
               {NAV_ITEMS.map((item) => (
                 <Link key={item.to} to={item.to} onClick={() => setDrawerOpen(false)} className="py-1.5 text-slate-200">
@@ -85,7 +85,7 @@ export default function RideMateLayout({ children, previewMode = false }) {
             <Link
               key={item.to}
               to={item.to}
-              className={`flex flex-1 flex-col items-center gap-0.5 text-[11px] font-semibold ${active ? 'text-[#FF6B2C]' : 'text-[#667085]'}`}
+              className={`flex flex-1 flex-col items-center gap-0.5 text-[11px] font-semibold ${active ? 'text-action-700' : 'text-[#667085]'}`}
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
               <span>{item.label.replace('RideMate ', '')}</span>

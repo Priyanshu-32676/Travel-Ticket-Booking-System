@@ -96,7 +96,7 @@ export default function RideLocationAutocomplete({
         aria-label={ariaLabel}
         aria-autocomplete="list"
         aria-expanded={open}
-        className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-9 pr-9 text-sm text-[#101828] focus:border-[#0B1739] focus:outline-none"
+        className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-9 pr-9 text-sm text-[#101828] focus:border-ink focus:outline-none"
       />
       {loading ? (
         <Loader2 className="absolute right-3 top-3.5 h-4 w-4 animate-spin text-[#667085]" aria-hidden="true" />
@@ -129,7 +129,7 @@ export default function RideLocationAutocomplete({
                   idx === activeIdx ? 'bg-slate-100' : 'hover:bg-slate-50'
                 }`}
               >
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#FF6B2C]" aria-hidden="true" />
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-action-700" aria-hidden="true" />
                 <div className="min-w-0">
                   <div className="truncate font-semibold text-[#101828]">{item.displayName}</div>
                   <div className="truncate text-xs text-[#667085]">{item.formattedAddress}</div>

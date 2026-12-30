@@ -77,7 +77,7 @@ export default function AdminBookingsPage({ requestsOnly = false }) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="text-3xl font-bold text-ink">
           {requestsOnly ? 'Booking Requests' : 'All Bookings'}
         </h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -174,7 +174,7 @@ export default function AdminBookingsPage({ requestsOnly = false }) {
                   prev === 'refund_processing' ? '' : 'refund_processing'
                 )
               }
-              className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                 statusFilter === 'refund_processing'
                   ? 'border-action-500 bg-action-50 text-action-700'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -211,7 +211,7 @@ export default function AdminBookingsPage({ requestsOnly = false }) {
                         {item.reference}
                       </span>
                       {item.travelType === 'Train' ? (
-                        <span className="inline-flex items-center rounded-md border border-brand-200 bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800">
+                        <span className="inline-flex items-center rounded-lg border border-brand-200 bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800">
                           Class: {item.trainClass || 'Not provided'}
                         </span>
                       ) : null}
@@ -268,7 +268,7 @@ export default function AdminBookingsPage({ requestsOnly = false }) {
                           {item.reference}
                         </div>
                         {item.travelType === 'Train' ? (
-                          <span className="mt-1 inline-flex items-center rounded-md border border-brand-200 bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800">
+                          <span className="mt-1 inline-flex items-center rounded-lg border border-brand-200 bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800">
                             Class: {item.trainClass || 'Not provided'}
                           </span>
                         ) : null}

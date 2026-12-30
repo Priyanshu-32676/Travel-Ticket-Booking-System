@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import policyHero from '../../assets/policy-hero.webp';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
+import PageHero from '../../components/layout/PageHero';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import NotFoundPage from './NotFoundPage';
 
@@ -39,7 +40,7 @@ export default function PolicyPage({ type }) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-12" aria-busy="true">
         <div className="h-8 w-64 animate-pulse rounded-lg bg-slate-200" />
-        <div className="mt-6 space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-8">
+        <div className="mt-6 space-y-3 card-surface p-6 sm:p-8">
           <div className="h-4 w-full animate-pulse rounded bg-slate-200" />
           <div className="h-4 w-5/6 animate-pulse rounded bg-slate-200" />
           <div className="h-4 w-4/6 animate-pulse rounded bg-slate-200" />
@@ -57,7 +58,7 @@ export default function PolicyPage({ type }) {
       <div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
         <div className="rounded-2xl border border-red-200 bg-red-50 p-6">
           <p className="text-sm font-bold text-red-700">{error}</p>
-          <button type="button" onClick={retry} className="mt-3 rounded-xl bg-[#0B1739] px-4 py-2 text-xs font-bold text-white">
+          <button type="button" onClick={retry} className="mt-3 rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white">
             Retry
           </button>
         </div>
@@ -66,34 +67,23 @@ export default function PolicyPage({ type }) {
   }
 
   const policyHeroSection = (
-    <section className="bg-[#0B1739] py-8 text-white sm:py-10">
-      <div className="mx-auto grid max-w-7xl items-center gap-6 px-4 sm:px-6 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-300">
-            <Link to="/" className="hover:text-white">Home</Link>
-            <ChevronRight className="h-3.5 w-3.5" />
-            <span>Policies</span>
-            <ChevronRight className="h-3.5 w-3.5" />
-            <span className="font-semibold text-[#F97316]">{config.title}</span>
-          </nav>
-          <span className="mt-3 inline-block rounded-full border border-white/15 bg-[#142650] px-3 py-0.5 text-[11px] font-bold text-[#F97316]">
-            Legal &amp; Policies
-          </span>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            {config.title.replace(config.highlight, '')}
-            <span className="text-[#F97316]">{config.highlight}</span>
-          </h1>
-          <p className="mt-2 max-w-xl text-xs leading-relaxed text-slate-300 sm:text-sm">{config.intro}</p>
-        </div>
-        <div className="flex justify-center lg:col-span-5 lg:justify-end">
-          <img
-            src={policyHero}
-            alt="YatraSetu Travels legal and policy verification illustration"
-            className="max-h-48 w-auto max-w-full object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.4)] lg:max-w-[360px]"
-          />
-        </div>
-      </div>
-    </section>
+    <PageHero
+      compact
+      title={config.title.replace(config.highlight, '')}
+      highlight={config.highlight}
+      intro={config.intro}
+      image={policyHero}
+      imageAlt="YatraSetu Travels legal and policy verification illustration"
+      breadcrumb={
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-slate-300">
+          <Link to="/" className="hover:text-white">Home</Link>
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Policies</span>
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="font-semibold text-white">{config.title}</span>
+        </nav>
+      }
+    />
   );
 
   if (!content) {
@@ -101,12 +91,12 @@ export default function PolicyPage({ type }) {
       <div className="bg-[#F5F7FB]">
         {policyHeroSection}
         <div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-8 shadow-sm">
-            <h2 className="text-lg font-extrabold text-[#0B1739]">Policy Not Yet Published</h2>
+          <div className="card-surface p-8">
+            <h2 className="text-lg font-bold text-ink">Policy Not Yet Published</h2>
             <p className="mt-2 text-sm text-[#475569]">
               This policy has not been configured yet. Please contact customer support for assistance.
             </p>
-            <Link to="/contact" className="mt-5 inline-flex min-h-[44px] items-center rounded-xl bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#C2410C]">
+            <Link to="/contact" className="mt-5 inline-flex min-h-[44px] items-center rounded-xl bg-action-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-action-800">
               Contact Customer Support
             </Link>
           </div>
@@ -125,30 +115,30 @@ export default function PolicyPage({ type }) {
             <button
               type="button"
               onClick={() => setTocOpen((o) => !o)}
-              className="flex min-h-[44px] w-full items-center justify-between rounded-2xl border border-[#E2E8F0] bg-white px-4 py-3 text-xs font-bold text-[#0B1739]"
+              className="flex min-h-[44px] w-full items-center justify-between card-surface px-4 py-3 text-xs font-bold text-ink"
             >
               <span>Policy Navigation</span>
               <ChevronDown className={`h-4 w-4 transition-transform ${tocOpen ? 'rotate-180' : ''}`} />
             </button>
           </div>
 
-          <div className={`${tocOpen ? 'mt-3 block' : 'hidden'} rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm lg:sticky lg:top-24 lg:block`}>
-            <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#0B1739]">Related Policies</h2>
-            <ul className="mt-3 space-y-2 text-xs font-semibold">
-              <li><Link to="/terms" className={type === 'terms' ? 'text-[#F97316]' : 'text-[#475569] hover:text-[#0B1739]'}>Terms and Conditions</Link></li>
-              <li><Link to="/privacy" className={type === 'privacy' ? 'text-[#F97316]' : 'text-[#475569] hover:text-[#0B1739]'}>Privacy Policy</Link></li>
-              <li><Link to="/refund-policy" className={type === 'refund' ? 'text-[#F97316]' : 'text-[#475569] hover:text-[#0B1739]'}>Refund and Cancellation Policy</Link></li>
+          <div className={`${tocOpen ? 'mt-3 block' : 'hidden'} card-surface p-5 lg:sticky lg:top-24 lg:block`}>
+            <h2 className="text-lg font-semibold text-ink">Related Policies</h2>
+            <ul className="mt-3 space-y-3 text-sm font-semibold">
+              <li><Link to="/terms" className={type === 'terms' ? 'text-action-700' : 'text-[#475569] hover:text-ink'}>Terms and Conditions</Link></li>
+              <li><Link to="/privacy" className={type === 'privacy' ? 'text-action-700' : 'text-[#475569] hover:text-ink'}>Privacy Policy</Link></li>
+              <li><Link to="/refund-policy" className={type === 'refund' ? 'text-action-700' : 'text-[#475569] hover:text-ink'}>Refund and Cancellation Policy</Link></li>
             </ul>
             <div className="mt-5 border-t border-[#E2E8F0] pt-4">
-              <Link to="/contact" className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#0B1739] px-4 py-2 text-xs font-bold text-white hover:bg-[#142650]">
+              <Link to="/contact" className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink-soft">
                 Contact Customer Support
               </Link>
             </div>
           </div>
         </aside>
 
-        <article id="policy-content" className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-8 lg:col-span-8">
-          <p className="whitespace-pre-line text-sm leading-7 text-[#475569]">{content}</p>
+        <article id="policy-content" className="card-surface p-6 sm:p-8 lg:col-span-8">
+          <p className="whitespace-pre-line max-w-[70ch] text-base leading-8 text-slate-700">{content}</p>
         </article>
       </div>
     </div>

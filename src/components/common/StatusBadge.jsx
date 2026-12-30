@@ -10,7 +10,7 @@ export default function StatusBadge({ label, variant = 'neutral' }) {
   const styles = VARIANT_CLASSES[variant] || VARIANT_CLASSES.neutral;
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-medium ${styles}`}
+      className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${styles}`}
     >
       {label}
     </span>

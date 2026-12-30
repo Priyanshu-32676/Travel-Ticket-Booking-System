@@ -5,7 +5,7 @@ import RideMateNavbar from '../../components/ridemate/RideMateNavbar';
 import RideLocationSelector from '../../components/ridemate/RideLocationSelector';
 import RideRouteMap from '../../components/ridemate/RideRouteMap';
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
-import ridemateHero from '../../assets/ridemate-hero.png';
+import ridemateHero from '../../assets/ridemate-hero.webp';
 
 const FAQS = [
   { q: 'Who can join YatraSetu RideMate?', a: 'Any verified adult (18+) with a confirmed email and mobile number can join. Vehicle owners also complete Driving Licence, RC, and Insurance verification.' },
@@ -62,16 +62,16 @@ export default function RideMateLandingPage() {
       {import.meta.env.VITE_RIDEMATE_PUBLIC_ONLY === "true" && <p className="bg-amber-50 px-4 py-3 text-center text-sm text-amber-950">RideMate preview · Registration, ride matching and posting are currently unavailable.</p>}
 
       {/* Cinematic Hero */}
-      <section className="bg-[#0B1739] pb-24 pt-8 text-white sm:pb-28 sm:pt-12">
+      <section className="bg-ink pb-24 pt-8 text-white sm:pb-28 sm:pt-12">
         <div className="mx-auto grid max-w-[1280px] items-center gap-8 px-4 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <span className="inline-block rounded-full border border-white/15 bg-[#142653] px-3.5 py-1 text-xs font-semibold tracking-wide text-[#FF9158]">
+            <span className="inline-block rounded-full border border-white/15 bg-ink-soft px-3.5 py-1 text-xs font-semibold tracking-wide text-glow">
               YatraSetu RideMate
             </span>
-            <h1 className="mt-4 text-[38px] font-extrabold leading-[1.08] tracking-tight sm:text-[64px]">
+            <h1 className="mt-4 text-[38px] font-bold leading-[1.08] tracking-tight sm:text-[64px]">
               Your journey.
               <br />
-              <span className="text-[#FF9158]">Better together.</span>
+              <span className="text-glow">Better together.</span>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
               Find people heading your way, share empty seats and turn everyday travel into a better journey.
@@ -79,7 +79,7 @@ export default function RideMateLandingPage() {
             <div className="mt-8 flex flex-wrap gap-3.5">
               <Link
                 to="/customer/ridemate/join"
-                className="rounded-2xl bg-[#FF6B2C] px-7 py-3.5 text-sm font-bold text-white shadow-lg transition hover:bg-[#FF9158]"
+                className="rounded-2xl bg-action-700 px-7 py-3.5 text-sm font-bold text-white shadow-lg transition hover:bg-action-800"
               >
                 Get Started
               </Link>
@@ -116,7 +116,7 @@ export default function RideMateLandingPage() {
                 type="button"
                 onClick={() => { setTab(t.id); setComingSoonMsg(false); }}
                 className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
-                  tab === t.id ? 'bg-[#0B1739] text-white' : 'text-[#667085] hover:bg-slate-100'
+                  tab === t.id ? 'bg-ink text-white' : 'text-[#667085] hover:bg-slate-100'
                 }`}
               >
                 {t.label}
@@ -127,7 +127,7 @@ export default function RideMateLandingPage() {
           {import.meta.env.VITE_RIDEMATE_ENROLLMENT_ONLY === "true" ? (
             <div className="mt-5 flex flex-wrap items-center gap-4">
               <p>{tab === "find" ? "Ride search" : tab === "offer" ? "Ride publishing" : "Ride requests"} will open after verification begins.</p>
-              <Link to="/customer/ridemate/join" className="rounded-xl bg-[#0B1739] px-5 py-3 font-semibold text-white">Join RideMate</Link>
+              <Link to="/customer/ridemate/join" className="rounded-xl bg-ink px-5 py-3 font-semibold text-white">Join RideMate</Link>
               <Link to="/customer/ridemate/verification" className="underline">Check application</Link>
             </div>
           ) : (
@@ -170,7 +170,7 @@ export default function RideMateLandingPage() {
                 value={travelDate}
                 onChange={(e) => setTravelDate(e.target.value)}
                 aria-label="Travel date"
-                className="w-full rounded-xl border border-slate-300 py-3 pl-9 pr-3 text-sm focus:border-[#0B1739] focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 py-3 pl-9 pr-3 text-sm focus:border-ink focus:outline-none"
               />
             </div>
 
@@ -179,7 +179,7 @@ export default function RideMateLandingPage() {
                 value={seats}
                 onChange={(e) => setSeats(Number(e.target.value))}
                 aria-label="Seats"
-                className="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm focus:border-[#0B1739] focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm focus:border-ink focus:outline-none"
               >
                 {[1, 2, 3, 4].map((s) => <option key={s} value={s}>{s} Seat{s > 1 ? 's' : ''}</option>)}
               </select>
@@ -188,7 +188,7 @@ export default function RideMateLandingPage() {
             <div className="lg:col-span-2">
               <button
                 type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF6B2C] py-3 text-sm font-bold text-white transition hover:bg-[#FF9158]"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-action-700 py-3 text-sm font-bold text-white transition hover:bg-action-800"
               >
                 <Search className="h-4 w-4" aria-hidden="true" /> Search
               </button>
@@ -210,7 +210,7 @@ export default function RideMateLandingPage() {
           {comingSoonMsg ? (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               <span>Ride matching and publishing are coming soon. Complete your verification now so you are ready at launch.</span>
-              <Link to="/customer/ridemate/join" className="font-bold text-[#0B1739] underline">Complete Onboarding</Link>
+              <Link to="/customer/ridemate/join" className="font-bold text-ink underline">Complete Onboarding</Link>
             </div>
           ) : null}
         </div>
@@ -218,7 +218,7 @@ export default function RideMateLandingPage() {
 
       {/* Supported Vehicles */}
       <section className="mx-auto max-w-[1280px] px-4 py-16 sm:px-6">
-        <h2 className="text-center text-3xl font-extrabold text-[#101828]">Your ride, your choice.</h2>
+        <h2 className="text-center text-3xl font-bold text-[#101828]">Your ride, your choice.</h2>
         <p className="mx-auto mt-2 max-w-xl text-center text-sm text-[#667085]">
           Whether you commute on two wheels or travel by car, RideMate adapts to your vehicle.
         </p>
@@ -240,7 +240,7 @@ export default function RideMateLandingPage() {
       {/* How It Works */}
       <section id="how-it-works" className="bg-white py-16">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
-          <h2 className="text-center text-3xl font-extrabold text-[#101828]">Three steps to a shared journey.</h2>
+          <h2 className="text-center text-3xl font-bold text-[#101828]">Three steps to a shared journey.</h2>
           <div className="mt-10 grid gap-6 md:grid-cols-3">
             {[
               { step: '01', title: 'Find or offer a ride', desc: 'Choose your route, date, and available seats.' },
@@ -248,7 +248,7 @@ export default function RideMateLandingPage() {
               { step: '03', title: 'Meet and travel together', desc: 'Verify pickup and enjoy a safer shared trip.' },
             ].map((item) => (
               <div key={item.step} className="rounded-2xl border border-slate-200 bg-[#F7F9FC] p-6">
-                <span className="inline-block rounded-lg bg-[#0B1739] px-3 py-1 text-xs font-extrabold text-[#FF9158]">{item.step}</span>
+                <span className="inline-block rounded-lg bg-ink px-3 py-1 text-xs font-bold text-glow">{item.step}</span>
                 <h3 className="mt-4 text-lg font-bold text-[#101828]">{item.title}</h3>
                 <p className="mt-1.5 text-sm text-[#667085]">{item.desc}</p>
               </div>
@@ -262,21 +262,21 @@ export default function RideMateLandingPage() {
         <div className="grid gap-8 lg:grid-cols-2">
           <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
             <ShieldCheck className="h-9 w-9 text-[#12B76A]" aria-hidden="true" />
-            <h2 className="mt-4 text-2xl font-extrabold text-[#101828]">Your safety comes first.</h2>
+            <h2 className="mt-4 text-2xl font-bold text-[#101828]">Your safety comes first.</h2>
             <ul className="mt-4 space-y-2 text-sm text-[#667085]">
               <li>&bull; Identity &amp; adult (18+) verification</li>
               <li>&bull; Vehicle RC, Driving Licence &amp; Insurance review</li>
               <li>&bull; Mandatory helmet &amp; seat belt rules</li>
               <li>&bull; Private document storage with 60s signed URLs</li>
             </ul>
-            <Link to="/customer/ridemate/verification" className="mt-6 inline-block rounded-xl bg-[#0B1739] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#142653]">
+            <Link to="/customer/ridemate/verification" className="mt-6 inline-block rounded-xl bg-ink px-5 py-2.5 text-sm font-bold text-white hover:bg-ink-soft">
               Explore Verification
             </Link>
           </div>
 
           <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
-            <GraduationCap className="h-9 w-9 text-[#FF6B2C]" aria-hidden="true" />
-            <h2 className="mt-4 text-2xl font-extrabold text-[#101828]">Your campus. Your community.</h2>
+            <GraduationCap className="h-9 w-9 text-action-700" aria-hidden="true" />
+            <h2 className="mt-4 text-2xl font-bold text-[#101828]">Your campus. Your community.</h2>
             <p className="mt-3 text-sm leading-relaxed text-[#667085]">
               Optional college verification lets students connect with verified peers from their institution. General public users are welcome without college verification.
             </p>
@@ -289,7 +289,7 @@ export default function RideMateLandingPage() {
 
       {/* FAQ */}
       <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <h2 className="text-center text-2xl font-extrabold text-[#101828]">Frequently Asked Questions</h2>
+        <h2 className="text-center text-2xl font-bold text-[#101828]">Frequently Asked Questions</h2>
         <div className="mt-6 space-y-3">
           {FAQS.map((f, idx) => (
             <div key={f.q} className="rounded-2xl border border-slate-200 bg-white">
@@ -309,9 +309,9 @@ export default function RideMateLandingPage() {
 
       {/* Final CTA */}
       <section className="mx-auto max-w-[1280px] px-4 pb-16 sm:px-6">
-        <div className="rounded-3xl bg-[#0B1739] px-6 py-12 text-center text-white">
-          <h2 className="text-2xl font-extrabold sm:text-3xl">Every empty seat is an opportunity.</h2>
-          <Link to="/customer/ridemate/join" className="mt-6 inline-block rounded-2xl bg-[#FF6B2C] px-7 py-3.5 text-sm font-bold text-white hover:bg-[#FF9158]">
+        <div className="rounded-3xl bg-ink px-6 py-12 text-center text-white">
+          <h2 className="text-2xl font-bold sm:text-3xl">Every empty seat is an opportunity.</h2>
+          <Link to="/customer/ridemate/join" className="mt-6 inline-block rounded-2xl bg-action-700 px-7 py-3.5 text-sm font-bold text-white hover:bg-action-800">
             Join RideMate
           </Link>
         </div>

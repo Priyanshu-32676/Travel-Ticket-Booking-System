@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Check, Car, Users, Compass, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideMateLayout from '../../components/ridemate/RideMateLayout';
-import ridemateHero from '../../assets/ridemate-hero.png';
+import ridemateHero from '../../assets/ridemate-hero.webp';
 import { registerRideMember } from '../../services/rideMemberService';
 
 const PREFERENCES = [
@@ -76,12 +76,12 @@ export default function RideMateJoinPage() {
     <RideMateLayout>
       <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:grid lg:grid-cols-12">
         {/* Left Navy Panel */}
-        <div className="hidden bg-[#0B1739] p-8 text-white lg:col-span-5 lg:flex lg:flex-col lg:justify-between">
+        <div className="hidden bg-ink p-8 text-white lg:col-span-5 lg:flex lg:flex-col lg:justify-between">
           <div>
-            <span className="inline-block rounded-full bg-[#142653] px-3 py-1 text-xs font-semibold text-[#FF9158]">
+            <span className="inline-block rounded-full bg-ink-soft px-3 py-1 text-xs font-semibold text-glow">
               YatraSetu RideMate
             </span>
-            <h1 className="mt-4 text-3xl font-extrabold">Welcome to RideMate!</h1>
+            <h1 className="mt-4 text-3xl font-bold">Welcome to RideMate!</h1>
             <p className="mt-2 text-sm text-slate-300">
               Let&apos;s get your profile ready for a better shared journey.
             </p>
@@ -101,7 +101,7 @@ export default function RideMateJoinPage() {
               { n: 2, label: '02 Ride Preferences' },
               { n: 3, label: '03 Review & Submit' },
             ].map((s) => (
-              <span key={s.n} className={step === s.n ? 'text-[#FF6B2C]' : step > s.n ? 'text-[#12B76A]' : 'text-[#667085]'}>
+              <span key={s.n} className={step === s.n ? 'text-action-700' : step > s.n ? 'text-[#12B76A]' : 'text-[#667085]'}>
                 {s.label}
               </span>
             ))}
@@ -117,7 +117,7 @@ export default function RideMateJoinPage() {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Your preferred name"
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0B1739] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-ink focus:outline-none"
                 />
               </div>
               <div>
@@ -126,14 +126,14 @@ export default function RideMateJoinPage() {
                   type="date"
                   value={dob}
                   onChange={(e) => setDob(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0B1739] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-ink focus:outline-none"
                 />
               </div>
               {error ? <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div> : null}
               <button
                 type="button"
                 onClick={handleNextFromStep1}
-                className="w-full rounded-xl bg-[#FF6B2C] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#FF9158]"
+                className="w-full rounded-xl bg-action-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-action-800"
               >
                 Continue to Preferences
               </button>
@@ -154,15 +154,15 @@ export default function RideMateJoinPage() {
                       type="button"
                       onClick={() => setPreference(p.id)}
                       className={`relative rounded-2xl border-2 p-4 text-left transition ${
-                        selected ? 'border-[#FF6B2C] bg-orange-50/40' : 'border-slate-200 hover:border-slate-300'
+                        selected ? 'border-action-700 bg-orange-50/40' : 'border-slate-200 hover:border-slate-300'
                       }`}
                     >
                       {selected ? (
-                        <span className="absolute right-3 top-3 rounded-full bg-[#FF6B2C] p-0.5 text-white">
+                        <span className="absolute right-3 top-3 rounded-full bg-action-700 p-0.5 text-white">
                           <Check className="h-3.5 w-3.5" />
                         </span>
                       ) : null}
-                      <Icon className="h-6 w-6 text-[#0B1739]" aria-hidden="true" />
+                      <Icon className="h-6 w-6 text-ink" aria-hidden="true" />
                       <div className="mt-3 text-sm font-bold text-[#101828]">{p.title}</div>
                       <div className="mt-1 text-xs text-[#667085]">{p.desc}</div>
                     </button>
@@ -173,7 +173,7 @@ export default function RideMateJoinPage() {
                 <button type="button" onClick={() => setStep(1)} className="flex-1 rounded-xl border border-slate-300 py-3 text-sm font-semibold text-[#101828]">
                   Back
                 </button>
-                <button type="button" onClick={() => setStep(3)} className="flex-1 rounded-xl bg-[#FF6B2C] py-3 text-sm font-bold text-white hover:bg-[#FF9158]">
+                <button type="button" onClick={() => setStep(3)} className="flex-1 rounded-xl bg-action-700 py-3 text-sm font-bold text-white hover:bg-action-800">
                   Continue to Review
                 </button>
               </div>
@@ -201,14 +201,14 @@ export default function RideMateJoinPage() {
               <label className="flex items-start gap-2.5 text-sm text-[#101828]">
                 <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} className="mt-1" />
                 <span>
-                  I accept the <Link to="/terms" className="text-[#0B1739] underline">Terms &amp; Conditions</Link> and RideMate Safety Guidelines.
+                  I accept the <Link to="/terms" className="text-ink underline">Terms &amp; Conditions</Link> and RideMate Safety Guidelines.
                 </span>
               </label>
 
               <label className="flex items-start gap-2.5 text-sm text-[#101828]">
                 <input type="checkbox" checked={acceptPrivacy} onChange={(e) => setAcceptPrivacy(e.target.checked)} className="mt-1" />
                 <span>
-                  I consent to private verification document processing under the <Link to="/privacy" className="text-[#0B1739] underline">Privacy Policy</Link>.
+                  I consent to private verification document processing under the <Link to="/privacy" className="text-ink underline">Privacy Policy</Link>.
                 </span>
               </label>
 
@@ -218,7 +218,7 @@ export default function RideMateJoinPage() {
                 <button type="button" onClick={() => setStep(2)} className="flex-1 rounded-xl border border-slate-300 py-3 text-sm font-semibold text-[#101828]">
                   Back
                 </button>
-                <button type="submit" disabled={submitting} className="flex-1 rounded-xl bg-[#FF6B2C] py-3 text-sm font-bold text-white hover:bg-[#FF9158] disabled:opacity-50">
+                <button type="submit" disabled={submitting} className="flex-1 rounded-xl bg-action-700 py-3 text-sm font-bold text-white hover:bg-action-800 disabled:opacity-50">
                   {submitting ? 'Submitting...' : 'Join RideMate'}
                 </button>
               </div>

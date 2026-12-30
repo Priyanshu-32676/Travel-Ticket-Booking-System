@@ -43,7 +43,7 @@
   transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
 }
 
-.btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled), .btn-brand:active:not(:disabled) {
+.btn-glow:active, .btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled), .btn-brand:active:not(:disabled) {
   transform: scale(0.98);
 }
 
@@ -64,9 +64,20 @@
 
 @layer base {
   html {
-    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: theme('fontFamily.sans');
     color: #0f172a;
     background-color: #f8fafc;
+  }
+
+  h1, h2, h3 {
+    font-family: theme('fontFamily.display');
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: #ffd9bf;
+    color: #0b1739;
   }
 
   :focus-visible {
@@ -81,27 +92,72 @@
   }
 
   .card-surface {
-    @apply rounded-lg border border-slate-200 bg-white shadow-sm;
+    @apply rounded-xl border border-slate-200/80 bg-white shadow-card;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-action-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 min-h-[44px] rounded-lg bg-action-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-action-800 disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink/40 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .btn-brand {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-brand-800 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-900 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .field-input {
-    @apply block w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-1 focus:ring-brand-700 disabled:bg-slate-100 disabled:text-slate-500;
+    @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/15 disabled:bg-slate-100 disabled:text-slate-500;
   }
 
   .field-label {
     @apply mb-1.5 block text-sm font-medium text-slate-700;
+  }
+
+  /* The lighter orange carries navy text, so it is reserved for navy surfaces. */
+  .btn-glow {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg bg-glow px-6 py-3 text-base font-semibold text-ink transition-colors hover:bg-glow-strong;
+  }
+
+  .btn-ghost-dark {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg border border-white/30 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-white/10;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: theme('colors.glow.DEFAULT');
+  }
+
+  .display-title {
+    @apply text-3xl font-bold leading-[1.1] text-ink sm:text-4xl;
+    letter-spacing: -0.025em;
+  }
+
+  /* Boarding pass: a main panel and a stub joined by a perforation. */
+  .pass {
+    @apply relative grid rounded-2xl bg-white shadow-lift lg:grid-cols-[minmax(0,1fr)_270px];
+  }
+
+  .pass-stub {
+    @apply relative border-t-2 border-dashed border-slate-300 lg:border-l-2 lg:border-t-0;
+  }
+
+  .pass-stub::before, .pass-stub::after {
+    content: '';
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    background: var(--pass-notch, #f5f7fb);
+    top: -13px;
+  }
+
+  .pass-stub::before { left: -12px; }
+  .pass-stub::after { right: -12px; }
+
+  @screen lg {
+    .pass-stub::before { left: -13px; top: -12px; background: var(--pass-notch-top, #0b1739); }
+    .pass-stub::after { left: -13px; right: auto; top: auto; bottom: -12px; }
   }
 
   .field-error {
@@ -198,8 +254,8 @@
 
 /* Shared hierarchy and responsive railway timeline */
 @layer components {
-  .page-heading { @apply text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl; }
-  .section-heading { @apply text-lg font-semibold tracking-tight text-slate-900; }
+  .page-heading { @apply text-2xl font-bold tracking-tight text-ink sm:text-3xl; }
+  .section-heading { @apply text-lg font-semibold tracking-tight text-ink; }
   .station-list { @apply space-y-0; }
   .station-row { @apply relative grid gap-x-4 gap-y-2 border-b border-slate-100 py-4; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .station-name { @apply relative col-span-2 row-start-1 pl-7; }

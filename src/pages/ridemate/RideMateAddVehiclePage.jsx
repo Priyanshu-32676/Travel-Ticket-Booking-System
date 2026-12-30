@@ -52,7 +52,7 @@ export default function RideMateAddVehiclePage() {
 
         <div className="my-5 flex justify-between border-b border-slate-200 pb-3 text-xs font-bold">
           {['01 Select Vehicle', '02 Vehicle Details', '03 Upload Documents', '04 Review'].map((lbl, idx) => (
-            <span key={lbl} className={step === idx + 1 ? 'text-[#FF6B2C]' : step > idx + 1 ? 'text-[#12B76A]' : 'text-[#667085]'}>{lbl}</span>
+            <span key={lbl} className={step === idx + 1 ? 'text-action-700' : step > idx + 1 ? 'text-[#12B76A]' : 'text-[#667085]'}>{lbl}</span>
           ))}
         </div>
 
@@ -64,14 +64,14 @@ export default function RideMateAddVehiclePage() {
                   key={c.value}
                   type="button"
                   onClick={() => { setVehicleType(c.value); setCapacity(TWO_WHEELER_TYPES.includes(c.value) ? 2 : 5); }}
-                  className={`rounded-xl border-2 p-3 text-left transition ${vehicleType === c.value ? 'border-[#FF6B2C] bg-orange-50/40' : 'border-slate-200'}`}
+                  className={`rounded-xl border-2 p-3 text-left transition ${vehicleType === c.value ? 'border-action-700 bg-orange-50/40' : 'border-slate-200'}`}
                 >
                   <div className="text-xs font-semibold text-[#667085]">{c.group}</div>
                   <div className="text-sm font-bold text-[#101828]">{c.label}</div>
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => setStep(2)} className="w-full rounded-xl bg-[#FF6B2C] py-3 text-sm font-bold text-white hover:bg-[#FF9158]">
+            <button type="button" onClick={() => setStep(2)} className="w-full rounded-xl bg-action-700 py-3 text-sm font-bold text-white hover:bg-action-800">
               Continue to Details
             </button>
           </div>
@@ -99,7 +99,7 @@ export default function RideMateAddVehiclePage() {
             {error ? <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div> : null}
             <div className="flex gap-3">
               <button type="button" onClick={() => setStep(1)} className="flex-1 rounded-xl border border-slate-300 py-3 text-sm font-semibold">Back</button>
-              <button type="submit" disabled={submitting} className="flex-1 rounded-xl bg-[#FF6B2C] py-3 text-sm font-bold text-white disabled:opacity-50">
+              <button type="submit" disabled={submitting} className="flex-1 rounded-xl bg-action-700 py-3 text-sm font-bold text-white disabled:opacity-50">
                 {submitting ? 'Saving...' : 'Save & Upload Docs'}
               </button>
             </div>
@@ -110,7 +110,7 @@ export default function RideMateAddVehiclePage() {
           <div className="space-y-4">
             <RideDocUpload docCategory="rc" label="Registration Certificate (RC)" vehicleId={createdVehicleId} />
             <RideDocUpload docCategory="insurance" label="Vehicle Insurance" vehicleId={createdVehicleId} requireExpiry />
-            <button type="button" onClick={() => setStep(4)} className="w-full rounded-xl bg-[#0B1739] py-3 text-sm font-bold text-white">
+            <button type="button" onClick={() => setStep(4)} className="w-full rounded-xl bg-ink py-3 text-sm font-bold text-white">
               Continue to Review
             </button>
           </div>
@@ -123,7 +123,7 @@ export default function RideMateAddVehiclePage() {
               <p><strong>Registration:</strong> {regNumber.toUpperCase()}</p>
               <p><strong>Capacity:</strong> {capacity} seats (incl. driver)</p>
             </div>
-            <button type="button" onClick={() => navigate('/customer/ridemate/vehicles')} className="w-full rounded-xl bg-[#FF6B2C] py-3 text-sm font-bold text-white">
+            <button type="button" onClick={() => navigate('/customer/ridemate/vehicles')} className="w-full rounded-xl bg-action-700 py-3 text-sm font-bold text-white">
               Submit for Verification
             </button>
           </div>

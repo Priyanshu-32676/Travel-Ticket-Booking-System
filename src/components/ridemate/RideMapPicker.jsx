@@ -75,9 +75,9 @@ export default function RideMapPicker({ initialLocation, onConfirm, onCancel }) 
           <button
             type="button"
             onClick={handleLocateMe}
-            className="absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-[#0B1739] shadow-md hover:bg-slate-50"
+            className="absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-ink shadow-md hover:bg-slate-50"
           >
-            <LocateFixed className="h-4 w-4 text-[#FF6B2C]" /> Locate Me
+            <LocateFixed className="h-4 w-4 text-action-700" /> Locate Me
           </button>
         </div>
 
@@ -96,7 +96,7 @@ export default function RideMapPicker({ initialLocation, onConfirm, onCancel }) 
               type="button"
               disabled={!resolved || loading}
               onClick={() => onConfirm(resolved)}
-              className="flex-1 rounded-xl bg-[#FF6B2C] py-2.5 text-sm font-bold text-white disabled:opacity-50"
+              className="flex-1 rounded-xl bg-action-700 py-2.5 text-sm font-bold text-white disabled:opacity-50"
             >
               Confirm Location
             </button>

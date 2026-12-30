@@ -7,8 +7,8 @@ import { useAuth } from '../../hooks/useAuth';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 
 function navLinkClass({ isActive }) {
-  return `min-h-[44px] inline-flex items-center px-3 py-2 text-sm font-semibold transition-colors ${
-    isActive ? 'text-[#F97316]' : 'text-slate-700 hover:text-[#0B1739]'
+  return `min-h-[44px] inline-flex items-center px-3 py-2 text-[15px] font-semibold transition-colors ${
+    isActive ? 'text-action-700' : 'text-slate-700 hover:text-ink'
   }`;
 }
 
@@ -44,24 +44,24 @@ export default function PublicLayout() {
     <div className="flex min-h-screen flex-col bg-[#F5F7FB] text-[#0F172A]">
       <header
         className={`sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur transition-shadow ${
-          scrolled ? 'shadow-md' : ''
+          scrolled ? 'shadow-card' : ''
         }`}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5">
-            <img src={logo} alt="YatraSetu Travels" className="h-9 w-9 rounded-xl object-contain" />
+            <img src={logo} alt="YatraSetu Travels" className="h-9 w-9 rounded-lg object-contain" />
             <div className="leading-tight">
-              <span className="block text-base font-extrabold tracking-tight text-[#0B1739]">
-                YatraSetu <span className="text-[#F97316]">Travels</span>
+              <span className="block font-display text-lg font-bold tracking-tight text-ink">
+                YatraSetu <span className="text-action-700">Travels</span>
               </span>
-              <span className="block text-[10px] font-medium text-[#475569]">Personal Travel Assistance</span>
+              <span className="block text-xs text-slate-600">Personal Travel Assistance</span>
             </div>
           </Link>
 
           <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Primary navigation">
             <NavLink to="/" end className={navLinkClass}>Home</NavLink>
             <NavLink to="/services" className={navLinkClass}>Services</NavLink>
-            <a href="/live-train-status" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 px-3 text-sm font-semibold text-brand-800 hover:text-action-700">
+            <a href="/live-train-status" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 px-3 text-[15px] font-semibold text-slate-700 hover:text-ink">
               <TrainFront className="h-4 w-4" aria-hidden="true" /> Live Train Status
             </a>
             <NavLink to="/about" className={navLinkClass}>About Us</NavLink>
@@ -69,17 +69,17 @@ export default function PublicLayout() {
             {isRideMateEnabled() ? <NavLink to="/ridemate" className={navLinkClass}>RideMate</NavLink> : (<button
               type="button"
               onClick={() => scrollToSection('ridemate-promo')}
-              className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-2 text-sm font-semibold text-slate-700 hover:text-[#0B1739]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-2 text-[15px] font-semibold text-slate-700 hover:text-ink"
             >
               RideMate
-              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-[#C2410C]">
+              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-action-700">
                 Coming Soon
               </span>
             </button>)}
             <button
               type="button"
               onClick={() => scrollToSection('how-it-works')}
-              className="inline-flex min-h-[44px] items-center px-3 py-2 text-sm font-semibold text-slate-700 hover:text-[#0B1739]"
+              className="inline-flex min-h-[44px] items-center px-3 py-2 text-[15px] font-semibold text-slate-700 hover:text-ink"
             >
               How It Works
             </button>
@@ -90,20 +90,20 @@ export default function PublicLayout() {
               <>
                 <Link
                   to={role === 'admin' ? '/admin' : '/customer'}
-                  className="inline-flex min-h-[44px] items-center rounded-xl border border-[#E2E8F0] px-4 py-2 text-sm font-semibold text-[#0B1739] hover:bg-slate-50"
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-semibold text-ink hover:bg-slate-50"
                 >
                   Dashboard
                 </Link>
                 <Link
                   to={role === 'admin' ? '/admin/settings' : '/customer/profile'}
-                  className="inline-flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:text-[#0B1739]"
+                  className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-[15px] font-semibold text-slate-700 hover:text-ink"
                 >
                   Profile
                 </Link>
                 <button
                   type="button"
                   onClick={signOut}
-                  className="inline-flex min-h-[44px] items-center rounded-xl bg-[#0B1739] px-4 py-2 text-sm font-semibold text-white hover:bg-[#142650]"
+                  className="inline-flex min-h-[44px] items-center rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink-soft"
                 >
                   Logout
                 </button>
@@ -112,13 +112,13 @@ export default function PublicLayout() {
               <>
                 <Link
                   to="/login"
-                  className="inline-flex min-h-[44px] items-center rounded-xl px-4 py-2 text-sm font-semibold text-[#0B1739] hover:bg-slate-100"
+                  className="inline-flex min-h-[44px] items-center rounded-lg px-4 py-2 text-sm font-semibold text-ink hover:bg-slate-100"
                 >
                   Login
                 </Link>
                 <Link
                   to="/#booking-panel"
-                  className="inline-flex min-h-[44px] items-center rounded-xl bg-[#C2410C] px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-[#9A3412]"
+                  className="inline-flex min-h-[44px] items-center rounded-lg bg-action-700 px-4 py-2 text-sm font-bold text-white hover:bg-action-800"
                 >
                   Book Now
                 </Link>
@@ -131,7 +131,7 @@ export default function PublicLayout() {
             aria-label="Toggle navigation menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((o) => !o)}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#E2E8F0] text-[#0B1739] xl:hidden"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#E2E8F0] text-ink xl:hidden"
           >
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -142,7 +142,7 @@ export default function PublicLayout() {
             <div className="flex flex-col gap-1">
               <NavLink to="/" end className={navLinkClass}>Home</NavLink>
               <NavLink to="/services" className={navLinkClass}>Services</NavLink>
-              <a href="/live-train-status" target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="inline-flex min-h-[44px] items-center gap-2 px-3 text-sm font-semibold text-brand-800">
+              <a href="/live-train-status" target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="inline-flex min-h-[44px] items-center gap-2 px-3 text-[15px] font-semibold text-slate-700">
                 <TrainFront className="h-4 w-4" aria-hidden="true" /> Live Train Status
               </a>
               <NavLink to="/about" className={navLinkClass}>About Us</NavLink>
@@ -150,29 +150,28 @@ export default function PublicLayout() {
               {isRideMateEnabled() ? <NavLink to="/ridemate" className={navLinkClass}>RideMate</NavLink> : (<button
                 type="button"
                 onClick={() => scrollToSection('ridemate-promo')}
-                className="flex min-h-[44px] items-center justify-between px-3 py-2 text-left text-sm font-semibold text-slate-700"
+                className="flex min-h-[44px] items-center justify-between px-3 py-2 text-left text-[15px] font-semibold text-slate-700"
               >
                 <span>RideMate</span>
-                <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-[#C2410C]">Coming Soon</span>
+                <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-action-700">Coming Soon</span>
               </button>)}
               <button
                 type="button"
                 onClick={() => scrollToSection('how-it-works')}
-                className="min-h-[44px] px-3 py-2 text-left text-sm font-semibold text-slate-700"
+                className="min-h-[44px] px-3 py-2 text-left text-[15px] font-semibold text-slate-700"
               >
                 How It Works
               </button>
-              <NavLink to="/contact" className={navLinkClass}>Contact</NavLink>
               <div className="mt-3 flex gap-2 border-t border-[#E2E8F0] pt-3">
                 {isAuthenticated ? (
                   <>
-                    <Link to={role === 'admin' ? '/admin' : '/customer'} className="flex-1 rounded-xl border border-[#E2E8F0] py-2.5 text-center text-sm font-semibold text-[#0B1739]">Dashboard</Link>
-                    <button type="button" onClick={signOut} className="flex-1 rounded-xl bg-[#0B1739] py-2.5 text-sm font-semibold text-white">Logout</button>
+                    <Link to={role === 'admin' ? '/admin' : '/customer'} className="flex-1 rounded-lg border border-[#E2E8F0] py-2.5 text-center text-sm font-semibold text-ink">Dashboard</Link>
+                    <button type="button" onClick={signOut} className="flex-1 rounded-lg bg-ink py-2.5 text-sm font-semibold text-white">Logout</button>
                   </>
                 ) : (
                   <>
-                    <Link to="/login" className="flex-1 rounded-xl border border-[#E2E8F0] py-2.5 text-center text-sm font-semibold text-[#0B1739]">Login</Link>
-                    <Link to="/#booking-panel" className="flex-1 rounded-xl bg-[#C2410C] py-2.5 text-center text-sm font-bold text-white">Book Now</Link>
+                    <Link to="/login" className="flex-1 rounded-lg border border-[#E2E8F0] py-2.5 text-center text-sm font-semibold text-ink">Login</Link>
+                    <Link to="/#booking-panel" className="flex-1 rounded-lg bg-action-700 py-2.5 text-center text-sm font-bold text-white">Book Now</Link>
                   </>
                 )}
               </div>
@@ -185,21 +184,21 @@ export default function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-[#E2E8F0] bg-[#0B1739] text-slate-300">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4">
-          <div>
+      <footer className="on-dark bg-ink text-slate-300">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-14 sm:px-6 lg:grid-cols-4">
+          <div className="col-span-2 lg:col-span-1">
             <div className="flex items-center gap-2.5">
-              <img src={logo} alt="YatraSetu Travels" className="h-9 w-9 rounded-xl bg-white p-0.5 object-contain" />
-              <span className="text-base font-extrabold text-white">YatraSetu Travels</span>
+              <img src={logo} alt="YatraSetu Travels" className="h-9 w-9 rounded-lg bg-white p-0.5 object-contain" />
+              <span className="font-display text-lg font-bold text-white">YatraSetu Travels</span>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-slate-400">
+            <p className="mt-3 text-sm leading-relaxed text-slate-300">
               Personal booking assistance for train, Tatkal, flight, and bus journeys with transparent quotations and digital ticket delivery.
             </p>
           </div>
 
           <div>
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">Services</h3>
-            <ul className="mt-3 space-y-2 text-xs">
+            <h3 className="text-base font-semibold text-white">Services</h3>
+            <ul className="mt-4 space-y-3 text-sm">
               <li><Link to="/services" className="hover:text-white">Train Tickets</Link></li>
               <li><Link to="/services" className="hover:text-white">Tatkal Assistance</Link></li>
               <li><Link to="/services" className="hover:text-white">Flight Tickets</Link></li>
@@ -210,8 +209,8 @@ export default function PublicLayout() {
           </div>
 
           <div>
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">Quick Links</h3>
-            <ul className="mt-3 space-y-2 text-xs">
+            <h3 className="text-base font-semibold text-white">Quick Links</h3>
+            <ul className="mt-4 space-y-3 text-sm">
               <li><Link to="/" className="hover:text-white">Home</Link></li>
               <li><Link to="/services" className="hover:text-white">Services</Link></li>
               <li><a href="/live-train-status" target="_blank" rel="noopener noreferrer" className="hover:text-white">Live Train Status</a></li>
@@ -223,9 +222,9 @@ export default function PublicLayout() {
             </ul>
           </div>
 
-          <div>
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">Support &amp; Policies</h3>
-            <ul className="mt-3 space-y-2 text-xs">
+          <div className="col-span-2 lg:col-span-1">
+            <h3 className="text-base font-semibold text-white">Support &amp; Policies</h3>
+            <ul className="mt-4 space-y-3 text-sm">
               {settings?.email?.trim() ? <li><a href={`mailto:${settings.email.trim()}`} className="hover:text-white">{settings.email.trim()}</a></li> : null}
               {settings?.phone?.trim() ? <li><a href={`tel:${settings.phone.trim().replace(/\s+/g, '')}`} className="hover:text-white">{settings.phone.trim()}</a></li> : null}
               {settings?.address?.trim() ? <li className="text-slate-400">{settings.address.trim()}</li> : null}
@@ -235,8 +234,8 @@ export default function PublicLayout() {
             </ul>
           </div>
         </div>
-        <div className="border-t border-white/10 px-4 py-4 text-center text-xs text-slate-400">
-          &copy; {new Date().getFullYear()} YatraSetu Travels. All rights reserved. &bull; Built by Kumar Priyanshu &amp; Ashu Kumar
+        <div className="border-t border-white/10 px-4 py-4 text-center text-sm text-slate-400">
+          &copy; {new Date().getFullYear()} YatraSetu Travels. All rights reserved. &middot; Built by Kumar Priyanshu &amp; Ashu Kumar
         </div>
       </footer>
     </div>

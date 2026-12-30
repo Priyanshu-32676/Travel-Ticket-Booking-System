@@ -209,7 +209,7 @@ export default function NewBookingPage() {
         <div className="card-surface space-y-4 p-6 sm:p-8">
           <div className="flex items-center gap-2 text-emerald-700">
             <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-            <h1 className="text-xl font-bold text-slate-900">
+            <h1 className="text-3xl font-bold text-ink">
               Booking request received
             </h1>
           </div>
@@ -241,7 +241,7 @@ export default function NewBookingPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">New booking</h1>
+        <h1 className="text-3xl font-bold text-ink">New booking</h1>
         <p className="mt-1 text-sm text-slate-600">
           Complete your journey details, add passengers, and review before sending your request.
         </p>
@@ -257,7 +257,7 @@ export default function NewBookingPage() {
               <li
                 key={item.id}
                 aria-current={active ? 'step' : undefined}
-                className={`rounded-md border px-3 py-2 text-xs font-medium ${
+                className={`rounded-lg border px-3 py-2 text-xs font-medium ${
                   active
                     ? 'border-brand-800 bg-brand-50 text-brand-900'
                     : done

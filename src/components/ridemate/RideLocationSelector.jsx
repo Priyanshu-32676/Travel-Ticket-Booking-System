@@ -67,7 +67,7 @@ export default function RideLocationSelector({
           type="button"
           onClick={handleUseGps}
           disabled={gpsLoading}
-          className="inline-flex items-center gap-1 font-semibold text-[#0B1739] hover:text-[#FF6B2C] disabled:opacity-50"
+          className="inline-flex items-center gap-1 font-semibold text-ink hover:text-action-700 disabled:opacity-50"
         >
           <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
           {gpsLoading ? 'Locating...' : 'Use current location'}
@@ -75,7 +75,7 @@ export default function RideLocationSelector({
         <button
           type="button"
           onClick={() => setMapOpen(true)}
-          className="inline-flex items-center gap-1 font-semibold text-[#0B1739] hover:text-[#FF6B2C]"
+          className="inline-flex items-center gap-1 font-semibold text-ink hover:text-action-700"
         >
           <Map className="h-3.5 w-3.5" aria-hidden="true" />
           Choose on map

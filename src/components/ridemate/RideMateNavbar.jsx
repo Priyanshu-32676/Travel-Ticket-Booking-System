@@ -9,12 +9,12 @@ export default function RideMateNavbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B1739] text-white">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-ink text-white">
       <div className="mx-auto flex max-w-[1280px] items-center justify-between px-4 py-3.5 sm:px-6">
         <Link to="/ridemate" className="flex items-center gap-2.5">
           <img src="/favicon.png" alt="YatraSetu" className="h-9 w-9 rounded-lg bg-white p-0.5" />
-          <span className="text-lg font-extrabold tracking-tight">
-            YatraSetu <span className="text-[#FF6B2C]">RideMate</span>
+          <span className="text-lg font-bold tracking-tight">
+            YatraSetu <span className="text-glow">RideMate</span>
           </span>
         </Link>
 
@@ -32,7 +32,7 @@ export default function RideMateNavbar() {
           <Link to={isAuthenticated ? dashboard : '/login'} state={isAuthenticated ? undefined : { from: { pathname: '/ridemate' } }} className="rounded-xl border border-white/25 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10">
             {isAuthenticated ? 'Dashboard' : 'Login'}
           </Link>
-          <Link to="/customer/ridemate/join" className="rounded-xl bg-[#FF6B2C] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#FF9158]">
+          <Link to="/customer/ridemate/join" className="rounded-xl bg-action-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-action-800">
             Get Started
           </Link>
         </div>
@@ -48,7 +48,7 @@ export default function RideMateNavbar() {
       </div>
 
       {open ? (
-        <div className="border-t border-white/10 bg-[#142653] px-4 py-4 md:hidden">
+        <div className="border-t border-white/10 bg-ink-soft px-4 py-4 md:hidden">
           <div className="flex flex-col gap-3 text-sm font-medium">
             <a href="#search-panel" onClick={() => setOpen(false)} className="py-1 text-slate-200">Find a Ride</a>
             <a href="#how-it-works" onClick={() => setOpen(false)} className="py-1 text-slate-200">How It Works</a>
@@ -56,7 +56,7 @@ export default function RideMateNavbar() {
             <Link to="/" onClick={() => setOpen(false)} className="py-1 text-slate-300">Back to YatraSetu</Link>
             <div className="mt-2 flex gap-2">
               <Link to={isAuthenticated ? dashboard : '/login'} state={isAuthenticated ? undefined : { from: { pathname: '/ridemate' } }} className="flex-1 rounded-xl border border-white/25 py-2.5 text-center font-semibold text-white">{isAuthenticated ? 'Dashboard' : 'Login'}</Link>
-              <Link to="/customer/ridemate/join" className="flex-1 rounded-xl bg-[#FF6B2C] py-2.5 text-center font-bold text-white">Get Started</Link>
+              <Link to="/customer/ridemate/join" className="flex-1 rounded-xl bg-action-700 py-2.5 text-center font-bold text-white">Get Started</Link>
             </div>
           </div>
         </div>

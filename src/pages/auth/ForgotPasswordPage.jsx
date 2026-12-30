@@ -38,26 +38,26 @@ export default function ForgotPasswordPage() {
       description="We'll help you regain access to your YatraSetu account securely."
     >
       <div className="mx-auto w-full max-w-md">
-        <h1 className="text-2xl font-extrabold text-[#0B1739] sm:text-3xl">Forgot your password?</h1>
-        <p className="mt-1.5 text-sm text-[#64748B]">
+        <h1 className="text-2xl font-bold text-ink sm:text-3xl">Forgot your password?</h1>
+        <p className="mt-1.5 text-sm text-slate-600">
           Enter your registered email address and we&apos;ll send you instructions to reset your password.
         </p>
 
         {sent ? (
           <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-[#12B76A]" />
-            <p className="mt-3 text-sm font-bold text-[#0B1739]">Reset link sent</p>
-            <p className="mt-1 text-xs text-[#64748B]">
+            <p className="mt-3 text-sm font-bold text-ink">Reset link sent</p>
+            <p className="mt-1 text-xs text-slate-600">
               If an account exists for that email, you will receive password reset instructions shortly.
             </p>
-            <Link to="/login" className="mt-4 inline-block text-xs font-bold text-[#F97316] hover:underline">
+            <Link to="/login" className="mt-4 inline-block text-xs font-bold text-action-700 hover:underline">
               Back to Login
             </Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
             <div>
-              <label htmlFor="forgot-email" className="block text-xs font-bold text-[#0B1739]">Email address</label>
+              <label htmlFor="forgot-email" className="block text-sm font-semibold text-ink">Email address</label>
               <div className="relative mt-1.5">
                 <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
                 <input
@@ -68,13 +68,13 @@ export default function ForgotPasswordPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="h-12 w-full rounded-xl border border-slate-300 pl-11 pr-4 text-sm focus:border-[#0B1739] focus:outline-none"
+                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-sm focus:border-ink focus:outline-none"
                 />
               </div>
             </div>
 
             {error ? (
-              <div role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-[#DC2626]">
+              <div role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-[#DC2626]">
                 {error}
               </div>
             ) : null}
@@ -82,13 +82,13 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] text-sm font-bold text-white hover:bg-[#C2410C] disabled:opacity-60"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-action-700 text-base font-semibold text-white hover:bg-action-800 disabled:opacity-60"
             >
               {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending...</> : 'Send Reset Link'}
             </button>
 
-            <p className="text-center text-xs text-[#64748B]">
-              <Link to="/login" className="font-bold text-[#0B1739] hover:underline">Back to Login</Link>
+            <p className="text-center text-sm text-slate-600">
+              <Link to="/login" className="font-bold text-ink hover:underline">Back to Login</Link>
             </p>
           </form>
         )}

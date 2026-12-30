@@ -20,7 +20,7 @@ function minutes(value) {
 }
 function Facts({ items }) {
   return <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-    {items.map(([label, value]) => <div key={label} className="rounded-md bg-slate-50 p-3">
+    {items.map(([label, value]) => <div key={label} className="rounded-lg bg-slate-50 p-3">
       <dt className="text-xs font-medium text-slate-500">{label}</dt>
       <dd className="mt-1 break-words text-sm font-semibold text-slate-900">{value ?? 'Unavailable'}</dd>
     </div>)}
@@ -100,7 +100,7 @@ function LiveTools({ initialNumber }) {
         {detail === 'coaches' && data && <>
           <h3 className="font-semibold">Coach arrangement</h3>
           <div className="flex flex-wrap gap-2">{(data.rake || []).map(c => <div key={c.position}
-            className="rounded-md border border-brand-200 bg-brand-50 px-3 py-2 text-center text-xs text-brand-900">
+            className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-center text-xs text-brand-900">
             <strong className="block text-sm">{c.code}</strong>{c.className}<span className="block">#{c.position}</span>
           </div>)}</div>
           {!data.rake?.length && <p>No coach layout available.</p>}
@@ -210,7 +210,7 @@ export default function TrainToolsPage() {
   return <div className="space-y-6">
     <header className="flex items-start gap-3">
       <TrainFront className="mt-1 h-6 w-6 text-brand-700" aria-hidden="true" />
-      <div><h1 className="text-2xl font-bold text-slate-900">Train tools</h1>
+      <div><h1 className="text-3xl font-bold text-ink">Train tools</h1>
         <p className="mt-1 text-sm text-slate-600">Track trains, review routes and check enquiries.</p></div>
     </header>
     <Tabs options={modes} selected={mode} onChange={setMode} label="Train tools" />

@@ -35,7 +35,7 @@ export default function AdminCustomersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Customers</h1>
+        <h1 className="text-3xl font-bold text-ink">Customers</h1>
         <p className="mt-1 text-sm text-slate-600">
           Registered customers and their booking history.
         </p>
@@ -70,7 +70,7 @@ export default function AdminCustomersPage() {
               </div>
 
               {c.bookings.length > 0 ? (
-                <ul className="divide-y divide-slate-100 rounded-md border border-slate-200 bg-slate-50">
+                <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-slate-50">
                   {c.bookings.map((b) => {
                     const meta = getBookingStatusMeta(b.status);
                     return (
