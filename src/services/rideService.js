@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { rideRpc } from './rideRpc';
 import { TWO_WHEELER_TYPES } from './rideVehicleService';
 
 export function computeMaxOfferableSeats(vehicle, existingOccupants = 1) {
@@ -40,46 +41,61 @@ export async function updateRide(rideId, payload) {
 }
 
 export async function publishRide(rideId) {
-  const { data, error } = await supabase.rpc('publish_ride', { p_ride_id: rideId });
-  return { data, error: error?.message ?? null };
+  return rideRpc('publish_ride', { p_ride_id: rideId });
 }
 
 export async function getRideDetails(rideId) {
-  const { data, error } = await supabase.rpc('get_ride_details', { p_ride_id: rideId });
-  return { data, error: error?.message ?? null };
-}
-
-export async function getMyRides() {
-  const { data, error } = await supabase.rpc('get_my_rides');
-  return { data: data ?? [], error: error?.message ?? null };
+  const { data, error } = await rideRpc('get_ride_details', { p_ride_id: rideId });
+  return { data: toRideCard(data), error };
 }
 
 export async function cancelRide(rideId, reason) {
-  const { data, error } = await supabase.rpc('cancel_ride', { p_ride_id: rideId, p_reason: reason });
-  return { data, error: error?.message ?? null };
+  return rideRpc('cancel_ride', { p_ride_id: rideId, p_reason: reason });
 }
 
-export async function searchRides({ pickupLat, pickupLon, destLat, destLon, radiusMeters = 5000 }) {
-  const { data, error } = await supabase.rpc('search_rides', {
-    p_pickup_lat: pickupLat,
-    p_pickup_lon: pickupLon,
-    p_dest_lat: destLat,
-    p_dest_lon: destLon,
-    p_radius_meters: radiusMeters,
-  });
-  return { data: data ?? [], error: error?.message ?? null };
+// The database sends one nested driver object; the ride cards read flat fields.
+export function toRideCard(ride) {
+  if (!ride?.driver) return ride;
+  const { driver, ...rest } = ride;
+  return {
+    ...rest,
+    status: String(rest.status ?? 'published').toLowerCase(),
+    driver_name: driver.name,
+    driver_initials: String(driver.name || 'M').slice(0, 2).toUpperCase(),
+    driver_verified: Boolean(driver.verified),
+    driver_rating: driver.rating,
+    driver_review_count: driver.review_count,
+    driver_completed_rides: driver.completed_rides,
+  };
 }
 
-export async function getMatchingRides({ pickupLat, pickupLon, destLat, destLon, desiredDepartureAt, requiredSeats = 1 }) {
-  const { data, error } = await supabase.rpc('get_matching_rides', {
+export async function getMatchingRides({ pickupLat, pickupLon, destLat, destLon, desiredDepartureAt, requiredSeats = 1, radiusMeters = 5000, windowMinutes = 180, offset = 0 }) {
+  const { data, error } = await rideRpc('get_matching_rides', {
     p_pickup_lat: pickupLat,
     p_pickup_lon: pickupLon,
     p_dest_lat: destLat,
     p_dest_lon: destLon,
     p_desired_departure_at: desiredDepartureAt,
     p_required_seats: Number(requiredSeats),
+    p_radius_meters: Number(radiusMeters),
+    p_window_minutes: Number(windowMinutes),
+    p_offset: offset,
   });
-  return { data: data ?? [], error: error?.message ?? null };
+  return { data: (data ?? []).map(toRideCard), error };
+}
+
+// Saves the calculated road route and the preferences that create_ride does not take.
+export async function configureRide(rideId, { route, options }) {
+  return rideRpc('configure_ride', {
+    p_ride_id: rideId,
+    p_route: { coordinates: route.coordinates, duration_seconds: Math.round(route.durationSeconds) },
+    p_options: options,
+  });
+}
+
+export async function getMyRides() {
+  const { data, error } = await rideRpc('get_my_rides');
+  return { data: data ?? [], error };
 }
 
 export async function createPassengerRideRequest(payload) {

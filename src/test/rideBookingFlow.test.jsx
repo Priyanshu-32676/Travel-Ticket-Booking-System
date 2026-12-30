@@ -1,0 +1,162 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { AuthContext } from '../context/AuthContext';
+import RideBookingForm from '../components/ridemate/RideBookingForm';
+import RideMateBookingPage from '../pages/ridemate/RideMateBookingPage';
+import RideMateMyRidesPage from '../pages/ridemate/RideMateMyRidesPage';
+import { RideSettingsPanel } from '../components/ridemate/RideAdminPanels';
+import * as service from '../services/rideBookingService';
+import * as rideService from '../services/rideService';
+import { readableRideError } from '../services/rideRpc';
+import { explainMatch, luggageCode } from '../utils/rideFormat';
+
+vi.mock('../services/rideBookingService');
+vi.mock('../services/rideService');
+vi.mock('../components/ridemate/RideMateLayout', () => ({ default: ({ children }) => <div>{children}</div> }));
+vi.mock('../components/ridemate/RideRouteMap', () => ({ default: () => <div data-testid="map" /> }));
+vi.mock('../components/ridemate/RideLocationSelector', () => ({ default: ({ ariaLabel, value }) => <span>{ariaLabel}: {value?.displayName}</span> }));
+
+const VJA = { displayName: 'Benz Circle', latitude: 16.5, longitude: 80.64 };
+const NAL = { displayName: 'Nalgonda', latitude: 17.2, longitude: 79.2 };
+const booking = (over = {}) => ({
+  id: 'b1', booking_reference: 'RB-1', ride_id: 'r1', role: 'passenger', status: 'CONFIRMED', seats: 1, pickup_name: 'Benz Circle', drop_name: 'Nalgonda',
+  pickup_lat: 16.5, pickup_lon: 80.64, drop_lat: 17.2, drop_lon: 79.2, departure_at: '2027-01-10T05:00:00Z', waiting_time_minutes: 10,
+  vehicle: 'White Maruti Dzire', registration: 'AP39CD5678', other: { name: 'Dev', rating: null, review_count: 0 }, unread: 0, reviewed: false, ...over,
+});
+
+function openBooking(over) {
+  service.getRideBooking.mockResolvedValue({ data: booking(over), error: null });
+  return render(
+    <AuthContext.Provider value={{ user: { id: 'u1' } }}>
+      <MemoryRouter initialEntries={['/customer/ridemate/bookings/b1']}>
+        <Routes><Route path="/customer/ridemate/bookings/:bookingId" element={<RideMateBookingPage />} /></Routes>
+      </MemoryRouter>
+    </AuthContext.Provider>,
+  );
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  service.getRideFlags.mockResolvedValue({ bookings_enabled: true, chat_enabled: true, live_location_enabled: true });
+  service.getRideMessages.mockResolvedValue({ data: [], error: null });
+  service.getRideLocation.mockResolvedValue({ data: null, error: null });
+  service.subscribeToRideBooking.mockReturnValue(() => {});
+});
+
+describe('seat request form', () => {
+  const show = (ride) => render(
+    <MemoryRouter initialEntries={['/r']}>
+      <Routes>
+        <Route path="/r" element={<RideBookingForm ride={{ id: 'r1', vehicle_type: 'sedan', remaining_seats: 3, ...ride }} initial={{ pickup: VJA, destination: NAL, requiredSeats: 2 }} />} />
+        <Route path="/customer/ridemate/bookings/:id" element={<p>Booking opened</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  it('sends the same request key when the person tries again', async () => {
+    service.requestRideBooking.mockResolvedValueOnce({ data: null, error: 'Network problem' }).mockResolvedValueOnce({ data: { booking_id: 'b1' }, error: null });
+    show();
+    const send = await screen.findByRole('button', { name: 'Send request' });
+    fireEvent.click(send);
+    expect(screen.getByRole('alert')).toHaveTextContent('confirm the safety points');
+    expect(service.requestRideBooking).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(send);
+    await screen.findByText('Network problem');
+    fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+    await screen.findByText('Booking opened');
+    const [first, second] = service.requestRideBooking.mock.calls.map(([a]) => a);
+    expect(first).toMatchObject({ rideId: 'r1', seats: 2, pickup: VJA, drop: NAL });
+    expect(second.idempotencyKey).toBe(first.idempotencyKey);
+  });
+
+  it('offers one seat on a two-wheeler', async () => {
+    show({ vehicle_type: 'scooter', remaining_seats: 1 });
+    await screen.findByText(/carry one passenger/i);
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
+  it('says so when bookings are switched off', async () => {
+    service.getRideFlags.mockResolvedValue({});
+    show();
+    await screen.findByText(/not open yet/i);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});
+
+describe('booking page', () => {
+  it('shows the passenger the plate and a start code, and no driver buttons', async () => {
+    service.issueRideStartCode.mockResolvedValue({ data: { code: '042917' }, error: null });
+    openBooking();
+    await screen.findByText('AP39CD5678');
+    expect(screen.queryByRole('button', { name: /arrived/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show start code' }));
+    await screen.findByText('042917');
+    expect(screen.getByRole('link', { name: /Call 112/ })).toHaveAttribute('href', 'tel:112');
+  });
+
+  it('starts the ride only through the code check', async () => {
+    service.verifyRideStartCode.mockResolvedValue({ data: { verified: true }, error: null });
+    openBooking({ role: 'driver', status: 'DRIVER_ARRIVED', arrived_at: new Date().toISOString() });
+    const start = await screen.findByRole('button', { name: 'Start ride' });
+    expect(start).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /did not come/i })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/6-digit start code/i), { target: { value: '04a2917' } });
+    fireEvent.click(start);
+    await waitFor(() => expect(service.verifyRideStartCode).toHaveBeenCalledWith('b1', '042917'));
+  });
+
+  it('never calls an old position live', async () => {
+    service.getRideLocation.mockResolvedValue({ data: { lat: 1, lon: 1, updated_at: new Date(Date.now() - 5 * 60000).toISOString() }, error: null });
+    openBooking();
+    await screen.findByText(/^Not live/);
+    expect(screen.queryByText(/^Live/)).not.toBeInTheDocument();
+  });
+
+  it('closes chat after the ride but keeps the history', async () => {
+    service.getRideMessages.mockResolvedValue({ data: [{ id: 'm1', sender_id: 'u2', body: 'On my way', created_at: '2027-01-10T05:00:00Z' }], error: null });
+    openBooking({ status: 'COMPLETED' });
+    await screen.findByText('On my way');
+    expect(screen.queryByLabelText('Message')).not.toBeInTheDocument();
+    expect(service.markRideMessagesRead).toHaveBeenCalledWith('b1');
+  });
+});
+
+it('My Rides separates open requests from history', async () => {
+  service.getMyRideBookings.mockImplementation(async (role) => ({ data: role === 'driver' ? [booking({ id: 'd1', role: 'driver', status: 'REQUESTED', other: { name: 'Anita' } })] : [booking({ status: 'COMPLETED' })], error: null }));
+  service.getRideUpdates.mockResolvedValue({ data: [], error: null });
+  rideService.getMyRides.mockResolvedValue({ data: [], error: null });
+  render(<MemoryRouter><RideMateMyRidesPage /></MemoryRouter>);
+  await screen.findByText('You have no upcoming bookings.');
+  fireEvent.click(screen.getByRole('tab', { name: 'Ride Requests (1)' }));
+  expect(screen.getByText(/Passenger: Anita/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'History' }));
+  expect(screen.getByText('Completed')).toBeInTheDocument();
+});
+
+it('admin switches need a written reason', async () => {
+  service.getRideAdminOverview.mockResolvedValue({ data: { flags: { bookings_enabled: false }, metrics: {}, regions: [], phone_pending: [] }, error: null });
+  service.setRideFeatureFlag.mockResolvedValue({ data: {}, error: null });
+  const prompt = vi.spyOn(window, 'prompt').mockReturnValueOnce(null).mockReturnValueOnce('Approved by the owner');
+  render(<RideSettingsPanel />);
+  const toggle = await screen.findByRole('switch', { name: 'Seat bookings' });
+  fireEvent.click(toggle);
+  expect(service.setRideFeatureFlag).not.toHaveBeenCalled();
+  fireEvent.click(toggle);
+  await waitFor(() => expect(service.setRideFeatureFlag).toHaveBeenCalledWith('bookings_enabled', true, 'Approved by the owner'));
+  prompt.mockRestore();
+});
+
+it('turns database errors into plain sentences', () => {
+  expect(readableRideError('SEATS_UNAVAILABLE: Not enough seats are left')).toBe('Not enough seats are left');
+  expect(readableRideError('FORBIDDEN')).toBe('This action is not allowed.');
+  expect(readableRideError('permission denied for table rides')).toBe('Something went wrong. Please try again.');
+  expect(readableRideError(undefined)).toBeNull();
+});
+
+it('explains a match with real numbers only', () => {
+  expect(explainMatch({ pickup_walk_meters: 320, drop_walk_meters: 1400, time_gap_minutes: 20 })).toBe('The route passes 300 m from your pickup and 1.4 km from your drop, and leaves 20 min from your chosen time.');
+  expect(explainMatch({ pickup_walk_meters: 300 })).toBe('');
+  expect(luggageCode('Cabin Bag')).toBe('medium');
+});

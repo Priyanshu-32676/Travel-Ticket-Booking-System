@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { Calendar, Clock, MapPin, ShieldCheck, Users } from 'lucide-react';
 import RideMateLayout from '../../components/ridemate/RideMateLayout';
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
+import RideBookingForm from '../../components/ridemate/RideBookingForm';
 import RideRouteMap from '../../components/ridemate/RideRouteMap';
 import { getDevPreviewRides, isDevPreviewActive } from '../../services/rideDevPreview';
 import { getRideDetails } from '../../services/rideService';
+import { LUGGAGE_LABELS } from '../../utils/rideFormat';
 
 export default function RideMateRideDetailsPage() {
   const { rideId } = useParams();
+  const { state: search } = useLocation();
   const previewMode = isDevPreviewActive();
   const [ride, setRide] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -53,7 +56,7 @@ export default function RideMateRideDetailsPage() {
     );
   }
 
-  const isUnavailable = ride.status === 'cancelled' || ride.status === 'expired' || ride.remaining_seats === 0;
+  const isUnavailable = ride.status === 'cancelled' || ride.status === 'expired' || (ride.remaining_seats === 0 && !search?.pickup);
 
   return (
     <RideMateLayout previewMode={previewMode}>
@@ -76,6 +79,7 @@ export default function RideMateRideDetailsPage() {
                   {ride.driver_verified ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ShieldCheck className="h-3 w-3" /> Verified</span> : null}
                 </div>
                 <div className="font-mono text-xs text-[#667085]">{ride.ride_reference}</div>
+                {ride.driver_completed_rides != null ? <div className="text-xs text-[#667085]">{ride.driver_rating ? `${ride.driver_rating} ★ (${ride.driver_review_count}) · ` : 'No ratings yet · '}{ride.driver_completed_rides} completed ride{ride.driver_completed_rides === 1 ? '' : 's'}</div> : null}
               </div>
             </div>
             {ride.status !== 'published' ? (
@@ -111,14 +115,25 @@ export default function RideMateRideDetailsPage() {
             <div className="space-y-1">
               <div className="text-sm font-bold text-[#101828]">{ride.manufacturer} {ride.model} ({ride.vehicle_colour})</div>
               <div>Registration: <strong className="whitespace-nowrap font-mono text-[#101828]">{ride.masked_registration || 'Masked'}</strong></div>
-              <div>Luggage: <strong>{ride.luggage_allowance || 'Standard'}</strong> &bull; Visibility: <strong>{ride.visibility === 'COLLEGE_ONLY' ? 'College Only' : 'Public'}</strong></div>
+              <div>Luggage: <strong>{LUGGAGE_LABELS[ride.luggage_allowance] || ride.luggage_allowance || 'Standard'}</strong> &bull; Visibility: <strong>{ride.visibility === 'COLLEGE_ONLY' ? 'College Only' : 'Public'}</strong></div>
               {ride.helmet_available != null ? <div>Helmet: <strong>{ride.helmet_available ? 'Spare helmet available' : 'Bring your own helmet'}</strong></div> : null}
             </div>
           </div>
 
-          <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-slate-200 py-3 text-sm font-bold text-slate-600">
-            {isUnavailable ? 'Ride Unavailable' : 'Request to Join — Coming Soon'}
-          </button>
+          {ride.smoking_allowed != null ? (
+            <p className="text-xs text-[#667085]">
+              {ride.ac_available ? 'AC available' : 'No AC'} &bull; {ride.smoking_allowed ? 'Smoking allowed' : 'No smoking'} &bull; {ride.pets_allowed ? 'Pets allowed' : 'No pets'} &bull; Driver waits up to {ride.waiting_time_minutes} min
+            </p>
+          ) : null}
+          {ride.notes ? <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">{ride.notes}</p> : null}
+
+          {ride.is_owner ? (
+            <Link to="/customer/ridemate/rides?tab=requests" className="btn-primary w-full justify-center">See requests for my rides</Link>
+          ) : previewMode || (isUnavailable && !ride.my_booking_id) ? (
+            <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-slate-200 py-3 text-sm font-bold text-slate-600">
+              {isUnavailable ? 'Ride Unavailable' : 'Request to Join — Sample Ride'}
+            </button>
+          ) : <RideBookingForm ride={ride} initial={search || {}} />}
         </div>
 
         <div className="space-y-2 lg:col-span-5">

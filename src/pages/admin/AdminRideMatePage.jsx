@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Eye, X, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { RideOperationsPanel, RideReportsPanel, RideSettingsPanel } from '../../components/ridemate/RideAdminPanels';
 import { DEV_PREVIEW_DATA, isDevPreviewActive } from '../../services/rideDevPreview';
 import { formatDocCategory, getRideDocSignedUrl } from '../../services/rideDocumentService';
 import { getPendingRideVerifications, reviewRideDocument, reviewRideMembership, reviewRideVehicle } from '../../services/rideVerificationService';
@@ -11,6 +12,9 @@ const ADMIN_TABS = [
   { id: 'members', label: 'Member Verification' },
   { id: 'vehicles', label: 'Vehicle Verification' },
   { id: 'documents', label: 'Document Verification' },
+  { id: 'rides', label: 'Rides' },
+  { id: 'reports', label: 'Safety Reports' },
+  { id: 'settings', label: 'Settings' },
 ];
 
 export default function AdminRideMatePage() {
@@ -64,6 +68,16 @@ export default function AdminRideMatePage() {
     else { toast.success(`Document ${decision}`); setSelectedDoc(null); load(); }
   }
 
+  async function review(action, id, approve, approvedAs) {
+    const reason = approve ? 'Approved' : window.prompt('Rejection reason (required):');
+    if (!reason) return;
+    if (approve && !window.confirm('Have you checked the documents for this approval?')) return;
+    if (isDevPreviewActive()) { toast.success('Preview only: nothing was saved'); return; }
+    const { error } = await action(id, approve ? approvedAs : 'rejected', reason);
+    if (error) toast.error(error);
+    else { toast.success(approve ? 'Approved' : 'Rejected'); load(); }
+  }
+
   const q = search.trim().toLowerCase();
   const docs = (pending.documents || []).filter((d) => !q || formatDocCategory(d.doc_category).toLowerCase().includes(q));
 
@@ -94,6 +108,7 @@ export default function AdminRideMatePage() {
       </header>
 
       <main className="mx-auto max-w-[1280px] space-y-6 px-4 py-8 sm:px-6">
+        {tab === 'rides' ? <RideOperationsPanel /> : tab === 'reports' ? <RideReportsPanel /> : tab === 'settings' ? <RideSettingsPanel /> : (<>
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="text-xs font-semibold text-[#667085]">Pending Members</div>
@@ -129,7 +144,7 @@ export default function AdminRideMatePage() {
                   {(pending.members || []).map((m, i) => (
                     <li key={m.id || i} className="flex items-center justify-between border-b pb-2">
                       <span>{m.display_name}</span>
-                      <button type="button" onClick={() => reviewRideMembership(m.user_id, 'active', 'Approved').then(load)} className="text-xs font-semibold text-[#15803D]">Approve</button>
+                      <span className="flex gap-3 text-xs font-semibold"><button type="button" onClick={() => review(reviewRideMembership, m.user_id, true, 'active')} className="text-[#15803D]">Approve</button><button type="button" onClick={() => review(reviewRideMembership, m.user_id, false)} className="text-rose-700">Reject</button></span>
                     </li>
                   ))}
                 </ul>
@@ -143,7 +158,7 @@ export default function AdminRideMatePage() {
                   {(pending.vehicles || []).map((v) => (
                     <li key={v.id} className="flex items-center justify-between border-b pb-2">
                       <span>{v.manufacturer} {v.model}</span>
-                      <button type="button" onClick={() => reviewRideVehicle(v.id, 'approved', 'Approved').then(load)} className="text-xs font-semibold text-[#15803D]">Approve</button>
+                      <span className="flex gap-3 text-xs font-semibold"><button type="button" onClick={() => review(reviewRideVehicle, v.id, true, 'approved')} className="text-[#15803D]">Approve</button><button type="button" onClick={() => review(reviewRideVehicle, v.id, false)} className="text-rose-700">Reject</button></span>
                     </li>
                   ))}
                 </ul>
@@ -167,6 +182,7 @@ export default function AdminRideMatePage() {
             ) : null}
           </div>
         )}
+        </>)}
       </main>
 
       {selectedDoc ? (

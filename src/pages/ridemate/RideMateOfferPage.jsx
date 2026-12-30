@@ -22,7 +22,8 @@ import RideLocationSelector from '../../components/ridemate/RideLocationSelector
 import RideRouteMap from '../../components/ridemate/RideRouteMap';
 import { DEV_PREVIEW_DATA, isDevPreviewActive } from '../../services/rideDevPreview';
 import { getMyRideVehicles, TWO_WHEELER_TYPES } from '../../services/rideVehicleService';
-import { computeMaxOfferableSeats, createRide, publishRide, updateRide } from '../../services/rideService';
+import { cancelRide, computeMaxOfferableSeats, configureRide, createRide, publishRide, updateRide } from '../../services/rideService';
+import { LUGGAGE_LABELS, luggageCode } from '../../utils/rideFormat';
 import { AuthContext } from '../../context/AuthContext';
 
 const STEPS = ['01 Route', '02 Schedule', '03 Vehicle & Seats', '04 Preferences', '05 Review'];
@@ -33,7 +34,7 @@ const VISIBILITY_LABELS = {
   COLLEGE_ONLY: 'College Only (Verified campus peers)',
 };
 
-const LUGGAGE_OPTIONS = ['Small Backpack', 'Cabin Bag', 'No Luggage'];
+const LUGGAGE_OPTIONS = Object.values(LUGGAGE_LABELS);
 
 export function getDefaultFutureIST(offsetMinutes = 30, nowMs = Date.now()) {
   const target = new Date(nowMs + offsetMinutes * 60 * 1000);
@@ -182,6 +183,9 @@ export default function RideMateOfferPage() {
 
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
   const [draftId, setDraftId] = useState(null);
+  const [draftBase, setDraftBase] = useState('');
+  const [instantBooking, setInstantBooking] = useState(false);
+  const [comfort, setComfort] = useState({ ac: false, smoking: false, pets: false });
   const [submitting, setSubmitting] = useState(false);
   const [publishedRef, setPublishedRef] = useState('');
   const [error, setError] = useState('');
@@ -375,7 +379,13 @@ export default function RideMateOfferPage() {
 
     setSubmitting(true);
     const departureIso = new Date(`${journeyDate}T${departureTime}:00+05:30`).toISOString();
+    // A saved draft keeps its places and vehicle. If those changed, start a new draft and drop the old one.
+    const base = [currentRouteKey, selectedVehicle.id, existingOccupants, maxDetour, helmetAvailable].join('|');
     let currentDraftId = draftId;
+    if (currentDraftId && draftBase !== base) {
+      await cancelRide(currentDraftId, 'Replaced by an edited draft');
+      currentDraftId = null;
+    }
     if (!currentDraftId) {
       const { data, error: cErr } = await createRide({
         vehicleId: selectedVehicle.id,
@@ -391,6 +401,7 @@ export default function RideMateOfferPage() {
       if (cErr) { setSubmitting(false); setError(cErr); return; }
       currentDraftId = data?.ride_id;
       setDraftId(currentDraftId);
+      setDraftBase(base);
     } else {
       const { error: uErr } = await updateRide(currentDraftId, {
         departureAt: departureIso,
@@ -401,12 +412,31 @@ export default function RideMateOfferPage() {
       if (uErr) { setSubmitting(false); setError(uErr); return; }
     }
 
+    if (isCurrentRouteReady) {
+      const { error: rErr } = await configureRide(currentDraftId, {
+        route: { coordinates: routeState.routeGeometry, durationSeconds: routeState.durationSeconds },
+        options: {
+          pickup_state: pickup.state ?? null,
+          destination_state: destination.state ?? null,
+          luggage_allowance: luggageCode(luggageAllowance),
+          waiting_time_minutes: waitingMinutes,
+          notes,
+          instant_booking: instantBooking,
+          ac_available: comfort.ac,
+          smoking_allowed: comfort.smoking,
+          pets_allowed: comfort.pets,
+        },
+      });
+      if (rErr) { setSubmitting(false); setError(rErr); return; }
+    }
+
     if (publishNow && currentDraftId) {
-      const { error: pErr } = await publishRide(currentDraftId);
+      const { data: published, error: pErr } = await publishRide(currentDraftId);
       setSubmitting(false);
       if (pErr) { setError(pErr); return; }
       toast.success('Ride published!');
-      setPublishedRef(currentDraftId.slice(0, 8).toUpperCase());
+      setPublishedRef(published?.ride_reference || currentDraftId.slice(0, 8).toUpperCase());
+      setDraftId(null);
       try { sessionStorage.removeItem(draftStorageKey); } catch { /* ignore */ }
     } else {
       setSubmitting(false);
@@ -426,6 +456,7 @@ export default function RideMateOfferPage() {
             <button type="button" onClick={() => { setPublishedRef(''); setStep(1); }} className="rounded-xl bg-action-700 px-5 py-2.5 text-sm font-bold text-white">
               Offer Another Ride
             </button>
+            <Link to="/customer/ridemate/rides?tab=offered" className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-[#101828]">My Rides</Link>
             <Link to="/ridemate" className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-[#101828]">
               Back to RideMate
             </Link>
@@ -748,6 +779,17 @@ export default function RideMateOfferPage() {
                   Spare helmet available for passenger
                 </label>
               ) : null}
+              <label className="flex items-start gap-2 text-xs font-semibold text-[#101828]">
+                <input type="checkbox" className="mt-0.5" checked={instantBooking} onChange={(e) => setInstantBooking(e.target.checked)} />
+                Instant booking: confirm passengers on my route without asking me
+              </label>
+              <div className="flex flex-wrap gap-4 text-xs font-semibold text-[#101828]">
+                {[['ac', 'AC'], ['smoking', 'Smoking allowed'], ['pets', 'Pets allowed']].map(([k, label]) => (
+                  <label key={k} className="flex items-center gap-2">
+                    <input type="checkbox" checked={comfort[k]} onChange={(e) => setComfort({ ...comfort, [k]: e.target.checked })} /> {label}
+                  </label>
+                ))}
+              </div>
               <div>
                 <label htmlFor="offer-notes" className="block text-xs font-semibold text-[#667085]">Additional Instructions</label>
                 <textarea id="offer-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Pickup landmark or timing notes..." />

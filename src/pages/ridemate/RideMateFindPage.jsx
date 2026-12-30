@@ -22,6 +22,7 @@ import RideLocationSelector from '../../components/ridemate/RideLocationSelector
 import RideRouteMap from '../../components/ridemate/RideRouteMap';
 import { getDevPreviewRides, isDevPreviewActive } from '../../services/rideDevPreview';
 import { getMatchingRides } from '../../services/rideService';
+import { explainMatch } from '../../utils/rideFormat';
 import { getDefaultFutureIST, isSameLocation } from './RideMateOfferPage';
 
 const VEHICLE_FILTERS = [
@@ -32,6 +33,9 @@ const VEHICLE_FILTERS = [
   { value: 'car', label: 'Car (Sedan / Hatchback)' },
   { value: 'suv', label: 'SUV / MUV' },
 ];
+
+const LUGGAGE_ORDER = ['none', 'small', 'medium', 'large'];
+const PAGE_SIZE = 20;
 
 const DEPARTURE_WINDOWS = [
   { value: 'any', label: 'Any time' },
@@ -90,9 +94,9 @@ export default function RideMateFindPage() {
 
   const [vehicleFilter, setVehicleFilter] = useState('any');
   const [departureWindow, setDepartureWindow] = useState('any');
-  const [maxWalkMeters, setMaxWalkMeters] = useState(2000);
+  const [maxWalkMeters, setMaxWalkMeters] = useState(5000);
+  const [hasMore, setHasMore] = useState(false);
   const [matchTypeFilter, setMatchTypeFilter] = useState('any');
-  const [collegeOnlyFilter, setCollegeOnlyFilter] = useState(false);
   const [helmetFilter, setHelmetFilter] = useState(false);
   const [luggageFilter, setLuggageFilter] = useState('any');
   const [sortBy, setSortBy] = useState('best');
@@ -112,7 +116,7 @@ export default function RideMateFindPage() {
 
   const previewMode = isDevPreviewActive();
 
-  async function runSearch(e) {
+  async function runSearch(e, { more = false } = {}) {
     if (e) e.preventDefault();
     setSearchError('');
     setError('');
@@ -135,7 +139,7 @@ export default function RideMateFindPage() {
     abortRef.current = ctrl;
 
     setHasSearched(true);
-    setLoading(true);
+    if (!more) setLoading(true);
 
     if (previewMode) {
       const sample = getDevPreviewRides().filter((r) => r.status === 'published' && r.remaining_seats > 0);
@@ -152,6 +156,8 @@ export default function RideMateFindPage() {
       destLon: destination.longitude,
       desiredDepartureAt: desiredIso,
       requiredSeats,
+      radiusMeters: 20000,
+      offset: more ? rides.length : 0,
     });
     if (ctrl.signal.aborted) return;
     setLoading(false);
@@ -159,7 +165,8 @@ export default function RideMateFindPage() {
       setError(rpcErr);
       setRides([]);
     } else {
-      setRides(data || []);
+      setRides(more ? [...rides, ...data] : (data || []));
+      setHasMore((data || []).length === PAGE_SIZE);
     }
   }
 
@@ -170,22 +177,22 @@ export default function RideMateFindPage() {
     } else if (initialState.pickup?.latitude && initialState.destination?.latitude) {
       runSearch();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const filteredRides = useMemo(() => {
     const list = rides.filter((r) => {
       if ((r.remaining_seats ?? 0) < requiredSeats) return false;
-      if (vehicleFilter === 'car' && !['hatchback', 'sedan', 'car'].includes(r.vehicle_type)) return false;
-      if (vehicleFilter !== 'any' && vehicleFilter !== 'car' && r.vehicle_type !== vehicleFilter) return false;
+      if (vehicleFilter === 'car' && !['hatchback', 'sedan', 'car', 'electric_car', 'other_passenger_car'].includes(r.vehicle_type)) return false;
+      if (vehicleFilter === 'suv' && !['suv', 'muv'].includes(r.vehicle_type)) return false;
+      if (vehicleFilter === 'electric_two_wheeler' && !['electric_motorcycle', 'electric_scooter', 'electric_two_wheeler'].includes(r.vehicle_type)) return false;
+      if (['motorcycle', 'scooter'].includes(vehicleFilter) && r.vehicle_type !== vehicleFilter) return false;
       if (!matchesDepartureWindow(r.departure_at, departureWindow)) return false;
       if (r.pickup_walk_meters != null && r.pickup_walk_meters > maxWalkMeters) return false;
       if (matchTypeFilter === 'exact' && r.match_label !== 'Exact Match') return false;
       if (matchTypeFilter === 'on_route' && r.match_label !== 'On Your Route') return false;
       if (matchTypeFilter === 'nearby' && r.match_label !== 'Nearby Pickup') return false;
-      if (collegeOnlyFilter && r.visibility !== 'COLLEGE_ONLY') return false;
       if (helmetFilter && !r.helmet_available) return false;
-      if (luggageFilter !== 'any' && r.luggage_allowance !== luggageFilter) return false;
+      if (luggageFilter !== 'any' && LUGGAGE_ORDER.indexOf(r.luggage_allowance) < LUGGAGE_ORDER.indexOf(luggageFilter)) return false;
       return true;
     });
 
@@ -198,14 +205,13 @@ export default function RideMateFindPage() {
       sorted.sort((a, b) => (b.remaining_seats ?? 0) - (a.remaining_seats ?? 0));
     }
     return sorted;
-  }, [rides, requiredSeats, vehicleFilter, departureWindow, maxWalkMeters, matchTypeFilter, collegeOnlyFilter, helmetFilter, luggageFilter, sortBy]);
+  }, [rides, requiredSeats, vehicleFilter, departureWindow, maxWalkMeters, matchTypeFilter, helmetFilter, luggageFilter, sortBy]);
 
   function clearFilters() {
     setVehicleFilter('any');
     setDepartureWindow('any');
-    setMaxWalkMeters(2000);
+    setMaxWalkMeters(5000);
     setMatchTypeFilter('any');
-    setCollegeOnlyFilter(false);
     setHelmetFilter(false);
     setLuggageFilter('any');
     setSortBy('best');
@@ -245,22 +251,18 @@ export default function RideMateFindPage() {
         </select>
       </div>
       <div>
-        <label htmlFor="filter-walk" className="block font-semibold text-[#667085]">Max Pickup Walk: {maxWalkMeters}m</label>
-        <input id="filter-walk" type="range" min={250} max={5000} step={250} value={maxWalkMeters} onChange={(e) => setMaxWalkMeters(Number(e.target.value))} className="mt-1 w-full" />
+        <label htmlFor="filter-walk" className="block font-semibold text-[#667085]">Max distance to pickup: {maxWalkMeters / 1000} km</label>
+        <input id="filter-walk" type="range" min={500} max={20000} step={500} value={maxWalkMeters} onChange={(e) => setMaxWalkMeters(Number(e.target.value))} className="mt-1 w-full" />
       </div>
       <div>
         <label htmlFor="filter-luggage" className="block font-semibold text-[#667085]">Luggage Allowance</label>
         <select id="filter-luggage" value={luggageFilter} onChange={(e) => setLuggageFilter(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
           <option value="any">Any luggage</option>
-          <option value="Small Backpack">Small Backpack</option>
-          <option value="Cabin Bag">Cabin Bag</option>
-          <option value="No Luggage">No Luggage</option>
+          <option value="small">Small Backpack or more</option>
+          <option value="medium">Cabin Bag or more</option>
+          <option value="large">Large Bag</option>
         </select>
       </div>
-      <label className="flex items-center gap-2 font-semibold text-[#101828]">
-        <input type="checkbox" checked={collegeOnlyFilter} onChange={(e) => setCollegeOnlyFilter(e.target.checked)} />
-        College community only
-      </label>
       <label className="flex items-center gap-2 font-semibold text-[#101828]">
         <input type="checkbox" checked={helmetFilter} onChange={(e) => setHelmetFilter(e.target.checked)} />
         Spare helmet available
@@ -346,7 +348,7 @@ export default function RideMateFindPage() {
             <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
               <Filter className="mx-auto h-10 w-10 text-[#667085]" />
               <h2 className="mt-3 text-xl font-bold text-[#101828]">No matching rides found yet.</h2>
-              <p className="mt-1 text-sm text-[#667085]">Post your travel request so drivers heading your way can discover your journey.</p>
+              <p className="mt-1 text-sm text-[#667085]">You can save your request and search again later. Drivers cannot see saved requests yet.</p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
                 <button type="button" onClick={handleRequestRide} className="rounded-xl bg-action-700 px-5 py-2.5 text-sm font-bold text-white">Request a Ride</button>
                 <button type="button" onClick={clearFilters} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-[#101828]">Clear Filters</button>
@@ -369,6 +371,8 @@ export default function RideMateFindPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-bold text-[#101828]">{r.driver_name || 'Verified Member'}</span>
                           {r.driver_verified ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ShieldCheck className="h-3 w-3" /> Verified</span> : null}
+                          {r.driver_rating ? <span className="text-xs font-semibold text-[#101828]">{r.driver_rating} ★ ({r.driver_review_count})</span> : null}
+                          {r.instant_booking ? <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">Instant booking</span> : null}
                           {r.college_verified ? <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700">{r.college_name || 'Campus Verified'}</span> : null}
                         </div>
                         <div className="text-[11px] font-mono text-[#667085]">{r.ride_reference}</div>
@@ -384,6 +388,7 @@ export default function RideMateFindPage() {
                     </div>
                   </div>
 
+                  {explainMatch(r) ? <p className="mt-3 text-xs text-[#475467]">{explainMatch(r)}</p> : null}
                   <div className="mt-4 grid gap-4 sm:grid-cols-12">
                     <div className="space-y-1.5 text-xs sm:col-span-6">
                       <div className="flex items-center gap-2 font-bold text-[#101828]">
@@ -411,6 +416,7 @@ export default function RideMateFindPage() {
                       </div>
                       <Link
                         to={previewMode ? `/customer/ridemate/rides/${r.ride_id}?preview=1` : `/customer/ridemate/rides/${r.ride_id}`}
+                        state={{ pickup, destination, requiredSeats }}
                         className="mt-2 inline-flex items-center gap-1 rounded-xl bg-ink px-4 py-2 text-xs font-bold text-white"
                       >
                         <Car className="h-3.5 w-3.5" /> View Details
@@ -419,6 +425,7 @@ export default function RideMateFindPage() {
                   </div>
                 </div>
               ))}
+              {hasMore ? <button type="button" onClick={() => runSearch(null, { more: true })} className="btn-secondary w-full justify-center">Show more rides</button> : null}
             </div>
           )}
         </div>

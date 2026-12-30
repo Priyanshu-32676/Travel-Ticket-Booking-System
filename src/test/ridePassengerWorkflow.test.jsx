@@ -160,7 +160,7 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
     expect(screen.getByText('AP 39 ** 1234')).toBeInTheDocument();
     expect(screen.getByText(/14\.2 km/i)).toBeInTheDocument();
     expect(screen.getByText(/28 mins/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Request to Join — Coming Soon/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Request to Join — Sample Ride/i })).toBeDisabled();
   });
 
   it('shows Ride Unavailable for cancelled or missing rides', async () => {

@@ -238,6 +238,7 @@ export default function RideMateRequestPage() {
           <CheckCircle2 className="mx-auto h-12 w-12 text-[#12B76A]" />
           <h1 className="mt-4 text-2xl font-bold text-[#101828]">Ride Request Submitted</h1>
           <p className="mt-2 text-xs font-mono font-bold text-ink">{submittedRequest.request_reference}</p>
+          <p className="mt-2 text-sm text-[#667085]">Your request is saved. Drivers cannot see saved requests yet, so please keep checking Find a Ride.</p>
           <div className="mt-4 space-y-1 rounded-2xl bg-slate-50 p-4 text-left text-xs text-[#667085]">
             <div>Pickup: <strong className="text-[#101828]">{submittedRequest.pickup_name}</strong></div>
             <div>Destination: <strong className="text-[#101828]">{submittedRequest.destination_name}</strong></div>
@@ -381,7 +382,7 @@ export default function RideMateRequestPage() {
                   <option value="PUBLIC">Public (All verified members)</option>
                   <option value="COLLEGE_ONLY" disabled={!collegeVerified}>College Only {!collegeVerified ? '(Requires college verification)' : ''}</option>
                 </select>
-                <p className="mt-1 text-[11px] text-[#667085]">Private invitations are currently disabled until Phase 12D.</p>
+                <p className="mt-1 text-[11px] text-[#667085]">Private invitations are not available yet.</p>
               </div>
               <div>
                 <label htmlFor="req-notes" className="block text-xs font-semibold text-[#667085]">Additional Journey Instructions</label>

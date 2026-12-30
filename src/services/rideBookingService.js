@@ -1,0 +1,94 @@
+import { supabase } from '../lib/supabase';
+import { readableRideError, rideRpc } from './rideRpc';
+
+const listOf = async (promise) => {
+  const { data, error } = await promise;
+  return { data: data ?? [], error };
+};
+
+export const requestRideBooking = ({ rideId, seats, pickup, drop, note, idempotencyKey }) => rideRpc('request_ride_booking', {
+  p_ride_id: rideId,
+  p_seats: Number(seats),
+  p_pickup_name: pickup.displayName,
+  p_pickup_lat: pickup.latitude,
+  p_pickup_lon: pickup.longitude,
+  p_drop_name: drop.displayName,
+  p_drop_lat: drop.latitude,
+  p_drop_lon: drop.longitude,
+  p_note: note || null,
+  p_idempotency_key: idempotencyKey,
+});
+export const respondRideBooking = (id, accept, reason = null) => rideRpc('respond_ride_booking', { p_booking_id: id, p_accept: accept, p_reason: reason });
+export const cancelRideBooking = (id, reason) => rideRpc('cancel_ride_booking', { p_booking_id: id, p_reason: reason });
+export const advanceRideBooking = (id, status) => rideRpc('advance_ride_booking', { p_booking_id: id, p_status: status });
+export const issueRideStartCode = (id) => rideRpc('issue_ride_start_code', { p_booking_id: id });
+export const verifyRideStartCode = (id, code) => rideRpc('verify_ride_start_code', { p_booking_id: id, p_code: code });
+export const submitRideReview = (id, rating, comment) => rideRpc('submit_ride_review', { p_booking_id: id, p_rating: rating, p_comment: comment || null });
+
+export const getMyRideBookings = (role = 'passenger') => listOf(rideRpc('get_my_ride_bookings', { p_as: role }));
+export async function getRideBooking(id) {
+  const { data, error } = await rideRpc('get_my_ride_bookings', { p_as: 'passenger', p_booking_id: id });
+  return { data: data?.[0] ?? null, error: error || (data?.[0] ? null : 'Booking not found.') };
+}
+
+async function table(run) {
+  if (!supabase) return { data: null, error: 'RideMate is not connected in this environment.' };
+  const { data, error } = await run(supabase);
+  return { data, error: readableRideError(error?.message) };
+}
+
+// Which RideMate features are switched on. Unknown means off.
+export async function getRideFlags() {
+  const { data } = await table((db) => db.from('ride_feature_flags').select('bookings_enabled, chat_enabled, live_location_enabled').eq('id', 1).maybeSingle());
+  return data ?? {};
+}
+
+export async function getRideMessages(bookingId) {
+  const { data, error } = await table((db) => db.from('ride_messages').select('id, sender_id, body, read_at, created_at')
+    .eq('booking_id', bookingId).order('created_at', { ascending: false }).limit(100));
+  return { data: (data ?? []).reverse(), error };
+}
+export const sendRideMessage = (id, body) => rideRpc('send_ride_message', { p_booking_id: id, p_body: body });
+export const markRideMessagesRead = (id) => rideRpc('mark_ride_messages_read', { p_booking_id: id });
+
+export const getRideLocation = (rideId) => table((db) => db.from('ride_live_locations').select('lat, lon, accuracy_meters, updated_at').eq('ride_id', rideId).maybeSingle());
+export const updateRideLocation = (rideId, { latitude, longitude, accuracy }) => rideRpc('update_ride_location', {
+  p_ride_id: rideId, p_lat: latitude, p_lon: longitude, p_accuracy_meters: accuracy == null ? null : Math.round(accuracy),
+});
+export const stopRideLocation = (rideId) => rideRpc('stop_ride_location', { p_ride_id: rideId });
+
+// Calls back when a message, the driver's position or a booking update arrives.
+export function subscribeToRideBooking({ bookingId, rideId, userId, onMessage, onLocation, onUpdate }) {
+  if (!supabase) return () => {};
+  const on = (event, name, filter, handler) => [ 'postgres_changes', { event, schema: 'public', table: name, filter }, handler ];
+  const channel = supabase.channel(`ride-booking-${bookingId}`)
+    .on(...on('INSERT', 'ride_messages', `booking_id=eq.${bookingId}`, onMessage))
+    .on(...on('*', 'ride_live_locations', `ride_id=eq.${rideId}`, onLocation))
+    .on(...on('INSERT', 'ride_notifications', `user_id=eq.${userId}`, onUpdate))
+    .subscribe();
+  return () => { supabase.removeChannel(channel); };
+}
+
+// Safety
+export const submitRideReport = ({ category, details, bookingId = null, block = false }) => rideRpc('submit_ride_report', {
+  p_category: category, p_details: details, p_booking_id: bookingId, p_block: block,
+});
+export const getMyRideReports = () => listOf(rideRpc('get_my_ride_reports'));
+export const getEmergencyContacts = () => listOf(table((db) => db.from('ride_emergency_contacts').select('id, name, phone').order('created_at')));
+export const addEmergencyContact = (userId, { name, phone }) => table((db) => db.from('ride_emergency_contacts').insert({ user_id: userId, name, phone }));
+export const removeEmergencyContact = (id) => table((db) => db.from('ride_emergency_contacts').delete().eq('id', id));
+
+// Reviewers only: the database checks the reviewer list on every call.
+export const getRideAdminOverview = () => rideRpc('get_ride_admin_overview');
+export const getRideAdminRides = ({ status = null, search = null, offset = 0 } = {}) => listOf(rideRpc('get_ride_admin_rides', { p_status: status || null, p_search: search || null, p_offset: offset }));
+export const adminCancelRide = (id, reason) => rideRpc('admin_cancel_ride', { p_ride_id: id, p_reason: reason });
+export const getRideAdminReports = (openOnly = true) => listOf(rideRpc('get_ride_admin_reports', { p_open_only: openOnly }));
+export const updateRideReport = (id, status, note) => rideRpc('update_ride_report', { p_report_id: id, p_status: status, p_note: note });
+export const setRideFeatureFlag = (flag, enabled, note) => rideRpc('set_ride_feature_flag', { p_flag: flag, p_enabled: enabled, p_note: note });
+export const setRideRegion = (r) => rideRpc('set_ride_region', {
+  p_state: r.state, p_enabled: r.enabled, p_motorcycle: r.motorcycle, p_scooter: r.scooter, p_car: r.car, p_note: r.note,
+});
+export const confirmRideMemberPhone = (userId, note) => rideRpc('confirm_ride_member_phone', { p_user_id: userId, p_note: note });
+
+export const getRideUpdates = () => listOf(table((db) => db.from('ride_notifications').select('id, title, body, is_read, created_at').order('created_at', { ascending: false }).limit(30)));
+export const markRideUpdatesRead = (ids) => table((db) => db.from('ride_notifications').update({ is_read: true }).in('id', ids));
