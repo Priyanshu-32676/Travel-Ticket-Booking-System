@@ -6,3 +6,8 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+[context.production.environment]
+  VITE_RIDEMATE_ENABLED = "true"
+  VITE_RIDEMATE_PUBLIC_ONLY = "false"
+  VITE_RIDEMATE_ENROLLMENT_ONLY = "true"

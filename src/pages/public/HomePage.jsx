@@ -1,3 +1,4 @@
+import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -58,7 +59,7 @@ const FAQS = [
   { q: 'How can I track my refund?', a: 'You can view real-time refund status, UTR details, and proof directly on your booking details page.' },
   { q: 'How long does refund processing take?', a: 'We target refund initiation within 1 hour of approval; actual bank credit time depends on your bank or payment provider.' },
   { q: 'How can I contact customer support?', a: 'Visit the Contact page or use the agency email and phone number listed in the footer.' },
-  { q: 'What is YatraSetu RideMate?', a: 'YatraSetu RideMate is our upcoming community ride-sharing service for two-wheelers and four-wheelers, currently under development.' },
+  { q: 'What is YatraSetu RideMate?', a: isRideMateEnabled() ? 'Explore community ride sharing for two-wheelers and four-wheelers in the RideMate preview.' : 'YatraSetu RideMate is our upcoming community ride-sharing service for two-wheelers and four-wheelers, currently under development.' },
 ];
 
 export default function HomePage() {
@@ -172,7 +173,7 @@ export default function HomePage() {
               { id: 'train', label: 'Train', icon: Train },
               { id: 'flight', label: 'Flight', icon: Plane },
               { id: 'bus', label: 'Bus', icon: Bus },
-              { id: 'ridemate', label: 'RideMate (Coming Soon)', icon: Zap },
+              { id: 'ridemate', label: isRideMateEnabled() ? 'RideMate' : 'RideMate (Coming Soon)', icon: Zap },
             ].map((t) => {
               const Icon = t.icon;
               const active = serviceTab === t.id;
@@ -182,7 +183,7 @@ export default function HomePage() {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => { setServiceTab(t.id); setFormError(''); }}
+                  onClick={() => { if (t.id === 'ridemate' && isRideMateEnabled()) return navigate('/ridemate'); setServiceTab(t.id); setFormError(''); }}
                   className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
                     active ? 'bg-[#0B1739] text-white' : 'bg-slate-100 text-[#475569] hover:bg-slate-200'
                   }`}

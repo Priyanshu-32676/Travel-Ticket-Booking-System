@@ -1,3 +1,4 @@
+import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, TrainFront, X } from 'lucide-react';
@@ -65,6 +66,23 @@ export default function PublicLayout() {
             </a>
             <NavLink to="/about" className={navLinkClass}>About Us</NavLink>
             <NavLink to="/contact" className={navLinkClass}>Contact Us</NavLink>
+            {isRideMateEnabled() ? <NavLink to="/ridemate" className={navLinkClass}>RideMate</NavLink> : (<button
+              type="button"
+              onClick={() => scrollToSection('ridemate-promo')}
+              className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-2 text-sm font-semibold text-slate-700 hover:text-[#0B1739]"
+            >
+              RideMate
+              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-[#C2410C]">
+                Coming Soon
+              </span>
+            </button>)}
+            <button
+              type="button"
+              onClick={() => scrollToSection('how-it-works')}
+              className="inline-flex min-h-[44px] items-center px-3 py-2 text-sm font-semibold text-slate-700 hover:text-[#0B1739]"
+            >
+              How It Works
+            </button>
           </nav>
 
           <div className="hidden items-center gap-2.5 xl:flex">
@@ -129,8 +147,22 @@ export default function PublicLayout() {
               </a>
               <NavLink to="/about" className={navLinkClass}>About Us</NavLink>
               <NavLink to="/contact" className={navLinkClass}>Contact Us</NavLink>
-              <button type="button" onClick={() => scrollToSection('how-it-works')} className="min-h-[44px] px-3 text-left text-sm font-semibold text-slate-700">How It Works</button>
-              <button type="button" onClick={() => scrollToSection('ridemate-promo')} className="min-h-[44px] px-3 text-left text-sm font-semibold text-slate-700">RideMate</button>
+              {isRideMateEnabled() ? <NavLink to="/ridemate" className={navLinkClass}>RideMate</NavLink> : (<button
+                type="button"
+                onClick={() => scrollToSection('ridemate-promo')}
+                className="flex min-h-[44px] items-center justify-between px-3 py-2 text-left text-sm font-semibold text-slate-700"
+              >
+                <span>RideMate</span>
+                <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-[#C2410C]">Coming Soon</span>
+              </button>)}
+              <button
+                type="button"
+                onClick={() => scrollToSection('how-it-works')}
+                className="min-h-[44px] px-3 py-2 text-left text-sm font-semibold text-slate-700"
+              >
+                How It Works
+              </button>
+              <NavLink to="/contact" className={navLinkClass}>Contact</NavLink>
               <div className="mt-3 flex gap-2 border-t border-[#E2E8F0] pt-3">
                 {isAuthenticated ? (
                   <>
@@ -172,7 +204,7 @@ export default function PublicLayout() {
               <li><Link to="/services" className="hover:text-white">Tatkal Assistance</Link></li>
               <li><Link to="/services" className="hover:text-white">Flight Tickets</Link></li>
               <li><Link to="/services" className="hover:text-white">Bus Tickets</Link></li>
-              <li><button type="button" onClick={() => scrollToSection('ridemate-promo')} className="hover:text-white">RideMate (Coming Soon)</button></li>
+              <li>{isRideMateEnabled() ? <Link to="/ridemate" className="hover:text-white">RideMate</Link> : (<button type="button" onClick={() => scrollToSection('ridemate-promo')} className="hover:text-white">RideMate (Coming Soon)</button>)}</li>
               <li><button type="button" onClick={() => scrollToSection('how-it-works')} className="hover:text-white">How It Works</button></li>
             </ul>
           </div>

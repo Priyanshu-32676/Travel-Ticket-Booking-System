@@ -67,6 +67,19 @@ const AdminReportsPage = lazy(() => import('../pages/admin/AdminReportsPage'));
 const AdminFeedbackPage = lazy(() => import('../pages/admin/AdminFeedbackPage'));
 const AdminHistoryPage = lazy(() => import('../pages/admin/AdminHistoryPage'));
 
+import RideFeatureGuard from '../components/ridemate/RideFeatureGuard';
+
+const RideMateLandingPage = lazy(() => import('../pages/ridemate/RideMateLandingPage'));
+const RideMateJoinPage = lazy(() => import('../pages/ridemate/RideMateJoinPage'));
+const RideMateVerificationPage = lazy(() => import('../pages/ridemate/RideMateVerificationPage'));
+const RideMateVehiclesPage = lazy(() => import('../pages/ridemate/RideMateVehiclesPage'));
+const RideMateAddVehiclePage = lazy(() => import('../pages/ridemate/RideMateAddVehiclePage'));
+const RideMateOfferPage = lazy(() => import('../pages/ridemate/RideMateOfferPage'));
+const RideMateFindPage = lazy(() => import('../pages/ridemate/RideMateFindPage'));
+const RideMateRequestPage = lazy(() => import('../pages/ridemate/RideMateRequestPage'));
+const RideMateRideDetailsPage = lazy(() => import('../pages/ridemate/RideMateRideDetailsPage'));
+const AdminRideMatePage = lazy(() => import('../pages/admin/AdminRideMatePage'));
+
 export default function AppRoutes() {
   return (
     <Suspense fallback={<LoadingState label="Loading..." />}>
@@ -138,6 +151,26 @@ export default function AppRoutes() {
               <Route path="history" element={<AdminHistoryPage />} />
               <Route path="feedback" element={<AdminFeedbackPage />} />
             </Route>
+          </Route>
+        </Route>
+
+        {/* RideMate Routes (Feature-flagged) */}
+        <Route path="/ridemate" element={<RideFeatureGuard landing><RideMateLandingPage /></RideFeatureGuard>} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<RoleRoute allowedRoles={['customer']} />}>
+            <Route path="/customer/ridemate/join" element={<RideFeatureGuard><RideMateJoinPage /></RideFeatureGuard>} />
+            <Route path="/customer/ridemate/verification" element={<RideFeatureGuard><RideMateVerificationPage /></RideFeatureGuard>} />
+            <Route path="/customer/ridemate/vehicles" element={<RideFeatureGuard><RideMateVehiclesPage /></RideFeatureGuard>} />
+            <Route path="/customer/ridemate/vehicles/new" element={<RideFeatureGuard><RideMateAddVehiclePage /></RideFeatureGuard>} />
+            <Route path="/customer/ridemate/offer" element={<RideFeatureGuard rideOperation><RideMateOfferPage /></RideFeatureGuard>} />
+            <Route path="/customer/ridemate/find" element={<RideFeatureGuard rideOperation><RideMateFindPage /></RideFeatureGuard>} />
+            <Route path="/customer/ridemate/request" element={<RideFeatureGuard rideOperation><RideMateRequestPage /></RideFeatureGuard>} />
+            <Route path="/customer/ridemate/rides/:rideId" element={<RideFeatureGuard rideOperation><RideMateRideDetailsPage /></RideFeatureGuard>} />
+          </Route>
+        </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route element={<RoleRoute allowedRoles={['admin']} />}>
+            <Route path="/admin/ridemate" element={<RideFeatureGuard><AdminRideMatePage /></RideFeatureGuard>} />
           </Route>
         </Route>
 

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
+import { postgis } from '@electric-sql/pglite-postgis';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-const db = new PGlite();
+const db = new PGlite({ extensions: { postgis } });
 await db.exec(`
 CREATE PUBLICATION supabase_realtime; CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
 CREATE SCHEMA auth; CREATE SCHEMA storage;

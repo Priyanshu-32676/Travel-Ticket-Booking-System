@@ -1,3 +1,5 @@
+import { isRideMateEnabled } from '../../services/rideFeatureFlag';
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Bike, Car, CheckCircle2, Compass, Users, X } from 'lucide-react';
 import ridemateHero from '../../assets/ridemate-hero.png';
@@ -11,7 +13,7 @@ export default function RideMatePromoBanner() {
         <div className="grid items-center gap-8 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-6">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#142650] px-3 py-1 text-xs font-bold text-[#F97316]">
-              YatraSetu RideMate &bull; Coming Soon
+              YatraSetu RideMate &bull; {isRideMateEnabled() ? 'Beta' : 'Coming Soon'}
             </span>
             <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
               Your journey. <span className="text-[#F97316]">Better together.</span>
@@ -26,13 +28,17 @@ export default function RideMatePromoBanner() {
               <div className="flex items-center gap-2"><Bike className="h-4 w-4 text-[#F97316]" /> Two-wheelers &amp; four-wheelers</div>
             </div>
             <div className="pt-2">
-              <button
+              {isRideMateEnabled() ? (
+                <Link to="/ridemate" className="inline-flex min-h-[44px] items-center rounded-xl bg-[#FF914F] px-5 py-2.5 text-sm font-bold text-[#0B1739] hover:bg-orange-300">
+                  Explore RideMate
+                </Link>
+              ) : <button
                 type="button"
                 onClick={() => setModalOpen(true)}
                 className="inline-flex min-h-[44px] items-center rounded-xl bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#C2410C]"
               >
                 Learn More
-              </button>
+              </button>}
             </div>
           </div>
 

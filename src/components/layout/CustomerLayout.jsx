@@ -1,9 +1,11 @@
+import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   Bell,
   History,
   FileText,
+  Car,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -54,6 +56,7 @@ export default function CustomerLayout() {
     { to: '/customer/tickets', label: 'My Tickets', icon: Ticket },
     { to: '/customer/payments', label: 'Payment history', icon: History, end: true },
     { to: '/customer/history', label: 'Travel history', icon: History, end: true },
+    ...(isRideMateEnabled() ? [{ to: '/ridemate', label: 'RideMate', icon: Car }] : []),
     {
       to: '/customer/notifications',
       label: 'Notifications',
