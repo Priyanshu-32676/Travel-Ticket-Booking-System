@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import RideLocationSelector from './RideLocationSelector';
 import { getRideFlags, requestRideBooking } from '../../services/rideBookingService';
+import { getRideContributions, rupees } from '../../services/ridePaymentService';
 import { TWO_WHEELER_TYPES } from '../../services/rideVehicleService';
 
 export default function RideBookingForm({ ride, initial = {} }) {
@@ -14,14 +15,19 @@ export default function RideBookingForm({ ride, initial = {} }) {
   const [note, setNote] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [open, setOpen] = useState(null);
+  const [share, setShare] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // Same key on every retry, so a slow network cannot create two bookings.
   const key = useRef(crypto.randomUUID());
 
   useEffect(() => {
-    getRideFlags().then((flags) => setOpen(Boolean(flags.bookings_enabled)));
-  }, []);
+    // Wait for the share as well: nobody should book before seeing what it costs.
+    Promise.all([getRideFlags(), getRideContributions([ride.id])]).then(([flags, shares]) => {
+      setShare(shares ? shares[ride.id] ?? 0 : null);
+      setOpen(Boolean(flags.bookings_enabled));
+    });
+  }, [ride.id]);
 
   async function submit(e) {
     e.preventDefault();
@@ -40,6 +46,7 @@ export default function RideBookingForm({ ride, initial = {} }) {
   }
   if (open === null) return <div className="skeleton h-12 rounded-xl" />;
   if (!open) return <p className="rounded-xl bg-slate-100 p-4 text-sm text-slate-700">Seat requests are not open yet. You can view rides, but you cannot book one right now.</p>;
+  if (share === null) return <p role="alert" className="rounded-xl bg-slate-100 p-4 text-sm text-slate-700">We could not check what this ride costs. Please reload the page before you book.</p>;
 
   return (
     <form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-200 p-4">
@@ -62,6 +69,11 @@ export default function RideBookingForm({ ride, initial = {} }) {
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1" />
         I will check the vehicle and number plate before I get in, and I will not pay for this ride through any outside link.
       </label>
+      {share ? (
+        <p className="rounded-xl bg-orange-50 p-3 text-sm text-slate-800">
+          <strong>Petrol and toll share: at most {rupees(share * seats)}</strong> ({rupees(share)} per seat for the whole route). You pay only for the part you travel, through Razorpay on your booking page, after your seat is confirmed.
+        </p>
+      ) : null}
       {error ? <p role="alert" className="field-error">{error}</p> : null}
       <button type="submit" disabled={busy} className="btn-primary w-full justify-center">
         {busy ? 'Sending…' : ride.instant_booking ? 'Book seat' : 'Send request'}

@@ -4,6 +4,7 @@ import RideStatusBadge from './RideStatusBadge';
 import {
   adminCancelRide, confirmRideMemberPhone, getRideAdminOverview, getRideAdminReports, getRideAdminRides, setRideFeatureFlag, setRideRegion, updateRideReport,
 } from '../../services/rideBookingService';
+import { getRideAdminPayments, markRidePayoutDone, resolveRidePayment, rupees, setContributionRates, syncRideRefund } from '../../services/ridePaymentService';
 import { suspendRideMember } from '../../services/rideVerificationService';
 import { formatRideTime } from '../../utils/rideFormat';
 
@@ -14,6 +15,7 @@ const FLAGS = [
   ['bookings_enabled', 'Seat bookings'],
   ['chat_enabled', 'Chat'],
   ['live_location_enabled', 'Live location'],
+  ['payments_enabled', 'Petrol and toll payments'],
   ['maintenance_mode', 'Maintenance mode (pauses RideMate)'],
 ];
 const METRICS = [
@@ -52,6 +54,12 @@ export function RideSettingsPanel() {
     const note = window.prompt(`${on ? 'Turn on' : 'Turn off'} "${label}". Who approved this, and why?`);
     if (note) act(setRideFeatureFlag(flag, on, note), 'Setting saved', load);
   }
+  function changeRates() {
+    const car = window.prompt('Running cost per km for a car, petrol and toll (₹):', String((d?.flags?.car_paise_per_km ?? 0) / 100));
+    const bike = car && window.prompt('Running cost per km for a two-wheeler (₹):', String((d?.flags?.two_wheeler_paise_per_km ?? 0) / 100));
+    const note = bike && window.prompt('How did you work this out?');
+    if (note) act(setContributionRates(Number(car), Number(bike), note), 'Limit saved', load);
+  }
   function confirmPhone(m) {
     const note = window.prompt(`How did you check that ${m.phone || 'the number'} belongs to ${m.display_name}?`);
     if (note) act(confirmRideMemberPhone(m.user_id, note), 'Phone confirmed', load);
@@ -81,7 +89,10 @@ export function RideSettingsPanel() {
                 );
               })}
             </ul>
-            <p className="mt-3 text-xs text-slate-600">Ride payments are not part of RideMate and cannot be switched on here.</p>
+            <div className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-950">
+              <p>Get written legal advice before you switch on petrol and toll payments. Private vehicles cannot carry people for hire without a permit.</p>
+              <p className="mt-2">Limit used now: cars {rupees(d?.flags?.car_paise_per_km)} per km, two-wheelers {rupees(d?.flags?.two_wheeler_paise_per_km)} per km, divided by everyone in the vehicle. <button type="button" onClick={changeRates} className="font-bold underline">Change</button></p>
+            </div>
           </section>
           <section className="card-surface p-5">
             <h2 className="font-bold text-ink">Phone numbers to confirm ({d?.phone_pending?.length ?? 0})</h2>
@@ -154,6 +165,64 @@ export function RideOperationsPanel() {
               {['PUBLISHED', 'FULL'].includes(r.status) ? <button type="button" onClick={() => cancel(r)} className="text-xs font-bold text-rose-700">Cancel</button> : null}
             </div>
           </div>
+        ))}
+      </Shell>
+    </div>
+  );
+}
+
+const PAYMENT_STATES = [
+  ['', 'Needs action'], ['payout_due', 'Send to driver'], ['refund_due', 'Refund to passenger'], ['on_hold', 'No-show to decide'],
+  ['paid', 'Paid, ride not finished'], ['payout_done', 'Sent to driver'], ['refunded', 'Refunded'],
+];
+
+export function RidePaymentsPanel() {
+  const [filter, setFilter] = useState('');
+  const fetcher = useCallback(() => getRideAdminPayments(filter), [filter]);
+  const [state, load] = useLoad(fetcher);
+
+  function paidOut(p) {
+    const utr = window.prompt(`Only after you have sent ${rupees(p.payable_paise)} to ${p.payout_upi} (${p.payout_name}): enter the UTR.`);
+    if (utr) act(markRidePayoutDone(p, utr), 'Payout recorded', load);
+  }
+  function resolve(p, to) {
+    const note = window.prompt(to === 'refund_due' ? 'Why should the passenger be refunded?' : 'Why should the driver be paid?');
+    if (note) act(resolveRidePayment(p.id, to, note), 'Payment updated', load);
+  }
+  async function checkRefund(p) {
+    const { data, error } = await syncRideRefund(p.id);
+    if (error) { toast.error(error); return; }
+    if (data.refunded_paise >= p.amount_paise) toast.success('Refund confirmed by Razorpay');
+    else toast(`Razorpay shows ${rupees(data.refunded_paise)} refunded so far.`);
+    load();
+  }
+
+  return (
+    <div className="space-y-4">
+      <label className="block text-sm font-semibold">Show
+        <select value={filter} onChange={(e) => setFilter(e.target.value)} className="field-input mt-1 max-w-xs">
+          {PAYMENT_STATES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+      </label>
+      <p className="text-xs text-slate-600">YatraSetu does not move money from here. Send payouts from your UPI app and make refunds in the Razorpay Dashboard. Oldest 30 are shown.</p>
+      <Shell state={state}>
+        {(state.data ?? []).length === 0 ? <p className="card-surface p-6 text-sm text-slate-600">No payments here.</p> : state.data.map((p) => (
+          <article key={p.id} className="card-surface p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong>{PAYMENT_STATES.find(([k]) => k === p.state)?.[1] ?? p.state}: {rupees(p.payable_paise)}</strong>
+              <span className="font-mono text-slate-600">{p.booking_reference} &middot; {formatRideTime(p.departure_at)}</span>
+            </div>
+            <p className="mt-2 text-slate-700">Passenger {p.passenger} &middot; Driver {p.driver}{p.driver_phone ? ` (${p.driver_phone})` : ''}</p>
+            <p className="text-slate-700">Driver UPI <span className="font-mono">{p.payout_upi || 'not added'}</span>{p.payout_name ? ` · ${p.payout_name}` : ''}</p>
+            <p className="text-slate-600">Razorpay payment <span className="font-mono">{p.gateway_payment_id}</span>{p.refunded_paise ? ` · ${rupees(p.refunded_paise)} refunded` : ''}{p.payout_utr ? ` · UTR ${p.payout_utr}` : ''}</p>
+            {p.status_reason ? <p className="text-slate-600">Reason: {p.status_reason}</p> : null}
+            <div className="mt-3 flex flex-wrap gap-4 text-xs font-bold">
+              {p.state === 'payout_due' && p.payout_upi ? <button type="button" className="text-emerald-800" onClick={() => paidOut(p)}>Record payout</button> : null}
+              {p.state === 'on_hold' ? <button type="button" className="text-emerald-800" onClick={() => resolve(p, 'payout_due')}>Pay driver</button> : null}
+              {['on_hold', 'payout_due'].includes(p.state) ? <button type="button" className="text-rose-700" onClick={() => resolve(p, 'refund_due')}>Refund passenger</button> : null}
+              {p.state === 'refund_due' ? <button type="button" onClick={() => checkRefund(p)}>Check refund in Razorpay</button> : null}
+            </div>
+          </article>
         ))}
       </Shell>
     </div>

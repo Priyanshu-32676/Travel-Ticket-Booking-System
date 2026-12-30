@@ -4,6 +4,7 @@ import { Phone, Share2, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideMateLayout from '../../components/ridemate/RideMateLayout';
 import RideChat from '../../components/ridemate/RideChat';
+import RidePaymentPanel from '../../components/ridemate/RidePaymentPanel';
 import RideReportForm from '../../components/ridemate/RideReportForm';
 import RideRouteMap from '../../components/ridemate/RideRouteMap';
 import RideStatusBadge from '../../components/ridemate/RideStatusBadge';
@@ -216,6 +217,8 @@ export default function RideMateBookingPage() {
               </form>
             ) : <button type="button" onClick={() => setClosing('cancel')} className="mt-5 text-sm font-bold text-rose-700 hover:underline">Cancel this booking</button>) : null}
           </section>
+
+          <RidePaymentPanel booking={booking} onPaid={load} />
 
           {booking.status === 'COMPLETED' ? (
             <section className="card-surface p-5">

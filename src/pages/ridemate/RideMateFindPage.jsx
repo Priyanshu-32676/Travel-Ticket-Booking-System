@@ -21,6 +21,7 @@ import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
 import RideLocationSelector from '../../components/ridemate/RideLocationSelector';
 import RideRouteMap from '../../components/ridemate/RideRouteMap';
 import { getDevPreviewRides, isDevPreviewActive } from '../../services/rideDevPreview';
+import { getRideContributions, rupees } from '../../services/ridePaymentService';
 import { getMatchingRides } from '../../services/rideService';
 import { explainMatch } from '../../utils/rideFormat';
 import { getDefaultFutureIST, isSameLocation } from './RideMateOfferPage';
@@ -159,13 +160,15 @@ export default function RideMateFindPage() {
       radiusMeters: 20000,
       offset: more ? rides.length : 0,
     });
+    const shares = await getRideContributions((data || []).map((r) => r.ride_id));
     if (ctrl.signal.aborted) return;
     setLoading(false);
     if (rpcErr) {
       setError(rpcErr);
       setRides([]);
     } else {
-      setRides(more ? [...rides, ...data] : (data || []));
+      const found = (data || []).map((r) => ({ ...r, share_paise: shares?.[r.ride_id] ?? 0 }));
+      setRides(more ? [...rides, ...found] : found);
       setHasMore((data || []).length === PAGE_SIZE);
     }
   }
@@ -405,6 +408,7 @@ export default function RideMateFindPage() {
                       <div className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" /> {formatTimeIST(r.departure_at)}</div>
                       <div className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" /> Est. {formatArrivalIST(r.departure_at, r.duration_minutes)}</div>
                       <div className="flex items-center gap-1.5"><Users className="h-3.5 w-3.5" /> {r.remaining_seats} seat{r.remaining_seats > 1 ? 's' : ''} left</div>
+                      {r.share_paise ? <div className="font-bold text-[#101828]">Petrol share: up to {rupees(r.share_paise)} per seat</div> : null}
                     </div>
 
                     <div className="flex flex-col items-end justify-between sm:col-span-3">
