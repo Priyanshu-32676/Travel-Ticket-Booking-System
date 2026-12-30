@@ -1,3 +1,4 @@
+import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
@@ -6,6 +7,7 @@ import {
   FileSpreadsheet,
   FileText,
   Inbox,
+  Car,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -91,6 +93,7 @@ export default function AdminSidebarLayout() {
         { to: '/admin/customers', label: 'Customers', icon: Users },
         { to: '/admin/quotations', label: 'Quotations', icon: FileSpreadsheet },
         { to: '/admin/feedback', label: 'Feedback', icon: MessageSquare },
+        ...(isRideMateEnabled() ? [{ to: '/admin/ridemate', label: 'RideMate', icon: Car }] : []),
         {
           to: '/admin/my-payment-details',
           label: 'My Payment Details',

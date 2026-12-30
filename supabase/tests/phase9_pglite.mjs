@@ -46,7 +46,7 @@ for (const f of files.slice(0, 14)) {
   const sql = fs.readFileSync(path.join(migDir, f), 'utf8');
   await db.exec(sql);
 }
-console.log(`PASS: Loaded all ${files.length} migrations`);
+console.log(`PASS: Loaded 14 historical migrations`);
 
 // Seed verified customer, other customer, assigned admin, unassigned admin
 const cust1 = '11111111-1111-1111-1111-111111111111';
