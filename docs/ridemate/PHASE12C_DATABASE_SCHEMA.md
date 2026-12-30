@@ -1,0 +1,7 @@
+# Phase 12C.2 — Database Schema (`20261230164348_ridemate_core_rides.sql`)
+- `public.rides` (PostGIS `geography(Point, 4326)`, GiST indexes, dynamic seat capacity `reserved_seats <= seats_offered`)
+- `public.ride_stops` (ordered intermediate stops with `UNIQUE(ride_id, stop_order)`)
+- `public.ride_route_geometry` (`geography(LineString, 4326)` with `is_provisional` flag)
+- `public.ride_passenger_requests` (passenger travel requirements with PostGIS GiST indexes)
+- `public.ride_invitations` (private ride invitations)
+- `public.ride_status_history` (immutable status transition audit)

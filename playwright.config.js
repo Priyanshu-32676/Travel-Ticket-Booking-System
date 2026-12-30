@@ -4,8 +4,8 @@ export default defineConfig({
   testDir: './e2e',
   timeout: 30000,
   use: {
-    baseURL: 'http://localhost:5175',
-    channel: 'chrome',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5175',
+    ...(process.env.CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.CHROMIUM_PATH } } : { channel: 'chrome' }),
     headless: true,
   },
 });

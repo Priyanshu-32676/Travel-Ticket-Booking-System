@@ -1,3 +1,4 @@
+import { postgis } from '@electric-sql/pglite-postgis';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_DIR = path.resolve(__dirname, '../migrations');
 
 async function setupDb() {
-  const db = new PGlite();
+  const db = new PGlite({ extensions: { postgis } });
   await db.exec(`
     CREATE SCHEMA IF NOT EXISTS auth;
     CREATE SCHEMA IF NOT EXISTS storage;
