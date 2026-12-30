@@ -5,6 +5,7 @@ import { Menu, TrainFront, X } from 'lucide-react';
 import logo from '../../assets/logo.png';
 import { useAuth } from '../../hooks/useAuth';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
+import { scrollToElement } from '../../utils/scroll';
 
 function navLinkClass({ isActive }) {
   return `min-h-[44px] inline-flex items-center px-3 py-2 text-[15px] font-semibold transition-colors ${
@@ -37,7 +38,7 @@ export default function PublicLayout() {
       return;
     }
     const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    scrollToElement(el);
   }
 
   return (

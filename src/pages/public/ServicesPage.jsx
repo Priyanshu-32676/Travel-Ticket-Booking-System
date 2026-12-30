@@ -4,6 +4,7 @@ import servicesHero from '../../assets/services-hero.webp';
 import RideMatePromoBanner from '../../components/ridemate/RideMatePromoBanner';
 import PageHero from '../../components/layout/PageHero';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { scrollToElement } from '../../utils/scroll';
 
 const SERVICE_SECTIONS = [
   {
@@ -74,7 +75,7 @@ export default function ServicesPage() {
         image={servicesHero}
         imageAlt="YatraSetu Travels train, flight, bus and luggage illustration"
         action={
-          <button type="button" onClick={() => document.getElementById('services-list')?.scrollIntoView({ behavior: 'smooth' })} className="btn-glow">
+          <button type="button" onClick={() => scrollToElement(document.getElementById('services-list'))} className="btn-glow">
             Explore Services
           </button>
         }

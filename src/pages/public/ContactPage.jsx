@@ -5,6 +5,7 @@ import LoadingState from '../../components/common/LoadingState';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import PageHero from '../../components/layout/PageHero';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { scrollToElement } from '../../utils/scroll';
 
 const SUPPORT_FAQS = [
   {
@@ -36,7 +37,7 @@ export default function ContactPage() {
         image={contactHero}
         imageAlt="YatraSetu Travels customer support representative"
         action={
-          <button type="button" onClick={() => document.getElementById('contact-details')?.scrollIntoView({ behavior: 'smooth' })} className="btn-glow">
+          <button type="button" onClick={() => scrollToElement(document.getElementById('contact-details'))} className="btn-glow">
             Contact Support
           </button>
         }
