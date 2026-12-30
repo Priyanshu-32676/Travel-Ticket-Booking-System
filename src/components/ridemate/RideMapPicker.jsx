@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
 import { LocateFixed, X } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
@@ -21,14 +21,24 @@ export default function RideMapPicker({ initialLocation, onConfirm, onCancel }) 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const selection = useRef(0);
+
   async function resolveCoords(lat, lon) {
+    const id = ++selection.current;
+    setResolved(null);
     setCoords([lat, lon]);
     setLoading(true);
     setError('');
-    const { location, error: err } = await reverseGeocodeLocation(lat, lon);
-    setLoading(false);
-    if (err) setError(err);
-    else setResolved(location);
+    try {
+      const { location, error: err } = await reverseGeocodeLocation(lat, lon);
+      if (id !== selection.current) return;
+      if (err) setError(err);
+      else setResolved({ ...location, latitude: lat, longitude: lon });
+    } catch {
+      if (id === selection.current) setError('Address lookup failed. Please select the location again.');
+    } finally {
+      if (id === selection.current) setLoading(false);
+    }
   }
 
   function handleLocateMe() {
@@ -37,9 +47,12 @@ export default function RideMapPicker({ initialLocation, onConfirm, onCancel }) 
       return;
     }
     setLoading(true);
+    const id = ++selection.current;
+    setResolved(null);
+    setError('');
     navigator.geolocation.getCurrentPosition(
-      (pos) => resolveCoords(pos.coords.latitude, pos.coords.longitude),
-      () => { setLoading(false); setError('Unable to access your current GPS location.'); },
+      (pos) => id === selection.current && resolveCoords(pos.coords.latitude, pos.coords.longitude),
+      () => { if (id !== selection.current) return; setLoading(false); setError('Unable to access your current GPS location.'); },
       { enableHighAccuracy: true, timeout: 8000 }
     );
   }

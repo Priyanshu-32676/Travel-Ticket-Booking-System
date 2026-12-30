@@ -2,6 +2,7 @@ const CACHE = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 function getApiKey() {
+  if (import.meta.env.PROD) return 'server';
   return String(import.meta.env.VITE_GEOAPIFY_API_KEY ?? '').trim();
 }
 
@@ -39,7 +40,7 @@ export async function autocompleteLocation(query, { signal } = {}) {
   }
 
   const url = `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(clean)}&filter=countrycode:in&limit=8&apiKey=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, { signal });
+  const res = await requestLocation(url, { action: 'autocomplete', text: clean }, signal);
   if (res.status === 429) return { results: [], error: 'Too many location requests. Please wait a moment.' };
   if (!res.ok) return { results: [], error: 'Unable to fetch location suggestions.' };
 
@@ -62,7 +63,7 @@ export async function reverseGeocodeLocation(lat, lon, { signal } = {}) {
   if (!apiKey) return { location: null, error: 'Reverse geocoding is not configured.' };
 
   const url = `https://api.geoapify.com/v1/geocode/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&apiKey=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, { signal });
+  const res = await requestLocation(url, { action: 'reverse', points: [lat, lon] }, signal);
   if (res.status === 429) return { location: null, error: 'Rate limit reached. Please try again.' };
   if (!res.ok) return { location: null, error: 'Unable to resolve address for this location.' };
 
@@ -81,7 +82,7 @@ export async function fetchRoadRoute(waypoints, { signal } = {}) {
 
   const wpParam = waypoints.map((w) => `${w.latitude},${w.longitude}`).join('|');
   const url = `https://api.geoapify.com/v1/routing?waypoints=${encodeURIComponent(wpParam)}&mode=drive&apiKey=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, { signal });
+  const res = await requestLocation(url, { action: 'route', points: waypoints.map(w => [w.latitude, w.longitude]) }, signal);
   if (res.status === 429) return { route: null, error: 'Routing rate limit reached.' };
   if (!res.ok) return { route: null, error: 'Road route unavailable.' };
 
@@ -103,4 +104,12 @@ export async function fetchRoadRoute(waypoints, { signal } = {}) {
     },
     error: null,
   };
+}
+
+async function requestLocation(devUrl, payload, signal) {
+  if (import.meta.env.DEV) return fetch(devUrl, { signal });
+  return fetch('/.netlify/functions/ride-location', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload), signal,
+  });
 }
