@@ -14,15 +14,13 @@ Use the existing Supabase project.
 
 ### Live status (30 December 2026)
 
-Applied to the live project: migrations `20270102100000` and `20270103100000`, and the functions `create_razorpay_order`, `verify_razorpay_payment`, `razorpay_webhook`, `generate_payment_receipt`, `get_signed_download_url`, `submit_payment`, `upload_admin_payment_qr` and `upload_agency_asset`. Each deployed function is a one-line entry file that imports its source from this repository, pinned to commit `63b558b`. A later change in the repository therefore reaches the live project only after a new deployment with a new commit.
+Applied to the live project: migrations `20270102100000`, `20270103100000`, `20270105090000` and `20270105100000`, all nine functions in the checklist below, and the scheduled job from `supabase/scripts/setup_receipt_cron.sql`. Each deployed function is a one-line entry file that imports its source from this repository, pinned to a commit: `07c060b` for `generate_payment_receipt` and `process_email_outbox`, `63b558b` for the other seven. A later change in the repository reaches the live project only after a new deployment with a new commit.
 
-Not finished, so receipt PDFs are not produced yet:
+The receipt worker checks its caller against the Vault secret `receipt_worker_secret`. `RECEIPT_WORKER_SECRET` is optional and not set by this rollout; without it a receipt starts with the next scheduled run, within about a minute.
 
-- `20270105090000_service_role_payment_reads.sql` is not applied. Until it is, the receipt worker cannot read `payments` and every receipt stays in `pending`. Payment capture does not depend on it.
-- `process_email_outbox` is still the older version. Deploy it only after that migration: the new version has no built-in fallback contact details, so without read access to `agency_settings` its emails would show none.
-- `20270105100000_receipt_worker_secret_check.sql` and the matching `generate_payment_receipt` version are not live. They let the worker check its caller against the Vault secret `receipt_worker_secret`, which exists, so `RECEIPT_WORKER_SECRET` becomes optional. Without that Edge secret a receipt starts with the next scheduled run, within about a minute.
-- `supabase/scripts/setup_receipt_cron.sql` has not been run.
-- No real or test payment has been made against the live project after this rollout.
+Checked live: the scheduled job gets HTTP 200, a wrong secret gets 401, unsigned webhooks and signed-out payment calls get 401, and existing row counts are unchanged. Not checked live: a payment, a generated receipt PDF, a receipt email or a refund.
+
+Known issue: `process_email_outbox` looks for ticket files in a `tickets` bucket, but they are stored in `confirmed-tickets`, so ticket emails go out without the attachment.
 
 Set these **Edge Function secrets** in Supabase. Use matching keys from the same Razorpay mode and a separate random webhook secret.
 
