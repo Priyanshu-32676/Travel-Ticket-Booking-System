@@ -2,6 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
+@keyframes announcementScroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+.announcement-scroll {
+  display: inline-block;
+  padding-left: 100%;
+  white-space: nowrap;
+  animation: announcementScroll 18s linear infinite;
+}
+
+.announcement-scroll.announcement-paused {
+  display: block;
+  padding-left: 0;
+  white-space: normal;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announcement-scroll {
+    display: block;
+    padding-left: 0;
+    white-space: normal;
+    animation: none;
+  }
+}
+
 @layer base {
   html {
     font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;

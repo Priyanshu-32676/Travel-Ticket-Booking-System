@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CreditCard, Inbox, Ticket } from 'lucide-react';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
+import AdminAnnouncementForm from '../../components/announcements/AdminAnnouncementForm';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
@@ -83,6 +84,8 @@ export default function AdminDashboardPage() {
           Review items that need action and track overall booking activity.
         </p>
       </div>
+
+      <AdminAnnouncementForm />
 
       {loading ? <LoadingState label="Loading dashboard..." /> : null}
       {!loading && error ? (
