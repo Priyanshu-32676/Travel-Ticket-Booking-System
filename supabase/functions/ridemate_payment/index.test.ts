@@ -92,7 +92,8 @@ Deno.test('verify needs a signed-in passenger and a genuine Razorpay signature',
 Deno.test('webhook checks its signature, ignores ticket payments, and counts only processed refunds', async () => {
   const captured = { event: 'payment.captured', payload: { payment: { entity: { id: 'pay_1' } } } };
   assertEquals((await hook(captured, {}, 'wrong'))[0], 401);
-  assertEquals(calls.length, 0);
+  // The wrong signature is counted for System health, even when that fails. Nothing else is asked: no payment, no Razorpay.
+  assertEquals(calls.map((c) => [c.url, c.body]), [['POST http://db.test/rest/v1/rpc/count_security_event', { p_kind: 'bad_payment_signature' }]]);
   assertEquals((await hook(captured, { 'payments/pay_1': PAID, 'rest/v1/ride_payments': [] }))[1], { received: true, ignored: true });
   assertEquals(called(RECORD).length, 0);
 

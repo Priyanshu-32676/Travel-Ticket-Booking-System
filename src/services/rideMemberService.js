@@ -13,3 +13,6 @@ export const updateRideProfile = ({ displayName, details = null }) => rideRpc('u
 export const acceptRideDriverRules = () => withAcceptance('driver', null, () => rideRpc('accept_ride_driver_rules'));
 export const getRideEligibility = () => rideRpc('get_ride_eligibility');
 export const deactivateRideMembership = () => rideRpc('deactivate_ride_membership');
+export const exportMyRideData = () => rideRpc('export_my_ride_data');
+// really = false: only what would happen, and what stops it.
+export const eraseRideMember = (userId, reason = '', really = false) => rideRpc('erase_ride_member', { p_user: userId, p_reason: reason, p_really: really });

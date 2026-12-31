@@ -10,8 +10,9 @@ import { askToRemovePlace, askToSavePlace, useSavedPlaces } from '../../componen
 import { askToRemoveRoute, askToSaveRoute, useSavedRoutes } from '../../components/ridemate/RideSavedRoutes';
 import { Avatar, Badge, Button, Card, Empty, Failed, PageTitle, Sheet, Skeleton, ask, useLoad } from '../../components/ridemate/ui';
 import { AuthContext } from '../../context/AuthContext';
-import { getMyRideReviews } from '../../services/rideBookingService';
-import { deactivateRideMembership, getMyRideProfile, updateRideProfile } from '../../services/rideMemberService';
+import { consentPoints } from '../../content/ridemate/consent';
+import { getMyRideReviews, submitRideReport } from '../../services/rideBookingService';
+import { deactivateRideMembership, exportMyRideData, getMyRideProfile, updateRideProfile } from '../../services/rideMemberService';
 import { formatDay } from '../../utils/rideFormat';
 import { isSameLocation } from '../../utils/rideOffer';
 
@@ -31,6 +32,7 @@ export default function RideMateAccountPage() {
   const places = useSavedPlaces(Boolean(user));
   const routes = useSavedRoutes(Boolean(user));
   const [adding, setAdding] = useState(''); // 'place' | 'route'
+  const [copying, setCopying] = useState(false);
   const [about, setAbout] = useState(null); // the booking of a review that breaks the rules
   const [from, setFrom] = useState(null);
   const [to, setTo] = useState(null);
@@ -51,6 +53,22 @@ export default function RideMateAccountPage() {
     if (!await ask({ title: 'Leave RideMate?', text: 'You cannot book or offer rides any more, and only our team can bring your membership back. Your YatraSetu account for trains, buses and flights stays as it is.', confirm: 'Leave RideMate', cancel: 'Stay', danger: true })) return;
     const { error: failed } = await deactivateRideMembership();
     if (failed) toast.error(failed); else { toast.success('You left RideMate'); navigate('/customer'); }
+  }
+  // The file is made in the browser from the member's own rows. It asks for the password again if the sign-in is old.
+  async function download() {
+    setCopying(true);
+    const { data: copy, error: failed } = await exportMyRideData();
+    setCopying(false);
+    if (failed) { toast.error(failed); return; }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }));
+    Object.assign(document.createElement('a'), { href: url, download: 'my-ridemate-data.json' }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast.success('Your copy is saved. Keep it private.');
+  }
+  async function askToDelete() {
+    if (!await ask({ title: 'Ask us to delete your data?', text: 'We check that no ride, payment or complaint is open and tell you what was deleted and what the law makes us keep. Your membership ends.', points: consentPoints('complaint'), confirm: 'Send request', danger: true })) return;
+    const { data: sent, error: failed } = await submitRideReport({ category: 'other', details: 'Delete my data (sent from the account page)' });
+    if (failed) toast.error(failed); else toast.success(`Request ${sent.report_reference} is sent. You see the answer in the Safety Centre.`);
   }
   function close() { setAdding(''); setFrom(null); setTo(null); }
   async function save() {
@@ -86,6 +104,9 @@ export default function RideMateAccountPage() {
         <RideCommunities />
         {['pending', 'active'].includes(profile.membership_status) ? <RideInvite /> : null}
         <Card title="Notifications" text="E-mail, browser notices and reminders." action={<Button small variant="secondary" to={`${P}/notifications?settings=1`}>Settings</Button>} />
+        <Card title="My data" text="A copy of your RideMate data, without the pictures of your documents. You can also ask us to delete it.">
+          <div className="flex flex-wrap gap-2"><Button small variant="secondary" busy={copying} onClick={download}>Download my data</Button><Button small variant="quiet" className="!text-rose-700" onClick={askToDelete}>Ask to delete my data</Button></div>
+        </Card>
       </div>
       {['deactivated', 'suspended'].includes(profile.membership_status) ? null : <p className="mt-8 text-sm text-slate-600">Do not want to use RideMate any more? <button type="button" onClick={leave} className="min-h-[40px] font-semibold text-rose-700 underline underline-offset-4">Leave RideMate</button></p>}
       <Sheet open={Boolean(about)} title="Report a review" onClose={() => setAbout(null)}><RideReportForm bookingId={about} only="review" /></Sheet>

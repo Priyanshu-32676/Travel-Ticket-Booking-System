@@ -144,6 +144,7 @@ export const setRideReviewHidden = (id, hidden, reason) => rideRpc('set_ride_rev
 export const getGeoUsage = () => rideRpc('get_geo_usage');
 export const getRideHealth = () => rideRpc('get_ride_health');
 export const checkRideFunctions = () => rideRpc('check_ride_functions');
+export const recordRideBackup = (madeOn, sha256, restored) => rideRpc('record_ride_backup', { p_made_on: madeOn, p_sha256: sha256, p_restored: restored });
 export const confirmRideMemberPhone = (userId, note) => rideRpc('confirm_ride_member_phone', { p_user_id: userId, p_note: note });
 
 export const getRideUpdates = (offset = 0) => listOf(table((db) => db.from('ride_notifications').select('id, event_type, title, body, link, is_read, created_at').order('created_at', { ascending: false }).range(offset, offset + 29)));

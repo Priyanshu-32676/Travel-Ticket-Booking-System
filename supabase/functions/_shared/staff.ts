@@ -16,6 +16,8 @@ export async function requireStaff(req: Request, { recent = false } = {}) {
   if (error || !data.user?.email_confirmed_at) return { refused: answer('AUTH_REQUIRED', 401) } as const;
   const { data: state, error: failed } = await user.rpc('my_staff_session');
   if (failed) return { refused: answer('ROLE_CHECK_FAILED', 503) } as const;
+  // One more in the number of the hour that System health watches. Nobody is named, and the answer does not wait for it to work.
+  if (state === 'not_staff') await createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } }).rpc('count_security_event', { p_kind: 'staff_refused' }).then(() => {}, () => {});
   if (state !== 'ok') return { refused: answer(state === 'second_step' ? 'SECOND_STEP_REQUIRED' : 'FORBIDDEN_ROLE', 403) } as const;
   if (recent && (await user.rpc('confirm_my_identity')).data !== true) return { refused: answer('CONFIRM_IDENTITY: Please confirm that it is you', 403) } as const;
   return { user: data.user, userClient: user, admin: createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } }) } as const;

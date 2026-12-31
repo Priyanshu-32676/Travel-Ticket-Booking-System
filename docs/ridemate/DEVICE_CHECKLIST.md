@@ -55,6 +55,21 @@ Write the time and "yes" or "no" for each step. Take a screenshot of everything 
 
 Afterwards: switch payments off, and switch off the location permission if you do not want it.
 
+## Installed app, weak network and security
+
+| No. | Who | Do this | This should happen |
+| --- | --- | --- | --- |
+| 21 | both | Android Chrome: menu > Install app. iPhone Safari: Share > Add to Home Screen. Open from the icon | Opens without the address bar, still signed in or asks once |
+| 22 | B | Flight mode, open the installed app | A plain page says that there is no connection |
+| 23 | A | Slow network (mobile data in a cellar, or "2G only"): send a photo of a paper, then tap twice | One upload, clear progress, no second copy |
+| 24 | B | Slow network: "Request a seat", tap several times | One request |
+| 25 | A | Take the paper photo with the camera, upright and sideways. Also choose a HEIC picture on the iPhone | It is shown the right way round, or a clear message asks for JPG |
+| 26 | Admin | Admin > Sign-in security: set up a real authenticator app, print the codes, sign out, sign in with the code | Asks for the code. A wrong code is refused |
+| 27 | Admin | Sign in with one recovery code | Works once, a second time not |
+| 28 | Admin | Sign in on a new phone | A notice about the new browser |
+| 29 | B | Account > Download my data | A file with only the own data |
+| 30 | B | Look at the map with a slow connection | Pieces of the map load, no grey page |
+
 ## Notices on each device
 
 Do this on each device you have: Android Chrome, Chrome on a computer, Edge, Firefox, iPhone (Safari, only after "Add to Home Screen").

@@ -155,6 +155,7 @@ export function sample() {
         calls: { since: at(-6), ok: 750, refused: 2, failed: 1, silent: 13, last_bad: at(-1) }, storage: { files: 38, bytes: 10976140 },
         database: { bytes: 35845811, connections: 19, connections_max: 60, up_since: at(-300), version: '17.4', slowest_seconds: 0 }, geo: { credits: 412, limit: 2700, errors: 0, calls: 210, refused: 0, paused: false },
         email: { limit: 300, tickets_sent: 11, rides_sent: 25, waiting: 1, oldest_waiting: at(-0.1), tickets_failed: 0, skipped: 0 }, notices: { devices: 61, push_sent: 40, failures: [{ channel: 'email', error: 'NO_RECIPIENT_EMAIL', n: 2, last_at: at(-20) }] },
+        security: { staff: 3, staff_without_app: 1, staff_sessions: 4, staff_refused: 2, bad_signatures: 0, bad_codes: 0, recovery_used: 0, settings_changed: 5, documents_opened: 12, curious: 0, at_limit: 0, flooded: 0, backup: { made_on: '2026-12-28', restored: false, tested_on: null } },
         payments: { enabled: true, mode: 'test', open: 1, oldest_open: at(-0.4), payout_due: 2, payout_due_paise: 45000, oldest_payout: at(-30), refund_due: 1, oldest_refund: at(-90), on_hold: 0 },
         alerts: [{ title: 'RideMate needs your attention', body: 'Refunds are waiting for more than 3 days: 1. Open System health to see what to do.', created_at: at(-3) }],
       },
