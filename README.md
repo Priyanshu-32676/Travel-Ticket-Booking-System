@@ -16,7 +16,7 @@ Shared bike and car rides for every day (RideMate), with train and flight ticket
 
 ## 🌐 Live Website
 
-- **Website**: https://yatrasetu-travels.netlify.app (`https://yaarido.in` follows, see [docs/CUSTOM_DOMAIN_AND_CAPTCHA.md](docs/CUSTOM_DOMAIN_AND_CAPTCHA.md))
+- **Website**: https://yaarido.in (also https://yatrasetu-travels.netlify.app, see [docs/CUSTOM_DOMAIN_AND_CAPTCHA.md](docs/CUSTOM_DOMAIN_AND_CAPTCHA.md))
 - **Backend**: Supabase (`PostgreSQL 17`, Auth, RLS, Private Storage, Realtime, 6 Edge Functions)
 
 </div>

@@ -5,7 +5,7 @@ Prepared, not submitted. Nothing here means that Google has approved anything. L
 ## Still needed from the owner
 | | What | Why |
 |---|---|---|
-| 1 | Your yes to the package name `in.yaarido.app`, and `yaarido.in` working | The package name can never be changed after the first upload. The app opens the address in `brand.json` |
+| 1 | Your yes to the package name `in.yaarido.app` | The package name can never be changed after the first upload. The app opens the address in `brand.json` |
 | 2 | Upload key and environment `play-store` | docs/ANDROID_APP.md, "Signing" |
 | 3 | Fingerprints in `brand.json` | Otherwise an address bar stays visible |
 | 4 | Developer account verified, with a public address and phone number if it is an organisation | Google checks it |
@@ -52,7 +52,7 @@ Do not add numbers of customers, ratings, "official", "cheapest" or awards.
 | `feature-1024x500.png` | 1024 x 500, JPEG or PNG without transparency |
 | `screens/*.png` | 1080 x 1920, 9:16, 2 to 8 pictures. Real pages with sample data |
 
-**Addresses** (on https://yaarido.in, until then on https://yatrasetu-travels.netlify.app): privacy `/privacy`, terms `/terms`, account deletion `/delete-account`, RideMate policies `/ridemate/policies`. The deletion page works without the app and without signing in; in the app it is under Profile.
+**Addresses** (on https://yaarido.in): privacy `/privacy`, terms `/terms`, account deletion `/delete-account`, RideMate policies `/ridemate/policies`. The deletion page works without the app and without signing in; in the app it is under Profile.
 
 **Release notes 1.0.0**
 > First version: find, offer and request shared bike and car rides, train and flight requests with quotations, My Trips, tickets and receipts.
