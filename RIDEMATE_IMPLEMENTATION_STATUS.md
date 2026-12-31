@@ -49,7 +49,7 @@ Last updated: 31 December 2026 (IST). Branch: `main`.
 2. **Switch rides on and open a state.** In **RideMate Admin > Settings**, a reviewer turns on public rides, bookings, chat and live location, then opens a state and records the legal basis.
 3. **Someone who reviews documents and reads safety reports daily.** One designated reviewer is set up. Document upload is now open on the website.
 4. **A map tile provider.** The maps still use the public OpenStreetMap tile server, which is not meant for production traffic.
-5. **Finish the Geoapify key rotation.** See "Address search" below.
+5. **Delete the old Geoapify key** and its Netlify variable. See "Address search" below.
 6. **A test on staging with real phones**: Realtime chat, location sharing and document upload.
 
 ## Address search
@@ -61,12 +61,11 @@ Last updated: 31 December 2026 (IST). Branch: `main`.
 - **Origin check:** a script can send any `Origin` header, so this check stops other websites, not scripts. The limits above stop scripts.
 - **Geoapify's own allowed list** is a pattern without a fixed start or end, and dots match any character. Tested on the real API: `https://yatrasetu-travels.netlify.app.evil.com` and `https://yatrasetu-travelsXnetlify.app` were accepted, and so was a request with no `Origin`. `^https://yatrasetu-travels\.netlify\.app$` should close the lookalike gap, but it has not been tried and cannot stop requests with no `Origin`. The server-side key makes this list unnecessary.
 
-**Key rotation (not finished).** The old key, ending `4c27`, was public in the website's code. On 31 December 2026 the Supabase secret still held that old key.
+**Key rotation.** On 31 December 2026 the Supabase secret `GEOAPIFY_API_KEY` was replaced with a new key, `yatrasetu-server`, that was never in the website or in Git. The function confirmed that it had started without the old key, and new searches, address lookups and routes then worked. Nothing in the website, the functions or the repository uses the old key (ending `4c27`) any more.
 
-1. In the Geoapify project, create a new key. Leave its allowed origins empty: the server sends none.
-2. Save it as the Supabase secret `GEOAPIFY_API_KEY`.
-3. Check the function log. It must say `old_key=false`. Then test search, map pin and route on the website.
-4. Only then delete the old key in Geoapify, and `VITE_GEOAPIFY_API_KEY` in Netlify.
+Still to do by the owner: delete the old key in Geoapify, and delete `VITE_GEOAPIFY_API_KEY` in Netlify. No build or page reads it.
+
+To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_API_KEY`, search for a place that nobody has searched for before (saved answers do not use the key), and only then delete the previous key.
 
 ## Migration
 
@@ -108,7 +107,7 @@ The refund database test used to fail between 00:00 and 05:30 IST because it com
 - Fixed: routes over 5,000 points, such as Delhi to Chennai, were refused.
 - Fixed: a member could be approved without an approved identity document.
 - Fixed: on phones, Netlify's badge covered the button that confirms a map place.
-- Open: the old Geoapify key is still in use on the server (see Address search).
+- Fixed: the Geoapify key was public in the website's code. The server now uses a new key that was never public. The old key still has to be deleted (see Address search).
 
 ## External services
 
