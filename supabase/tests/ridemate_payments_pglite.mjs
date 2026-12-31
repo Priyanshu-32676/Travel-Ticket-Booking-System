@@ -62,7 +62,10 @@ const ride = await draft(5);
 await share(ride, 0);
 await fails(share(ride, 10000), /FEATURE_DISABLED/);
 await flag('payments_enabled', true);
-ok('contributions are off until a reviewer switches them on');
+await fails(share(ride, 10000), /TEST_RIDE/); // Sandbox: switched on, but only for testers
+const mode = (value, note = 'Decided by the owner') => call(ADMIN, 'public.set_ride_payment_mode($1, $2)', [value, note]);
+await mode('live');
+ok('contributions are off until a Super Admin switches live payments on');
 
 // --- The limit
 await fails(share(ride, 10000), /PAYOUT_REQUIRED/);
@@ -80,7 +83,7 @@ await publish(ride);
 await fails(share(ride, 100), /only before publishing/);
 await fails(call(DRIVER, `public.update_ride('${ride}', NULL, 4)`), /CONTRIBUTION_TOO_HIGH/);
 await fails(as(DRIVER, `UPDATE public.rides SET contribution_paise = 999900 WHERE id = '${ride}'`), /permission denied/);
-assert.deepEqual(await call(ANITA, `public.get_ride_contributions(ARRAY['${ride}']::uuid[])`), { [ride]: { share_paise: cap, fee_paise: Math.ceil(cap * 0.2), transaction_paise: 200, timing: 'after' } });
+assert.deepEqual(await call(ANITA, `public.get_ride_contributions(ARRAY['${ride}']::uuid[])`), { [ride]: { share_paise: cap, fee_paise: Math.ceil(cap * 0.2), transaction_paise: 200, test: false, timing: 'after' } });
 ok('the share is capped by distance and people, needs a UPI ID, and is fixed once published');
 
 // --- Booking and paying
@@ -262,7 +265,7 @@ await call(ADMIN, `public.set_ride_contribution_rates(800, 250, 'Back to the sta
 const next = await draft(350);
 await share(next, 10000);
 await publish(next);
-assert.deepEqual((await call(ANITA, `public.get_ride_contributions(ARRAY['${next}']::uuid[])`))[next], { share_paise: 10000, fee_paise: 1000, transaction_paise: 100, timing: 'after' });
+assert.deepEqual((await call(ANITA, `public.get_ride_contributions(ARRAY['${next}']::uuid[])`))[next], { share_paise: 10000, fee_paise: 1000, transaction_paise: 100, test: false, timing: 'after' });
 await root(`UPDATE public.ride_vehicles SET vehicle_type = 'scooter', registered_seating_capacity = 2 WHERE id = (SELECT vehicle_id FROM public.rides WHERE id = $1)`, [next]);
 await root(`UPDATE public.rides SET status = 'DRAFT' WHERE id = $1`, [next]);
 await root(`UPDATE public.rides SET contribution_paise = 1000, seats_offered = 1, status = 'PUBLISHED' WHERE id = $1`, [next]);
@@ -366,6 +369,57 @@ await root('UPDATE public.ride_reviewers SET is_super_admin = true WHERE user_id
 const [change] = await root(`SELECT details FROM public.ride_admin_audit WHERE action = 'SET_PAYMENT_TIMING' ORDER BY created_at LIMIT 1`);
 assert.deepEqual([change.details.from, change.details.to, change.details.note], ['after', 'before', 'Decided by the owner']);
 ok('only a Super Admin changes settings, and the audit log keeps the old and the new value');
+
+// --- Sandbox: a complete payment without approvals, only between testers
+const tester = (who, email, on) => call(who, 'public.set_ride_payment_tester($1, $2)', [email, on]);
+await fails(tester(DRIVER, `${DRIVER}@example.com`, true), /FORBIDDEN/);
+await fails(tester(ADMIN, 'nobody@example.com', true), /NOT_FOUND/);
+await fails(tester(ADMIN, `${ADMIN}@example.com`, true), /NOT_FOUND/); // not a RideMate member
+await fails(mode('sometimes'), /VALIDATION_ERROR/);
+await fails(mode('test', 'short'), /VALIDATION_ERROR/);
+const realRide = await priced(560);
+await root(`UPDATE public.ride_compliance_items SET status = 'open', reference = NULL WHERE needed_for <> '{}'`);
+await mode('test');
+await flag('payments_enabled', false); await flag('payments_enabled', true); // no approval is asked for in Sandbox
+await fails(mode('live'), /COMPLIANCE_REQUIRED: Live payments need this on record first: State licence or written legal opinion, Payment provider approval$/);
+assert.equal((await as(DRIVER, 'SELECT public.can_ask_ride_contribution() AS r'))[0].r, false);
+await fails(book(BALA, realRide), /FEATURE_DISABLED/); // a live price is not payable in Sandbox
+const testRide = await draft(590);
+await fails(share(testRide, 10000), /TEST_RIDE/);
+for (const u of [DRIVER, ANITA]) await tester(ADMIN, ` ${u.toUpperCase()}@example.com `, true);
+assert.deepEqual((await call(ADMIN, 'public.get_ride_payment_testers()')).map((t) => t.user_id), [DRIVER, ANITA]);
+await fails(call(ANITA, 'public.get_ride_payment_testers()'), /FORBIDDEN/);
+await fails(as(ANITA, 'SELECT * FROM public.ride_payment_testers'), /permission denied/);
+assert.equal((await as(DRIVER, 'SELECT public.can_ask_ride_contribution() AS r'))[0].r, true);
+await share(testRide, 10000); await publish(testRide);
+const [{ departure_at: testLeaves }] = await root('SELECT departure_at FROM public.rides WHERE id = $1', [testRide]);
+const finds = async (who) => (await as(who, 'SELECT public.get_matching_rides($1, $2, $3, $4, $5, 1) AS r', [...VJA, ...HYD, testLeaves])).map((x) => x.r.ride_id);
+assert.deepEqual([await finds(BALA), await finds(ANITA)], [[], [testRide]]);
+await fails(book(BALA, testRide), /TEST_RIDE/);
+const trial = (await book(ANITA, testRide)).booking_id;
+assert.equal((await seen(ANITA, trial)).test, true);
+await root(`UPDATE public.rides SET departure_at = now() + interval '30 minutes' WHERE id = $1`, [testRide]);
+await travel(ANITA, trial);
+const trialPay = await pay(ANITA, trial, 'TRIAL');
+await trialPay.capture();
+const trialRow = await state(trial);
+assert.deepEqual([trialRow.mode, trialRow.state], ['test', 'payout_due']);
+assert.equal((await as(ADMIN, `SELECT public.get_ride_admin_payments('payout_due') AS r`)).find((x) => x.r.id === trialRow.id).r.test, true);
+await call(ADMIN, `public.mark_ride_payout_done('${trialRow.id}', 'SANDBOX0001', 10000, 'dev.kumar@okbank')`);
+assert.equal((await state(trial)).state, 'payout_done');
+assert.deepEqual((await root('SELECT status FROM public.ride_compliance_items WHERE needed_for <> $1', [[]])).map((i) => i.status), ['open', 'open'], 'nothing records an approval by itself');
+await tester(ADMIN, `${ANITA}@example.com`, false);
+assert.deepEqual(await finds(ANITA), []);
+ok('Sandbox runs the whole payment without approvals, only between testers, and never mixes with live rides');
+
+// --- Live needs both documents, and stops when one is taken back
+for (const key of ['aggregator_position', 'payment_provider']) await call(ADMIN, `public.set_ride_compliance_item('${key}', true, 'Test letter', 'Only for this private test, not real')`);
+await mode('live');
+const ended = await call(ADMIN, `public.set_ride_compliance_item('payment_provider', false, NULL, 'The provider has taken it back')`);
+assert.deepEqual(ended.switched_off, ['payments_enabled']);
+assert.deepEqual((await root('SELECT payments_enabled, payment_mode FROM public.ride_feature_flags'))[0], { payments_enabled: false, payment_mode: 'test' });
+assert.equal((await root(`SELECT count(*)::int c FROM public.ride_admin_audit WHERE action = 'SET_PAYMENT_MODE'`))[0].c, 4);
+ok('live payments need both documents, and taking one back stops them');
 
 await db.close();
 console.log('ALL RIDEMATE PAYMENT TESTS PASSED');

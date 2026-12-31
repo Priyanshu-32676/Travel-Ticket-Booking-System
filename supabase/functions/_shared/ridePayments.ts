@@ -1,8 +1,38 @@
 // RideMate contributions. Uses the same Razorpay account as ticket bookings, but its own
 // table (ride_payments), so neither module can change the other's payments.
-import { clients, razorpay } from './razorpay.ts';
+import { clients } from './razorpay.ts';
 
-export type RidePayment = { id: string; amount_paise: number; currency: string; state: string; gateway_order_id: string | null };
+export type RideMode = 'test' | 'live';
+export type RidePayment = { id: string; amount_paise: number; currency: string; state: string; gateway_order_id: string | null; mode: RideMode };
+
+// Live payments use the keys that ticket bookings use. Sandbox uses its own pair of Razorpay test keys, or the
+// ticket keys while those are test keys themselves. A test key can never take a live payment, nor the other way round.
+export function rideKeys(mode: RideMode) {
+  const pairs = [['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET']];
+  if (mode === 'test') pairs.unshift(['RIDEMATE_RAZORPAY_TEST_KEY_ID', 'RIDEMATE_RAZORPAY_TEST_KEY_SECRET']);
+  for (const [id, secret] of pairs.map((p) => p.map((name) => Deno.env.get(name)?.trim()))) {
+    if (secret && id?.startsWith(`rzp_${mode}_`)) return { key: id, secret };
+  }
+  throw new Error('GATEWAY_NOT_CONFIGURED');
+}
+
+export async function rideRazorpay(mode: RideMode, path: string, body?: unknown) {
+  const { key, secret } = rideKeys(mode);
+  const res = await fetch(`https://api.razorpay.com/v1/${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { Authorization: `Basic ${btoa(`${key}:${secret}`)}`, 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error('GATEWAY_REQUEST_FAILED');
+  return await res.json();
+}
+
+// Do the keys of this mode work? Reads one order, creates nothing.
+export async function rideGatewayState(mode: RideMode) {
+  try { rideKeys(mode); } catch { return 'missing'; }
+  try { return Array.isArray((await rideRazorpay(mode, 'orders?count=1')).items) ? 'ready' : 'refused'; } catch { return 'refused'; }
+}
 
 const ORDER_RE = /^order_[A-Za-z0-9]+$/;
 const PAYMENT_RE = /^pay_[A-Za-z0-9]+$/;
@@ -16,7 +46,7 @@ export async function saveRideOrder(paymentId: string, orderId: string) {
 }
 
 export async function createRideOrder(payment: RidePayment) {
-  const order = await razorpay('orders', {
+  const order = await rideRazorpay(payment.mode, 'orders', {
     amount: payment.amount_paise, currency: payment.currency, receipt: payment.id, partial_payment: false, notes: { module: 'ridemate' },
   });
   if (!ORDER_RE.test(order.id || '') || order.amount !== payment.amount_paise || order.currency !== payment.currency) {
@@ -28,7 +58,7 @@ export async function createRideOrder(payment: RidePayment) {
 
 // Creating an order may time out after Razorpay accepted it. Find it by our receipt instead of creating a second one.
 export async function recoverRideOrder(payment: RidePayment) {
-  const found = await razorpay(`orders?receipt=${encodeURIComponent(payment.id)}&count=100`);
+  const found = await rideRazorpay(payment.mode, `orders?receipt=${encodeURIComponent(payment.id)}&count=100`);
   if (!Array.isArray(found.items)) throw new Error('INVALID_GATEWAY_RESPONSE');
   const matches = found.items.filter((o: Record<string, unknown>) =>
     o.receipt === payment.id && o.amount === payment.amount_paise && o.currency === payment.currency && ORDER_RE.test(String(o.id)));
@@ -45,9 +75,9 @@ export async function isRideOrder(orderId: unknown) {
 }
 
 // Always re-reads the payment from Razorpay: nothing the browser or webhook body says is trusted.
-export async function recordRidePayment(paymentId: string, orderId: string) {
+export async function recordRidePayment(paymentId: string, orderId: string, mode: RideMode) {
   if (!PAYMENT_RE.test(paymentId)) throw new Error('INVALID_PAYMENT_ID');
-  const payment = await razorpay(`payments/${paymentId}`);
+  const payment = await rideRazorpay(mode, `payments/${paymentId}`);
   if (payment.id !== paymentId || payment.order_id !== orderId) throw new Error('PAYMENT_MISMATCH');
   if (!['captured', 'refunded'].includes(payment.status) || payment.captured !== true) return { status: 'pending' };
   const { error } = await adminClient().rpc('record_ride_payment', {
@@ -56,13 +86,13 @@ export async function recordRidePayment(paymentId: string, orderId: string) {
     p_paid_at: new Date(Number.isFinite(payment.created_at) ? payment.created_at * 1000 : Date.now()).toISOString(),
   });
   if (error) throw new Error('PAYMENT_RECORD_FAILED');
-  if (payment.amount_refunded > 0) await syncRideRefunds(paymentId);
+  if (payment.amount_refunded > 0) await syncRideRefunds(paymentId, mode);
   return { status: 'paid' };
 }
 
-export async function syncRideRefunds(paymentId: string) {
+export async function syncRideRefunds(paymentId: string, mode: RideMode) {
   if (!PAYMENT_RE.test(paymentId)) throw new Error('INVALID_PAYMENT_ID');
-  const refunds = await razorpay(`payments/${paymentId}/refunds?count=100`);
+  const refunds = await rideRazorpay(mode, `payments/${paymentId}/refunds?count=100`);
   if (!Array.isArray(refunds.items)) throw new Error('INVALID_GATEWAY_RESPONSE');
   const total = refunds.items.filter((r: { status: string }) => r.status === 'processed')
     .reduce((sum: number, r: { amount: number }) => sum + r.amount, 0);
@@ -74,11 +104,11 @@ export async function syncRideRefunds(paymentId: string) {
 }
 
 // Catches a payment whose browser callback was lost.
-export async function reconcileRideOrder(orderId: string) {
-  const result = await razorpay(`orders/${orderId}/payments`);
+export async function reconcileRideOrder(orderId: string, mode: RideMode) {
+  const result = await rideRazorpay(mode, `orders/${orderId}/payments`);
   if (!Array.isArray(result.items)) throw new Error('INVALID_GATEWAY_RESPONSE');
   const mine = result.items.filter((p: { order_id: string }) => p.order_id === orderId);
   const captured = mine.find((p: { status: string }) => ['captured', 'refunded'].includes(p.status));
-  if (captured) return await recordRidePayment(captured.id, orderId);
+  if (captured) return await recordRidePayment(captured.id, orderId, mode);
   return { status: mine.some((p: { status: string }) => p.status === 'authorized') ? 'pending' : 'unpaid' };
 }

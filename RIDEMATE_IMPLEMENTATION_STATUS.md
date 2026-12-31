@@ -17,7 +17,7 @@ State of the live database on 31 December 2026, 17:15 IST:
 | Communities (colleges and workplaces) | Off |
 | Nightly deleting of old records | Off. It only counts. |
 
-**None of the 10 legal requirements is on record.** Two of them lock a switch: the State licence or a written legal opinion (rides, bookings, payments), and Razorpay's written approval (payments). A switch that was already on stays on, but cannot be switched on again without them. The other eight are duties and advice, at the owner's request. See `docs/ridemate/COMPLIANCE_CHECKLIST.md`.
+**None of the 10 legal requirements is on record.** Two of them lock a switch: the State licence or a written legal opinion (rides, bookings, live payments), and Razorpay's written approval (live payments). A switch that was already on stays on, but cannot be switched on again without them. The other eight are duties and advice, at the owner's request. See `docs/ridemate/COMPLIANCE_CHECKLIST.md`.
 
 A Super Admin changes all of this in **RideMate Admin > Settings** and **State configuration**, without a developer. Every change needs a reason and goes to the audit log with the old and the new value. To stop rides at once, turn off "RideMate rides" or turn on maintenance mode.
 
@@ -152,6 +152,8 @@ After the migration every ride function in production was equal to the tested pr
 
 `20270115090000_ridemate_admin_control.sql` adds the switches, the Super Admin mark and the time of payment. It switches nothing on or off and deletes nothing.
 
+`20270116090000_ridemate_payment_mode.sql` separates the payment switch from the choice between Sandbox (test money, chosen testers, no approval) and Live. See `docs/ridemate/CONTRIBUTION_PAYMENTS.md`.
+
 What no switch changes, with reasons shown in Settings: fraud assistance of at most ₹1,000 (published policy), no profit for drivers (permit under the Motor Vehicles Act), 14 rides in 7 days (published policy, Maharashtra's rules), cars only in Maharashtra, and checked driver papers.
 
 ## Address search
@@ -173,9 +175,9 @@ To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_
 
 | Kind | Check | Result |
 | --- | --- | --- |
-| Stand-in backend | Unit tests (`npm test`) | 203 of 203 |
+| Stand-in backend | Unit tests (`npm test`) | 208 of 208 |
 | Stand-in backend, real browser | Browser tests (`npm run test:e2e`) | 39 of 39: every screen at 320 to 1440 px, accessibility, journeys |
-| Stand-in services | Edge Functions (Deno) | 51 of 51 |
+| Stand-in services | Edge Functions (Deno) | 54 of 54 |
 | Real SQL, in memory | Database tests (`npm run test:db`) | All suites passed, with checks for every new switch, the Super Admin rule and both times of payment |
 | Real PostgreSQL | Parallel booking (`npm run test:db:ridemate:parallel`) | 7 of 7 |
 | Private backend with real sign-in, database and storage | `supabase/tests/private/`: upload of fictional documents (20 steps), registration and review in the browser (8 steps), a full ride with complaint, assistance, appeal and withdrawal of the legal basis | Passed. Address service and GPS are simulated, and there is no Realtime. |

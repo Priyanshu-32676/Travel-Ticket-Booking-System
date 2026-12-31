@@ -2,7 +2,7 @@
 
 Written on 31 December 2026. **This is research, not legal advice.** A qualified Indian lawyer, a tax adviser and an insurance adviser have to confirm it.
 
-The same list works inside the website: **RideMate Admin > Legal requirements**. Each entry shows its reason, the evidence and the steps. Two entries lock a switch. The others are duties and advice for the owner. The website cannot tell whether a document is right. It only keeps who recorded what, and when.
+The same list works inside the website: **RideMate Admin > Legal requirements**. Each entry shows its reason, the evidence and the steps. Two entries lock a switch. In **Settings** a Super Admin can tap a locked switch, write down the missing documents and turn it on in one step. The others are duties and advice for the owner. The website cannot tell whether a document is right. It only keeps who recorded what, and when.
 
 ## What each switch needs
 
@@ -11,8 +11,8 @@ This applies whenever somebody switches it on. A switch that was already on when
 | Switch | Needs on record |
 | --- | --- |
 | Offering and finding rides, seat requests | State licence or written legal opinion (Motor Vehicles Act, section 93) |
-| Payments | The same, and the written approval of Razorpay: its terms do not allow collecting money for other people without it |
-| Everything else, fraud assistance too | Nothing. A Super Admin decides. |
+| Live payments | The same, and the written approval of Razorpay: its terms do not allow collecting money for other people without it |
+| Everything else, Sandbox payments and fraud assistance too | Nothing. A Super Admin decides. |
 
 On 31 December 2026 the owner asked to remove the other locks (insurance position, two-wheelers, policies, grievance officer, business registration, tax, budget, procedure). They are still duties or advice, and they stay on the list.
 

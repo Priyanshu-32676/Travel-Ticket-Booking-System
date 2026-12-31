@@ -2,9 +2,26 @@
 
 A driver can ask passengers to share petrol and toll. The passenger sees the total before booking and pays it through Razorpay, **after the ride** (or before it, if a Super Admin chooses that), to YatraSetu. An admin then sends the driver's share by UPI, or refunds the passenger.
 
-**Status (31 December 2026): deployed, and switched off.** The database refuses to switch it on until two things are on record: the State licence or a written legal opinion, and Razorpay's written approval. See [COMPLIANCE_CHECKLIST.md](COMPLIANCE_CHECKLIST.md). No real passenger has paid with this code yet. While the switch `payments_enabled` is off, every ride is free and no amount or pay button appears.
+**Status (31 December 2026): deployed, and switched off.** A Super Admin can turn it on in **Settings > Payments** at any time in **Sandbox**. **Live** needs two things on record: the State licence or a written legal opinion, and Razorpay's written approval. See [COMPLIANCE_CHECKLIST.md](COMPLIANCE_CHECKLIST.md). No real passenger has paid with this code yet. While the switch `payments_enabled` is off, every ride is free and no amount or pay button appears.
 
 This is separate from ticket payments. It has its own tables (`ride_payments`, `ride_payout_accounts`), its own functions (`ridemate_payment`, `ridemate_payment_webhook`) and its own service file. It uses the same Razorpay account and keys.
+
+## Sandbox and Live
+
+| | Sandbox | Live |
+| --- | --- | --- |
+| Money | Razorpay test money | Real |
+| Who can use it | Testers that a Super Admin adds by e-mail. Nobody else sees or books a priced test ride. | Every passenger |
+| Approvals | None | Both documents, written down in Settings when choosing Live |
+| Keys (Supabase secrets) | `RIDEMATE_RAZORPAY_TEST_KEY_ID`, `RIDEMATE_RAZORPAY_TEST_KEY_SECRET` | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, the ones tickets use |
+
+- The ON/OFF switch is separate from this choice.
+- A ride, its bookings and its payment stay in the mode in which the ride was published. A test key can never take a live payment, and a live key never a test one.
+- Sandbox payouts and refunds appear under Payments with "Sandbox, no real money". Record any reference, for example `SANDBOX0001`.
+- If a document is taken back, live payments stop and the mode goes back to Sandbox.
+- Sandbox needs no webhook: the check that runs every 5 minutes finds its payments.
+- A test needs two normal member accounts (driver and passenger). An admin account cannot pay.
+- Database: `20270116090000_ridemate_payment_mode.sql`. Deploy order: migration, the three functions, website.
 
 ## Points for the owner to clear up
 
