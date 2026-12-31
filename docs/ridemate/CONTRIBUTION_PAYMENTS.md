@@ -13,7 +13,7 @@ This is separate from ticket payments. It has its own tables (`ride_payments`, `
 | Money | Razorpay test money | Real |
 | Who can use it | Testers that a Super Admin adds by e-mail. Nobody else sees or books a priced test ride. | Every passenger |
 | Approvals | None | Both documents, written down in Settings when choosing Live |
-| Keys (Supabase secrets) | `RIDEMATE_RAZORPAY_TEST_KEY_ID`, `RIDEMATE_RAZORPAY_TEST_KEY_SECRET` | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, the ones tickets use |
+| Keys (Supabase secrets) | `RIDEMATE_RAZORPAY_TEST_KEY_ID`, `RIDEMATE_RAZORPAY_TEST_KEY_SECRET`, or any other pair with RAZORPAY in its name that ends in ID and SECRET and holds test keys | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, the ones tickets use |
 
 - The ON/OFF switch is separate from this choice.
 - A ride, its bookings and its payment stay in the mode in which the ride was published. A test key can never take a live payment, and a live key never a test one.

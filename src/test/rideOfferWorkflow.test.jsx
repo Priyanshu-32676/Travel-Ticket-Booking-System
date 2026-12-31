@@ -311,7 +311,17 @@ describe('RideMateOfferPage behavioral workflow', () => {
     const off = renderOfferPage();
     await toReview();
     expect(screen.queryByText('Petrol and toll share')).not.toBeInTheDocument();
+    expect(screen.queryByText('This ride is free for passengers')).not.toBeInTheDocument();
     off.unmount();
+    sessionStorage.clear();
+
+    // Sandbox, not a tester: the driver reads why there is no field for a price
+    ridePayments.getRidePaymentSettings.mockResolvedValue({ payments_enabled: false, free_for_now: true });
+    const waiting = renderOfferPage();
+    await toReview();
+    expect(screen.getByText('This ride is free for passengers')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Amount per seat/i)).not.toBeInTheDocument();
+    waiting.unmount();
     sessionStorage.clear();
 
     ridePayments.getRidePaymentSettings.mockResolvedValue({ payments_enabled: true, car_paise_per_km: 800, two_wheeler_paise_per_km: 250 });

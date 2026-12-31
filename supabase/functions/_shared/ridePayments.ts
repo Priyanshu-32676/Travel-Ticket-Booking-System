@@ -5,11 +5,17 @@ import { clients } from './razorpay.ts';
 export type RideMode = 'test' | 'live';
 export type RidePayment = { id: string; amount_paise: number; currency: string; state: string; gateway_order_id: string | null; mode: RideMode };
 
-// Live payments use the keys that ticket bookings use. Sandbox uses its own pair of Razorpay test keys, or the
-// ticket keys while those are test keys themselves. A test key can never take a live payment, nor the other way round.
+// The names of all Razorpay secrets, never their values.
+export const razorpaySecretNames = () => Object.keys(Deno.env.toObject()).filter((name) => /RAZORPAY|RZP/i.test(name)).sort();
+
+// Live payments use the keys that ticket bookings use. Sandbox uses its own pair of Razorpay test keys, or any other
+// saved pair (…ID and …SECRET) that holds test keys. A test key can never take a live payment, nor the other way round.
 export function rideKeys(mode: RideMode) {
   const pairs = [['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET']];
-  if (mode === 'test') pairs.unshift(['RIDEMATE_RAZORPAY_TEST_KEY_ID', 'RIDEMATE_RAZORPAY_TEST_KEY_SECRET']);
+  if (mode === 'test') {
+    pairs.unshift(['RIDEMATE_RAZORPAY_TEST_KEY_ID', 'RIDEMATE_RAZORPAY_TEST_KEY_SECRET']);
+    for (const name of razorpaySecretNames()) if (/ID$/i.test(name)) pairs.push([name, name.replace(/ID$/, 'SECRET').replace(/id$/, 'secret')]);
+  }
   for (const [id, secret] of pairs.map((p) => p.map((name) => Deno.env.get(name)?.trim()))) {
     if (secret && id?.startsWith(`rzp_${mode}_`)) return { key: id, secret };
   }
