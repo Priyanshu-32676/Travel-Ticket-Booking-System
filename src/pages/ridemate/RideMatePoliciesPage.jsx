@@ -8,7 +8,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 const ALL = '/ridemate/policies';
 const Draft = () => (
   <Notice tone="amber" className="mb-5" title="Draft, waiting for review by a qualified Indian lawyer">
-    These texts are not final and are not legal advice. Places in [brackets] are still to be filled in. Shared rides and payments stay closed until the review is finished.
+    These texts are not final and are not legal advice. Places in [brackets] are still to be filled in.
   </Notice>
 );
 

@@ -4,9 +4,11 @@ Written on 31 December 2026. **This is research, not legal advice.** A qualified
 
 The same list works inside the website: **RideMate Admin > Legal requirements**. The database refuses to switch on rides, seat requests, payments or fraud assistance until every item it needs is on record, and switches them off again when an item is taken back. The website cannot tell whether a document is right. It only keeps who recorded what, and when.
 
-## What is closed, and why
+## What each switch needs
 
-| Closed | Needs on record |
+This applies whenever somebody switches it on. A switch that was already on when this rule arrived stays on until a reviewer turns it off.
+
+| Switch | Needs on record |
 | --- | --- |
 | Offering and finding rides, seat requests | State licence or written legal opinion, insurance position, permission for two-wheelers (while they are open in a State), approved policies, grievance officer, business registration |
 | Payments and payouts | The above except the insurance and two-wheeler items, plus the payment provider's written approval and the tax position |
