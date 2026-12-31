@@ -1,12 +1,14 @@
 import postcss from 'postcss';
 
+const MARKS = { amp: '&', gt: '>', lt: '<', quot: '"', '#x27': "'" };
+
 // The part of the stylesheet a finished page needs, so that it can stand inside the page and nothing has to be fetched before the first picture.
 // A rule stays when every class it names is in the page. The whole stylesheet still loads after it, so a rule left out here only comes a moment later.
 export function usedCss(css, html) {
-  const classes = new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap(([, list]) => list.replace(/&amp;/g, '&').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&#x27;/g, "'").split(/\s+/)));
+  const classes = new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap(([, list]) => list.replace(/&(amp|gt|lt|quot|#x27);/g, (_, name) => MARKS[name]).split(/\s+/)));
   const root = postcss.parse(css);
   const needed = (selector) => {
-    const rest = selector.replace(/:not\((?:\\.|[^)])*\)/g, '');
+    const rest = selector.replace(/:not\((?:\\.|[^)\\])*\)/g, '');
     return [...rest.matchAll(/\.((?:\\.|[\w-])+)/g)].every(([, name]) => classes.has(name.replace(/\\([0-9a-f]{1,6}) ?/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16))).replace(/\\(.)/g, '$1')));
   };
   root.walkRules((rule) => {

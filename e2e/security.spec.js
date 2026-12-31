@@ -9,7 +9,9 @@ test('the security policy blocks foreign scripts, pictures and connections, and 
   const answer = await page.goto('/ridemate');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect(answer.headers()).toMatchObject({ 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' });
-  expect(await page.locator('link[rel="preload"][as="image"]').count(), 'our own script in the page still runs').toBe(1);
+  // The finished page holds no script of its own (the policy allows none), and our program takes it over.
+  expect(await page.locator('script:not([src]):not([type="application/ld+json"])').count()).toBe(0);
+  await page.waitForFunction(() => Object.keys(document.querySelector('main h1')).some((k) => k.startsWith('__reactFiber')));
   expect(await page.evaluate(() => window.blocked)).toEqual([]);
   const tried = await page.evaluate(async () => {
     const load = (src) => new Promise((done) => { const s = document.createElement('script'); s.src = src; s.onload = () => done(true); s.onerror = () => done(false); document.head.append(s); });
