@@ -240,6 +240,8 @@ Covers the whole website, not only RideMate. Pull requests 76 and 78.
 
 Home page, Lighthouse mobile, middle of 3 runs on the same computer, before and after: performance 87 and 92 to 95, first text 2.2 s and 0.9 to 1.5 s, layout shift 0 and 0. The calculated time of the largest picture went from 3.4 s to 3.0 to 3.3 s, so the target of 2.5 s is **not** reached in that calculation. The main program is 148 KB compressed (144 KB before).
 
+Live check on 1 January 2027: all public pages at 320, 390, 768 and 1440 pixels, without overflow. The one message in the browser's console comes from a script that Netlify's free plan adds and our policy blocks.
+
 Not measured: real phones, and the time a page needs to answer a tap (INP), which needs real visitors.
 
 ## Central settings
