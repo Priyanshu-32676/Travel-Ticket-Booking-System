@@ -25,7 +25,7 @@ You can go to the police at any time, and for a serious crime you should. We may
 - Designation: [to be added]
 - E-mail and phone: [to be added]
 - Address: [to be added]
-Until this is filled in, RideMate rides stay closed.
+RideMate must not open rides to the public before this is filled in.
 If you do not agree with a decision about content, you may also be able to go to the Grievance Appellate Committee at gac.gov.in.
 ## False complaints
 Do not send a complaint that you know is false. An honest mistake has no consequences.
