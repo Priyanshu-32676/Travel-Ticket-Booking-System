@@ -352,7 +352,7 @@ export default function RideMateFindPage() {
             <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
               <Filter className="mx-auto h-10 w-10 text-[#667085]" />
               <h2 className="mt-3 text-xl font-bold text-[#101828]">No matching rides found yet.</h2>
-              <p className="mt-1 text-sm text-[#667085]">You can save your request and search again later. Drivers cannot see saved requests yet.</p>
+              <p className="mt-1 text-sm text-[#667085]">Save a request. Drivers going your way can then invite you.</p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
                 <button type="button" onClick={handleRequestRide} className="rounded-xl bg-action-700 px-5 py-2.5 text-sm font-bold text-white">Request a Ride</button>
                 <button type="button" onClick={clearFilters} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-[#101828]">Clear Filters</button>

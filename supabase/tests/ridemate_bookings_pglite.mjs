@@ -3,7 +3,7 @@
 import { postgis } from '@electric-sql/pglite-postgis';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
-import { BOOTSTRAP, migrations } from './ridemate_bootstrap.mjs';
+import { BOOTSTRAP, cacheRoute, migrations } from './ridemate_bootstrap.mjs';
 
 const db = new PGlite({ extensions: { postgis } });
 await db.exec(BOOTSTRAP);
@@ -40,6 +40,8 @@ ok('features start off; only a designated reviewer can switch them, with a recor
 
 for (const u of [DRIVER, ANITA, BALA, CHITRA, OUTSIDER]) {
   await call(u, `public.register_ride_member($1, 'v1', true, true)`, [(await root('SELECT full_name FROM public.profiles WHERE id = $1', [u]))[0].full_name]);
+  if (u === DRIVER) await fails(ADMIN, `public.review_ride_membership('${u}', 'active', 'ok')`, /IDENTITY_REQUIRED/);
+  await root(`INSERT INTO public.ride_documents (owner_id, doc_category, file_path, file_name, mime_type, file_size, status) VALUES ('${u}', 'identity_age', gen_random_uuid()::text, 'i.pdf', 'application/pdf', 10, 'approved')`);
   await call(ADMIN, `public.review_ride_membership('${u}', 'active', 'ok')`);
 }
 assert.equal((await call(ANITA, 'public.get_ride_eligibility()')).passenger_eligible, false);
@@ -63,9 +65,18 @@ async function draft({ vehicle = car, seats = 2, hours = 5, instant = false } = 
     { pickup_state: 'Andhra Pradesh', destination_state: 'Telangana', instant_booking: instant, luggage_allowance: 'medium' }]);
   return r.ride_id;
 }
+await cacheRoute(db, line);
 const ride = await draft();
-await assert.rejects(() => call(DRIVER, 'public.configure_ride($1, $2, $3)', [ride, { coordinates: [P.hyd, P.vja], duration_seconds: 16200 }, {}]), /does not match/);
-await assert.rejects(() => call(DRIVER, 'public.configure_ride($1, $2, $3)', [ride, { coordinates: 'x' }, {}]), /VALIDATION_ERROR/);
+// The browser cannot supply its own route or its own distance.
+await call(DRIVER, 'public.configure_ride($1, $2, $3)', [ride, { coordinates: [P.hyd, P.vja], duration_seconds: 60 }, { pickup_state: 'Andhra Pradesh', destination_state: 'Telangana', luggage_allowance: 'medium' }]);
+assert.deepEqual((await root('SELECT route_distance_meters d, route_duration_seconds s FROM public.rides WHERE id = $1', [ride]))[0], { d: 275000, s: 16200 });
+assert.equal((await root('SELECT is_provisional p FROM public.ride_route_geometry WHERE ride_id = $1', [ride]))[0].p, false);
+const viaSuryapet = { stops: [{ name: 'Suryapet', address: 'Suryapet, Telangana', lat: P.sur[0], lon: P.sur[1] }], pickup_state: 'Andhra Pradesh', destination_state: 'Telangana', luggage_allowance: 'medium' };
+await assert.rejects(() => call(DRIVER, 'public.configure_ride($1, NULL, $2)', [ride, viaSuryapet]), /ROUTE_REQUIRED/);
+await cacheRoute(db, line, { waypoints: [P.vja, P.sur, P.hyd] });
+await call(DRIVER, 'public.configure_ride($1, NULL, $2)', [ride, viaSuryapet]);
+assert.equal((await as(DRIVER, 'SELECT stop_name FROM public.ride_stops WHERE ride_id = $1', [ride]))[0].stop_name, 'Suryapet');
+await assert.rejects(() => call(DRIVER, 'public.configure_ride($1, NULL, $2)', [ride, { stops: 'x' }]), /VALIDATION_ERROR/);
 await assert.rejects(() => call(ANITA, 'public.configure_ride($1, $2, $3)', [ride, { coordinates: line, duration_seconds: 16200 }, {}]), /NOT_FOUND/);
 await fails(DRIVER, `public.publish_ride('${ride}')`, /DRIVER_NOT_READY/);
 const doc = (cat, v, exp) => root(`INSERT INTO public.ride_documents (owner_id, vehicle_id, doc_category, file_path, file_name, mime_type, file_size, status, expires_at)
@@ -85,7 +96,6 @@ const bikeRide = await draft({ vehicle: bike, seats: 1, hours: 40 });
 await fails(DRIVER, `public.publish_ride('${bikeRide}')`, /REGION_DISABLED/);
 const clash = await draft({ hours: 6 });
 await fails(DRIVER, `public.publish_ride('${clash}')`, /TIME_CONFLICT/);
-await fails(DRIVER, `public.update_ride('${ride}', now() + interval '8 hours')`, /INVALID_STATUS/);
 ok('vehicle type is checked per state; a driver cannot publish overlapping rides');
 
 // --- Search
@@ -260,6 +270,54 @@ assert.equal(await total(), before);
 await fails(ANITA, `public.repeat_ride('${src}', ARRAY[now() + interval '224 hours'])`, /NOT_FOUND/);
 assert.equal((await call(DRIVER, `public.repeat_ride('${src}', ARRAY[now() + interval '224 hours', now() + interval '248 hours'])`)).created, 2);
 ok('repeating a ride publishes every date or none, and only for its own driver');
+
+// --- Series, changing the time, matching requests
+const series = await root('SELECT id FROM public.rides WHERE series_id = $1 ORDER BY departure_at', [src]);
+assert.equal(series.length, 3);
+await call(DRIVER, `public.update_ride('${src}', now() + interval '201 hours')`);
+await fails(DRIVER, `public.update_ride('${src}', now() + interval '224 hours')`, /TIME_CONFLICT/);
+await fails(DRIVER, `public.update_ride('${src}', now() + interval '61 days')`, /within 60 days/);
+await fails(DRIVER, `public.update_ride('${src}', now() - interval '1 hour')`, /must be in the future/);
+const wish = (who, a, b, hours, seats = 1) => call(who, `public.create_passenger_ride_request('My house', '12 Private Street', $1, $2, 'Office', 'Secret Road', $3, $4, now() + make_interval(hours => $5), $6)`, [...a, ...b, hours, seats]);
+const { request_id: want } = await wish(CHITRA, P.sur, P.nal, 201);
+await wish(BALA, P.nal, P.sur, 201); // the other way
+await wish(ANITA, P.sur, P.nal, 210); // too late
+await wish(OUTSIDER, P.sur, P.nal, 201, 5); // too many seats
+const near = (who, ride = src) => as(who, `SELECT public.get_requests_for_ride('${ride}') AS r`);
+const seenByDriver = (await near(DRIVER)).map((x) => x.r);
+assert.deepEqual(seenByDriver.map((x) => [x.request_id, x.passenger.name, x.invited]), [[want, 'Chitra', false]]);
+assert.ok(!/Private|Secret|house|Office|17\.1|79\.6/.test(JSON.stringify(seenByDriver)), 'no place, address or position');
+assert.equal((await near(ANITA)).length, 0);
+await fails(ANITA, `public.invite_ride_request('${src}', '${want}')`, /NOT_FOUND/);
+for (let i = 0; i < 2; i++) await call(DRIVER, `public.invite_ride_request('${src}', '${want}')`);
+assert.equal((await root(`SELECT count(*)::int c FROM public.ride_notifications WHERE event_type = 'REQUEST_INVITE' AND user_id = $1`, [CHITRA]))[0].c, 1);
+assert.equal((await as(CHITRA, 'SELECT public.get_my_ride_invites() AS r'))[0].r.ride_id, src);
+assert.equal((await as(BALA, 'SELECT public.get_my_ride_invites() AS r')).length, 0);
+await assert.rejects(() => as(DRIVER, 'SELECT * FROM public.ride_request_invites'), /permission denied/);
+await book(CHITRA, src, P.vja, P.hyd, 1, key(20));
+await fails(DRIVER, `public.update_ride('${src}', now() + interval '202 hours')`, /asked for a seat/);
+await fails(ANITA, `public.cancel_ride_series('${src}', 'Not mine')`, /NOT_FOUND/);
+assert.equal((await call(DRIVER, `public.cancel_ride_series('${series[2].id}', 'Vehicle sold')`)).cancelled, 3);
+assert.equal((await root(`SELECT status FROM public.ride_bookings WHERE ride_id = $1`, [src]))[0].status, 'CANCELLED_BY_DRIVER');
+ok('drivers see matching requests without places, invite once, move an unbooked ride, and cancel a whole series');
+
+const savePlace = (who, owner, label) => as(who, `INSERT INTO public.ride_saved_places (user_id, label, name, address, state, lat, lon) VALUES ($1, $2, 'KL University', 'Vaddeswaram', 'Andhra Pradesh', 16.44, 80.62)`, [owner, label]);
+for (let i = 0; i < 5; i++) await savePlace(ANITA, ANITA, `Place ${i}`);
+await assert.rejects(() => savePlace(ANITA, ANITA, 'Sixth'), /up to 5/);
+await assert.rejects(() => savePlace(BALA, ANITA, 'Not mine'), /row-level security/);
+assert.equal((await as(BALA, 'SELECT * FROM public.ride_saved_places')).length, 0);
+const [shown] = (await as(ADMIN, 'SELECT public.get_ride_admin_reviews() AS r')).map((x) => x.r);
+await assert.rejects(() => as(ANITA, 'SELECT public.get_ride_admin_reviews()'), /FORBIDDEN_ROLE/);
+await fails(ADMIN, `public.set_ride_review_hidden('${shown.id}', true, '')`, /VALIDATION_ERROR/);
+await call(ADMIN, `public.set_ride_review_hidden('${shown.id}', true, 'Abusive language')`);
+assert.equal((await root('SELECT is_hidden h FROM public.ride_reviews WHERE id = $1', [shown.id]))[0].h, true);
+await call(ADMIN, `public.set_ride_review_hidden('${shown.id}', false, 'Restored after a check')`);
+await db.exec('SET ROLE anon');
+assert.equal((await db.query('SELECT public_rides_enabled p FROM public.ride_feature_flags')).rows[0].p, true);
+await assert.rejects(() => db.query('SELECT updated_by FROM public.ride_feature_flags'), /permission denied/);
+await assert.rejects(() => db.query('UPDATE public.ride_feature_flags SET public_rides_enabled = true'), /permission denied/);
+await db.exec('RESET ROLE');
+ok('saved places are private and limited; reviewers can hide and restore a review with a reason');
 
 // --- Approval withdrawn after publishing
 const last = await draft({ hours: 70, instant: true });

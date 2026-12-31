@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { LocateFixed, Map, RotateCw } from 'lucide-react';
 import RideLocationAutocomplete from './RideLocationAutocomplete';
 import RideMapPicker from './RideMapPicker';
+import RideSavedPlaces from './RideSavedPlaces';
+import { AuthContext } from '../../context/AuthContext';
 import { reverseGeocodeLocation } from '../../services/geoapifyService';
 
 function getGpsErrorMessage(code) {
@@ -18,6 +20,7 @@ export default function RideLocationSelector({
   ariaLabel,
   iconColor = '#FF6B2C',
 }) {
+  const signedIn = Boolean(useContext(AuthContext)?.user);
   const [mapOpen, setMapOpen] = useState(false);
   const [gpsError, setGpsError] = useState('');
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -80,6 +83,7 @@ export default function RideLocationSelector({
           <Map className="h-3.5 w-3.5" aria-hidden="true" />
           Choose on map
         </button>
+        <RideSavedPlaces value={value} onPick={onChange} signedIn={signedIn} />
         {gpsError ? (
           <span className="inline-flex items-center gap-1.5 text-red-600">
             {gpsError}

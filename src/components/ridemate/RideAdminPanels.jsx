@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import RideStatusBadge from './RideStatusBadge';
 import {
-  adminCancelRide, confirmRideMemberPhone, getRideAdminOverview, getRideAdminReports, getRideAdminRides, setRideFeatureFlag, setRideRegion, updateRideReport,
+  adminCancelRide, confirmRideMemberPhone, getGeoUsage, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, getRideAdminRides, setRideFeatureFlag, setRideRegion,
+  setRideReviewHidden, updateRideReport,
 } from '../../services/rideBookingService';
 import { getRideAdminPayments, markRidePayoutDone, resolveRidePayment, rupees, setContributionRates, syncRideRefund } from '../../services/ridePaymentService';
 import { suspendRideMember } from '../../services/rideVerificationService';
@@ -21,6 +22,7 @@ const FLAGS = [
 const METRICS = [
   ['active_members', 'Active members'], ['published_rides', 'Upcoming rides'], ['rides_in_progress', 'Rides in progress'], ['completed_rides', 'Completed rides'],
   ['cancelled_rides', 'Cancelled rides'], ['bookings', 'Bookings'], ['open_reports', 'Open reports'],
+  ['open_requests', 'Passengers waiting for a ride'], ['bookings_30d', 'Bookings, last 30 days'], ['accepted_percent_30d', 'Accepted, last 30 days (%)'],
 ];
 
 async function act(promise, message, reload) {
@@ -43,6 +45,53 @@ function Shell({ state, children }) {
   if (state.loading) return <div className="skeleton h-40 rounded-2xl" />;
   if (state.error) return <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm font-semibold text-rose-800">{state.error}</p>;
   return children;
+}
+
+function GeoUsage() {
+  const [state] = useLoad(getGeoUsage);
+  const { limit = 0, days = [], paused = false } = state.data ?? {};
+  const today = new Date().toISOString().slice(0, 10);
+  const used = Number(days.find((d) => d.day === today)?.credits ?? 0);
+  const high = limit > 0 && used >= limit * 0.8;
+  return (
+    <section className="card-surface p-5 lg:col-span-2">
+      <h2 className="font-bold text-ink">Address search and maps</h2>
+      <Shell state={state}>
+        <p className={`mt-2 text-sm font-semibold ${high ? 'text-rose-800' : 'text-slate-700'}`}>
+          {used} of {limit} credits used today{high ? '. Address search stops at the limit and starts again at 5:30 am IST.' : ''}{paused ? ' Geoapify asked us to slow down for a moment.' : ''}
+        </p>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[34rem] text-left text-sm">
+            <thead><tr className="border-b border-slate-200 text-xs text-slate-600">{['Day', 'Credits (estimate)', 'From cache', 'Too many requests', 'Refused at limit', 'Errors'].map((h) => <th key={h} className="py-2 pr-3 font-semibold">{h}</th>)}</tr></thead>
+            <tbody>
+              {days.map((d) => <tr key={d.day} className="border-b border-slate-100">{[d.day, d.credits, d.cache_hits, d.limited, d.quota_refused, d.errors].map((v, i) => <td key={['day', 'credits', 'hits', 'limited', 'quota', 'errors'][i]} className="py-2 pr-3">{v}</td>)}</tr>)}
+            </tbody>
+          </table>
+          {days.length === 0 ? <p className="py-3 text-sm text-slate-600">No searches in the last 7 days.</p> : null}
+        </div>
+      </Shell>
+    </section>
+  );
+}
+
+export function RideReviewsPanel() {
+  const [state, load] = useLoad(getRideAdminReviews);
+  function toggle(r) {
+    const reason = window.prompt(r.is_hidden ? 'Why should this review be shown again?' : 'Why should this review be hidden?');
+    if (reason) act(setRideReviewHidden(r.id, !r.is_hidden, reason), r.is_hidden ? 'Review shown' : 'Review hidden', load);
+  }
+  return (
+    <Shell state={state}>
+      {(state.data ?? []).length === 0 ? <p className="card-surface p-6 text-sm text-slate-600">No reviews yet.</p> : state.data.map((r) => (
+        <article key={r.id} className="card-surface mb-3 p-4 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2"><strong>{r.rating} of 5{r.is_hidden ? ' (hidden)' : ''}</strong><span className="text-slate-600">{r.booking_reference} &middot; {formatRideTime(r.created_at)}</span></div>
+          <p className="mt-2 whitespace-pre-wrap break-words">{r.comment || 'No comment'}</p>
+          <p className="mt-1 text-slate-600">{r.reviewer} about {r.reviewee}</p>
+          <button type="button" onClick={() => toggle(r)} className="mt-2 text-xs font-bold text-ink underline">{r.is_hidden ? 'Show again' : 'Hide'}</button>
+        </article>
+      ))}
+    </Shell>
+  );
 }
 
 export function RideSettingsPanel() {
@@ -127,6 +176,7 @@ export function RideSettingsPanel() {
               <button type="submit" className="btn-primary">Save state</button>
             </form>
           </section>
+          <GeoUsage />
         </div>
       </div>
     </Shell>

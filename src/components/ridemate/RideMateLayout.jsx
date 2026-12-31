@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Car, Home, LifeBuoy, ListChecks, Menu, PlusCircle, Search, ShieldCheck, UserCheck, X } from 'lucide-react';
+import { getRideFlags } from '../../services/rideBookingService';
 
 const HOME = { to: '/ridemate', label: 'RideMate Home', icon: Home };
 const ACCOUNT_ITEMS = [
@@ -21,6 +22,12 @@ export default function RideMateLayout({ children, previewMode = false }) {
   // While only registration is open, ride pages are paused and should not be offered.
   const ridesOpen = import.meta.env.VITE_RIDEMATE_ENROLLMENT_ONLY !== 'true';
   const allItems = ridesOpen ? [HOME, ...RIDE_ITEMS, ...ACCOUNT_ITEMS] : [HOME, ...ACCOUNT_ITEMS];
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    let live = true;
+    getRideFlags()?.then((f) => { if (live) setPaused(f?.public_rides_enabled === false); }).catch(() => {}); // the database still refuses rides
+    return () => { live = false; };
+  }, []);
   const bottomItems = ridesOpen ? [HOME, ...RIDE_ITEMS] : allItems;
 
   return (
@@ -83,7 +90,10 @@ export default function RideMateLayout({ children, previewMode = false }) {
         ) : null}
       </header>
 
-      <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8">
+        {paused ? <p role="status" className="mb-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950">Rides are not open yet. You can join, add your vehicle and upload documents now. Offering, finding and booking rides will start after our safety and legal checks.</p> : null}
+        {children}
+      </main>
 
       {/* Mobile Bottom Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-slate-200 bg-white py-2 md:hidden" aria-label="Mobile RideMate navigation">

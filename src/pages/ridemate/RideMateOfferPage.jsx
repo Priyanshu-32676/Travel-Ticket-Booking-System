@@ -1,5 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowLeftRight,
   Calendar,
@@ -152,12 +152,15 @@ export default function RideMateOfferPage() {
   const user = auth?.user;
   const draftStorageKey = `${DRAFT_STORAGE_PREFIX}_${isDevPreviewActive() ? 'preview' : (user?.id || 'anon')}`;
   const saved = useMemo(() => loadSavedDraft(draftStorageKey), [draftStorageKey]);
+  const chosen = useLocation().state ?? {}; // places picked on the RideMate home page
   const defaultIST = useMemo(() => getDefaultFutureIST(30), []);
 
   const [step, setStep] = useState(1);
-  const [pickup, setPickup] = useState(saved?.pickup || null);
-  const [destination, setDestination] = useState(saved?.destination || null);
-  const [stops] = useState(saved?.stops || []);
+  const [pickup, setPickup] = useState(chosen.pickup || saved?.pickup || null);
+  const [destination, setDestination] = useState(chosen.destination || saved?.destination || null);
+  const [stopSlots, setStopSlots] = useState(chosen.pickup ? [] : saved?.stops || []); // an empty slot is null
+  const stops = useMemo(() => stopSlots.filter((s) => s?.latitude != null), [stopSlots]);
+  const setStop = (i, v) => setStopSlots((list) => list.map((s, n) => (n === i ? v : s)));
   const [routeState, setRouteState] = useState({
     distanceMeters: null,
     durationSeconds: null,
@@ -167,7 +170,7 @@ export default function RideMateOfferPage() {
     routeKey: '',
   });
 
-  const [journeyDate, setJourneyDate] = useState(() => saved?.journeyDate || defaultIST.date);
+  const [journeyDate, setJourneyDate] = useState(() => chosen.journeyDate || saved?.journeyDate || defaultIST.date);
   const [departureTime, setDepartureTime] = useState(() => saved?.departureTime || defaultIST.time);
   const [waitingMinutes, setWaitingMinutes] = useState(saved?.waitingMinutes ?? 10);
 
@@ -339,6 +342,11 @@ export default function RideMateOfferPage() {
       setError('Pickup and destination must be different locations.');
       return;
     }
+    const line = [pickup, ...stops, destination];
+    if (line.some((p, i) => i > 0 && isSameLocation(p, line[i - 1]))) {
+      setError('Each stop must be a different place.');
+      return;
+    }
     setStep(2);
   }
 
@@ -426,18 +434,16 @@ export default function RideMateOfferPage() {
 
     if (isCurrentRouteReady) {
       const { error: rErr } = await configureRide(currentDraftId, {
-        route: { coordinates: routeState.routeGeometry, durationSeconds: routeState.durationSeconds },
-        options: {
-          pickup_state: pickup.state ?? null,
-          destination_state: destination.state ?? null,
-          luggage_allowance: luggageCode(luggageAllowance),
-          waiting_time_minutes: waitingMinutes,
-          notes,
-          instant_booking: instantBooking,
-          ac_available: comfort.ac,
-          smoking_allowed: comfort.smoking,
-          pets_allowed: comfort.pets,
-        },
+        stops: stops.map((s) => ({ name: s.displayName, address: s.formattedAddress, lat: s.latitude, lon: s.longitude })),
+        pickup_state: pickup.state ?? null,
+        destination_state: destination.state ?? null,
+        luggage_allowance: luggageCode(luggageAllowance),
+        waiting_time_minutes: waitingMinutes,
+        notes,
+        instant_booking: instantBooking,
+        ac_available: comfort.ac,
+        smoking_allowed: comfort.smoking,
+        pets_allowed: comfort.pets,
       });
       if (rErr) { setSubmitting(false); setError(rErr); return; }
       if (paySettings.payments_enabled) {
@@ -592,12 +598,19 @@ export default function RideMateOfferPage() {
               <RideLocationSelector value={pickup} onChange={setPickup} placeholder="Pickup location" ariaLabel="Pickup location" iconColor="#FF6B2C" />
               <button
                 type="button"
-                onClick={() => { setPickup(destination); setDestination(pickup); }}
+                onClick={() => { setPickup(destination); setDestination(pickup); setStopSlots((s) => [...s].reverse()); }}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink"
               >
                 <ArrowLeftRight className="h-3.5 w-3.5" /> Swap Pickup &amp; Destination
               </button>
               <RideLocationSelector value={destination} onChange={setDestination} placeholder="Destination location" ariaLabel="Destination location" iconColor="#12B76A" />
+              {stopSlots.map((s, i) => (
+                <div key={i} className="flex items-start gap-2">
+                  <div className="flex-1"><RideLocationSelector value={s} onChange={(v) => setStop(i, v)} placeholder={`Stop ${i + 1}`} ariaLabel={`Stop ${i + 1}`} iconColor="#0B1739" /></div>
+                  <button type="button" onClick={() => setStopSlots((list) => list.filter((_, n) => n !== i))} className="py-3 text-xs font-bold text-rose-700">Remove</button>
+                </div>
+              ))}
+              {stopSlots.length < 3 ? <button type="button" onClick={() => setStopSlots((s) => [...s, null])} className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink"><Plus className="h-3.5 w-3.5" /> Add a stop on the way</button> : null}
               <button type="button" onClick={handleStep1Continue} className="w-full rounded-xl bg-action-700 py-3 text-sm font-bold text-white">
                 Continue to Schedule
               </button>

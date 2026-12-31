@@ -17,8 +17,12 @@ export default function RideLocationAutocomplete({
   const [error, setError] = useState('');
   const [activeIdx, setActiveIdx] = useState(-1);
   const abortRef = useRef(null);
+  const typingRef = useRef(false);
 
   useEffect(() => {
+    // Editing a chosen place clears the choice, but must keep what was typed.
+    if (!value && typingRef.current) return;
+    typingRef.current = false;
     setText(value?.displayName || value?.formattedAddress || '');
   }, [value]);
 
@@ -54,7 +58,8 @@ export default function RideLocationAutocomplete({
       }
     }, 400);
 
-    return () => clearTimeout(timer);
+    // Typing again, choosing a place or leaving the page cancels the search.
+    return () => { clearTimeout(timer); abortRef.current?.abort(); };
   }, [text, value]);
 
   function handlePick(item) {
@@ -87,6 +92,7 @@ export default function RideLocationAutocomplete({
         type="text"
         value={text}
         onChange={(e) => {
+          typingRef.current = true;
           setText(e.target.value);
           if (value) onClear?.();
         }}
@@ -103,7 +109,7 @@ export default function RideLocationAutocomplete({
       ) : text ? (
         <button
           type="button"
-          onClick={() => { setText(''); setSuggestions([]); setOpen(false); onClear?.(); }}
+          onClick={() => { typingRef.current = false; setText(''); setSuggestions([]); setOpen(false); onClear?.(); }}
           aria-label="Clear location"
           className="absolute right-2.5 top-3 rounded p-0.5 text-[#667085] hover:text-[#101828]"
         >
@@ -137,6 +143,7 @@ export default function RideLocationAutocomplete({
               </button>
             ))
           )}
+          <div className="px-3 pb-1 pt-2 text-right text-xs text-slate-600">Powered by Geoapify</div>
         </div>
       ) : null}
     </div>

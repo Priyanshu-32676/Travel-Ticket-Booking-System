@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
+import { useRef, useState } from 'react';
+import { MapContainer, Marker, useMapEvents } from 'react-leaflet';
 import { LocateFixed, X } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
+import RideMapTiles from './RideMapTiles';
 import { reverseGeocodeLocation } from '../../services/geoapifyService';
 
 function MapClickHandler({ onPickCoords }) {
@@ -21,13 +22,17 @@ export default function RideMapPicker({ initialLocation, onConfirm, onCancel }) 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const latest = useRef(0);
+
   async function resolveCoords(lat, lon) {
+    const turn = ++latest.current;
     setCoords([lat, lon]);
     setLoading(true);
     setError('');
     // Without this, Confirm would save the previous place while the pin shows a new one.
     setResolved(null);
     const { location, error: err } = await reverseGeocodeLocation(lat, lon);
+    if (turn !== latest.current) return; // the pin has moved again
     setLoading(false);
     if (err) setError(err);
     else setResolved(location);
@@ -58,10 +63,7 @@ export default function RideMapPicker({ initialLocation, onConfirm, onCancel }) 
 
         <div className="relative flex-1">
           <MapContainer center={coords} zoom={13} className="h-full w-full">
-            <TileLayer
-              attribution="&copy; OpenStreetMap contributors"
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
+            <RideMapTiles />
             <MapClickHandler onPickCoords={resolveCoords} />
             <Marker
               position={coords}

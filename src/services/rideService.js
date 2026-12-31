@@ -84,13 +84,27 @@ export async function getMatchingRides({ pickupLat, pickupLon, destLat, destLon,
   return { data: (data ?? []).map(toRideCard), error };
 }
 
-// Saves the calculated road route and the preferences that create_ride does not take.
-export async function configureRide(rideId, { route, options }) {
+// Saves the road route, the stops and the preferences that create_ride does not take.
+export async function configureRide(rideId, options) {
   return rideRpc('configure_ride', {
     p_ride_id: rideId,
-    p_route: { coordinates: route.coordinates, duration_seconds: Math.round(route.durationSeconds) },
+    p_route: null, // the database uses the route the server fetched
     p_options: options,
   });
+}
+
+export const cancelRideSeries = (rideId, reason) => rideRpc('cancel_ride_series', { p_ride_id: rideId, p_reason: reason });
+export const changeRideTime = (rideId, departureAt) => rideRpc('update_ride', { p_ride_id: rideId, p_departure_at: departureAt });
+
+// Passengers who want this route, and the drivers who invited me.
+export async function getRequestsForRide(rideId) {
+  const { data, error } = await rideRpc('get_requests_for_ride', { p_ride_id: rideId });
+  return { data: data ?? [], error };
+}
+export const inviteRideRequest = (rideId, requestId) => rideRpc('invite_ride_request', { p_ride_id: rideId, p_request_id: requestId });
+export async function getMyRideInvites() {
+  const { data } = await rideRpc('get_my_ride_invites');
+  return data ?? [];
 }
 
 export const repeatRide = (rideId, departures) => rideRpc('repeat_ride', { p_ride_id: rideId, p_departures: departures });

@@ -2,7 +2,7 @@
 import { postgis } from '@electric-sql/pglite-postgis';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
-import { BOOTSTRAP, migrations } from './ridemate_bootstrap.mjs';
+import { BOOTSTRAP, cacheRoute, migrations } from './ridemate_bootstrap.mjs';
 
 const db = new PGlite({ extensions: { postgis } });
 await db.exec(BOOTSTRAP);
@@ -33,6 +33,7 @@ const flag = (f, on) => call(ADMIN, `public.set_ride_feature_flag('${f}', ${on},
 for (const f of ['membership_enabled', 'vehicle_registration_enabled', 'public_rides_enabled', 'bookings_enabled']) await flag(f, true);
 for (const u of [DRIVER, ANITA, BALA, OUTSIDER]) {
   await call(u, `public.register_ride_member('Test Person', 'v1', true, true)`);
+  await root(`INSERT INTO public.ride_documents (owner_id, doc_category, file_path, file_name, mime_type, file_size, status) VALUES ('${u}', 'identity_age', gen_random_uuid()::text, 'i.pdf', 'application/pdf', 10, 'approved')`);
   await call(ADMIN, `public.review_ride_membership('${u}', 'active', 'ok')`);
   await call(ADMIN, `public.confirm_ride_member_phone('${u}', 'Called and matched')`);
 }
@@ -44,6 +45,7 @@ for (const [cat, v] of [['driving_licence', null], ['rc', car], ['insurance', ca
     VALUES ($1, $2, $3, gen_random_uuid()::text, 'd.pdf', 'application/pdf', 10, 'approved', CURRENT_DATE + 400)`, [DRIVER, v, cat]);
 }
 const VJA = [16.5062, 80.648], MID = [17.14, 79.62], HYD = [17.385, 78.4867];
+await cacheRoute(db, [VJA, [16.85, 80.1], MID, HYD]);
 async function draft(hours, seats = 3) {
   const r = await call(DRIVER, `public.create_ride($1, 'Benz Circle', 'Vijayawada', $2, $3, 'Ameerpet', 'Hyderabad', $4, $5, now() + make_interval(hours => $6), 1, $7, 1000, 'PUBLIC', true)`,
     [car, ...VJA, ...HYD, hours, seats]);

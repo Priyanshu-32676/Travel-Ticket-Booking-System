@@ -10,3 +10,6 @@ createRoot(document.getElementById('root')).render(
     <App />
   </StrictMode>
 );
+
+// Shows a plain page when there is no internet. It stores nothing else, so the site is never out of date.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
