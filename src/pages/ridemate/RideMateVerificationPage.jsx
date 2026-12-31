@@ -73,7 +73,7 @@ export default function RideMateVerificationPage() {
       {profile.membership_status === 'suspended' ? <Notice tone="red" className="mb-5" title="Your membership is suspended">{profile.suspension_reason || 'Please contact us.'}</Notice> : null}
       {profile.membership_status === 'deactivated' ? <Notice className="mb-5" title="You left RideMate">Contact us if you want to use it again.</Notice> : null}
       {v.rides_to_fix ? <Notice tone="red" className="mb-5" title={`${v.rides_to_fix} of your rides cannot start`}>Your papers no longer cover the date. Send the new ones, and the ride is free again after we approve them.</Notice> : null}
-      {closed ? null : v.requests.length ? <Notice tone="amber" className="mb-5" title="Our team needs something from you"><ul className="list-disc space-y-1 pl-4">{v.requests.map((r) => <li key={r.id}>{r.instructions}{r.vehicle_id ? <> <Button variant="quiet" small className="!min-h-0 !p-0 underline" to={`/customer/ridemate/vehicles#v${r.vehicle_id}`}>Open vehicle</Button></> : null}</li>)}</ul></Notice> : null}
+      {closed ? null : v.requests.length ? <Notice tone="amber" className="mb-5" title="Our team needs something from you"><ul className="list-disc space-y-1 pl-4">{v.requests.map((r) => <li key={r.id}>{r.instructions}{r.vehicle_id ? <> <Button variant="quiet" small className="!-my-2 !min-h-0 !px-0 !py-2 underline" to={`/customer/ridemate/vehicles#v${r.vehicle_id}`}>Open vehicle</Button></> : null}</li>)}</ul></Notice> : null}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-5">
           <Card title="Your progress"><RideChecklist steps={steps} links={false} /></Card>

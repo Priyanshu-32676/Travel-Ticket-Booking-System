@@ -41,8 +41,8 @@ const refused = []; // calls that the server answered with a refusal
 function watch(page) {
   page.setDefaultTimeout(12000);
   page.on('pageerror', (e) => faults.push(e.message));
-  // The ticket admin page asks a train service that is not part of this private backend: that is the 503.
-  page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|realtime|ERR_|posthog|fonts|status of 400/i.test(m.text()) && !(page.url().endsWith('/admin') && /status of 503/.test(m.text()))) faults.push(`${page.url()} ${m.text()}`); });
+  // The ticket admin page asks a train and a refund service that are not part of this private backend.
+  page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|realtime|ERR_|posthog|fonts|status of 400/i.test(m.text()) && !(page.url().endsWith('/admin') && (/status of 503/.test(m.text()) || m.location().url.endsWith('/functions/v1/manage_refund_case')))) faults.push(`${page.url()} ${m.text()}`); });
   page.on('response', (r) => { if (r.status() === 400) refused.push(new URL(r.url()).pathname.split('/').pop()); });
   return page.route('**/functions/v1/ridemate_geo', async (route) => {
     const body = route.request().postDataJSON() ?? {};
