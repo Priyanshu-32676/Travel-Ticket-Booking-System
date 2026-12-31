@@ -80,14 +80,14 @@ export default function QuotationCard({ quotation, onAccept, onReject, hideAccep
       ) : null}
 
       {quotation.notes ? (
-        <p className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+        <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
           {quotation.notes}
         </p>
       ) : null}
 
       {isExpired && isSent ? (
         <p
-          className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+          className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800"
           role="alert"
         >
           This quotation has expired and can no longer be accepted.

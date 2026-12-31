@@ -107,7 +107,7 @@ export default function RazorpayCheckout({ bookingId, quotationId, onUpdate, onV
   return (
     <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
       {feedback && <div role={feedback.type === 'failed' || feedback.type === 'error' ? 'alert' : 'status'}
-        className={'motion-enter flex gap-3 rounded-md border p-3 text-sm ' + (feedback.type === 'failed' || feedback.type === 'error'
+        className={'motion-enter flex gap-3 rounded-lg border p-3 text-sm ' + (feedback.type === 'failed' || feedback.type === 'error'
           ? 'border-red-200 bg-red-50 text-red-900' : 'border-amber-200 bg-amber-50 text-amber-950')}>
         <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
         <div><p className="font-semibold">{title}</p>

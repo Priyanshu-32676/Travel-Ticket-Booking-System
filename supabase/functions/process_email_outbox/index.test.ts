@@ -4,6 +4,7 @@ import {
   computeNextRetryIso,
   escapeHtml,
   isAuthorizedSchedulerRequest,
+  loadTicketAttachments,
   MAX_ATTEMPTS,
   MAX_ATTACHMENT_BYTES,
   updateOutboxRow,
@@ -47,4 +48,36 @@ Deno.test('updateOutboxRow succeeds when 1 row updated and throws on DB error or
 
   const zeroClient = { from: () => ({ update: () => ({ eq: () => ({ select: async () => ({ data: [], error: null }) }) }) }) };
   await assertRejects(() => updateOutboxRow(zeroClient, 'row-1', { status: 'sent' }), Error, 'DB_UPDATE_ROW_MISMATCH');
+});
+
+Deno.test('loadTicketAttachments reads confirmed-tickets and applies the size and extension rules', async () => {
+  const downloads: string[] = [];
+  const clientWith = (size: number, error: unknown = null) => ({
+    storage: {
+      from: (bucket: string) => ({
+        download: (path: string) => {
+          downloads.push(`${bucket}/${path}`);
+          return Promise.resolve({ data: error ? null : new Blob([new Uint8Array(size)]), error });
+        },
+      }),
+    },
+  });
+  const ticket = (file_name: string) => ({ file_path: 'booking-1/file', file_name });
+
+  for (const name of ['ticket.pdf', 'ticket.JPG', 'ticket.jpeg', 'ticket.png']) {
+    assertEquals(await loadTicketAttachments(clientWith(3), ticket(name)), [{ name, content: 'AAAA' }]);
+  }
+  assertEquals(new Set(downloads), new Set(['confirmed-tickets/booking-1/file']));
+
+  assertEquals((await loadTicketAttachments(clientWith(MAX_ATTACHMENT_BYTES), ticket('ticket.pdf'))).length, 1);
+  assertEquals(await loadTicketAttachments(clientWith(MAX_ATTACHMENT_BYTES + 1), ticket('ticket.pdf')), []);
+  assertEquals(await loadTicketAttachments(clientWith(0), ticket('ticket.pdf')), []);
+  assertEquals(await loadTicketAttachments(clientWith(3, { message: 'not found' }), ticket('ticket.pdf')), []);
+
+  downloads.length = 0;
+  for (const name of ['ticket.webp', 'ticket.exe', 'ticket']) {
+    assertEquals(await loadTicketAttachments(clientWith(3), ticket(name)), []);
+  }
+  assertEquals(await loadTicketAttachments(clientWith(3), null), []);
+  assertEquals(downloads, []);
 });

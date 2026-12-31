@@ -2,48 +2,23 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { withCors } from '../_shared/cors.ts';
 
 export const SIGNED_URL_EXPIRY_SECONDS = 60;
+const json = (status: number, body: unknown) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 Deno.serve(withCors(async (req) => {
-  if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: { 'Content-Type': 'application/json' } });
-  }
-
-  const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  const authHeader = req.headers.get('Authorization') ?? '';
-
-  const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
-  const { data: { user }, error: authErr } = await userClient.auth.getUser();
-  if (authErr || !user) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
-  }
+  if (req.method !== 'POST') return json(405, { error: 'Method not allowed' });
+  const url = Deno.env.get('SUPABASE_URL') ?? '';
+  const user = createClient(url, Deno.env.get('SUPABASE_ANON_KEY') ?? '', { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } });
+  const { data: { user: who } } = await user.auth.getUser();
+  if (!who) return json(401, { error: 'Unauthorized' });
 
   const body = await req.json().catch(() => ({}));
-  const documentId = typeof body?.document_id === 'string' ? body.document_id : '';
-  if (!documentId) {
-    return new Response(JSON.stringify({ error: 'document_id required' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
-  }
+  if (typeof body?.document_id !== 'string' || !body.document_id) return json(400, { error: 'document_id required' });
+  // The database lets only the owner and a designated reviewer through, and records every opening by a reviewer.
+  const { data: doc, error } = await user.rpc('open_ride_document', { p_document_id: body.document_id });
+  if (error || !doc) return json(404, { error: /deleted/.test(error?.message ?? '') ? 'This file was deleted because it is no longer needed.' : 'Document not found or forbidden' });
 
-  // RLS on userClient ensures only owner or verified admin can read the document row
-  const { data: doc, error: docErr } = await userClient
-    .from('ride_documents')
-    .select('id, file_path')
-    .eq('id', documentId)
-    .maybeSingle();
-
-  if (docErr || !doc) {
-    return new Response(JSON.stringify({ error: 'Document not found or forbidden' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
-  }
-
-  const adminClient = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
-  const { data: signed, error: signErr } = await adminClient.storage
-    .from('ridemate-docs')
-    .createSignedUrl(doc.file_path, SIGNED_URL_EXPIRY_SECONDS);
-
-  if (signErr || !signed?.signedUrl) {
-    return new Response(JSON.stringify({ error: 'Failed to generate signed URL' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
-  }
-
-  return new Response(JSON.stringify({ signed_url: signed.signedUrl, expires_in: SIGNED_URL_EXPIRY_SECONDS }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false } });
+  const { data: signed } = await admin.storage.from('ridemate-docs').createSignedUrl(doc.file_path, SIGNED_URL_EXPIRY_SECONDS);
+  if (!signed?.signedUrl) return json(500, { error: 'The file could not be opened. Please try again.' });
+  return json(200, { signed_url: signed.signedUrl, expires_in: SIGNED_URL_EXPIRY_SECONDS });
 }));

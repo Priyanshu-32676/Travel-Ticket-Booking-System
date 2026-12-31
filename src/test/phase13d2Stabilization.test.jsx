@@ -21,7 +21,7 @@ describe('Phase 13D.2 Stabilization Regression Tests', () => {
     });
   });
 
-  it('transfers Tatkal bookingType and 3 independent passengers from HomePage to NewBookingPage', () => {
+  it('transfers a train request and 3 independent passengers from HomePage to NewBookingPage', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <Routes>
@@ -31,7 +31,6 @@ describe('Phase 13D.2 Stabilization Regression Tests', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /^Tatkal booking$/i }));
     fireEvent.change(screen.getByLabelText(/^From$/i), { target: { value: 'Vijayawada' } });
     fireEvent.change(screen.getByLabelText(/^To$/i), { target: { value: 'Hyderabad' } });
     fireEvent.click(screen.getByRole('button', { name: /Increase passengers/i }));
@@ -39,7 +38,7 @@ describe('Phase 13D.2 Stabilization Regression Tests', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^Start Booking$/i })[1]);
 
     expect(screen.getByDisplayValue('Train')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Tatkal/i })).toBeChecked();
+    expect(screen.queryByText(/Tatkal/i)).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Train/i, { selector: 'input' }), { target: { value: '12727' } });
     fireEvent.change(screen.getByLabelText(/Class/i), { target: { value: '3A' } });
@@ -48,6 +47,18 @@ describe('Phase 13D.2 Stabilization Regression Tests', () => {
     expect(screen.getByText(/Passenger 1/i)).toBeInTheDocument();
     expect(screen.getByText(/Passenger 2/i)).toBeInTheDocument();
     expect(screen.getByText(/Passenger 3/i)).toBeInTheDocument();
+  });
+
+  it('opens a normal train request when an old link still asks for Tatkal', () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/customer/bookings/new', state: { serviceType: 'train', bookingType: 'tatkal' } }]}>
+        <Routes>
+          <Route path="/customer/bookings/new" element={<NewBookingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByDisplayValue('Train')).toBeInTheDocument();
+    expect(screen.queryByText(/Tatkal/i)).not.toBeInTheDocument();
   });
 
   it('computes correct IST calendar date between midnight and 05:30 AM IST', () => {

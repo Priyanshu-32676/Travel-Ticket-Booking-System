@@ -9,6 +9,13 @@ vi.mock('../lib/supabase', () => ({
   },
 }));
 
+vi.mock('../services/ridePaymentService', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getRidePaymentSettings: vi.fn().mockResolvedValue({ payments_enabled: false }),
+  getPayoutAccount: vi.fn().mockResolvedValue(null),
+  previewRideFare: vi.fn().mockResolvedValue({ data: null, error: null }),
+}));
+
 import { computeMaxOfferableSeats } from '../services/rideService';
 import RideMateOfferPage from '../pages/ridemate/RideMateOfferPage';
 

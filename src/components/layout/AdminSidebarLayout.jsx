@@ -26,10 +26,10 @@ import { getAdminActionCounts } from '../../services/adminService';
 import { refundCaseAction } from '../../services/refundCaseService';
 
 function sidebarLinkClass({ isActive }) {
-  return `flex items-center justify-between gap-2 rounded-r-md border-l-4 px-3 py-2 text-sm font-medium transition-colors ${
+  return `flex items-center justify-between gap-2 min-h-[42px] rounded-lg px-3 py-2 text-[15px] font-medium transition-colors ${
     isActive
-      ? 'border-action-500 bg-brand-800 text-white'
-      : 'border-transparent text-brand-100 hover:bg-brand-800/60 hover:text-white'
+      ? 'bg-white text-ink [&_svg]:text-action-700'
+      : 'text-slate-300 hover:bg-ink-soft hover:text-white'
   }`;
 }
 
@@ -111,7 +111,7 @@ export default function AdminSidebarLayout() {
   ];
 
   return (
-    <div className="min-h-[100dvh] bg-slate-50 text-slate-900">
+    <div className="min-h-[100dvh] bg-[#F5F7FB] text-slate-900">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-brand-800 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
@@ -130,12 +130,12 @@ export default function AdminSidebarLayout() {
 
       <aside
         id="admin-sidebar"
-        className={`fixed inset-y-0 left-0 z-40 flex h-[100dvh] w-[260px] flex-col bg-brand-900 text-white transition-transform lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-[100dvh] w-[260px] on-dark flex-col bg-ink text-white transition-transform lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-brand-800 px-4">
-          <Link to="/admin" className="flex items-center gap-2.5 text-sm font-semibold text-white">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-ink-line px-4">
+          <Link to="/admin" className="flex items-center gap-2.5 font-display text-base font-bold text-white">
             <img
               src={logoImg}
               alt="YatraSetu Travels"
@@ -149,7 +149,7 @@ export default function AdminSidebarLayout() {
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close sidebar"
-            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-md text-brand-100 hover:bg-brand-800 lg:hidden"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-md text-slate-300 hover:bg-ink-soft lg:hidden"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -161,7 +161,7 @@ export default function AdminSidebarLayout() {
         >
           {groups.map((group) => (
             <div key={group.label}>
-              <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-200">
+              <p className="mb-1.5 px-3 text-sm font-medium text-slate-400">
                 {group.label}
               </p>
               <div className="space-y-0.5">
@@ -178,7 +178,7 @@ export default function AdminSidebarLayout() {
                       <span>{label}</span>
                     </span>
                     {count > 0 ? (
-                      <span className="rounded-full bg-action-500 px-2 py-0.5 text-xs font-semibold text-white">
+                      <span className="rounded-full bg-glow px-2 py-0.5 text-xs font-bold text-ink">
                         {count}
                       </span>
                     ) : null}
@@ -189,15 +189,15 @@ export default function AdminSidebarLayout() {
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-brand-800 p-4">
+        <div className="shrink-0 border-t border-ink-line p-4">
           <p className="truncate text-sm font-medium text-white">{adminName}</p>
           {user?.email && adminName !== user.email ? (
-            <p className="truncate text-xs text-brand-200">{user.email}</p>
+            <p className="truncate text-xs text-slate-400">{user.email}</p>
           ) : null}
           <button
             type="button"
             onClick={signOut}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-md border border-brand-700 bg-brand-800 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-ink-line bg-ink-soft px-3 py-2 text-sm font-medium text-white hover:bg-ink-line"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             <span>Log out</span>
@@ -222,7 +222,7 @@ export default function AdminSidebarLayout() {
           </span>
         </header>
 
-        <main id="main-content" className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+        <main id="main-content" className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
           <InactivityWarningBanner />
           <Outlet />
         </main>

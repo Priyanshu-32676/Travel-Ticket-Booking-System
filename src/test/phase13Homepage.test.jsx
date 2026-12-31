@@ -48,8 +48,9 @@ describe('Phase 13 Homepage, Navbar, Footer & Policy Loading', () => {
     expect(screen.getByText(/Your journey\./i)).toBeInTheDocument();
     expect(screen.getByText(/Frequently Asked Questions/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /How does Tatkal booking assistance work\?/i }));
-    expect(screen.getByText(/Choose Train and select Tatkal booking/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /When do I need to pay\?/i }));
+    expect(screen.getByText(/You only pay after our team reviews your request/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Tatkal/i)).not.toBeInTheDocument();
   });
 
   it('validates booking panel, swaps locations, adjusts passengers, and preserves intent to NewBookingPage', () => {
@@ -69,12 +70,11 @@ describe('Phase 13 Homepage, Navbar, Footer & Policy Loading', () => {
     expect(screen.getByLabelText(/^To$/i)).toHaveValue('Vijayawada');
 
     fireEvent.click(screen.getByRole('button', { name: /Increase passengers/i }));
-    fireEvent.click(screen.getByRole('button', { name: /^Tatkal booking$/i }));
     fireEvent.click(screen.getAllByRole('button', { name: /^Start Booking$/i })[1]);
 
     const state = JSON.parse(screen.getByTestId('new-booking-state').textContent);
     expect(state.serviceType).toBe('train');
-    expect(state.bookingType).toBe('tatkal');
+    expect(state.bookingType).toBe('normal');
     expect(state.origin).toBe('Hyderabad');
     expect(state.destination).toBe('Vijayawada');
     expect(state.passengers).toBe(2);

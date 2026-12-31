@@ -16,39 +16,6 @@ export default function TrainFields({ values, errors, onChange }) {
         Train details
       </legend>
 
-      <div>
-        <span className="field-label">
-          Booking type <span aria-hidden="true">*</span>
-        </span>
-        <div className="mt-1 flex flex-wrap gap-3">
-          {['normal', 'tatkal'].map((type) => (
-            <label
-              key={type}
-              className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium ${
-                values.bookingType === type
-                  ? 'border-brand-800 bg-brand-50 text-brand-900'
-                  : 'border-slate-300 bg-white text-slate-700'
-              }`}
-            >
-              <input
-                type="radio"
-                name="bookingType"
-                value={type}
-                checked={values.bookingType === type}
-                onChange={(e) => onChange('bookingType', e.target.value)}
-                className="accent-brand-800"
-              />
-              <span className="capitalize">{type}</span>
-            </label>
-          ))}
-        </div>
-        {values.bookingType === 'tatkal' ? (
-          <p className="mt-2 text-xs text-amber-800" role="note">
-            A Tatkal request does not guarantee a confirmed ticket. Timings are informational only.
-          </p>
-        ) : null}
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label htmlFor="train-number-name" className="field-label">

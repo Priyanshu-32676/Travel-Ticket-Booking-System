@@ -75,13 +75,13 @@ export default function AdminDashboardPage() {
     : [];
 
   return (
-    <div className="animate-page-fade space-y-6">
+    <div className="animate-page-fade space-y-8">
       <div>
-        <p className="text-sm font-medium text-brand-700">
+        <p className="text-slate-600">
           Welcome, Admin{adminName ? ` — ${adminName}` : ''}
         </p>
-        <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-3xl font-bold text-ink">Dashboard</h1>
+        <p className="mt-1 text-slate-600">
           Review items that need action and track overall booking activity.
         </p>
       </div>
@@ -96,7 +96,7 @@ export default function AdminDashboardPage() {
           <section aria-labelledby="needs-action-heading" className="space-y-3">
             <h2
               id="needs-action-heading"
-              className="text-base font-semibold text-slate-900"
+              className="text-xl font-semibold text-ink"
             >
               Needs action
             </h2>
@@ -105,17 +105,17 @@ export default function AdminDashboardPage() {
                 <Link
                   key={label}
                   to={to}
-                  className="card-surface flex items-center justify-between gap-4 p-5 transition-colors hover:border-brand-600"
+                  className="card-surface flex items-center justify-between gap-4 p-5 transition-colors hover:border-ink"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-md bg-action-50 p-2.5 text-action-600">
+                  <div className="flex items-center gap-4">
+                    <div className={`rounded-lg p-3 ${count > 0 ? 'bg-ink text-glow' : 'bg-slate-100 text-slate-500'}`}>
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div>
                       <p className="text-sm font-medium text-slate-700">
                         {label}
                       </p>
-                      <p className="text-2xl font-bold text-slate-900">
+                      <p className="font-display text-3xl font-bold text-ink">
                         {count}
                       </p>
                     </div>
@@ -132,22 +132,18 @@ export default function AdminDashboardPage() {
           <section aria-labelledby="overview-stats-heading" className="space-y-3">
             <h2
               id="overview-stats-heading"
-              className="text-base font-semibold text-slate-900"
+              className="text-xl font-semibold text-ink"
             >
               Overview
             </h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <dl className="card-surface grid grid-cols-2 gap-y-6 p-5 sm:p-6 lg:grid-cols-4 lg:divide-x lg:divide-slate-200">
               {STAT_CARDS.map(({ key, label }) => (
-                <div key={key} className="card-surface p-5">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    {label}
-                  </p>
-                  <p className="mt-2 text-2xl font-bold text-slate-900">
-                    {stats[key] ?? 0}
-                  </p>
+                <div key={key} className="lg:px-6 lg:first:pl-0">
+                  <dt className="text-sm text-slate-600">{label}</dt>
+                  <dd className="mt-1 font-display text-3xl font-bold text-ink">{stats[key] ?? 0}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
           </section>
 
           <PaymentMonitoring />
@@ -155,7 +151,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="latest-feedback-heading"
-                className="text-base font-semibold text-slate-900"
+                className="text-xl font-semibold text-ink"
               >
                 Latest feedback
               </h2>

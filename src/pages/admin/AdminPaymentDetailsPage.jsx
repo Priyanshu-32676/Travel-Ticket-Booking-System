@@ -117,7 +117,7 @@ export default function AdminPaymentDetailsPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="text-3xl font-bold text-ink">
           My Payment Details
         </h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -164,7 +164,7 @@ export default function AdminPaymentDetailsPage() {
             type="file"
             accept=".jpg,.jpeg,.png,.webp"
             onChange={handleFileChange}
-            className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
+            className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
           />
           {existingQrPath && !qrFile ? (
             <p className="mt-1 text-xs text-emerald-700">
@@ -174,7 +174,7 @@ export default function AdminPaymentDetailsPage() {
         </div>
 
         {previewUrl ? (
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
             <p className="mb-2 text-xs font-medium text-slate-600">
               QR preview
             </p>
@@ -187,7 +187,7 @@ export default function AdminPaymentDetailsPage() {
             />
           </div>
         ) : !existingQrPath ? (
-          <div className="flex items-center gap-2 rounded-md border border-dashed border-slate-300 p-4 text-xs text-slate-500">
+          <div className="flex items-center gap-2 rounded-lg border border-dashed border-slate-300 p-4 text-xs text-slate-500">
             <QrCode className="h-4 w-4" aria-hidden="true" />
             <span>No QR image selected.</span>
           </div>

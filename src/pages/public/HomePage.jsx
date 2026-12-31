@@ -1,12 +1,10 @@
 import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
   Bus,
-  CheckCircle2,
   ChevronDown,
-  Clock,
   CreditCard,
   FileCheck2,
   FileText,
@@ -17,12 +15,13 @@ import {
   Plane,
   Plus,
   RefreshCw,
-  ShieldCheck,
   Ticket,
   Train,
   Zap,
 } from 'lucide-react';
 import yatrasetuHero from '../../assets/yatrasetu-hero.webp';
+import yatrasetuHeroSmall from '../../assets/yatrasetu-hero-small.webp';
+import SetuBridge from '../../components/layout/SetuBridge';
 import RideMatePromoBanner from '../../components/ridemate/RideMatePromoBanner';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getTodayIST } from '../../utils/istDate';
@@ -36,8 +35,7 @@ const TRUST_ITEMS = [
 ];
 
 const SERVICES = [
-  { icon: Train, title: 'Train Ticket Booking', desc: 'Normal reservation requests across Indian Railways routes with personal assistance.', serviceType: 'train', bookingType: 'normal' },
-  { icon: Zap, title: 'Tatkal Booking Assistance', desc: 'Priority assistance for urgent last-minute Tatkal train ticket requests.', serviceType: 'train', bookingType: 'tatkal' },
+  { icon: Train, title: 'Train Ticket Booking', desc: 'Reservation requests across Indian Railways routes with personal assistance.', serviceType: 'train', bookingType: 'normal' },
   { icon: Plane, title: 'Flight Ticket Booking', desc: 'Domestic and international flight ticket assistance with clear quotations.', serviceType: 'flight', bookingType: 'normal' },
   { icon: Bus, title: 'Bus Ticket Booking', desc: 'Intercity bus ticket requests tailored to your schedule and boarding preference.', serviceType: 'bus', bookingType: 'normal' },
 ];
@@ -51,7 +49,6 @@ const STEPS = [
 
 const FAQS = [
   { q: 'How do I request a ticket?', a: 'Select your travel mode above, enter your route, date, and passenger count, and submit your request through the booking form.' },
-  { q: 'How does Tatkal booking assistance work?', a: 'Choose Train and select Tatkal booking. Our team reviews your request and assists with urgent Tatkal reservation processing.' },
   { q: 'When do I need to pay?', a: 'You only pay after our team reviews your request and sends you a quotation with the fare and service charges.' },
   { q: 'How do I receive my quotation?', a: 'Your quotation appears in your customer dashboard and is also sent to your registered email address.' },
   { q: 'What happens if my ticket cannot be booked?', a: 'If your ticket cannot be confirmed, our team initiates a full refund of your verified payment.' },
@@ -62,8 +59,15 @@ const FAQS = [
   { q: 'What is YatraSetu RideMate?', a: isRideMateEnabled() ? 'Explore community ride sharing for two-wheelers and four-wheelers in the RideMate preview.' : 'YatraSetu RideMate is our upcoming community ride-sharing service for two-wheelers and four-wheelers, currently under development.' },
 ];
 
+const ROUTE_INPUT = 'mt-1 h-14 w-full border-0 border-b-2 border-slate-300 bg-transparent px-0 font-display text-xl font-semibold text-ink placeholder:font-sans placeholder:text-lg placeholder:font-normal placeholder:text-slate-500 focus:border-ink focus:outline-none focus:ring-0 sm:text-2xl';
+
+function scrollToId(id) {
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById(id)?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth' });
+}
+
 export default function HomePage() {
-  useDocumentTitle('YatraSetu Travels — Train, Tatkal, Flight & Bus Booking Assistance');
+  useDocumentTitle('YatraSetu Travels — Train, Flight & Bus Booking Assistance');
   const navigate = useNavigate();
   const { hash } = useLocation();
   useEffect(() => {
@@ -76,7 +80,6 @@ export default function HomePage() {
 
   const todayStr = getTodayIST();
   const [serviceTab, setServiceTab] = useState('train');
-  const [bookingType, setBookingType] = useState('normal');
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
   const [travelDate, setTravelDate] = useState(todayStr);
@@ -103,7 +106,7 @@ export default function HomePage() {
     navigate('/customer/bookings/new', {
       state: {
         serviceType: serviceTab,
-        bookingType: serviceTab === 'train' ? bookingType : 'normal',
+        bookingType: 'normal',
         origin: origin.trim(),
         destination: destination.trim(),
         travelDate,
@@ -123,52 +126,45 @@ export default function HomePage() {
 
   return (
     <div>
-      {/* Hero Section */}
-      <section className="bg-[#0B1739] pb-16 pt-7 text-white sm:pb-20 sm:pt-10">
-        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-6">
-            <span className="inline-block rounded-full border border-white/15 bg-[#142650] px-3.5 py-1 text-xs font-bold tracking-wide text-[#FB923C]">
-              YatraSetu Travels
-            </span>
-            <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+      <section className="on-dark relative overflow-hidden bg-ink pb-32 text-white sm:pb-36">
+        <SetuBridge />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 pt-10 sm:px-6 sm:pt-14 lg:grid-cols-12 lg:gap-4">
+          <div className="lg:col-span-6">
+            <h1 className="text-[2.6rem] font-bold leading-[1.02] sm:text-6xl lg:text-5xl xl:text-[4.25rem]">
               Your journey,
-              <span className="block text-[#FB923C]">our responsibility.</span>
+              <span className="block text-glow">our responsibility.</span>
             </h1>
-            <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              From everyday travel to urgent Tatkal bookings, get personal assistance for your train, flight and bus journeys.
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-300">
+              Get personal booking assistance for your train, flight and bus journeys, from request to digital ticket.
             </p>
-            <div className="flex flex-wrap gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => document.getElementById('booking-panel')?.scrollIntoView({ behavior: 'smooth' })}
-                className="inline-flex min-h-[44px] items-center rounded-xl bg-[#C2410C] px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#9A3412]"
-              >
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button type="button" onClick={() => scrollToId('booking-panel')} className="btn-glow">
                 Start Booking
               </button>
-              <button
-                type="button"
-                onClick={() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' })}
-                className="inline-flex min-h-[44px] items-center rounded-xl border border-white/25 px-6 py-3 text-sm font-bold text-white hover:bg-white/10"
-              >
+              <button type="button" onClick={() => scrollToId('how-it-works')} className="btn-ghost-dark">
                 How It Works
               </button>
             </div>
           </div>
-
-          <div className="flex justify-center lg:col-span-6">
+          <div className="lg:col-span-6">
             <img
               src={yatrasetuHero}
+              srcSet={`${yatrasetuHeroSmall} 800w, ${yatrasetuHero} 1200w`}
+              sizes="(min-width: 1024px) 620px, 260px" /* small on purpose: enough for the sharp screen of a phone */
+              {...{ fetchpriority: 'high' }}
               alt="YatraSetu Travels train, flight and bus booking assistance"
-              className="max-h-44 w-full object-contain sm:max-h-64 lg:max-h-72"
+              width={1200}
+              height={649}
+              className="animate-fade-up mx-auto h-auto w-full max-w-[760px]"
             />
           </div>
         </div>
       </section>
 
-      {/* Floating Smart Booking Panel */}
-      <section id="booking-panel" className="scroll-mt-20 mx-auto -mt-10 max-w-6xl px-4 sm:px-6">
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 shadow-sm sm:p-6">
-          <div className="mb-4 flex flex-wrap gap-2 border-b border-[#E2E8F0] pb-3" role="tablist" aria-label="Travel service">
+      <section id="booking-panel" aria-label="Request a booking" className="relative mx-auto -mt-16 max-w-6xl scroll-mt-24 px-4 sm:px-6">
+        <form onSubmit={handleStartBooking} className={serviceTab === 'ridemate' ? 'rounded-2xl bg-white shadow-lift' : 'pass'}>
+          <div className="min-w-0 p-4 sm:p-7">
+            <div className="mb-5 grid grid-cols-4 border-b border-slate-200 sm:flex" role="tablist" aria-label="Travel service">
             {[
               { id: 'train', label: 'Train', icon: Train },
               { id: 'flight', label: 'Flight', icon: Plane },
@@ -184,8 +180,8 @@ export default function HomePage() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => { if (t.id === 'ridemate' && isRideMateEnabled()) return navigate('/ridemate'); setServiceTab(t.id); setFormError(''); }}
-                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
-                    active ? 'bg-[#0B1739] text-white' : 'bg-slate-100 text-[#475569] hover:bg-slate-200'
+                  className={`inline-flex min-h-[44px] flex-col items-center gap-1 border-b-[3px] px-1 py-2 text-sm font-semibold transition-colors sm:flex-row sm:gap-2 sm:px-4 sm:text-base ${
+                    active ? 'border-action-700 text-ink' : 'border-transparent text-slate-600 hover:text-ink'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -195,187 +191,161 @@ export default function HomePage() {
             })}
           </div>
 
-          {serviceTab === 'ridemate' ? (
-            <div className="rounded-2xl bg-slate-50 p-5 text-center">
-              <p className="text-sm font-bold text-[#0B1739]">YatraSetu RideMate is Coming Soon</p>
-              <p className="mt-1 text-xs text-[#475569]">Community ride-sharing for two-wheelers and four-wheelers is currently under development.</p>
-            </div>
-          ) : (
-            <form onSubmit={handleStartBooking} className="space-y-4">
-              {serviceTab === 'train' ? (
-                <div className="flex flex-wrap gap-2">
+            {serviceTab === 'ridemate' ? (
+              <div className="py-4">
+                <p className="text-lg font-semibold text-ink">YatraSetu RideMate is Coming Soon</p>
+                <p className="mt-1 text-slate-600">Community ride-sharing for two-wheelers and four-wheelers is currently under development.</p>
+              </div>
+            ) : (
+              <>
+                <div className="grid items-end gap-x-3 gap-y-4 md:grid-cols-[minmax(0,1fr)_44px_minmax(0,1fr)]">
+                  <div>
+                    <label htmlFor="home-origin" className="block text-sm font-medium text-slate-600">From</label>
+                    <input id="home-origin" type="text" value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Origin city or station" className={ROUTE_INPUT} />
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setBookingType('normal')}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold ${bookingType === 'normal' ? 'bg-orange-100 text-[#C2410C]' : 'bg-slate-100 text-[#475569]'}`}
+                    aria-label="Swap origin and destination"
+                    onClick={() => { setOrigin(destination); setDestination(origin); }}
+                    className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 text-ink transition-colors hover:border-ink hover:bg-slate-50"
                   >
-                    Normal booking
+                    <ArrowLeftRight className="h-4 w-4 rotate-90 md:rotate-0" aria-hidden="true" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setBookingType('tatkal')}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold ${bookingType === 'tatkal' ? 'bg-orange-100 text-[#C2410C]' : 'bg-slate-100 text-[#475569]'}`}
-                  >
-                    Tatkal booking
-                  </button>
-                </div>
-              ) : null}
-
-              <div className="grid gap-3 lg:grid-cols-12">
-                <div className="lg:col-span-3">
-                  <label htmlFor="home-origin" className="block text-xs font-semibold text-[#475569]">From</label>
-                  <input id="home-origin" type="text" value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Origin city or station" className="mt-1 w-full rounded-xl border border-[#E2E8F0] px-3 py-2.5 text-sm" />
-                </div>
-                <div className="flex items-end justify-center lg:col-span-1">
-                  <button type="button" aria-label="Swap origin and destination" onClick={() => { setOrigin(destination); setDestination(origin); }} className="min-h-[44px] rounded-xl border border-[#E2E8F0] p-2.5 text-[#0B1739] hover:bg-slate-50">
-                    <ArrowLeftRight className="h-4 w-4" />
-                  </button>
-                </div>
-                <div className="lg:col-span-3">
-                  <label htmlFor="home-destination" className="block text-xs font-semibold text-[#475569]">To</label>
-                  <input id="home-destination" type="text" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Destination city or station" className="mt-1 w-full rounded-xl border border-[#E2E8F0] px-3 py-2.5 text-sm" />
-                </div>
-                <div className="lg:col-span-2">
-                  <label htmlFor="home-date" className="block text-xs font-semibold text-[#475569]">Journey date</label>
-                  <input id="home-date" type="date" min={todayStr} value={travelDate} onChange={(e) => setTravelDate(e.target.value)} className="mt-1 w-full rounded-xl border border-[#E2E8F0] px-3 py-2.5 text-sm" />
-                </div>
-                <div className="lg:col-span-3">
-                  <span className="block text-xs font-semibold text-[#475569]">Passengers</span>
-                  <div className="mt-1 flex items-center justify-between rounded-xl border border-[#E2E8F0] px-3 py-1.5">
-                    <button type="button" aria-label="Decrease passengers" onClick={() => setPassengers((p) => Math.max(1, p - 1))} disabled={passengers <= 1} className="rounded-lg p-1.5 disabled:opacity-40"><Minus className="h-4 w-4" /></button>
-                    <span className="text-sm font-bold">{passengers}</span>
-                    <button type="button" aria-label="Increase passengers" onClick={() => setPassengers((p) => Math.min(9, p + 1))} disabled={passengers >= 9} className="rounded-lg p-1.5 disabled:opacity-40"><Plus className="h-4 w-4" /></button>
+                  <div>
+                    <label htmlFor="home-destination" className="block text-sm font-medium text-slate-600">To</label>
+                    <input id="home-destination" type="text" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Destination city or station" className={ROUTE_INPUT} />
                   </div>
                 </div>
-              </div>
 
-              {formError ? <div className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-[#DC2626]">{formError}</div> : null}
+                {formError ? <div role="alert" className="mt-5 rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{formError}</div> : null}
+              </>
+            )}
+          </div>
 
-              <div className="flex justify-end">
-                <button type="submit" className="min-h-[44px] w-full rounded-xl bg-[#C2410C] px-6 py-3 text-sm font-bold text-white hover:bg-[#9A3412] sm:w-auto">
-                  Start Booking
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      </section>
-
-{/* Trust & Service Highlights */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {TRUST_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div key={item.title} className="rounded-lg border border-[#E2E8F0] bg-white p-4">
-                <Icon className="h-5 w-5 text-[#FB923C]" />
-                <h3 className="mt-2.5 text-sm font-bold text-[#0B1739]">{item.title}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#475569]">{item.desc}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Our Services */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <div className="mb-8 text-center">
-          <h2 className="text-2xl font-extrabold text-[#0B1739] sm:text-3xl">Travel your way</h2>
-          <p className="mt-2 text-sm text-[#475569]">One platform for your everyday journeys and last-minute travel needs.</p>
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {SERVICES.map((s) => {
-            const Icon = s.icon;
-            return (
-              <div key={s.title} className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+          {serviceTab === 'ridemate' ? null : (
+            <div className="pass-stub flex flex-col justify-between gap-5 p-4 pt-6 sm:p-7">
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
                 <div>
-                  <div className="inline-flex rounded-xl bg-orange-50 p-3 text-[#FB923C]">
-                    <Icon className="h-6 w-6" />
+                  <label htmlFor="home-date" className="block text-sm font-medium text-slate-600">Journey date</label>
+                  <input id="home-date" type="date" min={todayStr} value={travelDate} onChange={(e) => setTravelDate(e.target.value)} className="mt-1.5 h-12 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base text-ink" />
+                </div>
+                <div>
+                  <span className="block text-sm font-medium text-slate-600">Passengers</span>
+                  <div className="mt-1.5 flex h-12 items-center justify-between rounded-lg border border-slate-300 px-1">
+                    <button type="button" aria-label="Decrease passengers" onClick={() => setPassengers((p) => Math.max(1, p - 1))} disabled={passengers <= 1} className="inline-flex h-10 w-10 items-center justify-center rounded-md hover:bg-slate-100 disabled:opacity-40"><Minus className="h-4 w-4" /></button>
+                    <span className="text-lg font-semibold tabular-nums" aria-live="polite">{passengers}</span>
+                    <button type="button" aria-label="Increase passengers" onClick={() => setPassengers((p) => Math.min(9, p + 1))} disabled={passengers >= 9} className="inline-flex h-10 w-10 items-center justify-center rounded-md hover:bg-slate-100 disabled:opacity-40"><Plus className="h-4 w-4" /></button>
                   </div>
-                  <h3 className="mt-4 text-base font-extrabold text-[#0B1739]">{s.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#475569]">{s.desc}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleServiceCardClick(s)}
-                  className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#0B1739] px-4 py-2 text-xs font-bold text-white hover:bg-[#142650]"
-                >
-                  Request Booking
-                </button>
               </div>
-            );
-          })}
-        </div>
+              <button type="submit" className="btn-primary min-h-[48px] w-full text-base">
+                Start Booking
+              </button>
+            </div>
+          )}
+        </form>
+        <p className="mt-4 text-center text-sm text-slate-600">
+          You pay only after reviewing your quotation.
+        </p>
       </section>
 
-      {/* How It Works */}
-      <section id="how-it-works" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-        <h2 className="mb-8 text-center text-2xl font-extrabold text-[#0B1739] sm:text-3xl">How It Works</h2>
-        <div className="relative grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="pointer-events-none absolute left-12 right-12 top-10 hidden h-0.5 bg-[#E2E8F0] lg:block" aria-hidden="true" />
-          {STEPS.map((st) => {
-            const StepIcon = st.icon;
-            return (
-              <div key={st.step} className="relative rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-[#FB923C]">
-                    <StepIcon className="h-5 w-5" />
+      <section className="mx-auto max-w-7xl px-4 pb-8 pt-20 sm:px-6 sm:pt-28">
+        <div className="grid gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <h2 className="display-title">Travel your way</h2>
+            <p className="mt-3 max-w-sm text-lg leading-relaxed text-slate-600">One platform for your train, flight and bus journeys.</p>
+          </div>
+          <ul className="divide-y divide-slate-200 border-y border-slate-200 lg:col-span-8">
+            {SERVICES.map((s) => {
+              const Icon = s.icon;
+              return (
+                <li key={s.title} className="grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-4 gap-y-4 py-6 sm:grid-cols-[56px_minmax(0,1fr)_auto] sm:gap-x-6">
+                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-ink text-glow sm:h-14 sm:w-14">
+                    <Icon className="h-6 w-6" aria-hidden="true" />
                   </span>
-                  <span className="rounded-full bg-[#0B1739] px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider text-white">STEP {st.step}</span>
-                </div>
-                <h3 className="mt-4 text-base font-extrabold text-[#0B1739]">{st.title}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#475569]">{st.desc}</p>
-              </div>
-            );
-          })}
+                  <div>
+                    <h3 className="text-xl font-semibold text-ink">{s.title}</h3>
+                    <p className="mt-1 leading-relaxed text-slate-600">{s.desc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Request Booking: ${s.title}`}
+                    onClick={() => handleServiceCardClick(s)}
+                    className="btn-secondary col-start-2 min-h-[44px] justify-self-start sm:col-start-3"
+                  >
+                    Request Booking
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </section>
 
-      {/* RideMate Promotional Section */}
+      <section id="how-it-works" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-24">
+        <h2 className="display-title">How It Works</h2>
+        <ol className="mt-10 grid lg:grid-cols-4">
+          {STEPS.map((st, i) => {
+            const StepIcon = st.icon;
+            const last = i === STEPS.length - 1;
+            return (
+              <li key={st.step} className="relative pb-10 pl-20 last:pb-0 lg:pb-0 lg:pl-0 lg:pr-8">
+                {last ? null : <span aria-hidden="true" className="absolute bottom-0 left-[27px] top-14 w-0.5 bg-slate-300 lg:bottom-auto lg:left-14 lg:right-0 lg:top-[27px] lg:h-0.5 lg:w-auto" />}
+                <span className={`absolute left-0 top-0 inline-flex h-14 w-14 items-center justify-center rounded-full border-2 lg:relative ${last ? 'border-action-700 bg-action-700 text-white' : 'border-ink bg-white text-ink'}`}>
+                  <StepIcon className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <h3 className="text-xl font-semibold text-ink lg:mt-6">{st.title}</h3>
+                <p className="mt-2 leading-relaxed text-slate-600">{st.desc}</p>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      <section className="border-y border-slate-200 bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
+          <h2 className="display-title">Why Choose YatraSetu</h2>
+          <dl className="mt-10 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-6">
+            {TRUST_ITEMS.map((item, i) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.title} className={i < 2 ? 'lg:col-span-3' : 'lg:col-span-2'}>
+                  <dt className={`flex items-center gap-3 font-display font-semibold text-ink ${i < 2 ? 'text-2xl' : 'text-lg'}`}>
+                    <Icon className={`shrink-0 text-action-700 ${i < 2 ? 'h-7 w-7' : 'h-5 w-5'}`} aria-hidden="true" />
+                    {item.title}
+                  </dt>
+                  <dd className="mt-2 max-w-md leading-relaxed text-slate-600">{item.desc}</dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+      </section>
+
       <RideMatePromoBanner />
 
-      {/* Why Choose YatraSetu */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <h2 className="mb-6 text-center text-2xl font-extrabold text-[#0B1739] sm:text-3xl">Why Choose YatraSetu</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            { icon: Headphones, title: 'Personalized booking assistance' },
-            { icon: FileCheck2, title: 'Transparent quotations' },
-            { icon: Clock, title: 'Booking status tracking' },
-            { icon: Ticket, title: 'Digital ticket management' },
-            { icon: RefreshCw, title: 'Refund tracking' },
-            { icon: ShieldCheck, title: 'Customer support' },
-          ].map((b) => {
-            const Icon = b.icon;
-            return (
-              <div key={b.title} className="flex items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#059669]" />
-                <Icon className="h-4 w-4 shrink-0 text-[#0B1739]" />
-                <span className="text-sm font-bold text-[#0F172A]">{b.title}</span>
-              </div>
-            );
-          })}
+      <section id="faq" className="mx-auto grid max-w-7xl scroll-mt-20 gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <h2 className="display-title">Frequently Asked Questions</h2>
+          <p className="mt-3 text-lg text-slate-600">
+            Need something else? <Link to="/contact" className="font-semibold text-action-700 underline underline-offset-4 hover:text-action-800">Contact us</Link>
+          </p>
         </div>
-      </section>
-
-      {/* FAQ Accordion */}
-      <section id="faq" className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-        <h2 className="mb-6 text-center text-2xl font-extrabold text-[#0B1739] sm:text-3xl">Frequently Asked Questions</h2>
-        <div className="space-y-3">
+        <div className="divide-y divide-slate-200 border-y border-slate-200 lg:col-span-8">
           {FAQS.map((item, idx) => {
             const open = openFaq === idx;
             return (
-              <div key={item.q} className="rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
+              <div key={item.q}>
                 <button
                   type="button"
                   aria-expanded={open}
                   onClick={() => setOpenFaq(open ? -1 : idx)}
-                  className="flex min-h-[44px] w-full items-center justify-between px-5 py-4 text-left text-sm font-bold text-[#0B1739]"
+                  className="flex min-h-[60px] w-full items-center justify-between gap-4 py-4 text-left text-lg font-semibold text-ink hover:text-action-700"
                 >
                   <span>{item.q}</span>
-                  <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+                  <ChevronDown aria-hidden="true" className={`h-5 w-5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
                 </button>
-                {open ? <div className="border-t border-[#E2E8F0] px-5 py-3 text-xs leading-relaxed text-[#475569]">{item.a}</div> : null}
+                {open ? <p className="motion-enter max-w-2xl pb-6 leading-relaxed text-slate-600">{item.a}</p> : null}
               </div>
             );
           })}

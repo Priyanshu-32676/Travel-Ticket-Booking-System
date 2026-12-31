@@ -7,7 +7,7 @@ export default function ErrorState({
 }) {
   return (
     <div
-      className="rounded-lg border border-red-200 bg-red-50 p-5 text-red-900"
+      className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-900"
       role="alert"
     >
       <div className="flex items-start gap-3">

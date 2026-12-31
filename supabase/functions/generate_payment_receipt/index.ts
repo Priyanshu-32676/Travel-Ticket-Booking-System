@@ -8,11 +8,18 @@ function matches(a: string, b: string) {
   if (!x.length || x.length !== y.length) return false;
   let diff = 0; for (let i=0;i<x.length;i++) diff |= x[i]^y[i]; return diff === 0;
 }
+// The scheduler sends the Vault secret. RECEIPT_WORKER_SECRET is optional and, when set to
+// the same value, also lets the capture handler start the worker without waiting a minute.
 Deno.serve(async req => {
-  if (req.method !== 'POST') return json({ error:'METHOD_NOT_ALLOWED' },405);
-  if (!matches(req.headers.get('x-receipt-worker-secret') || '', Deno.env.get('RECEIPT_WORKER_SECRET') || ''))
-    return json({ error:'UNAUTHORIZED' },401);
-  const admin = createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  if (req.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
+  const provided = req.headers.get('x-receipt-worker-secret') || '';
+  if (provided.length < 32 || provided.length > 256) return json({ error: 'UNAUTHORIZED' }, 401);
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  if (!matches(provided, Deno.env.get('RECEIPT_WORKER_SECRET') || '')) {
+    const { data: allowed, error: checkError } = await admin.rpc('check_receipt_worker_secret', { p_secret: provided });
+    if (checkError) return json({ error: 'AUTH_CHECK_FAILED' }, 503);
+    if (allowed !== true) return json({ error: 'UNAUTHORIZED' }, 401);
+  }
   try {
     const signer = await loadSigner(Deno.env.get('RECEIPT_SIGNING_PRIVATE_KEY') || '',
       Deno.env.get('RECEIPT_SIGNING_PUBLIC_KEY') || '',Deno.env.get('RECEIPT_SIGNING_KEY_ID') || '');

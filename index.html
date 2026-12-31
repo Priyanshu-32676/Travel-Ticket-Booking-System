@@ -2,12 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <meta name="theme-color" content="#0B1739" />
+    <meta name="description" content="Personal booking assistance for train, flight and bus journeys across India. Review a clear quotation before you pay." />
+    <meta property="og:title" content="YatraSetu Travels" />
+    <meta property="og:description" content="Personal booking assistance for train, flight and bus journeys. Review a clear quotation before you pay." />
+    <meta property="og:type" content="website" />
     <title>YatraSetu Travels</title>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased">
-    <div id="root"></div>
+    <div id="root"><p role="status" class="flex min-h-[70vh] items-center justify-center text-sm text-slate-600">Loading...</p></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

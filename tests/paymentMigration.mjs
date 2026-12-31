@@ -12,7 +12,7 @@ CREATE TABLE auth.users(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email tex
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS
   $$ SELECT nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
 CREATE TABLE storage.buckets(id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-CREATE TABLE storage.objects(id uuid DEFAULT gen_random_uuid(), bucket_id text, name text);
+CREATE TABLE storage.objects(id uuid DEFAULT gen_random_uuid(), bucket_id text, name text, created_at timestamptz default now());
 `);
 const dir = 'supabase/migrations';
 for (const file of (await readdir(dir)).filter(f => f.endsWith('.sql')).sort()) {
@@ -87,6 +87,18 @@ if (!process.exitCode) {
   await query("SELECT public.sync_razorpay_refund('pay_test',11000,'refunded')");
   assert.equal((await query("SELECT gateway_refund_state AS state FROM public.payments WHERE utr_number='pay_test'")).state, 'refunded');
   assert.equal((await query(`SELECT status FROM public.bookings WHERE id='${booking}'`)).status, 'refunded');
+  const secret = 'a'.repeat(64);
+  await db.exec('CREATE SCHEMA vault; CREATE TABLE vault.decrypted_secrets(name text, decrypted_secret text);');
+  const allowed = async value => (await query(`SELECT public.check_receipt_worker_secret(${value}) AS ok`)).ok;
+  assert.equal(await allowed(`'${secret}'`), false, 'a missing Vault secret must never authorize');
+  await db.exec(`INSERT INTO vault.decrypted_secrets VALUES ('receipt_worker_secret','${secret}'); SET ROLE service_role;`);
+  assert.equal(await allowed(`'${secret}'`), true);
+  assert.equal(await allowed(`'${'b'.repeat(64)}'`), false);
+  assert.equal(await allowed("''"), false);
+  assert.equal(await allowed('NULL'), false);
+  await query(`SELECT booking_id,customer_id,status,gateway_provider FROM public.payments LIMIT 1`);
+  await assert.rejects(() => db.exec("UPDATE public.payments SET status='rejected'"));
+  await db.exec('RESET ROLE;');
   await db.exec(`GRANT USAGE ON SCHEMA auth TO authenticated; SET ROLE authenticated;
     SELECT set_config('request.jwt.claim.sub','${other}',false);`);
   assert.equal((await query("SELECT count(*)::int AS n FROM public.payment_receipts")).n, 0);
@@ -94,6 +106,7 @@ if (!process.exitCode) {
   await assert.rejects(() => query("SELECT public.claim_payment_receipts(1)"));
   await assert.rejects(() => query("SELECT public.claim_signed_documents(1)"));
   await assert.rejects(() => query("SELECT * FROM public.signed_receipt_documents"));
+  await assert.rejects(() => query(`SELECT public.check_receipt_worker_secret('${secret}')`), /permission denied/);
   await db.exec(`RESET ROLE; SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub','${customer}',false);`);
   assert.equal((await query("SELECT count(*)::int AS n FROM public.payment_receipts")).n, 1);
   const history = await query("SELECT public.payment_history(false) AS result");
