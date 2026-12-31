@@ -29,6 +29,7 @@ Deno.serve(async req => {
     if (error) throw new Error('CLAIM_FAILED');
     let completed = 0;
     for (const row of rows || []) {
+      let phase = 'payment_check';
       try {
         const { data: payment, error: paymentError } = await admin.from('payments')
           .select('status,gateway_provider,utr_number,amount,currency').eq('id',row.payment_id).single();
@@ -49,6 +50,7 @@ Deno.serve(async req => {
           if (refundError || refund?.status !== 'REFUNDED' || Number(refund.approved_paise) !== Number(row.amount_paise))
             throw new Error('INVALID_REFUND');
         }
+        phase = 'render_pdf';
         const signedAt = row.signed_at ? new Date(row.signed_at).toISOString() : new Date().toISOString();
         const keyId = row.key_id || signer.id;
         const path = 'signed/' + row.id + '/' + row.receipt_number + '.pdf';
@@ -66,31 +68,39 @@ Deno.serve(async req => {
         if (!bytes) bytes = await renderSignedReceipt(row.document_type,row.snapshot,{
           receiptNumber:row.receipt_number,token:row.verification_token,signedAt,keyId
         });
+        phase = 'hash_pdf';
         const hash = await sha256(bytes);
         if (row.pdf_hash) {
           if (hash !== row.pdf_hash) throw new Error('STAGED_DOCUMENT_MISMATCH');
         } else {
+          phase = 'sign_payload';
           const record = {...row,signed_at:signedAt,key_id:keyId,pdf_hash:hash};
           const signature = await signer.sign(record);
           if (!await verifyRecord(record,signature,signer.publicKey)) throw new Error('SIGNATURE_FAILED');
+          phase = 'stage_signature';
           const { data: staged, error: stageError } = await admin.rpc('stage_signed_document',{
             p_id:row.id,p_lease:row.lease_token,p_hash:hash,p_signature:signature,p_key:keyId,p_signed:signedAt
           });
           if (stageError || !staged) throw new Error('STAGE_FAILED');
         }
+        phase = 'storage_upload';
         const { error: uploadError } = await admin.storage.from('payment-receipts')
           .upload(path,bytes,{contentType:'application/pdf',upsert:false});
         if (uploadError) {
           const { data: existing } = await admin.storage.from('payment-receipts').download(path);
           if (!existing || await sha256(new Uint8Array(await existing.arrayBuffer())) !== hash) throw new Error('UPLOAD_FAILED');
         }
+        phase = 'issue_record';
         const { data: done, error: finishError } = await admin.rpc('finish_signed_document',{
           p_id:row.id,p_lease:row.lease_token,p_path:path,p_size:bytes.length
         });
         if (finishError || !done) throw new Error('FINISH_FAILED');
         completed++;
-      } catch {
+      } catch (error) {
         await admin.rpc('retry_signed_document',{p_id:row.id,p_lease:row.lease_token});
+        const detail = error instanceof Error && ['UNSUPPORTED_RECEIPT_CHARACTER','SIGNATURE_FAILED',
+          'STAGE_FAILED','STAGED_DOCUMENT_MISMATCH','INVALID_SIGNING_RECORD'].includes(error.message) ? ':' + error.message : '';
+        await admin.from('receipt_document_events').insert({document_id:row.id,action:'issuance_failure',reason:phase+detail});
       }
     }
     return json({completed});

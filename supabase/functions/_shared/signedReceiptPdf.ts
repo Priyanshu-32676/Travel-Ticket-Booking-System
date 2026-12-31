@@ -34,7 +34,8 @@ export async function renderSignedReceipt(kind: string, s: Record<string, any>, 
   const continued: {label:string; value:string}[] = [];
   function runs(value: string) {
     const out: { text: string; font: PDFFont }[] = [];
-    for (const c of value.replace(/[\r\n\t]/g,' ')) {
+    // Intl output can contain narrow or non-breaking spaces across runtimes.
+    for (const c of value.replace(/\s/gu,' ')) {
       const f = fonts.find(x => x.chars.has(c.codePointAt(0)!));
       if (!f) throw new Error('UNSUPPORTED_RECEIPT_CHARACTER');
       const font = f.font, text = c;
