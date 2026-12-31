@@ -3,7 +3,7 @@
 import { postgis } from '@electric-sql/pglite-postgis';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
-import { BOOTSTRAP, cacheRoute, migrations } from './ridemate_bootstrap.mjs';
+import { BOOTSTRAP, cacheRoute, licence, memberPapers, migrations, vehiclePapers } from './ridemate_bootstrap.mjs';
 
 const db = new PGlite({ extensions: { postgis } });
 await db.exec(BOOTSTRAP);
@@ -22,7 +22,7 @@ const ok = (m) => console.log(`PASS: ${m}`);
 
 for (const [u, n] of [[DRIVER, 'Dev Kumar'], [ANITA, 'Anita Rao'], [BALA, 'Bala S'], [CHITRA, 'Chitra N'], [OUTSIDER, 'Omar Z'], [ADMIN, 'Admin One']]) {
   await root('INSERT INTO auth.users (id, email, email_confirmed_at) VALUES ($1, $2, now())', [u, `${u}@example.com`]);
-  await root('INSERT INTO public.profiles (id, full_name, phone) VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name', [u, n, '9999999999']);
+  await root('INSERT INTO public.profiles (id, full_name, phone) VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name, phone = EXCLUDED.phone', [u, n, '9999999999']);
 }
 await root(`INSERT INTO public.user_roles (user_id, role) VALUES ($1, 'admin') ON CONFLICT (user_id) DO UPDATE SET role = 'admin'`, [ADMIN]);
 
@@ -41,29 +41,17 @@ ok('features start off; only a designated reviewer can switch them, with a recor
 for (const u of [DRIVER, ANITA, BALA, CHITRA, OUTSIDER]) {
   await call(u, `public.register_ride_member($1, 'v1', true, true)`, [(await root('SELECT full_name FROM public.profiles WHERE id = $1', [u]))[0].full_name]);
   if (u === DRIVER) await fails(ADMIN, `public.review_ride_membership('${u}', 'active', 'ok')`, /IDENTITY_REQUIRED/);
-  await root(`INSERT INTO public.ride_documents (owner_id, doc_category, file_path, file_name, mime_type, file_size, status) VALUES ('${u}', 'identity_age', gen_random_uuid()::text, 'i.pdf', 'application/pdf', 10, 'approved')`);
+  await db.exec(memberPapers(u));
+  // A confirmed phone is part of the membership now, so approval without it is refused.
+  await root('UPDATE public.ride_members SET phone_verified_at = NULL WHERE user_id = $1', [u]);
+  await fails(ADMIN, `public.review_ride_membership('${u}', 'active', 'ok')`, /ITEMS_REQUIRED: Still missing: phone number/);
+  await call(ADMIN, `public.confirm_ride_member_phone('${u}', 'Called and matched')`);
+  assert.equal((await call(u, 'public.get_ride_eligibility()')).passenger_eligible, false);
   await call(ADMIN, `public.review_ride_membership('${u}', 'active', 'ok')`);
 }
-assert.equal((await call(ANITA, 'public.get_ride_eligibility()')).passenger_eligible, false);
-for (const u of [DRIVER, ANITA, BALA, CHITRA, OUTSIDER]) await call(ADMIN, `public.confirm_ride_member_phone('${u}', 'Called and matched')`);
 assert.equal((await call(ANITA, 'public.get_ride_eligibility()')).passenger_eligible, true);
 await fails(ANITA, `public.confirm_ride_member_phone('${ANITA}', 'myself please')`, /FORBIDDEN_ROLE/);
-ok('members become eligible only after a reviewer confirms the phone number');
-
-// The upload function works as service_role, which has no rights of its own on these tables. It may do exactly this and nothing more.
-await db.exec('ALTER ROLE service_role BYPASSRLS; BEGIN; SET ROLE service_role;');
-assert.equal((await root('SELECT user_id FROM public.ride_reviewers WHERE is_active = true AND revoked_at IS NULL LIMIT 1')).length, 1);
-const [uploaded] = await root(`INSERT INTO public.ride_documents (owner_id, vehicle_id, doc_category, file_path, file_name, mime_type, file_size, expires_at)
-  VALUES ($1, NULL, 'driving_licence', 'up/1.pdf', '1.pdf', 'application/pdf', 10, '2030-01-01') RETURNING id, status`, [ANITA]);
-assert.equal(uploaded.status, 'pending');
-for (const sql of [`UPDATE public.ride_documents SET status = 'approved'`, 'DELETE FROM public.ride_documents', 'SELECT file_path FROM public.ride_documents',
-  `INSERT INTO public.ride_documents (owner_id, doc_category, file_path, file_name, mime_type, file_size, status) VALUES ('${ANITA}', 'rc', 'up/2.pdf', '2.pdf', 'application/pdf', 10, 'approved')`]) {
-  await db.exec('SAVEPOINT s');
-  await assert.rejects(() => root(sql), /permission denied/);
-  await db.exec('ROLLBACK TO s');
-}
-await db.exec('ROLLBACK; RESET ROLE;');
-ok('the upload function can save a document as pending, and cannot approve, read, change or delete one');
+ok('members become eligible only after a reviewer confirms the phone number and approves the membership');
 
 // --- Publishing. Vijayawada -> Hyderabad, passing Suryapet and Nalgonda side.
 const P = { vja: [16.5062, 80.648], sur: [17.14, 79.62], nal: [17.2, 79.2], hyd: [17.385, 78.4867] };
@@ -71,7 +59,6 @@ const line = [P.vja, [16.85, 80.1], P.sur, P.nal, P.hyd];
 const reg = async (type, no, cap) => (await call(DRIVER, `public.register_ride_vehicle('${type}', 'Maruti', 'Dzire', '${no}', 'White', 'Petrol', ${cap})`)).vehicle_id;
 const car = await reg('sedan', 'AP39CD5678', 5);
 const bike = await reg('motorcycle', 'AP39AB1234', 2);
-for (const v of [car, bike]) await call(ADMIN, `public.review_ride_vehicle('${v}', 'approved', 'ok')`);
 
 async function draft({ vehicle = car, seats = 2, hours = 5, instant = false } = {}) {
   const r = await call(DRIVER, `public.create_ride($1, 'Benz Circle', 'Benz Circle, Vijayawada', $2, $3, 'Ameerpet', 'Ameerpet, Hyderabad', $4, $5,
@@ -81,6 +68,8 @@ async function draft({ vehicle = car, seats = 2, hours = 5, instant = false } = 
   return r.ride_id;
 }
 await cacheRoute(db, line);
+await fails(DRIVER, `public.create_ride('${car}', 'A', 'A', 16.5, 80.6, 'B', 'B', 17.3, 78.4, now() + interval '5 hours', 1, 2)`, /FORBIDDEN_VEHICLE/);
+await root(`UPDATE public.ride_vehicles SET verification_status = 'approved'`); // even then the papers below are asked for
 const ride = await draft();
 // The browser cannot supply its own route or its own distance.
 await call(DRIVER, 'public.configure_ride($1, $2, $3)', [ride, { coordinates: [P.hyd, P.vja], duration_seconds: 60 }, { pickup_state: 'Andhra Pradesh', destination_state: 'Telangana', luggage_allowance: 'medium' }]);
@@ -94,13 +83,18 @@ assert.equal((await as(DRIVER, 'SELECT stop_name FROM public.ride_stops WHERE ri
 await assert.rejects(() => call(DRIVER, 'public.configure_ride($1, NULL, $2)', [ride, { stops: 'x' }]), /VALIDATION_ERROR/);
 await assert.rejects(() => call(ANITA, 'public.configure_ride($1, $2, $3)', [ride, { coordinates: line, duration_seconds: 16200 }, {}]), /NOT_FOUND/);
 await fails(DRIVER, `public.publish_ride('${ride}')`, /DRIVER_NOT_READY/);
-const doc = (cat, v, exp) => root(`INSERT INTO public.ride_documents (owner_id, vehicle_id, doc_category, file_path, file_name, mime_type, file_size, status, expires_at)
-  VALUES ($1, $2, $3, gen_random_uuid()::text, 'd.pdf', 'application/pdf', 10, 'approved', CURRENT_DATE + $4::int)`, [DRIVER, v, cat, exp]);
-await doc('driving_licence', null, 400);
-for (const v of [car, bike]) await doc('rc', v, 400);
-await doc('insurance', car, -1);
+await db.exec(licence(DRIVER));
+const approveCar = (v) => call(ADMIN, `public.review_ride_vehicle('${v}', 'approved', 'ok')`);
+await db.exec(vehiclePapers(DRIVER, car, { only: ['rc', 'pollution', 'front', 'rear', 'side'] }));
+await db.exec(vehiclePapers(DRIVER, car, { only: ['insurance'], days: -1 }));
+await root(`UPDATE public.ride_vehicles SET verification_status = 'pending' WHERE id = $1`, [car]);
+await assert.rejects(() => approveCar(car), /ITEMS_REQUIRED: Still missing: insurance/);
+await root(`UPDATE public.ride_vehicles SET verification_status = 'approved' WHERE id = $1`, [car]);
 await fails(DRIVER, `public.publish_ride('${ride}')`, /DRIVER_NOT_READY/);
-for (const v of [car, bike]) await doc('insurance', v, 400);
+await root(`UPDATE public.ride_vehicles SET verification_status = 'pending'`);
+await db.exec(vehiclePapers(DRIVER, car, { only: ['insurance'] }));
+await db.exec(vehiclePapers(DRIVER, bike));
+for (const v of [car, bike]) await approveCar(v);
 await fails(DRIVER, `public.publish_ride('${ride}')`, /REGION_DISABLED/);
 await call(ADMIN, `public.set_ride_region('Andhra Pradesh', true, true, true, true, 'Pilot approved by counsel')`);
 await call(ADMIN, `public.set_ride_region('Telangana', true, false, true, true, 'Pilot approved by counsel')`);
@@ -387,10 +381,10 @@ await assert.rejects(() => wishFor(OUTSIDER, null, 500, 'none'), /LIMIT_REACHED/
 ok('a request keeps its choices, reaches only drivers who fit, and an invitation can be declined once');
 
 const notices = (u) => root('SELECT title t, body b FROM public.ride_notifications WHERE user_id = $1 ORDER BY created_at DESC, id', [u]);
-assert.ok((await notices(DRIVER)).some((n) => n.t === 'Membership approved') && (await notices(DRIVER)).some((n) => n.b === 'Your Maruti Dzire is approved.'));
+assert.ok((await notices(DRIVER)).some((n) => n.t === 'You are a verified member') && (await notices(DRIVER)).some((n) => n.b === 'Your Maruti Dzire is approved.'));
 const [{ id: photo }] = await root(`INSERT INTO public.ride_documents (owner_id, doc_category, file_path, file_name, mime_type, file_size) VALUES ($1, 'identity_age', 'again', 'i.pdf', 'application/pdf', 10) RETURNING id`, [BALA]);
 await call(ADMIN, `public.review_ride_document('${photo}', 'rejected', 'The photo is blurred')`);
-assert.ok((await notices(BALA)).some((n) => n.t === 'Changes needed' && n.b === 'Your identity and age proof was not approved. Reason: The photo is blurred'));
+assert.ok((await notices(BALA)).some((n) => n.t === 'Changes needed: identity proof' && n.b === 'Your identity proof was not approved. Reason: The photo is blurred'));
 await root(`UPDATE public.ride_members SET membership_status = 'rejected', identity_verification_status = 'rejected' WHERE user_id = $1`, [OUTSIDER]);
 await root(`UPDATE public.ride_vehicles SET verification_status = 'rejected', rejection_reason = 'Plate not readable' WHERE id = $1`, [bike]);
 const send = (owner, cat, vehicle = null) => root(`INSERT INTO public.ride_documents (owner_id, doc_category, file_path, file_name, mime_type, file_size, vehicle_id) VALUES ($1, $2, gen_random_uuid()::text, 'i.pdf', 'application/pdf', 10, $3)`, [owner, cat, vehicle]);
@@ -402,6 +396,7 @@ await root(`UPDATE public.ride_members SET membership_status = 'suspended' WHERE
 await send(OUTSIDER, 'identity_age');
 assert.equal((await root('SELECT membership_status m FROM public.ride_members WHERE user_id = $1', [OUTSIDER]))[0].m, 'suspended', 'a suspended member cannot get back in with an upload');
 await root(`UPDATE public.ride_members SET membership_status = 'active', identity_verification_status = 'approved' WHERE user_id = $1`, [OUTSIDER]);
+await root(`DELETE FROM public.ride_documents WHERE status = 'pending' OR id = $1`, [photo]);
 await root(`UPDATE public.ride_vehicles SET verification_status = 'approved' WHERE id = $1`, [bike]);
 ok('a corrected document sends a refused member or vehicle back to review, never a suspended one');
 ok('members are told when a reviewer approves or refuses something, with the reason');

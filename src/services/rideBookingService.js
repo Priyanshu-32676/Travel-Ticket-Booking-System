@@ -106,5 +106,5 @@ export const setRideReviewHidden = (id, hidden, reason) => rideRpc('set_ride_rev
 export const getGeoUsage = () => rideRpc('get_geo_usage');
 export const confirmRideMemberPhone = (userId, note) => rideRpc('confirm_ride_member_phone', { p_user_id: userId, p_note: note });
 
-export const getRideUpdates = (offset = 0) => listOf(table((db) => db.from('ride_notifications').select('id, event_type, title, body, is_read, created_at').order('created_at', { ascending: false }).range(offset, offset + 29)));
+export const getRideUpdates = (offset = 0) => listOf(table((db) => db.from('ride_notifications').select('id, event_type, title, body, link, is_read, created_at').order('created_at', { ascending: false }).range(offset, offset + 29)));
 export const markRideUpdatesRead = (ids) => table((db) => db.from('ride_notifications').update({ is_read: true }).in('id', ids));

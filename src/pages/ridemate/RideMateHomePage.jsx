@@ -11,8 +11,7 @@ import RideSearchForm, { searchProblem } from '../../components/ridemate/RideSea
 import { useRide } from '../../components/ridemate/rideContext';
 import { Button, Card, Failed, Notice, Skeleton, useLoad } from '../../components/ridemate/ui';
 import { getMyRideBookings } from '../../services/rideBookingService';
-import { getMyRideDocuments } from '../../services/rideDocumentService';
-import { getMyRideProfile } from '../../services/rideMemberService';
+import { getMyRideVerification } from '../../services/rideMemberService';
 import { getMyPassengerRideRequests, getMyRideInvites, getNearbyRides } from '../../services/rideService';
 import { isLiveBooking } from '../../utils/rideFormat';
 import { memberSteps } from '../../utils/rideOnboarding';
@@ -20,8 +19,8 @@ import { getRecentSearches, startingSearch } from '../../utils/rideSearch';
 
 const P = '/customer/ridemate';
 const load = async () => {
-  const [p, d, b, q, i] = await Promise.all([getMyRideProfile(), getMyRideDocuments(), getMyRideBookings('passenger'), getMyPassengerRideRequests(), getMyRideInvites()]);
-  return { data: { profile: p.data, documents: d.data, bookings: b.data, requests: q.data, invites: i.data }, error: p.error || b.error };
+  const [v, b, q, i] = await Promise.all([getMyRideVerification(), getMyRideBookings('passenger'), getMyPassengerRideRequests(), getMyRideInvites()]);
+  return { data: { verification: v.data, bookings: b.data, requests: q.data, invites: i.data }, error: v.error || b.error };
 };
 const ORDER = { IN_PROGRESS: 0, DRIVER_ARRIVED: 1, CONFIRMED: 2, REQUESTED: 3 };
 const LINKS = [
@@ -61,9 +60,11 @@ export default function RideMateHomePage() {
   const [recent] = useState(() => getRecentSearches(user?.id));
 
   const open = Boolean(flags?.public_rides_enabled);
-  const { profile, documents = [], bookings = [], requests = [], invites = [] } = data ?? {};
+  const { verification, bookings = [], requests = [], invites = [] } = data ?? {};
+  const profile = verification?.profile;
   const joined = Boolean(profile?.membership_status);
-  const active = profile?.membership_status === 'active';
+  const active = Boolean(verification?.badges?.member);
+  const closed = ['suspended', 'deactivated'].includes(profile?.membership_status);
   const live = bookings.filter((b) => isLiveBooking(b.status)).sort((a, b) => ORDER[a.status] - ORDER[b.status] || (a.departure_at < b.departure_at ? -1 : 1));
   const past = bookings.filter((b) => !isLiveBooking(b.status)).slice(0, 2);
   const waiting = requests.filter((q) => requestStatus(q) === 'OPEN');
@@ -77,8 +78,8 @@ export default function RideMateHomePage() {
   if (loading) return <Skeleton n={3} className="h-44" />;
   if (!data) return <Failed message={error} onRetry={reload} />;
   const verify = !joined ? (
-    <Card title="Join RideMate first" text="It takes a minute. After that you upload one ID."><Button to={`${P}/join`}>Join RideMate</Button></Card>
-  ) : active ? null : <Card title="Finish your verification" text="You can book your first ride when all three are done."><RideChecklist steps={memberSteps(profile, documents)} /></Card>;
+    <Card title="Join RideMate first" text="It takes a few minutes. After that you send your photo and one ID."><Button to={`${P}/join`}>Join RideMate</Button></Card>
+  ) : active || closed ? null : <Card title="Finish your verification" text="You can book your first ride when all of it is approved."><RideChecklist steps={memberSteps(verification)} /></Card>;
   return (
     <>
       <h1 className="rm-h1 mb-5">{name ? `Hello, ${name}` : 'Welcome to RideMate'}</h1>

@@ -109,7 +109,7 @@ test('drivers and passengers have their own dashboard and navigation', async ({ 
 
 test('a reviewer opens a document, rejects it with a written reason', async ({ page }) => {
   const sent = await start(page, { data: adminSample(), size: { width: 1366, height: 850 } });
-  await page.goto('/admin/ridemate?section=check-documents');
+  await page.goto('/admin/ridemate?section=driver');
   await page.getByRole('row', { name: /Driving Licence/ }).getByRole('button', { name: 'Check' }).click();
   const sheet = page.getByRole('dialog', { name: 'Ravi Kumar' });
   await expect(sheet.getByRole('img', { name: /Driving Licence/ })).toBeVisible();
@@ -118,7 +118,7 @@ test('a reviewer opens a document, rejects it with a written reason', async ({ p
   await expect(question.getByRole('button', { name: 'Reject' })).toBeDisabled();
   await question.getByLabel(/^Reason/).fill('The end date cannot be read');
   await question.getByRole('button', { name: 'Reject' }).click();
-  await expect.poll(() => sent('review_ride_document')).toEqual([{ p_document_id: 'doc-10', p_decision: 'rejected', p_rejection_reason: 'The end date cannot be read' }]);
+  await expect.poll(() => sent('review_ride_document')).toEqual([{ p_document_id: 'doc-10', p_decision: 'rejected', p_rejection_reason: 'The end date cannot be read', p_valid_until: null }]);
 });
 
 test('a customer cannot open the RideMate administration', async ({ page }) => {

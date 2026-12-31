@@ -2,7 +2,7 @@
 import { postgis } from '@electric-sql/pglite-postgis';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
-import { BOOTSTRAP, cacheRoute, migrations } from './ridemate_bootstrap.mjs';
+import { BOOTSTRAP, cacheRoute, licence, memberPapers, migrations, vehiclePapers } from './ridemate_bootstrap.mjs';
 
 const db = new PGlite({ extensions: { postgis } });
 await db.exec(BOOTSTRAP);
@@ -25,7 +25,7 @@ const ok = (m) => console.log(`PASS: ${m}`);
 
 for (const u of [DRIVER, ANITA, BALA, OUTSIDER, ADMIN]) {
   await root('INSERT INTO auth.users (id, email, email_confirmed_at) VALUES ($1, $2, now())', [u, `${u}@example.com`]);
-  await root(`INSERT INTO public.profiles (id, full_name, phone) VALUES ($1, 'Test Person', '9999999999') ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name`, [u]);
+  await root(`INSERT INTO public.profiles (id, full_name, phone) VALUES ($1, 'Test Person', '9999999999') ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name, phone = EXCLUDED.phone`, [u]);
 }
 await root(`INSERT INTO public.user_roles (user_id, role) VALUES ($1, 'admin') ON CONFLICT (user_id) DO UPDATE SET role = 'admin'`, [ADMIN]);
 await root('INSERT INTO public.ride_reviewers (user_id) VALUES ($1)', [ADMIN]);
@@ -33,17 +33,13 @@ const flag = (f, on) => call(ADMIN, `public.set_ride_feature_flag('${f}', ${on},
 for (const f of ['membership_enabled', 'vehicle_registration_enabled', 'public_rides_enabled', 'bookings_enabled']) await flag(f, true);
 for (const u of [DRIVER, ANITA, BALA, OUTSIDER]) {
   await call(u, `public.register_ride_member('Test Person', 'v1', true, true)`);
-  await root(`INSERT INTO public.ride_documents (owner_id, doc_category, file_path, file_name, mime_type, file_size, status) VALUES ('${u}', 'identity_age', gen_random_uuid()::text, 'i.pdf', 'application/pdf', 10, 'approved')`);
+  await db.exec(memberPapers(u));
   await call(ADMIN, `public.review_ride_membership('${u}', 'active', 'ok')`);
-  await call(ADMIN, `public.confirm_ride_member_phone('${u}', 'Called and matched')`);
 }
 for (const s of ['Andhra Pradesh', 'Telangana']) await call(ADMIN, `public.set_ride_region('${s}', true, true, true, true, 'Approved for this test')`);
 const { vehicle_id: car } = await call(DRIVER, `public.register_ride_vehicle('sedan', 'Maruti', 'Dzire', 'AP39CD5678', 'White', 'Petrol', 5)`);
+await db.exec(licence(DRIVER) + vehiclePapers(DRIVER, car));
 await call(ADMIN, `public.review_ride_vehicle('${car}', 'approved', 'ok')`);
-for (const [cat, v] of [['driving_licence', null], ['rc', car], ['insurance', car]]) {
-  await root(`INSERT INTO public.ride_documents (owner_id, vehicle_id, doc_category, file_path, file_name, mime_type, file_size, status, expires_at)
-    VALUES ($1, $2, $3, gen_random_uuid()::text, 'd.pdf', 'application/pdf', 10, 'approved', CURRENT_DATE + 400)`, [DRIVER, v, cat]);
-}
 const VJA = [16.5062, 80.648], MID = [17.14, 79.62], HYD = [17.385, 78.4867];
 await cacheRoute(db, [VJA, [16.85, 80.1], MID, HYD]);
 async function draft(hours, seats = 3) {

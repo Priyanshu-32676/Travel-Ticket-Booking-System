@@ -9,11 +9,9 @@ export const VEHICLES = [
   vehicle('veh-5', 'suv', 'Hyundai', 'Creta', 'AP39CD5678', 5, 'pending'),
   vehicle('veh-6', 'suv', 'Tata', 'Nexon', 'AP39LM3344', 5),
 ];
-const doc = (vehicle_id, doc_category, expires_at = null) => ({ id: `${vehicle_id}-${doc_category}`, vehicle_id, doc_category, status: 'approved', expires_at, created_at: '2026-01-01T00:00:00Z' });
-export const DOCUMENTS = [
-  doc(null, 'identity_age'), doc(null, 'driving_licence', '2099-01-01'),
-  ...['veh-1', 'veh-3', 'veh-4', 'veh-5', 'veh-6'].flatMap((v) => [doc(v, 'rc'), doc(v, 'insurance', v === 'veh-6' ? '2025-01-15' : '2099-01-01')]),
-];
+// As get_my_ride_verification answers: every vehicle with the state of each paper and photo.
+export const VERIFIED_VEHICLES = VEHICLES.map((v) => ({ ...v, checks: ['details', 'photo_front', 'photo_rear', 'photo_side', 'rc', 'insurance', 'pollution'].map((item) => ({
+  item, required: true, status: item === 'details' ? v.verification_status : item === 'insurance' && v.id === 'veh-6' ? 'expired' : 'approved', expires_at: item === 'insurance' ? (v.id === 'veh-6' ? '2025-01-15' : '2099-01-01') : null })) }));
 const inHours = (h) => new Date(Date.now() + h * 3600000).toISOString();
 export const RIDES = [
   {

@@ -24,3 +24,17 @@ export async function cacheRoute(db, line, { seconds = 16200, metres = 275000, w
   const w = waypoints.map((p) => p.map((n) => Number(n.toFixed(5))));
   await db.query(`SELECT public.geo_finish('route', $1, $2, 200)`, [{ w }, { route: { distanceMeters: metres, durationSeconds: seconds, coordinates: line } }]);
 }
+
+// Everything a reviewer has to have approved, as plain SQL. Used by tests that are about rides, not about verification;
+// the verification rules themselves are tested in ridemate_verification_pglite.mjs.
+const paper = (owner, vehicle, category, { side = null, days = null, extra = '' } = {}) => `INSERT INTO public.ride_documents
+  (owner_id, vehicle_id, doc_category, side, file_path, file_name, mime_type, file_size, status, expires_at, doc_number, licence_classes)
+  VALUES ('${owner}', ${vehicle ? `'${vehicle}'` : 'NULL'}, '${category}', ${side ? `'${side}'` : 'NULL'}, gen_random_uuid()::text, 'd.jpg', 'image/jpeg', 10, 'approved',
+    ${days === null ? 'NULL' : `CURRENT_DATE + ${days}`}, ${extra || 'NULL, NULL'});`;
+export const memberPapers = (u) => `UPDATE public.ride_members SET legal_name = display_name, date_of_birth = '1995-05-05', city = 'Vijayawada', state = 'Andhra Pradesh',
+    member_category = 'working_professional', safety_accepted_at = now(), phone_verified_at = now(), verified_phone = (SELECT phone FROM public.profiles WHERE id = '${u}') WHERE user_id = '${u}';
+  ${paper(u, null, 'identity_age')} ${paper(u, null, 'profile_photo')}`;
+export const licence = (u, days = 400) => `UPDATE public.ride_members SET driver_guidelines_accepted_at = now() WHERE user_id = '${u}';
+  ${paper(u, null, 'driving_licence', { side: 'front', days, extra: "'AP3920110012345', ARRAY['MCWG', 'LMV']" })}`;
+export const vehiclePapers = (u, v, { days = 400, only = ['rc', 'insurance', 'pollution', 'front', 'rear', 'side'] } = {}) => `UPDATE public.ride_vehicles SET manufacturing_year = 2020 WHERE id = '${v}';
+  ${only.map((c) => (['front', 'rear', 'side'].includes(c) ? paper(u, v, 'vehicle_photo', { side: c }) : paper(u, v, c, { days }))).join('\n')}`;
