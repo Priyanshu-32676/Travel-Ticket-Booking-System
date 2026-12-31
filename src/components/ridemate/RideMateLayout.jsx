@@ -24,6 +24,7 @@ const MORE = [
   ACCOUNT, { to: `${P}/verification`, label: 'Verification', icon: ShieldCheck }, { to: `${P}/vehicles`, label: 'My vehicles', icon: Car }, { to: `${P}/safety`, label: 'Safety Centre', icon: LifeBuoy },
 ];
 const ROLE_KEY = 'ridemate_role';
+const OPEN_KEY = 'ridemate_open'; // the last known answer, so the page does not jump while asking again
 const roleFor = (path) => (/ridemate\/(drive|offer|vehicles)/.test(path) ? 'driver' : /ridemate(\/(find|request))?\/?$/.test(path) && path.startsWith(P) ? 'passenger' : null);
 
 function Count({ n, className = '' }) {
@@ -72,7 +73,7 @@ export default function RideMateLayout({ landing = false, children }) {
   const ridesOffered = import.meta.env.VITE_RIDEMATE_ENROLLMENT_ONLY !== 'true';
   const items = NAV[role].filter((i) => ridesOffered || !i.ride);
 
-  useEffect(() => { let live = true; getRideFlags().then((f) => { if (live) setFlags(f); }).catch(() => { if (live) setFlags({}); }); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; getRideFlags().then((f) => { if (!live) return; setFlags(f); localStorage.setItem(OPEN_KEY, f.public_rides_enabled ? '1' : ''); }).catch(() => { if (live) setFlags({}); }); return () => { live = false; }; }, []);
   const refreshCounts = useCallback(async () => {
     if (!member || document.visibilityState === 'hidden') return;
     const { data } = await getRideCounts();
@@ -145,8 +146,10 @@ export default function RideMateLayout({ landing = false, children }) {
         </header>
         <div className="lg:hidden"><Sheet open={menu && window.innerWidth < 1024} title="Menu" onClose={() => setMenu(false)}>{links}</Sheet></div>
         <OfflineBar />
-        {flags?.public_rides_enabled === false && ridesOffered ? (
-          <p role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-950">Registration is open. <span className="font-semibold">Rides are not open yet</span>: they start after our safety and legal checks.</p>
+        {(flags ? flags.public_rides_enabled === false : !localStorage.getItem(OPEN_KEY)) && ridesOffered ? (
+          <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-950">
+            <p className={flags ? '' : 'invisible'}>Registration is open. <span className="font-semibold">Rides are not open yet</span>: they start after our safety and legal checks.</p>
+          </div>
         ) : null}
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{landing ? page : <div className="rm-page">{page}</div>}</main>
         {member ? (

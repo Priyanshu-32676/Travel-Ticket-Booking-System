@@ -4,6 +4,43 @@ Last updated: 31 December 2026 (IST). Branch: `main`.
 
 **Registration is open. Rides are closed.** On 31 December 2026 the owner asked to keep rides and payments off until the safety and legal requirements are met. Public rides, bookings, chat, live location and payments are switched off in the database, and no state is open. The website says so on every RideMate page. Members can still join, add a vehicle and upload documents.
 
+## Phase 2: new design and dashboards
+
+All RideMate screens share one design system, `src/components/ridemate/ui.jsx`: buttons, fields, cards, dialogs, bottom sheets, skeletons, empty and error states. One layout, `RideMateLayout.jsx`, holds the header, the phone navigation and the passenger/driver switch.
+
+| Screen | Address | What it shows |
+| --- | --- | --- |
+| Homepage | `/ridemate` | Search, offer, request, popular routes from real rides, safety, verification, joining |
+| Passenger dashboard | `/customer/ridemate` | Next trip, active ride, requests, invitations, history, saved places and routes |
+| Driver dashboard | `/customer/ridemate/drive` | What is still missing to drive, expiring papers, seat requests, rides, passengers who match |
+| Account | `/customer/ridemate/account` | Profile, checks, saved places and routes, reviews, blocked members, UPI details |
+| Find | `/customer/ridemate/find` | Filters, sorting, map or list |
+| Offer | `/customer/ridemate/offer` | Guided steps with a live summary and map |
+| Request | `/customer/ridemate/request` | Preferences, status, invitations to accept or decline |
+| Booking | `/customer/ridemate/bookings/:id` | Timeline, start code, last real position, GPS accuracy, distance left, messages, safety |
+| Messages, notifications | `/customer/ridemate/messages`, `/notifications` | Unread counts, quick replies, "Try again" when a message is not sent |
+| Join, verification, vehicles, safety | under `/customer/ridemate/` | Checklist, reasons for rejection, sending a corrected document |
+| Admin | `/admin/ridemate` | Overview, queues, member view with document preview, lists with search and dates, safety reports, map credits, states, settings, audit log |
+
+**Database.** `20270108090000_ridemate_dashboards.sql` adds read functions, `ride_saved_routes`, and notices for review decisions. `20270108100000_ridemate_document_upload_access.sql` gives the upload function its table access. Both are applied to production and delete no data.
+
+**Maps.** See `docs/RIDEMATE_MAPS.md` for the tile provider options.
+
+### Speed
+
+Pixel 7 size, processor slowed 4 times, middle of 3 runs. "Local" also uses a slow 4G connection.
+
+| Page | Measure | Before | After |
+| --- | --- | --- | --- |
+| `/ridemate`, local | First content | 1,356 ms | 1,312 ms |
+| `/ridemate`, local | Largest content | 2,196 ms | 2,692 ms |
+| `/ridemate`, local | Layout shift | 0.223 | 0 |
+| `/ridemate`, local | JavaScript | 219 kB | 191 kB |
+| `/`, local | Largest content | 3,532 ms | 3,464 ms |
+| `/`, local | JavaScript | 157 kB | 142 kB |
+
+The largest item on `/ridemate` is now a picture instead of text, so it finishes about half a second later on slow connections.
+
 ## Completed (built and tested in this repository)
 
 | Area | What works |
@@ -31,6 +68,7 @@ Last updated: 31 December 2026 (IST). Branch: `main`.
 | Area | What is missing |
 | --- | --- |
 | Notifications | In-app only. No email, SMS or push. |
+| Accessibility | Automatic checks (axe, WCAG 2.1 A and AA) pass on every RideMate screen at 390 and 1440 px. No test with a real screen reader. |
 | Editing | The route and vehicle of a published ride cannot change. The driver cancels and publishes again. |
 
 ## Not built
@@ -48,7 +86,7 @@ Last updated: 31 December 2026 (IST). Branch: `main`.
 1. **Legal advice** on private vehicles, pillion passengers and insurance in each state. See `docs/ridemate/` and `docs/ridemate/LEGAL_DRAFTS.md`.
 2. **Switch rides on and open a state.** In **RideMate Admin > Settings**, a reviewer turns on public rides, bookings, chat and live location, then opens a state and records the legal basis.
 3. **Someone who reviews documents and reads safety reports daily.** One designated reviewer is set up. Document upload is now open on the website.
-4. **A map tile provider.** The maps still use the public OpenStreetMap tile server, which is not meant for production traffic.
+4. **A map tile provider.** The maps still use the public OpenStreetMap tile server, which is not meant for production traffic. `docs/RIDEMATE_MAPS.md` compares the options.
 5. **A test on staging with real phones**: Realtime chat, location sharing and document upload.
 
 ## Address search
@@ -76,22 +114,24 @@ To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_
 - `get_matching_rides` has a new result shape. The older website never calls it while ride pages are paused, so deploy this branch before you switch rides on.
 - **Production:** applied in one step without a staging run or a separate backup, after a trial on a local copy of the production schema. Afterwards the ride functions, columns, constraints, indexes, policies and table grants matched this repository, and counts of existing bookings, payments and tickets were unchanged.
 
-Later migrations: `20270106090000_ridemate_contributions.sql`, `20270107090000_ridemate_geo.sql` and `20270107100000_ridemate_requests_and_series.sql`. All are applied to production.
+Later migrations: `20270106090000_ridemate_contributions.sql`, `20270107090000_ridemate_geo.sql`, `20270107100000_ridemate_requests_and_series.sql`, `20270108090000_ridemate_dashboards.sql` and `20270108100000_ridemate_document_upload_access.sql`. All are applied to production.
 
 ## Test results
 
 | Check | Result |
 | --- | --- |
-| Unit tests (`npm test`) | 157 of 157 passed |
-| Browser tests (`npm run test:e2e`) | 11 of 11 passed. They cover the public site, not the ride pages. |
+| Unit tests (`npm test`) | 158 of 158 passed |
+| Browser tests (`npm run test:e2e`) | 33 of 33 passed: the public site, every RideMate screen at 320, 360, 390, 430, 768, 1024 and 1440 px, accessibility, and 8 member and admin journeys. RideMate screens use a stand-in backend with sample data. |
 | Database tests (`npm run test:db`) | Passed: refunds, payments, RideMate foundation, RideMate bookings, RideMate payments, address search |
-| Edge Function (`ridemate_geo`, Deno) | 10 of 10 passed |
+| Edge Functions (Deno) | 36 of 36 passed, 10 of them for `ridemate_geo` |
 | Live website, desktop and phone size | Passed: current location, address search, map pin, route, stops, distance, duration, arrival time, no direct Geoapify calls. The 31st request in a minute was refused. Invented IP headers did not avoid the limit. |
 | Parallel booking (`npm run test:db:ridemate:parallel`, real Postgres 16) | Passed. 24 people booking at the same moment never exceeded 2 seats on any section. |
 | Lint and build | 0 errors, 2 old warnings. Build succeeds. |
 | Search speed, 10,000 rides, 4 CPU cores | 15 ms average with 1 client; 79 ms and 253 searches a second with 20 clients |
 
-On production, only read-only checks were run: the reviewer can open the admin functions, a customer cannot, and search returns nothing.
+GitHub runs all of these on every pull request and on `main` (`.github/workflows`).
+
+On production, only checks that leave nothing behind were run: the reviewer can open the admin functions, visitors and customers cannot, search returns nothing, and the upload function can save a document (tested, then undone).
 
 **Not tested:** a full ride on a real Supabase project, Realtime delivery, real GPS, and 1,000 or more people at once. Ride pages were checked in a browser with sample data only.
 
@@ -107,6 +147,9 @@ The refund database test used to fail between 00:00 and 05:30 IST because it com
 - Fixed: a member could be approved without an approved identity document.
 - Fixed: on phones, Netlify's badge covered the button that confirms a map place.
 - Fixed: the Geoapify key was public in the website's code. The server now uses a new key that was never public, and the old key is deleted.
+- Fixed: no member could upload a document. The upload function had no access to two tables, so it always answered "Document review is paused". It now has only the columns it needs, and a test runs under its real role.
+- Fixed: a rejected member could not send a corrected document.
+- Fixed: saved places of one account could show for the next person on the same browser.
 - Fixed: the website waited for ever when an address request got lost. It now stops after 15 seconds and says so.
 
 ## External services
