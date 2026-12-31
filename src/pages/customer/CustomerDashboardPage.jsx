@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bell, CalendarDays, FileText, PlusCircle, Ticket, Users } from 'lucide-react';
 import ErrorState from '../../components/common/ErrorState';
+import { ServiceTiles } from '../../components/common/ServiceTiles';
 import CustomerAnnouncement from '../../components/announcements/CustomerAnnouncement';
 import StatusBadge from '../../components/common/StatusBadge';
 import { useAuth } from '../../hooks/useAuth';
@@ -92,6 +93,7 @@ export default function CustomerDashboardPage() {
       <Link className="btn-primary" to="/customer/bookings/new"><PlusCircle className="h-4 w-4" /> Book a Ticket</Link>
     </header>
     <CustomerAnnouncement />
+    <section aria-labelledby="where-next" className="space-y-3"><h2 id="where-next" className="text-xl font-semibold text-ink">Where to next?</h2><ServiceTiles /></section>
     {loading && <div role="status" className="card-surface space-y-3 p-5"><div className="skeleton h-5 w-1/3 rounded" /><div className="skeleton h-12 rounded" /></div>}
     {!loading && error && <ErrorState message={error} onRetry={load} />}
     {!loading && !error && dashboard && <>

@@ -132,7 +132,7 @@ export default function PaymentInstructions({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-lg rounded-lg bg-white p-4 shadow-lg"
+            className="motion-enter relative w-full max-w-lg rounded-2xl bg-white p-4 shadow-lg"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
               <p className="text-sm font-semibold text-slate-900">

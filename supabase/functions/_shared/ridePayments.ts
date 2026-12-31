@@ -43,6 +43,8 @@ export async function rideGatewayState(mode: RideMode) {
 const ORDER_RE = /^order_[A-Za-z0-9]+$/;
 const PAYMENT_RE = /^pay_[A-Za-z0-9]+$/;
 const adminClient = () => clients(new Request('https://localhost')).admin;
+// A payment message whose signature is wrong: only a number per hour, for System health.
+export async function countBadSignature() { try { await adminClient().rpc('count_security_event', { p_kind: 'bad_payment_signature' }); } catch { /* the refusal itself matters more */ } }
 
 export async function saveRideOrder(paymentId: string, orderId: string) {
   const { data, error } = await adminClient().from('ride_payments')

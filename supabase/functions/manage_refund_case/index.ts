@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { withCors } from '../_shared/cors.ts';
+import { requireStaff } from '../_shared/staff.ts';
 import { json, razorpay } from '../_shared/razorpay.ts';
 import { detectImageMime } from '../_shared/validation.ts';
 
@@ -52,6 +53,7 @@ Deno.serve(withCors(async req => {
   const actor = auth.user.id;
   const { data: role } = await admin.from('user_roles').select('role').eq('user_id', actor).maybeSingle();
   if (!role || !['admin','customer'].includes(role.role)) return json({ error: 'FORBIDDEN_ROLE' }, 403);
+  if (role.role === 'admin') { const staff = await requireStaff(req); if ('refused' in staff) return staff.refused!; }
   async function manage(action: string, data: Record<string, unknown>, evidence: Record<string, unknown> = {}) {
     const { data: result, error } = await admin.rpc('manage_refund_case', { p_actor: actor, p_action: action, p_data: data, p_evidence: evidence });
     if (error) throw new Error(/^[A-Z_]+$/.test(error.message) ? error.message : 'REFUND_REQUEST_REJECTED');
@@ -75,6 +77,7 @@ Deno.serve(withCors(async req => {
     const body = await req.json(), action = String(body.action || ''), data = { ...(body.data || {}) };
     if (!['list','count','request','admin_request','legacy_destination','review','investigate','reconcile','approve','reject','process','record_gateway','external_complete',
       'authorize_external','submit_destination','verify_destination','reveal_destination','ack','proof_url'].includes(action)) return json({ error: 'INVALID_ACTION' }, 400);
+    if (role.role === 'admin' && ['approve','process','record_gateway','external_complete','authorize_external','reveal_destination','legacy_destination'].includes(action)) { const staff = await requireStaff(req, { recent: true }); if ('refused' in staff) return staff.refused!; }
     if (role.role === 'customer' && !['list','request','submit_destination','ack'].includes(action)) return json({ error: 'FORBIDDEN_ROLE' }, 403);
     if (['authorize_external','submit_destination','verify_destination','reveal_destination','legacy_destination','external_complete'].includes(action) && !externalEnabled()) return json({ error: 'EXTERNAL_REFUNDS_DISABLED' }, 403);
     if (action === 'legacy_destination') {

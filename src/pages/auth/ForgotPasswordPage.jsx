@@ -7,7 +7,7 @@ import { requestPasswordReset } from '../../services/authService';
 import { isValidEmail } from '../../utils/validators';
 
 export default function ForgotPasswordPage() {
-  useDocumentTitle('Forgot Password — YatraSetu Travels');
+  useDocumentTitle('Forgot Password');
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);

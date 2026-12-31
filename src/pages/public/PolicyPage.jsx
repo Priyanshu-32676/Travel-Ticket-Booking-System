@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import policyHero from '../../assets/policy-hero.webp';
+import { POLICY_HERO } from '../../utils/heroes';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import PageHero from '../../components/layout/PageHero';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -72,7 +72,7 @@ export default function PolicyPage({ type }) {
       title={config.title.replace(config.highlight, '')}
       highlight={config.highlight}
       intro={config.intro}
-      image={policyHero}
+      image={POLICY_HERO}
       imageAlt="YatraSetu Travels legal and policy verification illustration"
       breadcrumb={
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-slate-300">

@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { withCors } from '../_shared/cors.ts';
+import { requireStaff } from '../_shared/staff.ts';
 import { json } from '../_shared/razorpay.ts';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -12,6 +13,7 @@ Deno.serve(withCors(async req => {
   if (authError || !auth.user?.email_confirmed_at) return json({error:'AUTH_REQUIRED'},401);
   const {data:role,error:roleError} = await admin.from('user_roles').select('role').eq('user_id',auth.user.id).maybeSingle();
   if (roleError || !['admin','customer'].includes(role?.role || '')) return json({error:'FORBIDDEN'},403);
+  if (role?.role === 'admin') { const staff = await requireStaff(req); if ('refused' in staff) return staff.refused!; }
   let body;
   try { body = await req.json(); } catch { return json({error:'INVALID_INPUT'},400); }
   const action = String(body.action || ''), id = String(body.id || '');

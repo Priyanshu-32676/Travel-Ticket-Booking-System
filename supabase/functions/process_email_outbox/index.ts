@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { withCors } from '../_shared/cors.ts';
-import { formatDateOnly, formatTrainClass, sanitizeAppUrl } from '../_shared/email/formatters.ts';
+import { formatDateOnly, formatTrainClass } from '../_shared/email/formatters.ts';
+import { siteUrl } from '../_shared/site.ts';
 import { renderTransactionalEmail } from '../_shared/email/templates.ts';
 import { AgencyBrand, EmailContext } from '../_shared/email/types.ts';
 import { isAuthorizedSchedulerRequest, timingSafeEqual } from '../_shared/scheduler.ts';
@@ -68,7 +69,7 @@ Deno.serve(withCors(async (req) => {
   const brevoKey = Deno.env.get('BREVO_API_KEY') ?? '';
   const fromEmail = Deno.env.get('EMAIL_FROM_ADDRESS') ?? '';
   const fromName = Deno.env.get('EMAIL_FROM_NAME') ?? 'YatraSetu Travels';
-  const appBaseUrl = sanitizeAppUrl(Deno.env.get('APP_BASE_URL') ?? 'https://yatrasetu-travels.netlify.app');
+  const appBaseUrl = siteUrl();
   const schedulerSecret = Deno.env.get('EMAIL_SCHEDULER_SECRET') ?? '';
 
   if (!serviceKey || !isAuthorizedSchedulerRequest(req, schedulerSecret)) {
@@ -101,7 +102,7 @@ Deno.serve(withCors(async (req) => {
   });
 
   if (error) {
-    return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ error: 'QUEUE_UNAVAILABLE' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
   }
 
   let sent = 0;
@@ -124,7 +125,7 @@ Deno.serve(withCors(async (req) => {
     const { data: b } = ev.booking_id
       ? await adminClient
           .from('bookings')
-          .select('booking_reference, travel_type, booking_type, train_number:train_number_or_name, train_class, boarding_station, source, destination, journey_date, passenger_count, status')
+          .select('booking_reference, travel_type, booking_type, train_number:train_number_or_name, train_class, boarding_station, source, destination, journey_date, passenger_count, status, flight')
           .eq('id', ev.booking_id)
           .maybeSingle()
       : { data: null };
@@ -171,7 +172,7 @@ Deno.serve(withCors(async (req) => {
     }
 
     const { data: q } = ev.event_type === 'QUOTATION_RECEIVED' && ev.booking_id
-      ? await adminClient.from('quotations').select('amount, service_charge, total_amount, currency, valid_until').eq('booking_id', ev.booking_id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      ? await adminClient.from('quotations').select('amount, service_charge, total_amount, currency, valid_until, offer').eq('booking_id', ev.booking_id).order('created_at', { ascending: false }).limit(1).maybeSingle()
       : { data: null };
 
     const { data: p } = (ev.event_type === 'PAYMENT_RECEIPT_SUBMITTED' || ev.event_type === 'PAYMENT_VERIFIED' || ev.event_type === 'PAYMENT_RECEIPT_READY' || ev.event_type === 'PAYMENT_REJECTED') && ev.booking_id
@@ -202,13 +203,14 @@ Deno.serve(withCors(async (req) => {
         trainNumber: b?.train_number ?? null,
         trainClass: formatTrainClass(b?.train_class),
         boardingStation: b?.boarding_station ?? null,
+        flight: b?.flight ?? null,
         source: b?.source ?? '',
         destination: b?.destination ?? '',
         journeyDate: formatDateOnly(b?.journey_date),
         passengerCount: b?.passenger_count ?? 1,
         statusLabel: String(b?.status ?? ev.event_type).replace(/_/g, ' '),
       },
-      quotation: q ? { amount: Number(q.amount), serviceCharge: Number(q.service_charge), totalAmount: Number(q.total_amount), currency: q.currency, validUntil: q.valid_until } : null,
+      quotation: q ? { amount: Number(q.amount), serviceCharge: Number(q.service_charge), totalAmount: Number(q.total_amount), currency: q.currency, validUntil: q.valid_until, offer: q.offer } : null,
       payment: p ? { amount: Number(p.amount), currency: p.currency, utrNumber: p.utr_number, submittedAt: p.created_at, verifiedAt: p.verified_at, rejectionReason: p.rejection_reason } : null,
       ticket: (ev.event_type === 'TICKET_AVAILABLE' || ev.event_type === 'TICKET_REPLACED') ? { ticketNumber, hasAttachment: attachments.length > 0 } : null,
       refund: r ? { amountDue: Number(r.amount_due), refundAmount: r.refund_amount ? Number(r.refund_amount) : null, currency: r.currency, reason: r.reason, initiatedAt: r.created_at, refundDate: r.refund_date, refundUtr: r.refund_utr, upiLocked: Boolean(r.locked_at) } : null,

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { LocateFixed } from 'lucide-react';
 import RideMap from './RideMap';
 import { Button, Sheet } from './ui';
-import { reverseGeocodeLocation } from '../../services/geoapifyService';
+import { reverseGeocodeLocation } from '../../services/locationService';
 
 export default function RideMapPicker({ initialLocation, onConfirm, onCancel }) {
   const [coords, setCoords] = useState({ latitude: initialLocation?.latitude ?? 16.5062, longitude: initialLocation?.longitude ?? 80.648 }); // Vijayawada

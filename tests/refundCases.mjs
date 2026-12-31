@@ -1,3 +1,4 @@
+import { AUTH_STUB } from '../supabase/tests/auth_stub.mjs';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { postgis } from '@electric-sql/pglite-postgis';
@@ -9,6 +10,7 @@ await db.exec(`CREATE PUBLICATION supabase_realtime; CREATE ROLE anon; CREATE RO
   CREATE SCHEMA auth; CREATE SCHEMA storage;
   CREATE TABLE auth.users(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb DEFAULT '{}');
   CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+${AUTH_STUB}
   CREATE TABLE storage.buckets(id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
   CREATE TABLE storage.objects(id uuid DEFAULT gen_random_uuid(), bucket_id text, name text, created_at timestamptz DEFAULT now());`);
 for (const f of (await readdir('supabase/migrations')).filter(f => f.endsWith('.sql')).sort()) {

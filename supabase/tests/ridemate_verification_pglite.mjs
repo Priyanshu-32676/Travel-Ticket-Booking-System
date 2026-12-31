@@ -3,7 +3,7 @@
 import { postgis } from '@electric-sql/pglite-postgis';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
-import { BOOTSTRAP, cacheRoute, migrations } from './ridemate_bootstrap.mjs';
+import { BOOTSTRAP, cacheRoute, migrations, sealed } from './ridemate_bootstrap.mjs';
 
 const db = new PGlite({ extensions: { postgis } });
 await db.exec(BOOTSTRAP);
@@ -193,7 +193,7 @@ ok('a vehicle stays pending until RC, insurance, pollution, all three photos and
 // --- Driver
 const ready = async (on = day(0), v = bike) => (await root('SELECT private.ride_driver_ready($1, $2, $3) r', [DEV, v, on]))[0].r;
 assert.equal(await ready(), false);
-const lic = (classes, extra = {}) => ({ doc_category: 'driving_licence', doc_number: 'ap39-2011 0012345', licence_classes: classes, expires_at: day(300), ...extra });
+const lic = (classes, extra = {}) => ({ doc_category: 'driving_licence', doc_number: sealed('AP3920110012345'), doc_number_hint: '•••2345', doc_number_hash: 'mark-1', licence_classes: classes, expires_at: day(300), ...extra });
 const { document_id: carOnly } = await send(DEV, lic(['LMV']));
 await decide(carOnly, 'approved');
 await call(DEV, 'public.accept_ride_driver_rules()');

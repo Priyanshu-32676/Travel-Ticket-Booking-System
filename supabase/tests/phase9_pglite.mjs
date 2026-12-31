@@ -1,3 +1,4 @@
+import { AUTH_STUB } from './auth_stub.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,6 +22,7 @@ await db.exec(`
   CREATE OR REPLACE FUNCTION auth.uid() RETURNS UUID LANGUAGE sql STABLE AS $$
     SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid;
   $$;
+  ${AUTH_STUB}
   CREATE SCHEMA IF NOT EXISTS storage;
   CREATE TABLE storage.buckets (
     id TEXT PRIMARY KEY,

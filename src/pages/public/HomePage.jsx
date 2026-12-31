@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
-  Bus,
   ChevronDown,
   CreditCard,
   FileCheck2,
@@ -12,17 +11,23 @@ import {
   IndianRupee,
   Mail,
   Minus,
-  Plane,
   Plus,
   RefreshCw,
   Ticket,
-  Train,
   Zap,
 } from 'lucide-react';
 import yatrasetuHero from '../../assets/yatrasetu-hero.webp';
 import yatrasetuHeroSmall from '../../assets/yatrasetu-hero-small.webp';
+import heroPhone from '../../assets/yatrasetu-hero-phone.webp';
+import heroAvif from '../../assets/yatrasetu-hero.avif';
+import heroSmallAvif from '../../assets/yatrasetu-hero-small.avif';
 import SetuBridge from '../../components/layout/SetuBridge';
 import RideMatePromoBanner from '../../components/ridemate/RideMatePromoBanner';
+import Reveal from '../../components/common/Reveal';
+import { ServiceCards } from '../../components/common/ServiceTiles';
+import { useAgencySettings } from '../../hooks/useAgencySettings';
+import { travelServices } from '../../utils/travelServices';
+import { FAQS } from './homeFaqs';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getTodayIST } from '../../utils/istDate';
 
@@ -34,12 +39,6 @@ const TRUST_ITEMS = [
   { icon: Mail, title: 'Automatic Email Updates', desc: 'Instant notifications at every booking stage.' },
 ];
 
-const SERVICES = [
-  { icon: Train, title: 'Train Ticket Booking', desc: 'Reservation requests across Indian Railways routes with personal assistance.', serviceType: 'train', bookingType: 'normal' },
-  { icon: Plane, title: 'Flight Ticket Booking', desc: 'Domestic and international flight ticket assistance with clear quotations.', serviceType: 'flight', bookingType: 'normal' },
-  { icon: Bus, title: 'Bus Ticket Booking', desc: 'Intercity bus ticket requests tailored to your schedule and boarding preference.', serviceType: 'bus', bookingType: 'normal' },
-];
-
 const STEPS = [
   { step: '01', icon: FileText, title: 'Submit Your Request', desc: 'Share your journey and passenger details.' },
   { step: '02', icon: FileCheck2, title: 'Receive Your Quotation', desc: 'Our team reviews your request and shares the applicable fare and service charges.' },
@@ -47,19 +46,11 @@ const STEPS = [
   { step: '04', icon: Ticket, title: 'Receive Your Ticket', desc: 'Once successfully booked, receive your digital ticket through your dashboard and email. Confirmation depends on availability and successful processing.' },
 ];
 
-const FAQS = [
-  { q: 'How do I request a ticket?', a: 'Select your travel mode above, enter your route, date, and passenger count, and submit your request through the booking form.' },
-  { q: 'When do I need to pay?', a: 'You only pay after our team reviews your request and sends you a quotation with the fare and service charges.' },
-  { q: 'How do I receive my quotation?', a: 'Your quotation appears in your customer dashboard and is also sent to your registered email address.' },
-  { q: 'What happens if my ticket cannot be booked?', a: 'If your ticket cannot be confirmed, our team initiates a full refund of your verified payment.' },
-  { q: 'How do I download my confirmed ticket?', a: 'Once issued, your digital ticket is available in My Bookings and attached to your confirmation email.' },
-  { q: 'How can I track my refund?', a: 'You can view real-time refund status, UTR details, and proof directly on your booking details page.' },
-  { q: 'How long does refund processing take?', a: 'We target refund initiation within 1 hour of approval; actual bank credit time depends on your bank or payment provider.' },
-  { q: 'How can I contact customer support?', a: 'Visit the Contact page or use the agency email and phone number listed in the footer.' },
-  { q: 'What is YatraSetu RideMate?', a: isRideMateEnabled() ? 'Explore community ride sharing for two-wheelers and four-wheelers in the RideMate preview.' : 'YatraSetu RideMate is our upcoming community ride-sharing service for two-wheelers and four-wheelers, currently under development.' },
-];
-
 const ROUTE_INPUT = 'mt-1 h-14 w-full border-0 border-b-2 border-slate-300 bg-transparent px-0 font-display text-xl font-semibold text-ink placeholder:font-sans placeholder:text-lg placeholder:font-normal placeholder:text-slate-500 focus:border-ink focus:outline-none focus:ring-0 sm:text-2xl';
+
+const SOON_RIDEMATE = { id: 'ridemate', icon: Zap, name: 'RideMate (Coming Soon)', text: 'Community ride-sharing for two-wheelers and four-wheelers is currently under development.' };
+
+const HERO_WIDTH = '(min-width: 1024px) 620px, 260px'; // small on purpose: enough for the sharp screen of a phone
 
 function scrollToId(id) {
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -79,7 +70,11 @@ export default function HomePage() {
   }, [hash]);
 
   const todayStr = getTodayIST();
+  const { settings } = useAgencySettings();
+  const tabs = [...travelServices(settings?.busEnabled), ...(isRideMateEnabled() ? [] : [SOON_RIDEMATE])];
   const [serviceTab, setServiceTab] = useState('train');
+  const current = tabs.find((t) => t.id === serviceTab) ?? tabs[0];
+  const ticket = Boolean(current.state?.serviceType); // a request form; the other tabs lead to their own pages
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
   const [travelDate, setTravelDate] = useState(todayStr);
@@ -90,7 +85,7 @@ export default function HomePage() {
   function handleStartBooking(e) {
     e.preventDefault();
     setFormError('');
-    if (serviceTab === 'ridemate') return;
+    if (!ticket) return;
     if (!origin.trim() || !destination.trim()) {
       setFormError('Please enter both origin and destination.');
       return;
@@ -115,15 +110,6 @@ export default function HomePage() {
     });
   }
 
-  function handleServiceCardClick(card) {
-    navigate('/customer/bookings/new', {
-      state: {
-        serviceType: card.serviceType,
-        bookingType: card.bookingType,
-      },
-    });
-  }
-
   return (
     <div>
       <section className="on-dark relative overflow-hidden bg-ink pb-32 text-white sm:pb-36">
@@ -135,7 +121,7 @@ export default function HomePage() {
               <span className="block text-glow">our responsibility.</span>
             </h1>
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-300">
-              Get personal booking assistance for your train, flight and bus journeys, from request to digital ticket.
+              Personal help for your train and flight tickets, and shared rides with people going your way.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <button type="button" onClick={() => scrollToId('booking-panel')} className="btn-glow">
@@ -147,30 +133,28 @@ export default function HomePage() {
             </div>
           </div>
           <div className="lg:col-span-6">
-            <img
-              src={yatrasetuHero}
-              srcSet={`${yatrasetuHeroSmall} 800w, ${yatrasetuHero} 1200w`}
-              sizes="(min-width: 1024px) 620px, 260px" /* small on purpose: enough for the sharp screen of a phone */
-              {...{ fetchpriority: 'high' }}
-              alt="YatraSetu Travels train, flight and bus booking assistance"
-              width={1200}
-              height={649}
-              className="animate-fade-up mx-auto h-auto w-full max-w-[760px]"
-            />
+            <picture>
+              <source type="image/avif" srcSet={`${heroSmallAvif} 800w, ${heroAvif} 1200w`} sizes={HERO_WIDTH} />
+              <img
+                src={yatrasetuHero}
+                srcSet={`${heroPhone} 560w, ${yatrasetuHeroSmall} 800w, ${yatrasetuHero} 1200w`}
+                sizes={HERO_WIDTH}
+                {...{ fetchpriority: 'high' }}
+                alt="YatraSetu Travels train, flight and bus booking assistance"
+                width={1200}
+                height={649}
+                className="mx-auto h-auto w-full max-w-[760px]"
+              />
+            </picture>
           </div>
         </div>
       </section>
 
       <section id="booking-panel" aria-label="Request a booking" className="relative mx-auto -mt-16 max-w-6xl scroll-mt-24 px-4 sm:px-6">
-        <form onSubmit={handleStartBooking} className={serviceTab === 'ridemate' ? 'rounded-2xl bg-white shadow-lift' : 'pass'}>
+        <form onSubmit={handleStartBooking} className={ticket ? 'pass' : 'rounded-2xl bg-white shadow-lift'}>
           <div className="min-w-0 p-4 sm:p-7">
-            <div className="mb-5 grid grid-cols-4 border-b border-slate-200 sm:flex" role="tablist" aria-label="Travel service">
-            {[
-              { id: 'train', label: 'Train', icon: Train },
-              { id: 'flight', label: 'Flight', icon: Plane },
-              { id: 'bus', label: 'Bus', icon: Bus },
-              { id: 'ridemate', label: isRideMateEnabled() ? 'RideMate' : 'RideMate (Coming Soon)', icon: Zap },
-            ].map((t) => {
+            <div className="service-tabs mb-5 border-b border-slate-200" role="tablist" aria-label="Travel service">
+            {tabs.map((t) => {
               const Icon = t.icon;
               const active = serviceTab === t.id;
               return (
@@ -179,22 +163,23 @@ export default function HomePage() {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => { if (t.id === 'ridemate' && isRideMateEnabled()) return navigate('/ridemate'); setServiceTab(t.id); setFormError(''); }}
-                  className={`inline-flex min-h-[44px] flex-col items-center gap-1 border-b-[3px] px-1 py-2 text-sm font-semibold transition-colors sm:flex-row sm:gap-2 sm:px-4 sm:text-base ${
-                    active ? 'border-action-700 text-ink' : 'border-transparent text-slate-600 hover:text-ink'
-                  }`}
+                  onClick={() => { setServiceTab(t.id); setFormError(''); }}
+                  className={`service service-tab ${active ? 'text-ink' : 'text-slate-600 hover:text-ink'}`}
                 >
-                  <Icon className="h-4 w-4" />
-                  {t.label}
+                  <Icon className={`h-5 w-5 ${active ? 'text-action-700' : ''} go-${t.id}`} aria-hidden="true" />
+                  {t.name}
                 </button>
               );
             })}
           </div>
 
-            {serviceTab === 'ridemate' ? (
-              <div className="py-4">
-                <p className="text-lg font-semibold text-ink">YatraSetu RideMate is Coming Soon</p>
-                <p className="mt-1 text-slate-600">Community ride-sharing for two-wheelers and four-wheelers is currently under development.</p>
+            {!ticket ? (
+              <div key={current.id} className="motion-enter flex flex-col gap-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="font-display text-2xl font-semibold text-ink">{current.id === 'ridemate' ? 'YatraSetu RideMate is Coming Soon' : current.soon ? 'Bus booking is coming soon' : current.title}</p>
+                  <p className="mt-1 max-w-xl text-slate-600">{current.text}{current.offer ? ' Members check in with identity and vehicle papers before the first ride.' : ''}</p>
+                </div>
+                {current.to ? <div className="flex shrink-0 flex-wrap gap-3"><Link to={current.to} state={current.state} className="btn-primary">{current.action}</Link>{current.offer ? <Link to={current.offer} className="btn-secondary min-h-[44px]">Offer a ride</Link> : null}</div> : null}
               </div>
             ) : (
               <>
@@ -222,7 +207,7 @@ export default function HomePage() {
             )}
           </div>
 
-          {serviceTab === 'ridemate' ? null : (
+          {!ticket ? null : (
             <div className="pass-stub flex flex-col justify-between gap-5 p-4 pt-6 sm:p-7">
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
                 <div>
@@ -250,36 +235,9 @@ export default function HomePage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 pb-8 pt-20 sm:px-6 sm:pt-28">
-        <div className="grid gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-4">
-            <h2 className="display-title">Travel your way</h2>
-            <p className="mt-3 max-w-sm text-lg leading-relaxed text-slate-600">One platform for your train, flight and bus journeys.</p>
-          </div>
-          <ul className="divide-y divide-slate-200 border-y border-slate-200 lg:col-span-8">
-            {SERVICES.map((s) => {
-              const Icon = s.icon;
-              return (
-                <li key={s.title} className="grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-4 gap-y-4 py-6 sm:grid-cols-[56px_minmax(0,1fr)_auto] sm:gap-x-6">
-                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-ink text-glow sm:h-14 sm:w-14">
-                    <Icon className="h-6 w-6" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <h3 className="text-xl font-semibold text-ink">{s.title}</h3>
-                    <p className="mt-1 leading-relaxed text-slate-600">{s.desc}</p>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={`Request Booking: ${s.title}`}
-                    onClick={() => handleServiceCardClick(s)}
-                    className="btn-secondary col-start-2 min-h-[44px] justify-self-start sm:col-start-3"
-                  >
-                    Request Booking
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <h2 className="display-title">Travel your way</h2>
+        <p className="mb-9 mt-3 max-w-xl text-lg leading-relaxed text-slate-600">One place for tickets and shared rides. You always see the price before you pay.</p>
+        <ServiceCards />
       </section>
 
       <section id="how-it-works" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-24">
@@ -289,14 +247,14 @@ export default function HomePage() {
             const StepIcon = st.icon;
             const last = i === STEPS.length - 1;
             return (
-              <li key={st.step} className="relative pb-10 pl-20 last:pb-0 lg:pb-0 lg:pl-0 lg:pr-8">
+              <Reveal as="li" order={i} key={st.step} className="relative pb-10 pl-20 last:pb-0 lg:pb-0 lg:pl-0 lg:pr-8">
                 {last ? null : <span aria-hidden="true" className="absolute bottom-0 left-[27px] top-14 w-0.5 bg-slate-300 lg:bottom-auto lg:left-14 lg:right-0 lg:top-[27px] lg:h-0.5 lg:w-auto" />}
                 <span className={`absolute left-0 top-0 inline-flex h-14 w-14 items-center justify-center rounded-full border-2 lg:relative ${last ? 'border-action-700 bg-action-700 text-white' : 'border-ink bg-white text-ink'}`}>
                   <StepIcon className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <h3 className="text-xl font-semibold text-ink lg:mt-6">{st.title}</h3>
                 <p className="mt-2 leading-relaxed text-slate-600">{st.desc}</p>
-              </li>
+              </Reveal>
             );
           })}
         </ol>
@@ -309,13 +267,13 @@ export default function HomePage() {
             {TRUST_ITEMS.map((item, i) => {
               const Icon = item.icon;
               return (
-                <div key={item.title} className={i < 2 ? 'lg:col-span-3' : 'lg:col-span-2'}>
+                <Reveal order={i % 3} key={item.title} className={i < 2 ? 'lg:col-span-3' : 'lg:col-span-2'}>
                   <dt className={`flex items-center gap-3 font-display font-semibold text-ink ${i < 2 ? 'text-2xl' : 'text-lg'}`}>
                     <Icon className={`shrink-0 text-action-700 ${i < 2 ? 'h-7 w-7' : 'h-5 w-5'}`} aria-hidden="true" />
                     {item.title}
                   </dt>
                   <dd className="mt-2 max-w-md leading-relaxed text-slate-600">{item.desc}</dd>
-                </div>
+                </Reveal>
               );
             })}
           </dl>

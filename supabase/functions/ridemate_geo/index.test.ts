@@ -1,13 +1,14 @@
-// Runs the real handler with stand-ins for Supabase and Geoapify.
-const env: Record<string, string> = { SUPABASE_URL: 'https://project.example', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', GEOAPIFY_API_KEY: 'SECRETKEY' };
+// Runs the real handler with stand-ins for Supabase and Ola Maps.
+const env: Record<string, string> = { SUPABASE_URL: 'https://project.example', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', OLA_MAPS_API_KEY: 'SECRETKEY' };
 for (const [k, v] of Object.entries(env)) Deno.env.set(k, v);
 let handler: (r: Request) => Promise<Response>;
 Object.defineProperty(Deno, 'serve', { value: (h: typeof handler) => { handler = h; } });
 let turn: unknown, provider: () => Response, calls: { url: string; body: string }[] = [];
 globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   const url = String(input instanceof Request ? input.url : input);
+  const parsed = new URL(url);
   calls.push({ url, body: String(init?.body ?? '') });
-  if (url.includes('api.geoapify.com')) return provider();
+  if (parsed.hostname === 'api.olamaps.io') return provider();
   if (url.endsWith('/auth/v1/user')) return Response.json({ id: 'user-1', aud: 'authenticated' });
   if (url.endsWith('/rpc/geo_begin')) return turn ? Response.json(turn) : Response.json({ message: 'down' }, { status: 500 });
   if (url.endsWith('/rpc/geo_finish')) return Response.json({});
@@ -39,23 +40,23 @@ Deno.test({ name: 'is not a public proxy', sanitizeOps: false, sanitizeResources
   equal([pre.status, pre.headers.get('access-control-allow-origin')], [204, SITE]);
 } });
 
-Deno.test({ name: 'asks Geoapify only when the limits allow it', sanitizeOps: false, sanitizeResources: false, fn: async () => {
-  provider = () => Response.json({ features: [{ properties: { place_id: 'a', name: 'Vijayawada', lat: 16.5, lon: 80.6 } }] });
+Deno.test({ name: 'asks Ola Maps only when the limits allow it', sanitizeOps: false, sanitizeResources: false, fn: async () => {
+  provider = () => Response.json({ status: 'ok', predictions: [{ place_id: 'a', description: 'Vijayawada, India', structured_formatting: { main_text: 'Vijayawada' }, geometry: { location: { lat: 16.5, lng: 80.6 } } }] });
   turn = { state: 'fetch' };
   let r = await ask(search);
-  equal([r.status, r.body.results[0].displayName, asked('api.geoapify').length], [200, 'Vijayawada', 1]);
+  equal([r.status, r.body.results[0].displayName, asked('api.olamaps').length], [200, 'Vijayawada', 1]);
   turn = { state: 'hit', payload: { results: [] } };
   r = await ask(search);
-  equal([r.status, asked('api.geoapify').length], [200, 0]);
+  equal([r.status, asked('api.olamaps').length], [200, 0]);
   turn = { state: 'limited', retry_after: 12 };
   r = await ask(search);
-  equal([r.status, r.body.error, r.headers.get('retry-after'), asked('api.geoapify').length], [429, 'RATE_LIMITED', '12', 0]);
+  equal([r.status, r.body.error, r.headers.get('retry-after'), asked('api.olamaps').length], [429, 'RATE_LIMITED', '12', 0]);
   turn = { state: 'quota' };
   r = await ask(search);
-  equal([r.status, r.body.error, asked('api.geoapify').length], [503, 'QUOTA_REACHED', 0]);
+  equal([r.status, r.body.error, asked('api.olamaps').length], [503, 'QUOTA_REACHED', 0]);
   turn = null; // the database is down
   r = await ask(search);
-  equal([r.status, r.body.error, asked('api.geoapify').length], [503, 'SERVICE_UNAVAILABLE', 0]);
+  equal([r.status, r.body.error, asked('api.olamaps').length], [503, 'SERVICE_UNAVAILABLE', 0]);
 } });
 
 Deno.test({ name: 'counts by member, and by the address the gateway added', sanitizeOps: false, sanitizeResources: false, fn: async () => {

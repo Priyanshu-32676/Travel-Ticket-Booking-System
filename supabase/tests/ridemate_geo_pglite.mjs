@@ -82,7 +82,7 @@ assert.equal((await begin('after 429', { user: USER })).state, 'quota');
 assert.equal((await finish('vijayawada', null, 500)).payload.results[0].displayName, 'Vijayawada');
 await root(`UPDATE private.geo_counters SET window_start = now() - interval '1 second' WHERE bucket = 'pause'`);
 assert.equal((await begin('resumes', { user: USER })).state, 'fetch');
-ok('after a 429 from Geoapify we pause for 30 seconds, then resume');
+ok('after a 429 from Ola Maps we pause for 30 seconds, then resume');
 
 const usage = (await role('authenticated', 'SELECT public.get_geo_usage() r', [], ADMIN))[0].r;
 const today = usage.days[0];

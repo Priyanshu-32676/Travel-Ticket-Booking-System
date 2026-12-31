@@ -11,7 +11,11 @@ export type EmailEventType =
   | 'BOOKING_CANCELLED'
   | 'REFUND_INITIATED'
   | 'REFUND_COMPLETED'
-  | 'REFUND_CASE_UPDATE';
+  | 'REFUND_CASE_UPDATE'
+  | 'BUS_OPEN';
+
+export type FlightWish = Partial<Record<'cabin' | 'baggage' | 'airline', string | null>>;
+export type FlightOffer = Partial<Record<'airline' | 'flight_number' | 'departs_at' | 'arrives_at' | 'cabin' | 'stops' | 'baggage' | 'return_flight' | 'cancellation', string | null>>;
 
 export interface AgencyBrand {
   name: string;
@@ -30,6 +34,7 @@ export interface JourneyDetails {
   trainNumber?: string | null;
   trainClass?: string | null;
   boardingStation?: string | null;
+  flight?: FlightWish | null;
   source: string;
   destination: string;
   journeyDate: string;
@@ -50,6 +55,7 @@ export interface EmailContext {
     totalAmount: number;
     currency: string;
     validUntil?: string | null;
+    offer?: FlightOffer | null;
   } | null;
   payment?: {
     amount: number;

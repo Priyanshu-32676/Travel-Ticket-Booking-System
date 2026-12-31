@@ -2,7 +2,7 @@
 import { postgis } from '@electric-sql/pglite-postgis';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
-import { BOOTSTRAP, cacheRoute, licence, memberPapers, migrations, vehiclePapers } from './ridemate_bootstrap.mjs';
+import { UPI_ARGS, refOf, BOOTSTRAP, cacheRoute, licence, memberPapers, migrations, vehiclePapers } from './ridemate_bootstrap.mjs';
 
 const db = new PGlite({ extensions: { postgis } });
 await db.exec(BOOTSTRAP);
@@ -63,7 +63,7 @@ const mileage = (vehicle, km, who = DRIVER) => call(who, 'public.set_ride_vehicl
 const preview = (vehicle, metres, occupants, seats, states = []) => call(DRIVER, 'public.preview_ride_fare($1, $2, $3, $4, $5)', [vehicle, metres, occupants, seats, states]);
 await root(`UPDATE public.ride_compliance_items SET status = 'documented', reference = 'Private test only' WHERE needed_for <> '{}'`);
 await flag('payments_enabled', true); await mode('live');
-await call(DRIVER, `public.save_ride_payout_account('Dev Kumar', 'dev.kumar@okbank')`);
+await call(DRIVER, `public.save_ride_payout_account('Dev Kumar', ${UPI_ARGS})`);
 
 // --- The cost
 const before = await preview(car, 90000, 1, 3);
@@ -198,7 +198,7 @@ await paid(); await paid(', 662'); await paid(); // an old server that does not 
 const books = () => call(ADMIN, `public.get_ride_accounts(current_date - 1, current_date + 1)`);
 assert.deepEqual(await books(), { payments: 1, collected: 28046, refunded: 0, drivers_paid: 0, drivers_due: 22500, undecided: 0, percent_fee: 4500, fixed_fee: 200, tax: 846, gateway: 662, gateway_unknown: 0, fraud_assistance: 0, net: 4038 });
 await call(CHARU, `public.open_ride_dispute('${x}', 'I was charged for the wrong seat')`);
-const settle = (utr) => call(ADMIN, `public.mark_ride_payout_done('${order.id}', '${utr}', 22500, 'dev.kumar@okbank')`);
+const settle = (utr) => call(ADMIN, `public.mark_ride_payout_done('${order.id}', '${utr}', 22500, '${refOf('dev.kumar@okbank')}')`);
 await fails(settle('412345678901'), /DISPUTED/);
 const [{ id: again }] = await root(`SELECT id FROM public.ride_safety_reports WHERE booking_id = $1 AND status = 'OPEN'`, [x]);
 await call(ADMIN, `public.resolve_ride_dispute('${again}', 'COMPLETED', 'One seat was booked and used')`);

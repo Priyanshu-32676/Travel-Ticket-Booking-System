@@ -117,6 +117,7 @@ export function sample() {
       ride_payout_accounts: [],
     },
     rpc: {
+      my_staff_session: 'ok', get_staff_security: { state: 'ok', required: false, super_admin: true, recovery_left: 0, sessions: [{ since: at(-30), last_used: at(-1), device: 'Mozilla/5.0 (Windows NT 10.0) Chrome/130', this: true }], staff: [{ name: 'Sample Admin', second_step: false }] },
       get_my_ride_profile: verification.profile, get_ride_eligibility: { passenger_eligible: true, college_verified: false, membership_status: 'active' },
       get_my_ride_verification: verification, start_ride_photo_code: { code: 'YS4821', expires_at: at(0.5) },
       get_my_ride_vehicles: vehicles, get_my_ride_documents: documents, get_my_rides: rides,
@@ -145,6 +146,19 @@ export function sample() {
       request_ride_booking: { booking_id: 'b3', status: 'REQUESTED' }, issue_ride_start_code: { code: '482913' }, send_ride_message: { id: 'g4' }, mark_ride_messages_read: 1,
       get_my_ride_notice_settings: { rides: true, chat: true, email: true, push: true, promotions: false, email_on: true, sms_on: false, push_key: 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8', devices: [{ endpoint: 'https://fcm.googleapis.com/fcm/send/old', label: 'Chrome on Android' }] },
       get_my_ride_invite: { code: 'ab12cd34ef', joined: 2, communities: [{ id: 'k1', name: 'Sample College of Engineering' }] },
+      check_ride_functions: { asked: true },
+      get_ride_health: {
+        at: at(0), super: true, live_members: 14,
+        problems: [{ key: 'function_down', level: 'red', detail: 'ridemate_geo' }, { key: 'refund_waiting', level: 'red', detail: '1' }, { key: 'email_failed', level: 'amber', detail: '2' }],
+        jobs: [{ name: 'ridemate-reminders-every-15-minutes', last_at: at(-0.2), last_status: 'succeeded', runs: 96, failed: 0, active: true, late: false, message: null }, { name: 'ridemate-payment-sync-every-5-minutes', last_at: at(-0.05), last_status: 'succeeded', runs: 288, failed: 1, active: true, late: false, message: 'ERROR: canceling statement due to statement timeout' }, { name: 'ridemate-clean-up-nightly', last_at: null, last_status: null, runs: 0, failed: 0, active: false, late: null, message: null }],
+        functions: [{ name: 'ridemate_geo', asked_at: at(-0.3), waiting: false, status: 503, silent: false }, { name: 'ridemate_payment', asked_at: at(-0.3), waiting: false, status: 401, silent: false }, { name: 'send_ridemate_notices', asked_at: at(-0.3), waiting: false, status: null, silent: true }],
+        calls: { since: at(-6), ok: 750, refused: 2, failed: 1, silent: 13, last_bad: at(-1) }, storage: { files: 38, bytes: 10976140 },
+        database: { bytes: 35845811, connections: 19, connections_max: 60, up_since: at(-300), version: '17.4', slowest_seconds: 0 }, geo: { credits: 412, limit: 2700, errors: 0, calls: 210, refused: 0, paused: false },
+        email: { limit: 300, tickets_sent: 11, rides_sent: 25, waiting: 1, oldest_waiting: at(-0.1), tickets_failed: 0, skipped: 0 }, notices: { devices: 61, push_sent: 40, failures: [{ channel: 'email', error: 'NO_RECIPIENT_EMAIL', n: 2, last_at: at(-20) }] },
+        security: { staff: 3, staff_without_app: 1, staff_sessions: 4, staff_refused: 2, bad_signatures: 0, bad_codes: 0, recovery_used: 0, settings_changed: 5, documents_opened: 12, curious: 0, at_limit: 0, flooded: 0, backup: { made_on: '2026-12-28', restored: false, tested_on: null } },
+        payments: { enabled: true, mode: 'test', open: 1, oldest_open: at(-0.4), payout_due: 2, payout_due_paise: 45000, oldest_payout: at(-30), refund_due: 1, oldest_refund: at(-90), on_hold: 0 },
+        alerts: [{ title: 'RideMate needs your attention', body: 'Refunds are waiting for more than 3 days: 1. Open System health to see what to do.', created_at: at(-3) }],
+      },
       get_ride_communication: {
         email: true, push: true, push_ready: true, sms: false, unpaid_limit: 0, unpaid_days: 7, super: true, notices: 412, unread: 96, unpaid: { rides: 2, members: 1, paise: 54400 },
         counts: { email_delivered: 118, email_sent: 9, email_bounced: 1, email_failed: 2, email_skipped: 14, push_sent: 231, push_failed: 3, push_pending: 1 }, members: { all: 214, with_device: 61, promotions_on: 18, email_off: 7, rides_off: 2, chat_off: 5 },
@@ -246,10 +260,12 @@ export async function useBackend(page, data = sample(), { tiles = 'blank', geoDe
       if (value?.fail) return send({ message: value.fail, code: 'P0001' }, 400);
       return send(value === undefined ? null : value);
     }
+    if (name === 'ridemate_private') return send(body.action === 'show_upi' ? { upi: 'dev.kumar@okbank', ref: 'mark-1' } : { success: true });
     if (name === 'get_ridemate_doc_signed_url') return send({ signed_url: `data:image/png;base64,${TILE.toString('base64')}` });
     if (url.pathname.includes('/functions/')) return send(data.functions?.[name] ?? { ok: true });
     const tables = { user_roles: [{ role: data.role }], ride_feature_flags: [data.flags], ...data.tables };
-    const rows = tables[name] ?? [];
+    const id = url.searchParams.get('id')?.match(/^eq\.(.+)/)?.[1];
+    const rows = (tables[name] ?? []).filter((r) => !id || !r?.id || String(r.id) === id);
     return (req.headers().accept || '').includes('pgrst.object') ? send(rows[0] ?? null) : send(rows);
   });
   return calls;

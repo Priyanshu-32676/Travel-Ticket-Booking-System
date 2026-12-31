@@ -1,6 +1,6 @@
 import { withCors } from '../_shared/cors.ts';
 import { authenticateCustomer, clients, json, validSignature } from '../_shared/razorpay.ts';
-import { createRideOrder, reconcileRideOrder, recordRidePayment, recoverRideOrder, rideGatewayState, rideKeys, syncRideRefunds } from '../_shared/ridePayments.ts';
+import { countBadSignature, createRideOrder, reconcileRideOrder, recordRidePayment, recoverRideOrder, rideGatewayState, rideKeys, syncRideRefunds } from '../_shared/ridePayments.ts';
 
 const UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -68,7 +68,7 @@ async function handler(req: Request): Promise<Response> {
       if (!orderId) return json({ status: 'pending' });
       const { razorpay_payment_id: paymentId, razorpay_signature: signature } = body;
       if (typeof paymentId === 'string' && typeof signature === 'string') {
-        if (!await validSignature(`${orderId}|${paymentId}`, signature, rideKeys(payment.mode).secret)) return json({ error: 'INVALID_SIGNATURE' }, 400);
+        if (!await validSignature(`${orderId}|${paymentId}`, signature, rideKeys(payment.mode).secret)) { await countBadSignature(); return json({ error: 'INVALID_SIGNATURE' }, 400); }
         return json(await recordRidePayment(paymentId, orderId, payment.mode));
       }
       return json(await reconcileRideOrder(orderId, payment.mode));

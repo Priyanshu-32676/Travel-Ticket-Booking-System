@@ -27,5 +27,5 @@ Deno.test('the member reads the reason, never an internal database message', () 
 Deno.test('only known fields are passed on', () => {
   const form = new FormData();
   for (const [k, v] of [['doc_category', 'driving_licence'], ['doc_number', ' AP39 2011 0012345 '], ['licence_classes', 'MCWG, LMV'], ['status', 'approved'], ['side', '']]) form.set(k, v);
-  assertEquals(readDetails(form), { doc_category: 'driving_licence', doc_number: 'AP39 2011 0012345', licence_classes: ['MCWG', 'LMV'] });
+  assertEquals(readDetails(form), { doc_category: 'driving_licence', doc_number: 'AP3920110012345', licence_classes: ['MCWG', 'LMV'] });
 });

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import servicesHero from '../../assets/services-hero.webp';
+import { SERVICES_HERO } from '../../utils/heroes';
 import PageHero from '../../components/layout/PageHero';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
@@ -11,7 +11,7 @@ export default function AboutPage() {
         title="About us"
         highlight=""
         intro="YatraSetu Travels provides personal booking assistance for train, flight and bus journeys. Our team reviews your request and shares a quotation before you decide to pay."
-        image={servicesHero}
+        image={SERVICES_HERO}
         imageAlt=""
       />
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-12">

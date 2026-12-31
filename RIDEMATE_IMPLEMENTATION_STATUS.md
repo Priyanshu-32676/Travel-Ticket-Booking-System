@@ -1,10 +1,10 @@
 # RideMate implementation status
 
-Last updated: 31 December 2026 (IST). Branch: `main`. Describes Phase 5, the central settings and the automatic fare.
+Last updated: 1 January 2027 (IST). Branch: `main`. Describes everything up to the final polish before the launch.
 
 ## What is switched on
 
-State of the live database on 31 December 2026, 18:50 IST:
+State of the live database on 31 December 2026, 19:55 IST:
 
 | Switch | State |
 | --- | --- |
@@ -12,13 +12,14 @@ State of the live database on 31 December 2026, 18:50 IST:
 | Offering, finding and requesting rides | **On.** Closed at 16:26 IST after the owner's brief, then switched on again by the reviewer account at 16:35 IST ("admin apprved"). |
 | Seat bookings | **On.** Switched on again by the reviewer account at 16:49 IST. |
 | Chat, live location | On, by the reviewer account at 16:41 IST. Never tested with two real phones. |
-| Razorpay payments for rides | **On in Sandbox only.** No real money. Passengers pay after the ride. |
+| Razorpay payments for rides | **Off**, by the administrator account at 19:21 IST. Mode: Sandbox. New bookings would be paid before the ride. |
+| RideMate e-mails, browser notices | **On.** Codes by SMS are off: no provider. |
 | Fuel prices | None entered. Until a Super Admin enters them, the limit per km (₹8 car, ₹2.50 two-wheeler) is used as the cost. |
 | Fraud assistance | Off |
 | Communities (colleges and workplaces) | Off |
 | Nightly deleting of old records | Off. It only counts. |
 
-**No real document is on record.** On 31 December 2026 the reviewer account marked all 10 legal requirements as documented, with the text "admin allow for right now for checking" and no document number, date or sender. The State licence has only "admin" as its reference. That is not an approval, so Live payments were not switched on. Two of the requirements lock a switch: the State licence or a written legal opinion (rides, bookings, live payments), and Razorpay's written approval (live payments). A switch that was already on stays on, but cannot be switched on again without them. The other eight are duties and advice, at the owner's request. See `docs/ridemate/COMPLIANCE_CHECKLIST.md`.
+**No real document is on record.** On 31 December 2026 the reviewer account marked all 10 legal requirements as documented, with the text "admin allow for right now for checking" and no document number, date or sender. The State licence has only "admin" as its reference. That is not an approval, so the developer did not switch Live payments on. The administrator account did it at 19:05 IST and went back to Sandbox at 19:21 IST. Two of the requirements lock a switch: the State licence or a written legal opinion (rides, bookings, live payments), and Razorpay's written approval (live payments). A switch that was already on stays on, but cannot be switched on again without them. The other eight are duties and advice, at the owner's request. See `docs/ridemate/COMPLIANCE_CHECKLIST.md`.
 
 A Super Admin changes all of this in **RideMate Admin > Settings** and **State configuration**, without a developer. Every change goes to the audit log, with a reason if one is given, and shows the old and the new value. To stop rides at once, turn off "RideMate rides" or turn on maintenance mode.
 
@@ -45,7 +46,7 @@ A driver can publish only with an active membership, an approved vehicle, and an
 
 - Chat with Realtime, live location, camera upload, evidence files: need two real phones.
 - Communities: need a real community that agrees.
-- Automatic fare, payment after the ride, payments pages, manual UPI payout and accounts: work in Sandbox. No payment has been made at Razorpay with this code, neither in Sandbox (no test keys are saved) nor Live. See `docs/ridemate/CONTRIBUTION_PAYMENTS.md`.
+- Automatic fare, payment after the ride, payments pages, manual UPI payout and accounts: work in Sandbox. One real payment was made Live on 31 December 2026: ₹27.20 by UPI, of which ₹21.00 went to the driver by hand and was recorded with its UTR. A refund, and a payment in Sandbox (no test keys are saved), have not been tried. See `docs/ridemate/CONTRIBUTION_PAYMENTS.md`.
 
 **Partially implemented**
 
@@ -140,7 +141,7 @@ Layout shift is 0 on both. Nobody has measured the website with thousands of vis
 
 | Part | Where |
 | --- | --- |
-| Policies | `/ridemate/policies`. Texts in `src/content/ridemate/*.md`, version `2026-12-31-draft-4`. How to change them: `docs/ridemate/LEGAL_DRAFTS.md` |
+| Policies | `/ridemate/policies`. Texts in `src/content/ridemate/*.md`, version `2027-01-01-draft-5`. How to change them: `docs/ridemate/LEGAL_DRAFTS.md` |
 | Confirmations | Joining, driver rules, vehicle, publishing, repeating, booking, accepting an offer, paying, complaining. The record is valid for one hour and one step, and cannot be changed later. |
 | Complaints, decisions, appeals | Safety Centre for members. RideMate Admin > Safety reports, Asked to look again, and the member sheet. |
 | Fraud assistance, legal requirements | RideMate Admin |
@@ -166,13 +167,82 @@ Details, limits and set-up: `docs/ridemate/COMMUNICATION.md`. Migration: `202701
 | Unpaid rides | Shown to the member and the administrator. The rule that stops new paid bookings is off. |
 | Administration | **RideMate Admin > Communication**: real delivery records, failures with "Send again", jobs, unpaid rides, choices in numbers, announcements |
 
-### Still to test in Phase 7
+## Phase 7: load, faults, security and health
 
-1. Browser notices on a real Android phone, a computer and an iPhone (home screen), with the website closed.
-2. E-mails in Gmail and Outlook, also whether they land in spam.
-3. Two real phones: chat, live location, the trip link and WhatsApp.
-4. A Sandbox payment that fails, one that succeeds, a refund and a settlement with their messages. Needs Razorpay test keys.
-5. Load test, screen reader test.
+Details: `docs/ridemate/LOAD_AND_SCALING.md`, `docs/ridemate/RECOVERY.md`, `docs/ridemate/DEVICE_CHECKLIST.md`, `docs/RIDEMATE_MAPS.md`.
+
+| Part | Result |
+| --- | --- |
+| Load, on a private copy with 4 processors | Up to 500 members at the same time without an error (95 % of answers within 0.25 s). At 1,000: 4.5 % errors. **The live server is smaller (free plan) and was never load-tested**, so these numbers are not a promise for it. |
+| Speed | Ride search 3.8 s before, 0.2 s after, with 5,000 invented members. The other lists 0.6 to 1.2 s before, under 0.1 s after. Migration `20270120090000_ridemate_speed.sql`. |
+| Live pages | 200 members at once is the limit of the free plan. Further pages ask every 15 seconds instead. |
+| At the same moment | 17 of 17: last seat, double payment, double payout, double start and others |
+| Payment with a stand-in for Razorpay | 6 of 6: failure, second try, lost browser, false signature, smaller amount, refund in parts |
+| Live position and chat in two browsers | Works, also after a lost connection. The last step (a third member who must not hear anything live) has not finished a run; the same rule is proven by the security test. |
+| Browser notices, e-mails | Chromium: 4 of 4. E-mails: retry, size, links and blocked devices tested with a stand-in for Brevo. |
+| Security | 9 of 9 attacks refused. No known weakness in the packages. No secret in the website or in the history of GitHub. |
+| **RideMate Admin > System health** | Database, functions, jobs, limits, waiting money, failed messages, with what to do. Red problems go to the Super Admins, at most once a day each. Migration `20270123090000_ridemate_health.sql`. |
+
+Faults found and repaired in Phase 7:
+
+- Slow search and lists with many members.
+- The passenger page noticed a lost connection only after more than 35 seconds, and did not fetch what was missed.
+- "Live" went out while the driver stood still, because the phone sent no new position.
+- An e-mail was given up for ever when the account service had a short failure.
+- After closing a dialog the keyboard was at the start of the page again.
+- Some links were too small for a thumb.
+- After a new version, a missing file answered with the home page instead of "not found".
+
+### Still to test, with people
+
+1. The ride with two real phones, step by step: `docs/ridemate/DEVICE_CHECKLIST.md`.
+2. Browser notices on a real Android phone, an iPhone, Edge and Firefox. E-mails in Gmail and Outlook.
+3. A Sandbox payment, a failure and a refund with Razorpay's own test keys. They are not saved yet.
+4. TalkBack and VoiceOver.
+5. A first back-up of the real database, and one practice of the recovery.
+
+## Phase 8: security before the launch
+
+Details: [SECURITY.md](SECURITY.md), [checklist before launch](docs/ridemate/PRE_LAUNCH_SECURITY_CHECKLIST.md), [incidents](docs/ridemate/INCIDENT_RESPONSE.md), [privacy and retention](docs/ridemate/PRIVACY_AND_RETENTION.md), [back-ups](docs/ridemate/RECOVERY.md).
+
+| Part | Result |
+| --- | --- |
+| Website | Security headers and a content policy, checked on the live address |
+| Database | Unneeded rights of visitors and members removed on the whole platform. `20270124090000`, `20270125090000`, `20270126090000` |
+| Administrators | Authenticator app, 10 recovery codes, "confirm that it is you" before money, rights and settings. The rule for everybody is **off** until the owner has set up an app |
+| Sensitive values | UPI IDs and licence numbers sealed one by one (AES-256-GCM), keys in the Supabase Vault, change of the key built and tested |
+| Files | Camera data removed, dangerous PDFs refused, permission checked before a file is stored |
+| Misuse | Daily limits for each account and action |
+| Watching | System health shows security numbers, warns at 70, 85 and 95 % of each measurable limit, and tells an administrator about a sign-in from a new browser |
+| Own data | A member downloads it or asks for its deletion; a Super Admin deletes it with a plan first |
+| Back-up | `scripts/backup.mjs`: one encrypted file, read back, loaded into an empty private database, everything compared. **Not yet made of the real project** |
+| GitHub | Actions pinned, CodeQL, Dependabot, no production secrets in CI |
+
+Found: nothing critical or high. One of medium weight (a file was stored before the permission of the staff member was checked) and several of low weight, all repaired. No outside penetration test was done, and passing tests do not prove that nothing is left.
+
+Not tested: real phones, a real authenticator app on the live website, a restore into a real Supabase project.
+
+## Final polish before the launch
+
+Covers the whole website, not only RideMate. Pull requests 76 and 78.
+
+| Part | State |
+| --- | --- |
+| Train | Unchanged: request, quotation, payment, ticket by hand. |
+| Flight | Same way as train, with cabin, time of day, stops, baggage, flight details in the quotation, a new price that the customer must accept, and quotations that expire by themselves. |
+| Bus | Coming soon. A Super Admin opens it in **Admin > Settings**; people on the list are told once. The database refuses bus requests while it is closed. |
+| Dashboard and home page | Train, flight, bus, bike pooling and car pooling side by side. |
+| Finished pages | The build writes home, services, bus, about, contact and RideMate as complete pages (`src/prerender.jsx`, `vite.config.js`). Everything else starts from `app.html`. |
+| Motion | One set of lengths and curves in `src/index.css`. Only position and opacity move. Scenes stop outside the screen, and everything stands still with "reduce motion". No library was added. |
+| Payment mark | Drawn only for a payment that the database holds as verified. |
+| Search engines | Title, description, address and preview for each public page (`src/utils/seo.js`), sitemap, robots.txt. Private pages say "noindex". |
+| Own domain, robot check | Prepared, not switched on: `docs/CUSTOM_DOMAIN_AND_CAPTCHA.md`. |
+
+Home page, Lighthouse mobile, middle of 3 runs on the same computer, before and after: performance 87 and 92 to 95, first text 2.2 s and 0.9 to 1.5 s, layout shift 0 and 0. The calculated time of the largest picture went from 3.4 s to 3.0 to 3.3 s, so the target of 2.5 s is **not** reached in that calculation. The main program is 148 KB compressed (144 KB before).
+
+Live check on 1 January 2027: all public pages at 320, 390, 768 and 1440 pixels, without overflow. The one message in the browser's console comes from a script that Netlify's free plan adds and our policy blocks.
+
+Not measured: real phones, and the time a page needs to answer a tap (INP), which needs real visitors.
 
 ## Central settings
 
@@ -214,11 +284,11 @@ To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_
 
 | Kind | Check | Result |
 | --- | --- | --- |
-| Stand-in backend | Unit tests (`npm test`) | 225 of 225 |
-| Stand-in backend, real browser | Browser tests (`npm run test:e2e`) | 45 of 45: every screen at 320 to 1440 px, accessibility, journeys |
-| Stand-in services | Edge Functions (Deno) | 67 of 67 |
+| Stand-in backend | Unit tests (`npm test`) | 250 of 250 |
+| Stand-in backend, real browser | Browser tests (`npm run test:e2e`) | 54 of 54: every screen at 320 to 1440 px, accessibility, journeys |
+| Stand-in services | Edge Functions (Deno) | 77 of 77 |
 | Real SQL, in memory | Database tests (`npm run test:db`) | All suites passed, with checks for every new switch, the Super Admin rule and both times of payment |
-| Real PostgreSQL | Parallel booking (`npm run test:db:ridemate:parallel`) | 7 of 7 |
+| Real PostgreSQL | Parallel booking (`npm run test:db:ridemate:parallel`) | 17 of 17 |
 | Private backend with real sign-in, database and storage | `supabase/tests/private/`: upload of fictional documents (20 steps), registration and review in the browser (8 steps), a full ride with complaint, assistance, appeal and withdrawal of the legal basis, a ride with payment, the real sender with 19 e-mails and a browser notice | Passed. Address service and GPS are simulated, and there is no Realtime. |
 | Production | 10 pages at 7 widths after Phase 4; the evidence function refuses visitors; visitors can call only two ride functions | Passed |
 | Real phones | GPS, camera, Realtime chat | **Not done** |
@@ -251,14 +321,15 @@ To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_
 
 1. Rules for shared rides in each state, insurance cover, and a licence if a platform fee is charged. See `docs/ridemate/COMPLIANCE_CHECKLIST.md`.
 2. Someone who reviews documents and reads safety reports every day. One reviewer is set up. Nobody watches reports round the clock; the app tells people to call 112.
-3. The two-phone test, then chat and live location can be switched on.
+3. The two-phone test.
 4. A map tile provider.
-5. How long documents are kept. After that, switch the nightly deleting on.
-6. Payments: check the first real payment, refund and payout, once they may be switched on.
+5. Back-ups: the free plan makes none. Make one every week with `scripts/backup.mjs`, or choose the Pro plan. See `docs/ridemate/RECOVERY.md`.
+6. How long documents are kept. After that, switch the nightly deleting on.
+7. Payments: the first real payment and payout worked. Check a refund. Before Live is switched on again, replace the placeholder texts by the real documents.
 
 ## Later
 
-Payments and platform fee in real use, payouts and refunds without manual steps, driver earnings, SMS check, first partner community, load test, screen reader test.
+Payments and platform fee in real use, payouts and refunds without manual steps, driver earnings, SMS check, first partner community, an app for location in the background.
 
 ## External services
 

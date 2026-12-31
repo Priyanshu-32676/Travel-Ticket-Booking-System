@@ -24,11 +24,11 @@ export default function SharedTripPage() {
   const over = state.trip && !['CONFIRMED', 'DRIVER_ARRIVED', 'IN_PROGRESS'].includes(state.trip.status);
 
   useEffect(() => { // private pages stay out of search engines
-    const meta = Object.assign(document.createElement('meta'), { name: 'robots', content: 'noindex, nofollow' });
-    document.head.append(meta);
+    const own = document.head.querySelector('meta[name=robots]') ? null : Object.assign(document.createElement('meta'), { name: 'robots', content: 'noindex, nofollow' });
+    if (own) document.head.append(own);
     const before = document.title;
     document.title = 'Shared trip | YatraSetu RideMate';
-    return () => { meta.remove(); document.title = before; };
+    return () => { own?.remove(); document.title = before; };
   }, []);
   useEffect(() => {
     load();

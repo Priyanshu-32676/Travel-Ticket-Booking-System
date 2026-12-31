@@ -75,6 +75,7 @@ await phone.getByRole('button', { name: /motorcycle|bike/i }).first().click();
 if (await phone.getByRole('button', { name: /^Continue/ }).count()) await phone.getByRole('button', { name: /^Continue/ }).click();
 await phone.getByLabel('Company').fill('Honda'); await phone.getByLabel('Model').fill('Shine'); await phone.getByLabel('Colour').fill('Black');
 await phone.getByLabel('Year made').fill('2021');
+await phone.getByLabel(/^Mileage/).fill('45');
 const plate = `AP39UI${String(Math.floor(Math.random() * 9000) + 1000)}`;
 await phone.getByLabel('Number plate').fill(plate);
 await snap(phone, 'p-vehicle');

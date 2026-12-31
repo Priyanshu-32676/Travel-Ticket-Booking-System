@@ -7,7 +7,7 @@ import { updatePassword } from '../../services/authService';
 import { validatePassword } from '../../utils/validators';
 
 export default function ResetPasswordPage() {
-  useDocumentTitle('Reset Password — YatraSetu Travels');
+  useDocumentTitle('Reset Password');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);

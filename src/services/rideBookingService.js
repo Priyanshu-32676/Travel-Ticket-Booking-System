@@ -70,12 +70,28 @@ export const stopRideLocation = (rideId) => rideRpc('stop_ride_location', { p_ri
 export function subscribeToRideBooking({ bookingId, rideId, userId, onMessage, onLocation, onUpdate, onState }) {
   if (!supabase) return () => {};
   const on = (event, name, filter, handler) => [ 'postgres_changes', { event, schema: 'public', table: name, filter }, handler ];
+  let joined = false, sure = true, asking = null, was = null;
+  const report = () => {
+    const now = joined && sure;
+    if (now && was === false) { onUpdate?.(); onLocation?.(); } // what came in between
+    if (now || was !== null || !sure) was = now;
+    onState?.(now);
+  };
   const channel = supabase.channel(`ride-booking-${bookingId}`)
     .on(...on('INSERT', 'ride_messages', `booking_id=eq.${bookingId}`, onMessage))
     .on(...on('*', 'ride_live_locations', `ride_id=eq.${rideId}`, onLocation))
     .on(...on('INSERT', 'ride_notifications', `user_id=eq.${userId}`, onUpdate))
-    .subscribe((state) => onState?.(state === 'SUBSCRIBED'));
-  return () => { supabase.removeChannel(channel); };
+    .subscribe((state) => { joined = state === 'SUBSCRIBED'; if (joined) sure = navigator.onLine !== false; report(); });
+  // A line that was cut looks open for up to a minute. Believe it again only when the service has answered.
+  const lost = () => { clearInterval(asking); sure = false; report(); };
+  const back = () => {
+    clearInterval(asking);
+    supabase.realtime?.sendHeartbeat?.();
+    asking = setInterval(() => { if (!supabase.realtime?.pendingHeartbeatRef) { clearInterval(asking); sure = true; report(); } }, 1500);
+  };
+  window.addEventListener('offline', lost);
+  window.addEventListener('online', back);
+  return () => { clearInterval(asking); window.removeEventListener('offline', lost); window.removeEventListener('online', back); supabase.removeChannel(channel); };
 }
 
 // Safety
@@ -126,6 +142,9 @@ export const setRideRegions = (r) => rideRpc('set_ride_regions', {
 export const getRideAdminReviews = (offset = 0) => listOf(rideRpc('get_ride_admin_reviews', { p_offset: offset }));
 export const setRideReviewHidden = (id, hidden, reason) => rideRpc('set_ride_review_hidden', { p_review_id: id, p_hidden: hidden, p_reason: reason });
 export const getGeoUsage = () => rideRpc('get_geo_usage');
+export const getRideHealth = () => rideRpc('get_ride_health');
+export const checkRideFunctions = () => rideRpc('check_ride_functions');
+export const recordRideBackup = (madeOn, sha256, restored) => rideRpc('record_ride_backup', { p_made_on: madeOn, p_sha256: sha256, p_restored: restored });
 export const confirmRideMemberPhone = (userId, note) => rideRpc('confirm_ride_member_phone', { p_user_id: userId, p_note: note });
 
 export const getRideUpdates = (offset = 0) => listOf(table((db) => db.from('ride_notifications').select('id, event_type, title, body, link, is_read, created_at').order('created_at', { ascending: false }).range(offset, offset + 29)));

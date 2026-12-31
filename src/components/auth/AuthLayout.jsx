@@ -1,5 +1,6 @@
 import { CreditCard, Ticket, Briefcase } from 'lucide-react';
-import authHero from '../../assets/auth-hero.webp';
+import { AUTH_HERO } from '../../utils/heroes';
+import HeroPicture from '../common/HeroPicture';
 
 const BENEFITS = [
   { icon: Briefcase, label: 'Manage your bookings' },
@@ -26,11 +27,7 @@ export default function AuthLayout({
           </div>
 
           <div className="relative my-6 flex justify-center">
-            <img
-              src={authHero}
-              alt="YatraSetu Travels digital ticket and journey illustration"
-              className="max-h-72 w-auto max-w-full object-contain"
-            />
+            <HeroPicture hero={AUTH_HERO} alt="YatraSetu Travels digital ticket and journey illustration" className="h-auto w-full max-w-[27rem]" />
           </div>
 
           <ul className="relative space-y-3 text-sm font-medium text-slate-200">

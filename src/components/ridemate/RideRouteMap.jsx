@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import RideMap, { hasPoint } from './RideMap';
-import { fetchRoadRoute } from '../../services/geoapifyService';
+import { fetchRoadRoute } from '../../services/locationService';
 import { formatDuration, formatKm } from '../../utils/rideFormat';
 
 const EMPTY = { distanceMeters: null, durationSeconds: null, routeGeometry: null, routeError: '' };

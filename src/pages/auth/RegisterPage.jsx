@@ -19,7 +19,7 @@ function getPasswordStrength(pw) {
 }
 
 export default function RegisterPage() {
-  useDocumentTitle('Create Account — YatraSetu Travels');
+  useDocumentTitle('Create Account');
   const navigate = useNavigate();
   const location = useLocation();
 

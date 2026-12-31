@@ -131,7 +131,7 @@ export async function listAdminBookings({
     let query = supabase
       .from('bookings')
       .select(
-        'id, booking_reference, customer_id, travel_type, booking_type, train_class, source, destination, journey_date, passenger_count, status, assigned_admin_id, created_at'
+        'id, booking_reference, customer_id, travel_type, booking_type, train_class, source, destination, journey_date, return_date, flight, passenger_count, status, assigned_admin_id, created_at'
       );
 
     if (travelType) query = query.eq('travel_type', travelType);
@@ -169,6 +169,8 @@ export async function listAdminBookings({
       customerName: profileMap[r.customer_id]?.full_name || '',
       customerPhone: profileMap[r.customer_id]?.phone || '',
       travelType: r.travel_type,
+        returnDate: r.return_date,
+        flight: r.flight || null,
       bookingType: r.booking_type || null,
       trainClass: r.train_class || null,
       source: r.source,
@@ -219,7 +221,7 @@ export async function getAdminBookingDetail(bookingId) {
     const { data: booking, error: bErr } = await supabase
       .from('bookings')
       .select(
-        'id, booking_reference, customer_id, travel_type, booking_type, train_number_or_name, train_class, boarding_station, source, destination, journey_date, return_date, passenger_count, special_requirements, status, assigned_admin_id, created_at, updated_at'
+        'id, booking_reference, customer_id, travel_type, booking_type, train_number_or_name, train_class, boarding_station, flight, source, destination, journey_date, return_date, passenger_count, special_requirements, status, assigned_admin_id, created_at, updated_at'
       )
       .eq('id', bookingId)
       .maybeSingle();
@@ -249,7 +251,7 @@ export async function getAdminBookingDetail(bookingId) {
       supabase
         .from('quotations')
         .select(
-          'id, amount, service_charge, total_amount, currency, notes, status, valid_until, accepted_at, created_at'
+          'id, amount, service_charge, total_amount, currency, notes, offer, status, valid_until, accepted_at, created_at'
         )
         .eq('booking_id', bookingId)
         .order('created_at', { ascending: false }),
@@ -284,6 +286,7 @@ export async function getAdminBookingDetail(bookingId) {
         trainNumberOrName: booking.train_number_or_name,
         trainClass: booking.train_class,
         boardingStation: booking.boarding_station,
+        flight: booking.flight || null,
         source: booking.source,
         destination: booking.destination,
         journeyDate: booking.journey_date,
@@ -308,6 +311,7 @@ export async function getAdminBookingDetail(bookingId) {
           totalAmount: q.total_amount,
           currency: q.currency,
           notes: q.notes,
+          offer: q.offer || null,
           status: q.status,
           validUntil: q.valid_until,
         })),
@@ -513,6 +517,7 @@ export async function createDraftQuotation({
   serviceCharge,
   notes,
   validUntil,
+  offer,
 }) {
   const notReady = assertSupabaseReady();
   if (notReady) return { data: null, error: notReady };
@@ -520,7 +525,7 @@ export async function createDraftQuotation({
   try {
     const { data: booking, error: findErr } = await supabase
       .from('bookings')
-      .select('id')
+      .select('id, status')
       .eq('booking_reference', bookingReference.trim())
       .maybeSingle();
 
@@ -529,12 +534,19 @@ export async function createDraftQuotation({
       return { data: null, error: 'No booking found with that reference.' };
     }
 
+    // After a refusal the booking has to go back to review before it can get a new quotation.
+    if (booking.status === 'quotation_rejected') {
+      const { error: reviewError } = await supabase.rpc('start_booking_review', { p_booking_id: booking.id });
+      if (reviewError) return { data: null, error: toFriendlyError(reviewError) };
+    }
+
     const { data, error } = await supabase.rpc('create_quotation', {
       p_booking_id: booking.id,
       p_amount: Number(amount),
       p_service_charge: Number(serviceCharge || 0),
       p_notes: notes ? notes.trim() : null,
       p_valid_until: new Date(validUntil).toISOString(),
+      ...(offer ? { p_offer: offer } : {}),
     });
 
     if (error) return { data: null, error: toFriendlyError(error) };

@@ -1,5 +1,5 @@
 import { json, validSignature } from '../_shared/razorpay.ts';
-import { isRideOrder, recordRidePayment, rideRazorpay } from '../_shared/ridePayments.ts';
+import { countBadSignature, isRideOrder, recordRidePayment, rideRazorpay } from '../_shared/ridePayments.ts';
 
 // Deploy without JWT verification: Razorpay signs the raw body instead.
 // Only for live payments. Sandbox payments are found by the check that runs every few minutes.
@@ -9,7 +9,7 @@ async function handler(req: Request): Promise<Response> {
   if (!secret) return json({ error: 'WEBHOOK_NOT_CONFIGURED' }, 503);
   const raw = await req.text();
   if (raw.length > 1024 * 1024) return json({ error: 'PAYLOAD_TOO_LARGE' }, 413);
-  if (!await validSignature(raw, req.headers.get('x-razorpay-signature') || '', secret)) return json({ error: 'INVALID_SIGNATURE' }, 401);
+  if (!await validSignature(raw, req.headers.get('x-razorpay-signature') || '', secret)) { await countBadSignature(); return json({ error: 'INVALID_SIGNATURE' }, 401); }
   let event;
   try { event = JSON.parse(raw); } catch { return json({ error: 'INVALID_EVENT' }, 400); }
   if (!['payment.captured', 'refund.processed'].includes(event.event)) return json({ received: true, ignored: true });

@@ -1,3 +1,4 @@
+import SuccessTick from '../../components/common/SuccessTick';
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { CarFront, Flag, MessageSquareText, Navigation, Phone, Scale, Share2 } from 'lucide-react';
@@ -129,6 +130,7 @@ export default function RideMateBookingPage() {
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-5">
           <Card>
+            {status === 'COMPLETED' ? <div className="mb-4 flex items-center gap-4"><SuccessTick className="h-14 w-14 shrink-0" /><p className="font-display text-xl font-bold text-ink">Ride complete</p></div> : null}
             {next ? <p className="mb-4 font-semibold text-ink">{next}</p> : null}
             {booking.status_reason ? <Notice className="mb-4" title="Reason">{booking.status_reason}</Notice> : null}
 

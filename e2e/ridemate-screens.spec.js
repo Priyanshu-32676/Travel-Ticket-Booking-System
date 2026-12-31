@@ -1,13 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test, expect } from '@playwright/test';
 import { TOKEN, adminSample, flagsOn, sample, signIn, useBackend } from './support/ridemate';
 
-const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8'); // put in from outside: the security policy blocks foreign scripts
 const P = '/customer/ridemate';
 const MEMBER = ['/ridemate', '/ridemate/policies', '/ridemate/policies/terms', '/ridemate/policies/fraud-assistance', `/trip#${TOKEN}`, P, `${P}/drive`, `${P}/verification`, `${P}/vehicles`, `${P}/vehicles/new`, `${P}/offer`, `${P}/find`, `${P}/request`, `${P}/rides`, `${P}/rides?tab=offered`, `${P}/rides/c1`, `${P}/bookings/b1`, `${P}/bookings/d1`,
   `${P}/messages`, `${P}/messages?with=b1`, `${P}/notifications`, `${P}/notifications?settings=1`, `${P}/safety`, `${P}/account`, `${P}/payments`, `${P}/payments?as=driver`];
-const ADMIN = ['overview', 'communication', 'corrected', 'driver', 'photos', 'papers', 'insurance', 'check-members', 'check-vehicles', 'conflicts', 'flagged', 'expired', 'documents', 'reports', 'appeals', 'claims', 'legal', 'members', 'drivers', 'vehicles', 'communities', 'reviews', 'active', 'rides', 'requests', 'bookings', 'payments', 'maps', 'states', 'settings', 'audit'].map((s) => `/admin/ridemate?section=${s}`)
-  .concat('/admin/ridemate?section=check-documents&member=x&document=doc-10');
+const ADMIN = ['overview', 'health', 'communication', 'corrected', 'driver', 'photos', 'papers', 'insurance', 'check-members', 'check-vehicles', 'conflicts', 'flagged', 'expired', 'documents', 'reports', 'appeals', 'claims', 'legal', 'members', 'drivers', 'vehicles', 'communities', 'reviews', 'active', 'rides', 'requests', 'bookings', 'payments', 'maps', 'states', 'settings', 'audit'].map((s) => `/admin/ridemate?section=${s}`)
+  .concat('/admin/ridemate?section=check-documents&member=x&document=doc-10', '/admin/security');
 
 async function visit(page, url) {
   await page.goto(url);
@@ -37,7 +38,9 @@ for (const [who, screens, data] of [['member', MEMBER, sample], ['admin', ADMIN,
         });
         if (wide.length) faults.push(`${url} is wider than ${width}px: ${wide.join(' | ')}`);
         if ([390, 1440].includes(width)) {
-          await page.addScriptTag({ path: AXE });
+          // Colours are judged when the entrance is over, not while a card is still half transparent.
+          await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+          await page.evaluate(AXE);
           const found = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }));
           for (const v of found.violations) faults.push(`${url} ${v.id} (${v.impact}): ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 160)).join(' || ')}`);
         }

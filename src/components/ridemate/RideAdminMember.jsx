@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ExternalLink, FileText, Phone } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideAdminConduct from './RideAdminConduct';
+import RideAdminErase from './RideAdminErase';
 import { ReviewBadge, sayAction } from './RideAdminList';
 import { MEMBER_CATEGORY } from './RideDetailsForm';
 import { Badge, Button, CheckRow, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
@@ -24,12 +25,13 @@ const showDate = (d) => formatDay(`${d}T12:00:00+05:30`);
 // The link opens for 60 seconds only, so it is fetched when the reviewer opens the document and never kept.
 function Preview({ doc, name }) {
   const [state, setState] = useState({ url: '', error: '' });
-  const open = useCallback(async () => { setState({ url: '', error: '' }); const { data, error } = await getRideDocSignedUrl(doc.id); setState({ url: data?.signed_url ?? '', error: error || (data?.signed_url ? '' : 'The document could not be opened.') }); }, [doc.id]);
+  const open = useCallback(async () => { setState({ url: '', error: '' }); const { data, error } = await getRideDocSignedUrl(doc.id); setState({ url: data?.signed_url ?? '', number: data?.number, error: error || (data?.signed_url ? '' : 'The document could not be opened.') }); }, [doc.id]);
   useEffect(() => { open(); }, [open]);
   if (state.error) return <Failed message={state.error} onRetry={open} />;
   if (!state.url) return <Skeleton n={1} className="h-72" />;
   return (
     <div>
+      {state.number ? <p className="mb-2 text-sm text-slate-700">Number that was entered: <strong className="text-ink">{state.number}</strong></p> : null}
       {doc.mime_type === 'application/pdf' ? <iframe title={name} src={state.url} className="h-[60vh] w-full rounded-xl border border-slate-200 bg-white" /> : <img src={state.url} alt={`${name} sent by the member`} className="max-h-[60vh] w-full rounded-xl border border-slate-200 bg-slate-100 object-contain" />}
       <a href={state.url} target="_blank" rel="noreferrer" className="rm-link mt-2 inline-flex min-h-[40px] items-center gap-1.5 text-sm"><ExternalLink className="h-4 w-4" aria-hidden="true" />Open in a new tab (works for 60 seconds)</a>
     </div>
@@ -188,6 +190,7 @@ export default function RideAdminMember({ userId, documentId, onClose, onChange 
           <RideAdminConduct member={m} onChange={() => { reload(); onChange(); }} />
           {m.history.length ? <section><h3 className="font-semibold text-ink">History</h3><ul className="mt-2 space-y-2 text-sm">{m.history.map((h) => <li key={`${h.action}${h.item}${h.created_at}`} className="flex flex-wrap justify-between gap-x-4"><span className="text-ink">{sayAction(h.action)}{h.item ? ` (${(ITEMS[h.item]?.label ?? formatDocCategory(h.item)).toLowerCase()})` : ''}{h.previous_status && h.new_status && h.previous_status !== h.new_status ? <span className="text-slate-600"> {sayAction(h.previous_status).toLowerCase()} → {sayAction(h.new_status).toLowerCase()}</span> : null}{h.reason ? <span className="text-slate-600">: {h.reason}</span> : null}</span><span className="text-slate-600">{h.actor ?? 'System'}, {formatRideTime(h.created_at)}</span></li>)}</ul></section> : null}
           {m.status === 'suspended' ? <Button variant="secondary" busy={busy} onClick={bringBack}>Bring member back</Button> : null}
+          <RideAdminErase userId={m.user_id} name={m.name} onDone={() => { reload(); onChange(); }} />
         </div>
       )}
     </Sheet>

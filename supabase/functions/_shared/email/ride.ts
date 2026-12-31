@@ -54,6 +54,7 @@ const KINDS: Record<string, { title?: string; badge: string; tone: Tone; button:
   REFUND_DUE: { badge: 'Refund started', tone: 'blue', button: 'Open the booking', rows: (f) => [['Booking', f.booking ?? ''], ['Paid', money(f.paid_paise)]] },
   RIDE_REFUNDED: { badge: 'Refund sent', tone: 'green', button: 'Open the booking', rows: (f) => [['Booking', f.booking ?? ''], ['Refunded', money(f.refunded_paise)]], note: 'Your bank may need some working days to show the money.' },
   UNREAD_REMINDER: { badge: 'Unread', tone: 'blue', button: 'Read them' },
+  SYSTEM_ALERT: { badge: 'Action needed', tone: 'red', button: 'See what to do' },
   DELIVERY_TEST: { badge: 'Test', tone: 'blue', button: 'Open RideMate Admin' },
 };
 const MONEY = /^(PAYMENT|RIDE_PAID|PAYOUT|REFUND|RIDE_REFUNDED)/;

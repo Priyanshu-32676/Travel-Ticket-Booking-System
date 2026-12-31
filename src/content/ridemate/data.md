@@ -30,7 +30,7 @@ We do not sell data and do not show advertising that follows you.
 ## E-mails and notices
 E-mails and browser notices hold booking numbers, times, amounts and a link to the website. They never hold documents, the text of a chat or the reason for a decision about your documents. You choose under Notifications, Settings, what you want. Messages about payments, cancelled or changed rides, your documents, complaints and your account are always sent. Offers and news come only if you ask for them, and you can stop them at any time.
 ## Companies that help us
-Netlify, Supabase, Razorpay, Geoapify, OpenStreetMap and Brevo work for us or receive what they need for their part. If you switch on browser notices, the maker of your browser (Google, Mozilla, Apple or Microsoft) carries them. It cannot read them. If we offer codes by SMS, an SMS company receives your number and the code. Our database is in Ireland, in the European Union. Data may therefore leave India. We follow the limits that Indian law sets for this.
+Netlify, Supabase, Razorpay, Ola Maps, OpenStreetMap and Brevo work for us or receive what they need for their part. If you switch on browser notices, the maker of your browser (Google, Mozilla, Apple or Microsoft) carries them. It cannot read them. If we offer codes by SMS, an SMS company receives your number and the code. Our database is in Ireland, in the European Union. Data may therefore leave India. We follow the limits that Indian law sets for this.
 ## Police and courts
 We give data to an authority when the law requires it, and only what was asked for.
 ## How long
@@ -102,7 +102,7 @@ Write to [security contact to be added]. Until it is published, use the contact 
 - Stop as soon as you see data of another person, do not save it and tell us.
 - Do not change or delete anything, and do not interrupt the service.
 - No attacks with many requests, no spam, no deception of members or staff, and nothing that needs entry to a building.
-- Do not test the systems of Supabase, Netlify, Razorpay, Geoapify or others. They have their own programmes.
+- Do not test the systems of Supabase, Netlify, Razorpay, Ola Maps or others. They have their own programmes.
 - Do not make rides, bookings or payments that affect real people.
 ## What we do
 - We confirm your report, normally within 3 working days.

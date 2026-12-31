@@ -1,15 +1,18 @@
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import '@fontsource-variable/hanken-grotesk';
 import '@fontsource-variable/bricolage-grotesque';
 import App from './App';
 import './index.css';
+import { preloadPage } from './routes/publicPages';
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
+// The build wrote some pages as finished HTML (class "still"). They stay on the screen until their program is here, and nothing slides in a second time.
+const root = document.getElementById('root');
+const app = <StrictMode><App /></StrictMode>;
+const fresh = () => createRoot(root).render(app);
+// The date and what the browser knows about the visitor differ from the build: React puts that right by itself.
+if (root.classList.contains('still')) preloadPage(window.location.pathname.replace(/\/+$/, '')).then(() => hydrateRoot(root, app, { onRecoverableError() {} }), fresh);
+else fresh();
 
 // Shows a plain page when there is no internet. It stores nothing else, so the site is never out of date.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

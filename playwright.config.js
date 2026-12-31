@@ -16,7 +16,9 @@ export default defineConfig({
     serviceWorkers: 'block',
   },
   webServer: process.env.PLAYWRIGHT_BASE_URL ? undefined : {
-    command: `npx vite --port ${PORT} --strictPort`,
+    // The built website with the headers of the real one, so that a page the security policy would break fails here.
+    command: `npx vite build --logLevel error && npx vite preview --port ${PORT} --strictPort`,
+    timeout: 120000,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     env: { VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY: 'sample', VITE_RIDEMATE_ENABLED: 'true' },

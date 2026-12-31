@@ -66,7 +66,7 @@ export default function RideMateDriverPage() {
       {verification.rides_to_fix ? <Notice tone="red" className="mb-5" title={`${verification.rides_to_fix} of your rides cannot start`} action={<Button small to={`${P}/verification`}>Check my papers</Button>}>Your papers no longer cover the date of the ride.</Notice> : null}
       {warnings.length ? (
         <Notice tone={warnings.some((w) => w.status === 'expired') ? 'red' : 'amber'} className="mb-5" title={warnings.some((w) => w.status === 'expired') ? 'A paper has expired' : 'A paper expires soon'}>
-          <ul>{warnings.map((w) => <li key={`${w.item}${w.vehicle?.id ?? ''}`}>{ITEMS[w.item].label}{w.vehicle ? ` of ${w.vehicle.manufacturer} ${w.vehicle.model}` : ''}: {w.status === 'expired' ? 'expired' : `${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'} left`}. <Button variant="quiet" small className="!min-h-0 !p-0 underline" to={w.to}>Send the new one</Button></li>)}</ul>
+          <ul>{warnings.map((w) => <li key={`${w.item}${w.vehicle?.id ?? ''}`}>{ITEMS[w.item].label}{w.vehicle ? ` of ${w.vehicle.manufacturer} ${w.vehicle.model}` : ''}: {w.status === 'expired' ? 'expired' : `${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'} left`}. <Button variant="quiet" small className="!-my-2 !min-h-0 !px-0 !py-2 underline" to={w.to}>Send the new one</Button></li>)}</ul>
         </Notice>
       ) : null}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">

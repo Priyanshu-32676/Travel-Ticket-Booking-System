@@ -173,13 +173,16 @@ assert.equal(sql(`SELECT state || ' ' || amount_paise || ' ' || gateway_fee_pais
 await m.goto(`${RM}/payments`); await m.getByRole('button', { name: 'Receipt' }).click();
 await m.getByRole('dialog', { name: 'Payment receipt' }).getByText(paid.payment).waitFor();
 await snap(m, 'f-receipt');
-await m.pdf?.({ path: `${shots}/f-receipt.pdf` }).catch(() => {});
+if (shots) await m.pdf?.({ path: `${shots}/f-receipt.pdf` }).catch(() => {});
 ok('after the ride the passenger is told, pays the server’s amount and has a receipt');
 
 // 5. The admin sends the share by UPI and records it once
 await admin.goto(`${SITE}/admin/ridemate?section=payments`);
 await admin.getByLabel('Money').selectOption('test');
 await admin.getByText('Drivers: still to send').waitFor();
+await admin.getByText('ra•••@okbank').waitFor(); assert.equal(await admin.getByText('ravi.test@okbank').count(), 0);
+await admin.getByRole('button', { name: 'Show UPI ID' }).click(); await admin.getByText('ravi.test@okbank').waitFor();
+assert.match(sql(`SELECT upi_id FROM public.ride_payout_accounts WHERE user_id = '${driver.id}'`), /^enc:v1:/);
 await admin.getByRole('button', { name: 'Record payout' }).click();
 const box = admin.getByRole('dialog');
 const utr = `SANDBOX${run}`;

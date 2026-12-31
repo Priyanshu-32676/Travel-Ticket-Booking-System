@@ -13,6 +13,12 @@ const FRIENDLY_ERROR_MAP = {
   QUOTATION_EXPIRED: 'This quotation has expired and can no longer be accepted.',
   DUPLICATE_UTR: 'This UTR number has already been submitted.',
   VALIDATION_ERROR: 'Please check your input and try again.',
+  CONFIRM_IDENTITY: 'Nothing was changed, because it was not confirmed that it is you.',
+  SECOND_STEP_REQUIRED: 'Enter the code of your authenticator app first. Reload this page.',
+  COMING_SOON: 'Bus booking has not started yet. Train and flight requests are open.',
+  PAYMENT_STARTED: 'The customer has already opened the payment page, so the price is fixed. Give more time at the same price, or ask the customer to send a new request.',
+  HUMAN_CHECK_FAILED: 'We could not check that you are a person. Reload the page and try again. A content blocker can stop this check.',
+  TOO_MANY_REQUESTS: 'You have sent many requests today. Please try again tomorrow, or contact us.',
 };
 
 const CONTRACT_ERROR_CODES = [
@@ -23,6 +29,12 @@ const CONTRACT_ERROR_CODES = [
   'QUOTATION_EXPIRED',
   'DUPLICATE_UTR',
   'VALIDATION_ERROR',
+  'TOO_MANY_REQUESTS',
+  'HUMAN_CHECK_FAILED',
+  'COMING_SOON',
+  'PAYMENT_STARTED',
+  'CONFIRM_IDENTITY',
+  'SECOND_STEP_REQUIRED',
 ];
 
 export function toFriendlyError(error, fallback = 'Something went wrong. Please try again.') {
@@ -43,6 +55,9 @@ export function toFriendlyError(error, fallback = 'Something went wrong. Please 
   const message = rawMessage.toLowerCase();
   if (message.includes('invalid login credentials')) {
     return FRIENDLY_ERROR_MAP.invalid_credentials;
+  }
+  if (message.includes('captcha')) {
+    return FRIENDLY_ERROR_MAP.HUMAN_CHECK_FAILED;
   }
   if (message.includes('email not confirmed')) {
     return FRIENDLY_ERROR_MAP.email_not_confirmed;

@@ -34,7 +34,7 @@ export default function ConfirmDialog({
         e.preventDefault();
         if (!busy) onCancel?.();
       }}
-      className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 text-slate-900 shadow-lg backdrop:bg-slate-900/40"
+      className="dialog"
     >
       <h2 id={titleId} className="text-lg font-semibold text-slate-900">
         {title}

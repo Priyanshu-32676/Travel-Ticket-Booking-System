@@ -1,3 +1,4 @@
+import { SITE_URL } from '../../utils/seo';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { signedReceiptAction } from '../../services/signedReceiptService';
@@ -34,7 +35,7 @@ export default function SignedReceiptActions({ receipt, refundId, admin = false 
     } catch (e) { setError(e.message); }
   }
   async function copy() {
-    try { await navigator.clipboard.writeText('https://yatrasetu-travels.netlify.app' + verification); setNotice('Verification link copied.'); }
+    try { await navigator.clipboard.writeText(SITE_URL + verification); setNotice('Verification link copied.'); }
     catch { setError('Could not copy the link. Open Verify receipt to share it.'); }
   }
   async function submit(e) {

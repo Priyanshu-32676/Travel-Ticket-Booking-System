@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { askingFetch } from '../utils/identity';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -12,5 +13,6 @@ export const supabase = isSupabaseConfigured
         autoRefreshToken: true,
         detectSessionInUrl: true,
       },
+      global: { fetch: (input, init) => askingFetch(input, init) },
     })
   : null;

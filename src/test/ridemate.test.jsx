@@ -60,7 +60,7 @@ describe('Phase 12B.2 RideMate Frontend', () => {
     refused(/full name/i);
     type(/^Full name/, 'Priya Sharma'); type(/^Display name/, 'Rahul');
     refused(/part of your full name/i);
-    type(/^Display name/, 'Priya'); type(/^Date of birth/, `${new Date().getFullYear() - 17}-01-01`);
+    type(/^Display name/, 'Priya'); type(/^Date of birth/, `${new Date().getFullYear() - 17}-12-31`);
     refused(/at least 18 years old/i);
     type(/^Date of birth/, '2000-02-02'); type('City', 'Vijayawada'); type('State', 'Andhra Pradesh');
     refused(/what you do/i);
