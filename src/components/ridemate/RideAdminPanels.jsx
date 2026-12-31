@@ -188,7 +188,7 @@ export function RideStatesPanel() {
             {form.states.length > 1 ? <p className="text-sm text-slate-700">These settings replace the current ones in all {form.states.length} selected states.</p> : null}
             <CheckRow checked={form.enabled} onChange={set('enabled')} label="Open for rides" />
             <fieldset className="grid gap-2"><legend className="mb-1.5 text-sm font-semibold text-ink">Vehicle types</legend>{TYPES.map(([t, l]) => <CheckRow key={t} checked={form[t]} onChange={set(t)} label={l} />)}</fieldset>
-            <Field label="Legal basis or approval" hint="Who advised or approved this, and when? It is kept in the audit log."><textarea required minLength={10} rows={3} value={form.note} onChange={(e) => set('note')(e.target.value)} className="rm-input" /></Field>
+            <Field label="Reason (optional)" hint="Kept in the audit log"><textarea maxLength={1000} rows={2} value={form.note} onChange={(e) => set('note')(e.target.value)} className="rm-input" /></Field>
             <Button type="submit" busy={busy} className="w-full">{form.states.length > 1 ? `Save ${form.states.length} states` : 'Save state'}</Button>
           </form>
         ) : null}

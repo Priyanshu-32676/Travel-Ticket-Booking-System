@@ -10,11 +10,11 @@ This applies whenever somebody switches it on. A switch that was already on when
 
 | Switch | Needs on record |
 | --- | --- |
-| Offering and finding rides, seat requests | State licence or written legal opinion (Motor Vehicles Act, section 93) |
+| RideMate rides (the main switch; seats can be booked only while it is on) | State licence or written legal opinion (Motor Vehicles Act, section 93) |
 | Live payments | The same, and the written approval of Razorpay: its terms do not allow collecting money for other people without it |
 | Everything else, Sandbox payments and fraud assistance too | Nothing. A Super Admin decides. |
 
-On 31 December 2026 the owner asked to remove the other locks (insurance position, two-wheelers, policies, grievance officer, business registration, tax, budget, procedure). They are still duties or advice, and they stay on the list.
+On 31 December 2026 the owner asked to remove the other locks (insurance position, two-wheelers, policies, grievance officer, business registration, tax, budget, procedure). They are still duties or advice, and they stay on the list. The separate lock on seat bookings and the compulsory approval text for each setting are gone too: a reason is optional, and the audit log keeps who changed what, when, from which value to which.
 
 Ticket payments for trains, buses and flights are separate and not affected.
 

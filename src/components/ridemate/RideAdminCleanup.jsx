@@ -31,9 +31,9 @@ export default function RideAdminCleanup() {
     setPreview(done.counts); reload();
   }
   async function toggle() {
-    const note = await ask({ title: enabled ? 'Stop deleting old records?' : 'Delete old records every night?', input: { label: 'Who approved this, and why?', min: 10 }, confirm: enabled ? 'Stop deleting' : 'Delete every night', danger: !enabled,
+    const note = await ask({ title: enabled ? 'Stop deleting old records?' : 'Delete old records every night?', input: { label: 'Reason (optional)', optional: true }, confirm: enabled ? 'Stop deleting' : 'Delete every night', danger: !enabled,
       text: enabled ? 'From tonight the clean-up only counts.' : 'Records in this list are removed for good after the time shown. Agree the times with your lawyer first.' });
-    if (!note) return;
+    if (note === null) return;
     const { error: failed } = await setRideFeatureFlag('cleanup_enabled', !enabled, note);
     if (failed) toast.error(failed); else { toast.success('Setting saved'); reload(); }
   }

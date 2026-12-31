@@ -257,7 +257,7 @@ ok('lowering the limit later does not lock the driver out of a published ride');
 // --- Platform fee: only reviewers change it, published rides keep theirs, two-wheelers have their own rate
 await fails(call(DRIVER, `public.set_ride_platform_fee(10, 5, 100, 'Trying it out')`), /FORBIDDEN_ROLE/);
 await fails(call(ADMIN, `public.set_ride_platform_fee(101, 5, 100, 'Too much for this')`), /0 to 100 percent/);
-await fails(call(ADMIN, `public.set_ride_platform_fee(10, 5, 100, 'short')`), /VALIDATION_ERROR/);
+await call(ADMIN, `public.set_ride_platform_fee(10, 5, 100, NULL)`); // a reason is optional
 await call(ADMIN, `public.set_ride_platform_fee(10, 5.5, 100, 'Checked with the owner')`);
 const kept = (await call(ANITA, `public.get_ride_contributions(ARRAY['${old}']::uuid[])`))[old];
 assert.deepEqual([kept.fee_paise, kept.transaction_paise], [10000, 200]);
@@ -277,9 +277,8 @@ ok('the platform fee is fixed on publishing, differs for two-wheelers, and never
 const regions = (states, note = 'Decided by the owner today') => `public.set_ride_regions(${states}, true, true, false, true, '${note}')`;
 await fails(call(DRIVER, regions(`ARRAY['Kerala']`)), /FORBIDDEN_ROLE/);
 await fails(call(ADMIN, regions(`ARRAY[]::text[]`)), /Choose at least one state/);
-await fails(call(ADMIN, regions(`ARRAY['Kerala', 'Goa']`, 'short')), /VALIDATION_ERROR/);
 assert.equal((await root(`SELECT count(*)::int c FROM public.ride_regions WHERE state IN ('kerala', 'goa')`))[0].c, 0);
-await call(ADMIN, regions(`ARRAY['Kerala', 'Goa']`));
+await call(ADMIN, regions(`ARRAY['Kerala', 'Goa']`, ''));
 assert.deepEqual(await root(`SELECT state, is_enabled, motorcycle_enabled, scooter_enabled, car_enabled FROM public.ride_regions WHERE state IN ('kerala', 'goa') ORDER BY state`),
   ['goa', 'kerala'].map((state) => ({ state, is_enabled: true, motorcycle_enabled: true, scooter_enabled: false, car_enabled: true })));
 assert.equal((await root(`SELECT count(*)::int c FROM public.ride_admin_audit WHERE action = 'SET_REGION' AND target IN ('kerala', 'goa')`))[0].c, 2);
@@ -293,7 +292,7 @@ const laterRide = await priced(400);
 const payLater = (await book(ANITA, laterRide)).booking_id;
 await fails(timing(DRIVER, 'before'), /FORBIDDEN_ROLE/);
 await fails(timing(ADMIN, 'whenever'), /VALIDATION_ERROR/);
-await fails(timing(ADMIN, 'before', 'short'), /VALIDATION_ERROR/);
+await fails(timing(ANITA, 'before', ''), /FORBIDDEN_ROLE/); // no reason needed, but the right person
 await timing(ADMIN, 'before');
 const nowRide = await priced(430);
 const payFirst = (await book(BALA, nowRide)).booking_id;
@@ -376,7 +375,8 @@ await fails(tester(DRIVER, `${DRIVER}@example.com`, true), /FORBIDDEN/);
 await fails(tester(ADMIN, 'nobody@example.com', true), /NOT_FOUND/);
 await fails(tester(ADMIN, `${ADMIN}@example.com`, true), /NOT_FOUND/); // not a RideMate member
 await fails(mode('sometimes'), /VALIDATION_ERROR/);
-await fails(mode('test', 'short'), /VALIDATION_ERROR/);
+await mode('test', ''); await mode('live', '');
+assert.deepEqual((await root(`SELECT details->>'from' a, details->>'to' b, details->>'note' n, actor_id FROM public.ride_admin_audit WHERE action = 'SET_PAYMENT_MODE' ORDER BY created_at DESC LIMIT 1`))[0], { a: 'test', b: 'live', n: 'No reason given', actor_id: ADMIN });
 const realRide = await priced(560);
 await root(`UPDATE public.ride_compliance_items SET status = 'open', reference = NULL WHERE needed_for <> '{}'`);
 await mode('test');
@@ -418,7 +418,7 @@ await mode('live');
 const ended = await call(ADMIN, `public.set_ride_compliance_item('payment_provider', false, NULL, 'The provider has taken it back')`);
 assert.deepEqual(ended.switched_off, ['payments_enabled']);
 assert.deepEqual((await root('SELECT payments_enabled, payment_mode FROM public.ride_feature_flags'))[0], { payments_enabled: false, payment_mode: 'test' });
-assert.equal((await root(`SELECT count(*)::int c FROM public.ride_admin_audit WHERE action = 'SET_PAYMENT_MODE'`))[0].c, 4);
+assert.equal((await root(`SELECT count(*)::int c FROM public.ride_admin_audit WHERE action = 'SET_PAYMENT_MODE'`))[0].c, 6);
 ok('live payments need both documents, and taking one back stops them');
 
 await db.close();

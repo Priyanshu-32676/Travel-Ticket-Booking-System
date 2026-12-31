@@ -203,7 +203,7 @@ it('the clean-up shows what is due, counts on request, and deletes only after a 
   await waitFor(() => expect(service.setRideFeatureFlag).toHaveBeenCalledWith('cleanup_enabled', true, 'Agreed with the owner'));
 });
 
-it('admin switches need a written reason', async () => {
+it('admin switches ask once, and keep the reason when there is one', async () => {
     payments.getPaymentTesters.mockResolvedValue({ data: [], error: null });
     payments.getGatewayState.mockResolvedValue({ data: { test: 'ready', live: 'ready' }, error: null });
   service.getGeoUsage.mockResolvedValue({ data: { limit: 2700, paused: false, days: [{ day: new Date().toISOString().slice(0, 10), credits: 2200, cache_hits: 40, limited: 3, quota_refused: 0, errors: 1 }] }, error: null });
