@@ -2,11 +2,11 @@
 
 A driver can ask passengers to share petrol and toll. The passenger pays YatraSetu through Razorpay. After the ride, an admin sends the money to the driver by UPI.
 
-**Status (31 December 2026): deployed, switched off.** The migrations, both functions (pinned to commit `5cf862f`) and the website are live, the platform fee included. The switch `payments_enabled` is off. While it is off, every ride is free and no amount or pay button appears. Not done: steps 3, 5 and 6 of the deployment list below.
+**Status (31 December 2026): deployed and switched on by the owner.** The driver may ask for a share or offer the ride for free. No real passenger has paid with this code yet. While the switch `payments_enabled` is off, every ride is free and no amount or pay button appears.
 
 This is separate from ticket payments. It has its own tables (`ride_payments`, `ride_payout_accounts`), its own functions (`ridemate_payment`, `ridemate_payment_webhook`) and its own service file. It uses the same Razorpay account and keys.
 
-## Before you switch it on
+## Points for the owner to clear up
 
 1. **Written legal advice.** Private vehicles cannot carry people for hire without a permit. Ask whether this cost-sharing model is allowed in each state you open, and whether you need an aggregator licence. See `RIDEMATE_LEGAL_CHECKLIST.md`.
 2. **Insurance.** Ask whether taking a share affects the driver's cover.
@@ -41,8 +41,8 @@ The owner decided on 31 December 2026: 20% of the share for cars, 8% for two-whe
 
 | What happens | Payment becomes | Who acts |
 | --- | --- | --- |
-| Ride completed | `payout_due` | Admin sends UPI, then records the UTR |
-| Cancelled, or paid after cancelling | `refund_due` | Admin refunds in the Razorpay Dashboard. The webhook marks it `refunded`. |
+| Ride completed | `payout_due` | Admin taps **Pay by UPI**, sends it from the UPI app, then records the UTR |
+| Cancelled, or paid after cancelling | `refund_due` | Admin refunds in the Razorpay Dashboard. The next check marks it `refunded`. |
 | Marked as no-show | `on_hold` | Admin decides: pay the driver or refund the passenger |
 
 Admins work in **Admin > RideMate > Payments**. Only designated reviewers can open it. The app never sends a payout or refund by itself. Every decision is written to `ride_admin_audit`.
@@ -55,7 +55,7 @@ Get approval first, then keep this order:
 
 1. Apply `supabase/migrations/20270106090000_ridemate_contributions.sql`. It adds two tables and five columns, and replaces `repeat_ride` and `set_ride_feature_flag`. It deletes no data.
 2. Deploy `ridemate_payment`, and `ridemate_payment_webhook` with `--no-verify-jwt`.
-3. In Razorpay, add a second webhook: `https://YOUR_PROJECT_REF.supabase.co/functions/v1/ridemate_payment_webhook`, with the events `payment.captured` and `refund.processed`. Use a new secret and save it in Supabase as `RIDEMATE_RAZORPAY_WEBHOOK_SECRET`. If that is not set, the function uses `RAZORPAY_WEBHOOK_SECRET`. Each webhook ignores the other module's payments.
+3. Deploy `sync_ridemate_payments` with `--no-verify-jwt` and apply `20270113090000_ridemate_payment_sync.sql`. Every 5 minutes it asks Razorpay about open payments and due refunds, so a payment is not lost when the passenger closes the browser. **A webhook is optional.** To add one for faster updates: `https://YOUR_PROJECT_REF.supabase.co/functions/v1/ridemate_payment_webhook`, events `payment.captured` and `refund.processed`, secret `RIDEMATE_RAZORPAY_WEBHOOK_SECRET` (or the ticket webhook's `RAZORPAY_WEBHOOK_SECRET`).
 4. Deploy the website.
 5. Test one payment, one refund and one payout in Razorpay Test Mode on staging.
 6. Only then switch on "Petrol and toll payments" in **Admin > RideMate > Settings**.

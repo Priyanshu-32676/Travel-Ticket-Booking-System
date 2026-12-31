@@ -9,7 +9,7 @@ import {
   getGeoUsage, getRideAdminMetrics, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, setRideFeatureFlag, setRideRegions, setRideReviewHidden, resolveRideDispute, updateRideReport,
 } from '../../services/rideBookingService';
 import { getRideReviewCounts } from '../../services/rideVerificationService';
-import { getRideAdminPayments, markRidePayoutDone, resolveRidePayment, rupees, setContributionRates, setPlatformFee, syncRideRefund } from '../../services/ridePaymentService';
+import { getRideAdminPayments, markRidePayoutDone, resolveRidePayment, rupees, setContributionRates, setPlatformFee, syncRideRefund, upiPayLink } from '../../services/ridePaymentService';
 import { INDIAN_STATES } from '../../utils/indianStates';
 import { BOOKING_STATUS, formatAgo, formatRideTime, istDate } from '../../utils/rideFormat';
 
@@ -294,7 +294,7 @@ export function RidePaymentsPanel() {
   return (
     <div className="space-y-4">
       <Field label="Show" className="max-w-xs"><select value={filter} onChange={(e) => setFilter(e.target.value)} className="rm-input">{PAYMENT_STATES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-      <p className="text-sm text-slate-600">YatraSetu does not move money from here. Send payouts from your UPI app and make refunds in the Razorpay Dashboard. The oldest 30 are shown.</p>
+      <p className="text-sm text-slate-600">Pay drivers with the UPI button: on a phone it opens your UPI app with the amount filled in. Then record the UTR here. Make refunds in the Razorpay Dashboard; they appear here within 5 minutes. The oldest 30 are shown.</p>
       {loading ? <Skeleton n={2} /> : error ? <Failed message={error} onRetry={reload} /> : !data.length ? <Empty title="No payments here." /> : data.map((p) => (
         <article key={p.id} className="rm-card p-4 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-base text-ink">{PAYMENT_STATES.find(([k]) => k === p.state)?.[1] ?? p.state}: {rupees(p.payable_paise)}</strong><span className="text-slate-600">{p.booking_reference} &middot; {formatRideTime(p.departure_at)}</span></div>
@@ -304,7 +304,13 @@ export function RidePaymentsPanel() {
           <p className="break-words text-slate-600">Razorpay payment {p.gateway_payment_id}{p.refunded_paise ? `, ${rupees(p.refunded_paise)} refunded` : ''}{p.payout_utr ? `, UTR ${p.payout_utr}` : ''}</p>
           {p.status_reason ? <p className="text-slate-600">Reason: {p.status_reason}</p> : null}
           <div className="mt-3 flex flex-wrap gap-2">
-            {p.state === 'payout_due' && p.payout_upi ? <Button small variant="dark" onClick={() => paidOut(p)}>Record payout</Button> : null}
+            {p.state === 'payout_due' && p.payout_upi ? (
+              <>
+                <Button small variant="dark" href={upiPayLink(p)}>Pay {rupees(p.payable_paise)} by UPI</Button>
+                <Button small variant="secondary" onClick={() => navigator.clipboard.writeText(p.payout_upi).then(() => toast.success('UPI ID copied'), () => toast.error('Could not copy'))}>Copy UPI ID</Button>
+                <Button small variant="secondary" onClick={() => paidOut(p)}>Record payout</Button>
+              </>
+            ) : null}
             {p.state === 'on_hold' ? <Button small variant="dark" onClick={() => resolve(p, 'payout_due')}>Pay driver</Button> : null}
             {['on_hold', 'payout_due'].includes(p.state) ? <Button small variant="secondary" className="!text-rose-700" onClick={() => resolve(p, 'refund_due')}>Refund passenger</Button> : null}
             {p.state === 'refund_due' ? <Button small variant="secondary" onClick={() => checkRefund(p)}>Check refund in Razorpay</Button> : null}
