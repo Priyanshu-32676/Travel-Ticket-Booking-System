@@ -35,6 +35,7 @@ RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE v_uid UUID := auth.uid(); v_r public.rides%ROWTYPE; v_capacity INTEGER; v_moved BOOLEAN := false;
 BEGIN
   IF v_uid IS NULL THEN RAISE EXCEPTION 'UNAUTHORIZED' USING ERRCODE = 'P0001'; END IF;
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('ride_user:' || v_uid::text, 0));
   SELECT * INTO v_r FROM public.rides WHERE id = p_ride_id FOR UPDATE;
   IF NOT FOUND OR v_r.rider_id <> v_uid THEN RAISE EXCEPTION 'FORBIDDEN' USING ERRCODE = 'P0001'; END IF;
   IF v_r.status NOT IN ('DRAFT', 'PUBLISHED') THEN RAISE EXCEPTION 'INVALID_STATUS' USING ERRCODE = 'P0001'; END IF;
