@@ -4,7 +4,7 @@ Last updated: 31 December 2026 (IST). Branch: `main`. Describes Phase 5, the cen
 
 ## What is switched on
 
-State of the live database on 31 December 2026, 18:50 IST:
+State of the live database on 31 December 2026, 19:55 IST:
 
 | Switch | State |
 | --- | --- |
@@ -12,13 +12,14 @@ State of the live database on 31 December 2026, 18:50 IST:
 | Offering, finding and requesting rides | **On.** Closed at 16:26 IST after the owner's brief, then switched on again by the reviewer account at 16:35 IST ("admin apprved"). |
 | Seat bookings | **On.** Switched on again by the reviewer account at 16:49 IST. |
 | Chat, live location | On, by the reviewer account at 16:41 IST. Never tested with two real phones. |
-| Razorpay payments for rides | **On in Sandbox only.** No real money. Passengers pay after the ride. |
+| Razorpay payments for rides | **Off**, by the administrator account at 19:21 IST. Mode: Sandbox. New bookings would be paid before the ride. |
+| RideMate e-mails, browser notices | **On.** Codes by SMS are off: no provider. |
 | Fuel prices | None entered. Until a Super Admin enters them, the limit per km (₹8 car, ₹2.50 two-wheeler) is used as the cost. |
 | Fraud assistance | Off |
 | Communities (colleges and workplaces) | Off |
 | Nightly deleting of old records | Off. It only counts. |
 
-**No real document is on record.** On 31 December 2026 the reviewer account marked all 10 legal requirements as documented, with the text "admin allow for right now for checking" and no document number, date or sender. The State licence has only "admin" as its reference. That is not an approval, so Live payments were not switched on. Two of the requirements lock a switch: the State licence or a written legal opinion (rides, bookings, live payments), and Razorpay's written approval (live payments). A switch that was already on stays on, but cannot be switched on again without them. The other eight are duties and advice, at the owner's request. See `docs/ridemate/COMPLIANCE_CHECKLIST.md`.
+**No real document is on record.** On 31 December 2026 the reviewer account marked all 10 legal requirements as documented, with the text "admin allow for right now for checking" and no document number, date or sender. The State licence has only "admin" as its reference. That is not an approval, so the developer did not switch Live payments on. The administrator account did it at 19:05 IST and went back to Sandbox at 19:21 IST. Two of the requirements lock a switch: the State licence or a written legal opinion (rides, bookings, live payments), and Razorpay's written approval (live payments). A switch that was already on stays on, but cannot be switched on again without them. The other eight are duties and advice, at the owner's request. See `docs/ridemate/COMPLIANCE_CHECKLIST.md`.
 
 A Super Admin changes all of this in **RideMate Admin > Settings** and **State configuration**, without a developer. Every change goes to the audit log, with a reason if one is given, and shows the old and the new value. To stop rides at once, turn off "RideMate rides" or turn on maintenance mode.
 
@@ -45,7 +46,7 @@ A driver can publish only with an active membership, an approved vehicle, and an
 
 - Chat with Realtime, live location, camera upload, evidence files: need two real phones.
 - Communities: need a real community that agrees.
-- Automatic fare, payment after the ride, payments pages, manual UPI payout and accounts: work in Sandbox. No payment has been made at Razorpay with this code, neither in Sandbox (no test keys are saved) nor Live. See `docs/ridemate/CONTRIBUTION_PAYMENTS.md`.
+- Automatic fare, payment after the ride, payments pages, manual UPI payout and accounts: work in Sandbox. One real payment was made Live on 31 December 2026: ₹27.20 by UPI, of which ₹21.00 went to the driver by hand and was recorded with its UTR. A refund, and a payment in Sandbox (no test keys are saved), have not been tried. See `docs/ridemate/CONTRIBUTION_PAYMENTS.md`.
 
 **Partially implemented**
 
@@ -254,7 +255,7 @@ To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_
 3. The two-phone test, then chat and live location can be switched on.
 4. A map tile provider.
 5. How long documents are kept. After that, switch the nightly deleting on.
-6. Payments: check the first real payment, refund and payout, once they may be switched on.
+6. Payments: the first real payment and payout worked. Check a refund. Before Live is switched on again, replace the placeholder texts by the real documents.
 
 ## Later
 
