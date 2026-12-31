@@ -1,4 +1,4 @@
-import { compactAnswer, kmBetween, networkOf, originAllowed, parseGeoRequest, type Point, providerUrl, simplifyLine } from './geo.ts';
+import { compactAnswer, kmBetween, networkOf, originAllowed, parseGeoRequest, type Point, providerUrl, simplifyLine, normalizePlace } from './geo.ts';
 
 const equal = (a: unknown, b: unknown) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} is not ${JSON.stringify(b)}`); };
 const refuses = (body: unknown, code = 'INVALID_INPUT') => {
@@ -52,4 +52,14 @@ Deno.test('returns places once and nothing when there is no road', () => {
   equal((compactAnswer('autocomplete', { features: [f, f, { properties: {} }] }) as { results: unknown[] }).results.length, 1);
   equal(compactAnswer('route', { features: [] }), null);
   equal(Math.round(kmBetween(VJA, HYD) / 10), 25);
+});
+
+Deno.test('gives every place the state it belongs to today', () => {
+  const state = (properties: Record<string, string>) => normalizePlace({ properties }).state;
+  equal(state({ state: 'Andhra Pradesh', postcode: '500095' }), 'Telangana');
+  equal(state({ state: 'Andhra Pradesh', city: 'Hyderabad' }), 'Telangana');
+  equal(state({ state: 'Andhra Pradesh', postcode: '518001', city: 'Kurnool' }), 'Andhra Pradesh');
+  equal(state({ state: 'Dadra and Nagar Haveli', postcode: '396230' }), 'Dadra and Nagar Haveli and Daman and Diu');
+  equal(state({ state: 'Kerala' }), 'Kerala');
+  equal(state({}), null);
 });

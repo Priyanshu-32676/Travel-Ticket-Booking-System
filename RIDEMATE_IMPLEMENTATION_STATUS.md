@@ -1,8 +1,83 @@
 # RideMate implementation status
 
-Last updated: 31 December 2026 (IST). Branch: `main`.
+Last updated: 31 December 2026 (IST). Branch: `main`. Describes Phase 3.
 
-**Registration is open. Rides are closed.** On 31 December 2026 the owner asked to keep rides and payments off until the safety and legal requirements are met. Public rides, bookings, chat, live location and payments are switched off in the database, and no state is open. The website says so on every RideMate page. Members can still join, add a vehicle and upload documents.
+## What is switched on
+
+On 31 December 2026 the owner switched on **rides and seat bookings in all 36 states and territories**, for motorcycles, scooters and cars.
+
+| Switch | State |
+| --- | --- |
+| Joining, vehicles, documents | On |
+| Offering, finding and requesting rides | On |
+| Seat bookings | On |
+| Petrol and toll payments, with the platform fee | **Off.** Rides are free. |
+| Chat | Off |
+| Live location | Off |
+| Communities (colleges and workplaces) | Off |
+| Nightly deleting of old records | Off. It only counts. |
+
+Reviewers change all of this in **RideMate Admin > Settings** and **State configuration**. To stop rides at once, turn off "Offering and finding rides".
+
+A driver can publish only with an active membership, an approved vehicle, and an approved licence, RC and insurance. So the first rides appear only after reviewers have approved drivers.
+
+## Status of each part
+
+**Implemented and deployed**
+
+- Identity: Aadhaar or another identity document, age check, phone check by a reviewer, approval, rejection with a reason, sending a corrected document, expiry reminders 30, 15, 7 and 1 days before.
+- College students: student ID or college e-mail details, reviewed by a person. No partnership with any college exists.
+- Drivers and vehicles: licence, registration certificate, insurance and current photos of the vehicle, separate queues for reviewers, a list of rides whose papers have run out, the same number plate used twice.
+- Offer, find and request a ride; proposals from drivers with a meeting point; stops; seats counted for each part of the route.
+- Start code, start, end, no-show, disputes decided by a reviewer, automatic closing 12 hours after the planned arrival.
+- Trip link for family: first names only, position only during the ride.
+- Clean-up job with a dry run, run history and job status for reviewers.
+- Platform fee and all-India state list.
+
+**Implemented but switched off or not tested on real phones**
+
+- Chat with Realtime, live location, camera upload: need two real phones.
+- Communities: need a real community that agrees.
+- Payments with platform fee: need the steps in `docs/ridemate/CONTRIBUTION_PAYMENTS.md`. No Razorpay payment has been made with this code.
+
+**Partially implemented**
+
+- Notices appear in the app only. `private.ride_notify` is the single place to connect e-mail, SMS or push later.
+- Accessibility: automatic checks pass at 7 widths. No test with a real screen reader.
+- Location is shared only while the page is open. A website cannot do this reliably in the background.
+
+**Blocked by others**
+
+- Checks of licences, registrations or Aadhaar with a government source. People review every document.
+- SMS phone check: needs a provider.
+- Map tiles for real traffic: see `docs/RIDEMATE_MAPS.md`.
+- Leaked-password protection in Supabase: an owner setting that may need a paid plan.
+
+**Not implemented**
+
+- Automatic payouts and refunds, a driver earnings page, ride e-mails, working offline, native apps.
+
+## What works
+
+| Area | What works |
+| --- | --- |
+| Driver checks | A ride can be published only with an active membership, an approved vehicle, and an approved licence, RC and insurance that are valid on the travel date. If approval is withdrawn later, the ride disappears from search and cannot be booked. |
+| Phone check | A reviewer confirms the member's phone and records how. Before this, nobody could become eligible. |
+| Regions | Rides open state by state and by vehicle type. The admin area lists all 36 states and territories; one, several or all can change with one decision. |
+| Offer a ride | Route line, distance, duration, luggage, AC, smoking, pets, notes, instant booking or manual approval. Up to 3 stops. Repeat a ride on up to 14 dates, and cancel the whole series at once. A published ride can be reopened to change route, stops or vehicle while nobody has asked for a seat. With passengers on board the time can move by a few minutes, and they are told. |
+| Find a ride | Matches people along part of a route, in the right direction, up to 20 km away. Results say why they matched. Exact places, surnames and number plates stay hidden. |
+| Request a ride | Drivers with a matching published ride see the passenger's first name, time, seats and rough distance from the route, never the places. They can invite the passenger, up to 20 a day. |
+| Saved places | Up to 5 for each member, private to them. |
+| Addresses and routes | The website asks the `ridemate_geo` Edge Function, which holds the Geoapify key. See "Address search" below. |
+| Booking | Request, accept, decline, cancel, expire, no-show, complete. Seats are counted per section of the route. Retries cannot double book. |
+| Ride start | 6-digit code. Only a salted hash is stored. Valid for 30 minutes, 5 attempts, cannot be reused. |
+| Chat | Only the two people on a booking. Rate limited. Closes after the ride. Removed after 90 days by the clean-up job. |
+| Live location | Driver opts in. Confirmed passengers only. Last position only, no history. Shows "Not live" after 60 seconds without an update. |
+| Safety | Call 112, share trip text, private emergency contacts, reports with a reference number, blocking. |
+| Ratings | One per person after a completed ride. Shown when both have rated, or after 7 days. Reviewers can hide or restore one with a reason. |
+| Member approval | A member can be approved only after a reviewer approves their identity and age document. |
+| Install | The site can be added to a phone's home screen and shows a plain page when offline. |
+| Admin | Metrics, Geoapify usage, rides, safety reports, member suspension, feature switches, states, phone confirmation. Changes to switches, states, rides and reports need a reason and are written to an audit log. |
 
 ## Phase 2: new design and dashboards
 
@@ -26,68 +101,31 @@ All RideMate screens share one design system, `src/components/ridemate/ui.jsx`: 
 
 **Maps.** See `docs/RIDEMATE_MAPS.md` for the tile provider options.
 
-### Speed
+## Phase 3: database, functions and speed
 
-Pixel 7 size, processor slowed 4 times, middle of 3 runs. "Local" also uses a slow 4G connection.
+| Migration | What it does |
+| --- | --- |
+| `20270109090000_ridemate_verification.sql` | Verification rules, corrected documents, expiry |
+| `20270110090000_ridemate_rides.sql` | Rides, requests, proposals, disputes, trip links, communities |
+| `20270110100000_ridemate_visitor_flag.sql` | Visitors can read one more switch (repair) |
+| `20270111090000_ridemate_cleanup.sql` | Nightly clean-up, run history, automatic closing |
+| `20270112090000_ridemate_platform_fee.sql` | Platform fee, many states at once |
+
+All are applied to production. After each one the fingerprint of every ride function in production was equal to the tested private database.
+
+Scheduled jobs: close and expire rides (every 15 minutes), document expiry (twice a day), map cache (hourly), clean-up (02:40 IST), picture clean-up (02:50 IST, only when deleting is on).
+
+**Speed on the live website** (phone size, processor slowed 4 times, middle of 3 runs)
 
 | Page | Measure | Before | After |
 | --- | --- | --- | --- |
-| `/ridemate`, local | First content | 1,356 ms | 1,312 ms |
-| `/ridemate`, local | Largest content | 2,196 ms | 2,692 ms |
-| `/ridemate`, local | Layout shift | 0.223 | 0 |
-| `/ridemate`, local | JavaScript | 219 kB | 191 kB |
-| `/`, local | Largest content | 3,532 ms | 3,464 ms |
-| `/`, local | JavaScript | 157 kB | 142 kB |
+| `/ridemate` | First content | 484 ms | 384 ms |
+| `/ridemate` | Largest content | 1,320 ms | 968 ms |
+| `/` | First content | 696 ms | 316 ms |
+| `/` | Largest content | 888 ms | 724 ms |
+| `/` | Download | 533 kB | 400 kB |
 
-The largest item on `/ridemate` is now a picture instead of text, so it finishes about half a second later on slow connections.
-
-## Completed (built and tested in this repository)
-
-| Area | What works |
-| --- | --- |
-| Driver checks | A ride can be published only with an active membership, an approved vehicle, and an approved licence, RC and insurance that are valid on the travel date. If approval is withdrawn later, the ride disappears from search and cannot be booked. |
-| Phone check | A reviewer confirms the member's phone and records how. Before this, nobody could become eligible. |
-| Regions | Rides open state by state and by vehicle type. No state is open by default. |
-| Offer a ride | Route line, distance, duration, luggage, AC, smoking, pets, notes, instant booking or manual approval. Up to 3 stops. Repeat a ride on up to 14 dates, and cancel the whole series at once. The time of a published ride can change while nobody has asked for a seat. |
-| Find a ride | Matches people along part of a route, in the right direction, up to 20 km away. Results say why they matched. Exact places, surnames and number plates stay hidden. |
-| Request a ride | Drivers with a matching published ride see the passenger's first name, time, seats and rough distance from the route, never the places. They can invite the passenger, up to 20 a day. |
-| Saved places | Up to 5 for each member, private to them. |
-| Addresses and routes | The website asks the `ridemate_geo` Edge Function, which holds the Geoapify key. See "Address search" below. |
-| Booking | Request, accept, decline, cancel, expire, no-show, complete. Seats are counted per section of the route. Retries cannot double book. |
-| Ride start | 6-digit code. Only a salted hash is stored. Valid for 30 minutes, 5 attempts, cannot be reused. |
-| Chat | Only the two people on a booking. Rate limited. Closes after the ride. Removed after 90 days by the clean-up job. |
-| Live location | Driver opts in. Confirmed passengers only. Last position only, no history. Shows "Not live" after 60 seconds without an update. |
-| Safety | Call 112, share trip text, private emergency contacts, reports with a reference number, blocking. |
-| Ratings | One per person after a completed ride. Shown when both have rated, or after 7 days. Reviewers can hide or restore one with a reason. |
-| Member approval | A member can be approved only after a reviewer approves their identity and age document. |
-| Install | The site can be added to a phone's home screen and shows a plain page when offline. |
-| Admin | Metrics, Geoapify usage, rides, safety reports, member suspension, feature switches, states, phone confirmation. Changes to switches, states, rides and reports need a reason and are written to an audit log. |
-
-## Partial
-
-| Area | What is missing |
-| --- | --- |
-| Notifications | In-app only. No email, SMS or push. |
-| Accessibility | Automatic checks (axe, WCAG 2.1 A and AA) pass on every RideMate screen at 390 and 1440 px. No test with a real screen reader. |
-| Editing | The route and vehicle of a published ride cannot change. The driver cancels and publishes again. |
-
-## Not built
-
-- Automatic payouts and refunds, and a driver earnings page. Petrol and toll payments are deployed but switched off: see `docs/ridemate/CONTRIBUTION_PAYMENTS.md`. The legal position on taking money in private vehicles is unresolved, so the pilot stays free.
-- College and community rides. They need partner colleges.
-- Ride emails. They would share the Brevo daily limit with railway ticket emails, so the owner must agree first.
-- Working offline. Only a message is shown.
-- Analytics beyond the admin counts.
-- SMS phone verification.
-- Automatic checks of licences or RCs with a government source. People review every document.
-
-## Blockers before rides can go live
-
-1. **Legal advice** on private vehicles, pillion passengers and insurance in each state. See `docs/ridemate/` and `docs/ridemate/LEGAL_DRAFTS.md`.
-2. **Switch rides on and open a state.** In **RideMate Admin > Settings**, a reviewer turns on public rides, bookings, chat and live location, then opens a state and records the legal basis.
-3. **Someone who reviews documents and reads safety reports daily.** One designated reviewer is set up. Document upload is now open on the website.
-4. **A map tile provider.** The maps still use the public OpenStreetMap tile server, which is not meant for production traffic. `docs/RIDEMATE_MAPS.md` compares the options.
-5. **A test on staging with real phones**: Realtime chat, location sharing and document upload.
+Layout shift is 0 on both. Nobody has measured the website with thousands of visitors at the same time.
 
 ## Address search
 
@@ -104,38 +142,21 @@ The owner then deleted the old key in Geoapify and `VITE_GEOAPIFY_API_KEY` in Ne
 
 To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_API_KEY`, search for a place that nobody has searched for before (saved answers do not use the key), and only then delete the previous key.
 
-## Migration
-
-`supabase/migrations/20270104090000_ridemate_bookings_and_safety.sql`
-
-- Adds 11 tables, 3 feature switches and 4 ride columns. It deletes no data and drops no table or column.
-- Replaces `publish_ride`, `update_ride`, `cancel_ride`, `get_ride_details`, `get_matching_rides` and `expire_outdated_rides`.
-- Removes client access to `search_rides`, which the website did not use and which ignored blocked members.
-- `get_matching_rides` has a new result shape. The older website never calls it while ride pages are paused, so deploy this branch before you switch rides on.
-- **Production:** applied in one step without a staging run or a separate backup, after a trial on a local copy of the production schema. Afterwards the ride functions, columns, constraints, indexes, policies and table grants matched this repository, and counts of existing bookings, payments and tickets were unchanged.
-
-Later migrations: `20270106090000_ridemate_contributions.sql`, `20270107090000_ridemate_geo.sql`, `20270107100000_ridemate_requests_and_series.sql`, `20270108090000_ridemate_dashboards.sql` and `20270108100000_ridemate_document_upload_access.sql`. All are applied to production.
-
 ## Test results
 
-| Check | Result |
-| --- | --- |
-| Unit tests (`npm test`) | 158 of 158 passed |
-| Browser tests (`npm run test:e2e`) | 33 of 33 passed: the public site, every RideMate screen at 320, 360, 390, 430, 768, 1024 and 1440 px, accessibility, and 8 member and admin journeys. RideMate screens use a stand-in backend with sample data. |
-| Database tests (`npm run test:db`) | Passed: refunds, payments, RideMate foundation, RideMate bookings, RideMate payments, address search |
-| Edge Functions (Deno) | 36 of 36 passed, 10 of them for `ridemate_geo` |
-| Live website, desktop and phone size | Passed: current location, address search, map pin, route, stops, distance, duration, arrival time, no direct Geoapify calls. The 31st request in a minute was refused. Invented IP headers did not avoid the limit. |
-| Parallel booking (`npm run test:db:ridemate:parallel`, real Postgres 16) | Passed. 24 people booking at the same moment never exceeded 2 seats on any section. |
-| Lint and build | 0 errors, 2 old warnings. Build succeeds. |
-| Search speed, 10,000 rides, 4 CPU cores | 15 ms average with 1 client; 79 ms and 253 searches a second with 20 clients |
+| Kind | Check | Result |
+| --- | --- | --- |
+| Stand-in backend | Unit tests (`npm test`) | 174 of 174 |
+| Stand-in backend, real browser | Browser tests (`npm run test:e2e`) | 39 of 39: every screen at 320 to 1440 px, accessibility, journeys |
+| Stand-in services | Edge Functions (Deno) | 43 of 43 |
+| Real SQL, in memory | Database tests (`npm run test:db`) | All suites passed, 86 groups of checks for RideMate |
+| Real PostgreSQL | Parallel booking (`npm run test:db:ridemate:parallel`) | 7 of 7 |
+| Private backend with real sign-in, database and storage | `supabase/tests/private/`: upload of fictional documents (20 steps), a full ride (12 steps), clean-up | Passed. Address service and GPS are simulated, and there is no Realtime. |
+| Production | 21 pages at 7 widths; visitors refused for private functions and tables; state names for 36 places | Passed |
+| Real phones | GPS, camera, Realtime chat | **Not done** |
+| Production with a signed-in member | Document upload, a full ride | **Not done.** Only the private backend was used. |
 
-GitHub runs all of these on every pull request and on `main` (`.github/workflows`).
-
-On production, only checks that leave nothing behind were run: the reviewer can open the admin functions, visitors and customers cannot, search returns nothing, and the upload function can save a document (tested, then undone).
-
-**Not tested:** a full ride on a real Supabase project, Realtime delivery, real GPS, and 1,000 or more people at once. Ride pages were checked in a browser with sample data only.
-
-The refund database test used to fail between 00:00 and 05:30 IST because it compared a UTC date with an Indian date. The test is fixed. The refund code was correct.
+**Security test:** 39 tables have no open access, and 35 staff functions refuse a member. Visitors can call two ride functions: popular routes, and a trip link they were given.
 
 ## Security findings
 
@@ -151,6 +172,24 @@ The refund database test used to fail between 00:00 and 05:30 IST because it com
 - Fixed: a rejected member could not send a corrected document.
 - Fixed: saved places of one account could show for the next person on the same browser.
 - Fixed: the website waited for ever when an address request got lost. It now stops after 15 seconds and says so.
+
+- Fixed: visitors saw a refused request on `/ridemate` after a new switch was added.
+- Fixed: a ride that nobody ended could not be closed by the system.
+- Fixed: "Share my location" was offered before the server allowed it.
+- Fixed: the address service gave an old state name for some places, such as one in Hyderabad. The state is now corrected by PIN code.
+
+## Open points
+
+1. Rules for shared rides in each state, insurance cover, and a licence if a platform fee is charged. See `docs/ridemate/RIDEMATE_LEGAL_CHECKLIST.md`.
+2. Someone who reviews documents and reads safety reports every day. One reviewer is set up. Nobody watches reports round the clock; the app tells people to call 112.
+3. The two-phone test, then chat and live location can be switched on.
+4. A map tile provider.
+5. How long documents are kept. After that, switch the nightly deleting on.
+6. Payments: webhook in Razorpay, one test payment, one refund and one payout, then the terms.
+
+## Phase 4
+
+Payments and platform fee in real use, payouts and refunds without manual steps, driver earnings, e-mail and push notices, SMS check, first partner community, load test, screen reader test.
 
 ## External services
 
