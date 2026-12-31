@@ -10,6 +10,7 @@ test('deleting an account: the page is open to everybody, a customer asks and ta
   await expect(page.getByRole('main').getByRole('link', { name: 'Sign in' })).toBeVisible();
   await signIn(page);
   await page.goto('/customer/profile');
+  await page.getByRole('button', { name: 'Close message' }).click(); // the notice lies over the end of the page
   await page.getByLabel(/Why do you want to leave/).fill('I travel less now');
   await page.getByRole('button', { name: 'Delete my account' }).click();
   await page.getByRole('button', { name: 'Send request' }).click();
