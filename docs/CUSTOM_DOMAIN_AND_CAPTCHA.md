@@ -1,6 +1,6 @@
 # yaarido.in and the robot check (CAPTCHA)
 
-State on 1 January 2027: `yaarido.in` is bought at GoDaddy and on hold until the identity check (KYC) is approved. The website works at https://yatrasetu-travels.netlify.app and keeps that address afterwards too.
+State on 1 January 2027: https://yaarido.in works, with a free certificate, and `www.yaarido.in` belongs to it. DNS is managed by Netlify: GoDaddy points to the four Netlify name servers. https://yatrasetu-travels.netlify.app goes on working. Steps 1 to 3 and 8 are done; 4 to 7 and 9 are open.
 
 ## Already prepared
 | What | How it follows |
@@ -21,16 +21,7 @@ Not used: sign-in with Google or others (no OAuth callback), Cloudflare Turnstil
 
 **2. Netlify: add the domain.** Project `yatrasetu-travels` > Domain management > Add a domain > `yaarido.in`, together with `www.yaarido.in`. Set `yaarido.in` as the **primary domain**. Netlify then sends `www` to it.
 
-**3. GoDaddy: DNS records.** My Products > yaarido.in > DNS. First delete the "Parked" A record for `@` and an existing CNAME for `www`. Then add:
-
-| Type | Name | Value | TTL |
-| --- | --- | --- | --- |
-| A | `@` | `75.2.60.5` | 1 hour |
-| CNAME | `www` | `yatrasetu-travels.netlify.app` | 1 hour |
-
-These are the values of the [Netlify guide for other DNS providers](https://docs.netlify.com/manage/domains/configure-domains/configure-external-dns/). They were not read from the project itself, because that needs the owner's sign-in. **Netlify shows the values for this project next to the domain ("Pending DNS verification"). If they differ, Netlify's page is right.** If it asks for a TXT record to prove ownership, add that one too. Leave other records (NS, SOA) alone.
-
-Then in Netlify: HTTPS > Verify DNS configuration. The certificate is free and comes by itself, sometimes only after some hours. When https://yaarido.in opens without a warning: Deploys > Trigger deploy.
+**3. DNS (done).** The project uses Netlify DNS. At GoDaddy, My Products > yaarido.in > DNS > Nameservers holds the four names from Netlify > Domains > yaarido.in. Netlify made the records for `yaarido.in` and `www` itself. **New DNS records, such as those for e-mail, are added in Netlify, not at GoDaddy.** Leave DNSSEC at GoDaddy off.
 
 **4. Supabase > Authentication > URL Configuration.** Add to Redirect URLs and **keep** the Netlify ones:
 ```
@@ -41,13 +32,13 @@ https://www.yaarido.in/reset-password
 ```
 Then set Site URL to `https://yaarido.in`.
 
-**5. Supabase > Edge Functions > Secrets.** `APP_BASE_URL` = `https://yaarido.in`. Do this only after step 3 works, because every e-mail and new receipt then points there. Then deploy `generate_payment_receipt` once more.
+**5. Supabase > Edge Functions > Secrets.** `APP_BASE_URL` = `https://yaarido.in`. Do this only after step 4, and after Razorpay has accepted the website (step 6): e-mails lead customers to the page where they pay, and every e-mail and new receipt then points there. Then deploy `generate_payment_receipt` once more.
 
-**6. Razorpay > Account & Settings > Website and app details.** Add `https://yaarido.in`. Live payments work only from websites Razorpay has accepted. Until then, pay on the Netlify address. Change the business name and logo of the payment window there too.
+**6. Razorpay > Account & Settings > Website and app details.** Add `https://yaarido.in` as an additional website and keep the first one. Live payments work only from websites Razorpay has accepted. Until then, pay on the Netlify address. The name `Yaarido` under Checkout Styling is accepted only when it matches a website or the registered name, so change it after that.
 
-**7. Brevo > Senders.** Add `yaaridotravel@gmail.com`, enter the code from that inbox, then set the Supabase secret `EMAIL_FROM_ADDRESS` to it. **A domain does not include a mailbox.** For an address like `support@yaarido.in` you need a mail service, and Brevo needs its SPF, DKIM and DMARC records at GoDaddy. Mail sent through Brevo from a Gmail address lands in spam more often.
+**7. Brevo > Senders.** Add `yaaridotravel@gmail.com`, enter the code from that inbox, then set the Supabase secret `EMAIL_FROM_ADDRESS` to it. **A domain does not include a mailbox.** For an address like `support@yaarido.in` you need a mail service, and Brevo needs its SPF, DKIM and DMARC records in the DNS zone (Netlify). Mail sent through Brevo from a Gmail address lands in spam more often.
 
-**8. Android.** `domain` in `brand.json` = `yaarido.in`, new build. Do this before the first upload to Google Play.
+**8. Android (done).** `domain` in `brand.json` = `yaarido.in`, new build. Do this before the first upload to Google Play.
 
 **9. Google Search Console.** Add the domain and hand in `https://yaarido.in/sitemap.xml`.
 

@@ -6,7 +6,7 @@
   "taglineEnglish": "Every Journey, Together.",
   "description": "Share a bike or car ride with people going your way, to college, to work or to another city. Train and flight tickets too.",
   "supportEmail": "yaaridotravel@gmail.com",
-  "domain": "yatrasetu-travels.netlify.app",
+  "domain": "yaarido.in",
   "colours": { "ink": "#0B1739", "accent": "#C2410C", "glow": "#FF9A5C", "surface": "#F7F9FC", "icon": "#FFFFFF" },
   "android": {
     "applicationId": "in.yaarido.app",
