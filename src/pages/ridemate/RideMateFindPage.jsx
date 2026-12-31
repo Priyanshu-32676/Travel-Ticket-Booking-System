@@ -8,7 +8,7 @@ import RideSavedRoutes from '../../components/ridemate/RideSavedRoutes';
 import RideSearchForm, { searchProblem } from '../../components/ridemate/RideSearchForm';
 import { useRide } from '../../components/ridemate/rideContext';
 import { Button, Card, CheckRow, Empty, Failed, Field, PageTitle, Sheet, Skeleton } from '../../components/ridemate/ui';
-import { getRideContributions } from '../../services/ridePaymentService';
+import { getRideContributions, rideCostPaise } from '../../services/ridePaymentService';
 import { getMatchingRides } from '../../services/rideService';
 import { explainMatch, meetingAdvice } from '../../utils/rideFormat';
 import { istIso } from '../../utils/rideOffer';
@@ -74,7 +74,7 @@ export default function RideMateFindPage() {
     if (mine !== turn.current) return;
     setLoadingMore(false);
     if (error) { setResult({ ...result, state: 'failed', error }); return; }
-    const found = data.map((r) => ({ ...r, share_paise: shares?.[r.ride_id] ?? 0 }));
+    const found = data.map((r) => ({ ...r, cost_paise: rideCostPaise(shares?.[r.ride_id]) }));
     setResult({ state: 'done', rides: more ? [...result.rides, ...found] : found, more: data.length === PAGE_SIZE, error: '' });
   }
   useEffect(() => { if (!back && location.state?.pickup?.latitude && location.state?.destination?.latitude) run(); return () => { turn.current += 1; }; }, []);

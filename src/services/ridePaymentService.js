@@ -7,7 +7,7 @@ export const rupees = (paise) => `₹${(Number(paise || 0) / 100).toLocaleString
 
 export async function getRidePaymentSettings() {
   if (!supabase) return { payments_enabled: false };
-  const { data } = await supabase.from('ride_feature_flags').select('payments_enabled, car_paise_per_km, two_wheeler_paise_per_km').eq('id', 1).maybeSingle();
+  const { data } = await supabase.from('ride_feature_flags').select('payments_enabled, car_paise_per_km, two_wheeler_paise_per_km, car_fee_percent, two_wheeler_fee_percent, transaction_fee_paise').eq('id', 1).maybeSingle();
   return data ?? { payments_enabled: false };
 }
 
@@ -26,7 +26,11 @@ export async function getPayoutAccount() {
 export const savePayoutAccount = ({ name, upi }) => rideRpc('save_ride_payout_account', { p_name: name, p_upi: upi });
 export const setRideContribution = (rideId, amountRupees) => rideRpc('set_ride_contribution', { p_ride_id: rideId, p_paise: Math.round(Number(amountRupees) * 100) });
 
-// { rideId: paise per seat } for rides that ask for a share. Free rides are missing. null = could not be loaded.
+// What a booking costs at most: share and platform fee per seat, transaction fee once per booking.
+export const rideCostPaise = (cost, seats = 1) => (cost ? (cost.share_paise + cost.fee_paise) * seats + cost.transaction_paise : 0);
+
+// { rideId: { share_paise, fee_paise, transaction_paise } } for rides that ask for a share. The first two are per
+// seat for the whole route. Free rides are missing. null = could not be loaded.
 export async function getRideContributions(rideIds) {
   if (!rideIds.length) return {};
   const { data } = await rideRpc('get_ride_contributions', { p_ride_ids: rideIds });
@@ -80,7 +84,7 @@ export async function payRideShare(bookingId) {
     let answered = false;
     new window.Razorpay({
       key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
-      name: 'YatraSetu RideMate', description: `Petrol and toll share ${order.reference}`,
+      name: 'YatraSetu RideMate', description: `Ride ${order.reference}: petrol and toll share with platform fee`,
       handler: async ({ razorpay_payment_id, razorpay_signature }) => {
         answered = true;
         const { data } = await invoke({ action: 'verify', id: bookingId, razorpay_payment_id, razorpay_signature });
@@ -99,6 +103,9 @@ export async function getRideAdminPayments(state) {
 }
 export const resolveRidePayment = (id, state, note) => rideRpc('resolve_ride_payment', { p_payment_id: id, p_state: state, p_note: note });
 export const markRidePayoutDone = (p, utr) => rideRpc('mark_ride_payout_done', { p_payment_id: p.id, p_utr: utr, p_paise: p.payable_paise, p_upi: p.payout_upi });
+export const setPlatformFee = (car, twoWheeler, transactionRupees, note) => rideRpc('set_ride_platform_fee', {
+  p_car: car, p_two_wheeler: twoWheeler, p_transaction_paise: Math.round(transactionRupees * 100), p_note: note,
+});
 export const setContributionRates = (car, twoWheeler, note) => rideRpc('set_ride_contribution_rates', {
   p_car: Math.round(car * 100), p_two_wheeler: Math.round(twoWheeler * 100), p_note: note,
 });

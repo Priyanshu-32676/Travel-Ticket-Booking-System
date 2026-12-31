@@ -17,7 +17,7 @@ export default function RideCard({ ride: r, state, selected = false, onSelect })
           <p className="mb-2 text-sm font-semibold text-slate-600">{formatDay(r.departure_at)}{r.distance_km ? ` · ${r.distance_km} km` : ''}</p>
           <RouteLine from={r.pickup_name} to={r.destination_name} stops={r.stops} fromTime={formatClock(r.departure_at)} toTime={arrives ? formatClock(arrives) : ''} />
         </div>
-        <p className="w-20 shrink-0 text-right"><span className="block font-display text-lg font-bold text-ink">{r.share_paise ? rupees(r.share_paise) : 'Free'}</span><span className="block text-xs text-slate-600">{r.share_paise ? 'share per seat' : 'no payment'}</span></p>
+        <p className="w-20 shrink-0 text-right"><span className="block font-display text-lg font-bold text-ink">{r.cost_paise ? rupees(r.cost_paise) : 'Free'}</span><span className="block text-xs text-slate-600">{r.cost_paise ? 'for 1 seat, with fees' : 'no payment'}</span></p>
       </div>
       <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-4">
         <Avatar name={r.driver_name} className="h-10 w-10 text-sm" />

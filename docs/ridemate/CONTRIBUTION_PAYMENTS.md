@@ -2,7 +2,7 @@
 
 A driver can ask passengers to share petrol and toll. The passenger pays YatraSetu through Razorpay. After the ride, an admin sends the money to the driver by UPI.
 
-**Status (30 December 2026): deployed, switched off.** The migration, both functions (pinned to commit `5cf862f`) and the website are live. The switch `payments_enabled` is off. While it is off, every ride is free and no amount or pay button appears. Not done: steps 3, 5 and 6 of the deployment list below.
+**Status (31 December 2026): deployed, switched off.** The migration, both functions (pinned to commit `5cf862f`) and the website are live. The switch `payments_enabled` is off. While it is off, every ride is free and no amount or pay button appears. Not done: steps 3, 5 and 6 of the deployment list below.
 
 This is separate from ticket payments. It has its own tables (`ride_payments`, `ride_payout_accounts`), its own functions (`ridemate_payment`, `ridemate_payment_webhook`) and its own service file. It uses the same Razorpay account and keys.
 
@@ -12,7 +12,24 @@ This is separate from ticket payments. It has its own tables (`ride_payments`, `
 2. **Insurance.** Ask whether taking a share affects the driver's cover.
 3. **Razorpay's agreement.** Ask Razorpay whether your account may collect money that you pass on to drivers, or whether you need its marketplace product.
 4. **Check the limits.** ₹8 per km for cars and ₹2.50 per km for two-wheelers are starting assumptions, not official rates.
-5. **Update the website text.** The RideMate landing page FAQ says no fares are charged. The terms in `LEGAL_DRAFTS.md` do not cover payments yet.
+5. **The platform fee needs its own advice.** Advice about sharing petrol cost only does not cover it. A platform that earns on each ride may count as a commercial aggregator, which needs a licence in many states, and GST may apply. Ask as well whether a separate transaction fee may be charged on UPI and RuPay payments.
+6. **Update the terms.** The terms in `LEGAL_DRAFTS.md` do not cover payments or the platform fee yet.
+
+## Platform fee
+
+The owner decided on 31 December 2026: 20% of the share for cars, 8% for two-wheelers, and ₹2 transaction fee once per booking. The passenger pays it on top of the driver's share, in the same Razorpay payment. The driver always receives the full share.
+
+| Example, one passenger | Driver's share | Platform fee | Transaction fee | Passenger pays |
+| --- | --- | --- | --- | --- |
+| Car, 100 km, driver and 3 seats | ₹200 | ₹40 | ₹2 | ₹242 |
+| Bike, 20 km | ₹25 | ₹2 | ₹2 | ₹29 |
+
+- Razorpay takes its own charge out of what YatraSetu receives. It is usually about 2% plus GST: roughly ₹5.70 of ₹242, and ₹0.70 of ₹29. Check the rate of your own account.
+- The rates are fixed for a ride when it is published. A change applies to rides published afterwards.
+- The passenger sees share, platform fee and transaction fee before booking. The driver sees only the share.
+- If the booking is cancelled, the passenger gets everything back, the fees too. Razorpay may keep its charge.
+- Reviewers change the rates in **Admin > RideMate > Settings > Platform fee**. Each change is in the audit log.
+- Database: `20270112090000_ridemate_platform_fee.sql`.
 
 ## How it works
 

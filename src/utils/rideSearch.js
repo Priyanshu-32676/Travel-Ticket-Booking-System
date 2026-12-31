@@ -21,7 +21,7 @@ export function filterRides(rides, f, seats = 1) {
       && (r.pickup_walk_meters == null || r.pickup_walk_meters <= f.walk)
       && (!f.rating || (r.driver_rating ?? 0) >= f.rating)
       && LUGGAGE.indexOf(r.luggage_allowance ?? 'none') >= LUGGAGE.indexOf(f.luggage)
-      && (!f.free || !r.share_paise) && (!f.instant || r.instant_booking)
+      && (!f.free || !r.cost_paise) && (!f.instant || r.instant_booking)
       && (!f.helmet || !isTwoWheeler(r.vehicle_type) || r.helmet_available) && (!f.ac || r.ac_available);
   });
 }

@@ -113,12 +113,12 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
 
   it('shows real results with a masked number plate, and filters, sorts and maps them', async () => {
     vi.mocked(rideService.getMatchingRides).mockResolvedValue({ data: RIDES, error: null });
-    vi.mocked(getRideContributions).mockResolvedValue({ c4: 15000 });
+    vi.mocked(getRideContributions).mockResolvedValue({ c4: { share_paise: 12000, fee_paise: 2400, transaction_paise: 200 } });
     renderWithRouter(<RideMateFindPage />);
     await searchFor();
     expect(await screen.findByText(/AP 39 \*\* 1234/)).toBeInTheDocument();
     expect(screen.queryByText(/AP39AB1234|Exact Match/)).not.toBeInTheDocument();
-    expect(screen.getByText('₹150')).toBeInTheDocument();
+    expect(screen.getByText('₹146')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('2 rides');
 
     fireEvent.change(screen.getByLabelText('Vehicle Type'), { target: { value: 'suv' } });

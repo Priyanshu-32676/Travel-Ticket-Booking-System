@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CalendarRange, Car, FileCheck2, FileClock, ShieldAlert, UserRoundCheck } from 'lucide-react';
+import { AlertTriangle, Car, FileCheck2, FileClock, ShieldAlert, UserRoundCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import RideAdminCleanup from './RideAdminCleanup';
 import { REPORT_CATEGORIES } from './RideReportForm';
 import { Badge, Button, Card, CheckRow, Empty, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
 import {
-  getGeoUsage, getRideAdminMetrics, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, setRideFeatureFlag, setRideRegion, setRideReviewHidden, resolveRideDispute, updateRideReport,
+  getGeoUsage, getRideAdminMetrics, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, setRideFeatureFlag, setRideRegions, setRideReviewHidden, resolveRideDispute, updateRideReport,
 } from '../../services/rideBookingService';
 import { getRideReviewCounts } from '../../services/rideVerificationService';
-import { getRideAdminPayments, markRidePayoutDone, resolveRidePayment, rupees, setContributionRates, syncRideRefund } from '../../services/ridePaymentService';
+import { getRideAdminPayments, markRidePayoutDone, resolveRidePayment, rupees, setContributionRates, setPlatformFee, syncRideRefund } from '../../services/ridePaymentService';
+import { INDIAN_STATES } from '../../utils/indianStates';
 import { BOOKING_STATUS, formatAgo, formatRideTime, istDate } from '../../utils/rideFormat';
 
 async function act(promise, message, reload) {
@@ -137,38 +138,59 @@ export function RideReviewsPanel() {
 
 // 4. States ----------------------------------------------------------------------------------------------------------
 const TYPES = [['motorcycle', 'Motorcycles'], ['scooter', 'Scooters'], ['car', 'Cars']];
-const CLOSED = { state: '', enabled: false, motorcycle: false, scooter: false, car: false, note: '' };
+const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 export function RideStatesPanel() {
   const { loading, data, error, reload } = useLoad(getRideAdminOverview);
   const [form, setForm] = useState(null);
+  const [picked, setPicked] = useState([]);
+  const [busy, setBusy] = useState(false);
   if (loading) return <Skeleton n={2} />;
   if (!data) return <Failed message={error} onRetry={reload} />;
+  const regions = data.regions ?? [];
+  // Every state of India, plus any other name saved earlier.
+  const rows = [...INDIAN_STATES, ...regions.map((r) => r.state).filter((s) => !INDIAN_STATES.some((x) => same(x, s)))]
+    .map((state) => ({ state, ...regions.find((r) => same(r.state, state)), name: state }));
+  const openCount = rows.filter((r) => r.is_enabled).length;
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+  const change = (states, r) => setForm({ states, enabled: r ? Boolean(r.is_enabled) : true, motorcycle: Boolean(r?.motorcycle_enabled), scooter: Boolean(r?.scooter_enabled), car: Boolean(r?.car_enabled), note: '' });
   async function save(e) {
     e.preventDefault();
-    const { error: failed } = await setRideRegion(form);
+    if (busy) return;
+    if (form.enabled && !TYPES.some(([t]) => form[t])) { toast.error('Choose at least one vehicle type.'); return; }
+    setBusy(true);
+    const { error: failed } = await setRideRegions(form);
+    setBusy(false);
     if (failed) { toast.error(failed); return; }
-    toast.success('State saved'); setForm(null); reload();
+    toast.success(form.states.length > 1 ? `${form.states.length} states saved` : 'State saved'); setForm(null); setPicked([]); reload();
   }
+  const all = picked.length === rows.length;
   return (
     <div className="space-y-5">
       <Notice tone="amber" title="Get legal advice before you open a state">A ride can be published only when its start and its end are in open states. Private vehicles may not carry people for hire without a permit.</Notice>
-      <div className="flex justify-end"><Button small variant="secondary" onClick={() => setForm(CLOSED)}>Add a state</Button></div>
-      {data.regions?.length ? (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {data.regions.map((r) => (
-            <li key={r.state} className="rm-card flex items-start justify-between gap-3 p-4 text-sm"><div><p className="font-semibold capitalize text-ink">{r.state}</p><p className="mt-1 text-slate-700">{r.is_enabled ? TYPES.filter(([t]) => r[`${t}_enabled`]).map(([, l]) => l).join(', ') || 'No vehicle types' : 'No rides start or end here'}</p></div><div className="flex flex-col items-end gap-2"><Badge tone={r.is_enabled ? 'green' : 'grey'}>{r.is_enabled ? 'Open' : 'Closed'}</Badge><Button small variant="quiet" aria-label={`Edit ${r.state}`} onClick={() => setForm({ state: r.state, enabled: r.is_enabled, motorcycle: r.motorcycle_enabled, scooter: r.scooter_enabled, car: r.car_enabled, note: '' })}>Edit</Button></div></li>
-          ))}
-        </ul>
-      ) : <Empty icon={CalendarRange} title="No state is open" text="Rides stay closed everywhere until you open a state here." />}
-      <Sheet open={Boolean(form)} title={form?.state ? 'Edit state' : 'Add a state'} onClose={() => setForm(null)}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-slate-700"><strong className="text-ink">{openCount} of {rows.length}</strong> states and territories are open.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button small variant="secondary" onClick={() => setPicked(all ? [] : rows.map((r) => r.name))}>{all ? 'Clear selection' : 'Select all India'}</Button>
+          <Button small disabled={!picked.length} onClick={() => change(picked)}>{picked.length ? `Change ${picked.length} selected` : 'Change selected'}</Button>
+        </div>
+      </div>
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {rows.map((r) => (
+          <li key={r.name} className="rm-card flex items-center gap-3 p-4 text-sm">
+            <input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.includes(r.name)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, r.name] : p.filter((x) => x !== r.name)))} className="h-5 w-5 shrink-0" />
+            <div className="min-w-0 flex-1"><p className="font-semibold capitalize text-ink">{r.name}</p><p className="mt-0.5 text-slate-700">{r.is_enabled ? TYPES.filter(([t]) => r[`${t}_enabled`]).map(([, l]) => l).join(', ') || 'No vehicle types' : 'No rides start or end here'}</p></div>
+            <div className="flex flex-col items-end gap-2"><Badge tone={r.is_enabled ? 'green' : 'grey'}>{r.is_enabled ? 'Open' : 'Closed'}</Badge><Button small variant="quiet" aria-label={`Edit ${r.name}`} onClick={() => change([r.name], r.updated_at ? r : null)}>Edit</Button></div>
+          </li>
+        ))}
+      </ul>
+      <Sheet open={Boolean(form)} title={form?.states.length === 1 ? form.states[0] : `Change ${form?.states.length ?? 0} states`} onClose={() => setForm(null)}>
         {form ? (
           <form onSubmit={save} className="space-y-4">
-            <Field label="State"><input required value={form.state} onChange={(e) => set('state')(e.target.value)} className="rm-input" /></Field>
+            {form.states.length > 1 ? <p className="text-sm text-slate-700">These settings replace the current ones in all {form.states.length} selected states.</p> : null}
             <CheckRow checked={form.enabled} onChange={set('enabled')} label="Open for rides" />
             <fieldset className="grid gap-2"><legend className="mb-1.5 text-sm font-semibold text-ink">Vehicle types</legend>{TYPES.map(([t, l]) => <CheckRow key={t} checked={form[t]} onChange={set(t)} label={l} />)}</fieldset>
             <Field label="Legal basis or approval" hint="Who advised or approved this, and when? It is kept in the audit log."><textarea required minLength={10} rows={3} value={form.note} onChange={(e) => set('note')(e.target.value)} className="rm-input" /></Field>
-            <Button type="submit" className="w-full">Save state</Button>
+            <Button type="submit" busy={busy} className="w-full">{form.states.length > 1 ? `Save ${form.states.length} states` : 'Save state'}</Button>
           </form>
         ) : null}
       </Sheet>
@@ -186,6 +208,7 @@ const FLAGS = [
 export function RideSettingsPanel() {
   const { loading, data, error, reload } = useLoad(getRideAdminOverview);
   const [rates, setRates] = useState(null);
+  const [fee, setFee] = useState(null);
   if (loading) return <Skeleton n={3} />;
   if (!data) return <Failed message={error} onRetry={reload} />;
   const { flags = {} } = data;
@@ -207,11 +230,28 @@ export function RideSettingsPanel() {
           })}
         </ul>
       </Card>
+      <div className="grid gap-5">
       <Card title="Petrol and toll limit" text="The most a driver may ask per km, divided by everyone in the vehicle." action={<Button small variant="secondary" onClick={() => setRates({ car: (flags.car_paise_per_km ?? 0) / 100, bike: (flags.two_wheeler_paise_per_km ?? 0) / 100, note: '' })}>Change</Button>}>
         <dl className="grid grid-cols-2 gap-3 text-sm"><div><dt className="text-slate-600">Cars</dt><dd className="font-display text-xl font-bold text-ink">{rupees(flags.car_paise_per_km)}</dd></div><div><dt className="text-slate-600">Two-wheelers</dt><dd className="font-display text-xl font-bold text-ink">{rupees(flags.two_wheeler_paise_per_km)}</dd></div></dl>
         <Notice tone="amber" className="mt-4">Get written legal advice before you switch on payments. Private vehicles cannot carry people for hire without a permit.</Notice>
       </Card>
+      <Card title="Platform fee" text="Passengers pay this to YatraSetu on top of the driver's share. A change applies to rides published afterwards." action={<Button small variant="secondary" onClick={() => setFee({ car: Number(flags.car_fee_percent ?? 0), bike: Number(flags.two_wheeler_fee_percent ?? 0), transaction: (flags.transaction_fee_paise ?? 0) / 100, note: '' })}>Change fee</Button>}>
+        <dl className="grid grid-cols-3 gap-3 text-sm">{[['Cars', `${Number(flags.car_fee_percent ?? 0)}%`], ['Two-wheelers', `${Number(flags.two_wheeler_fee_percent ?? 0)}%`], ['Transaction fee', rupees(flags.transaction_fee_paise)]].map(([l, v]) => <div key={l}><dt className="text-slate-600">{l}</dt><dd className="font-display text-xl font-bold text-ink">{v}</dd></div>)}</dl>
+        <p className="mt-3 text-sm text-slate-600">{flags.payments_enabled ? 'The transaction fee is charged once per booking. Razorpay takes its own charge out of what you receive.' : 'Nothing is charged while petrol and toll payments are off.'}</p>
+      </Card>
+      </div>
       <RideAdminCleanup />
+      <Sheet open={Boolean(fee)} title="Change the platform fee" onClose={() => setFee(null)}>
+        {fee ? (
+          <form onSubmit={async (e) => { e.preventDefault(); const next = fee; setFee(null); act(setPlatformFee(Number(next.car), Number(next.bike), Number(next.transaction), next.note), 'Fee saved', reload); }} className="space-y-4">
+            <Field label="Cars (% of the share)"><input required type="number" min="0" max="30" step="0.1" value={fee.car} onChange={(e) => setFee({ ...fee, car: e.target.value })} className="rm-input" /></Field>
+            <Field label="Two-wheelers (% of the share)"><input required type="number" min="0" max="30" step="0.1" value={fee.bike} onChange={(e) => setFee({ ...fee, bike: e.target.value })} className="rm-input" /></Field>
+            <Field label="Transaction fee per booking (₹)"><input required type="number" min="0" max="20" step="0.5" value={fee.transaction} onChange={(e) => setFee({ ...fee, transaction: e.target.value })} className="rm-input" /></Field>
+            <Field label="Who approved this, and why?"><textarea required minLength={10} rows={3} value={fee.note} onChange={(e) => setFee({ ...fee, note: e.target.value })} className="rm-input" /></Field>
+            <Button type="submit" className="w-full">Save fee</Button>
+          </form>
+        ) : null}
+      </Sheet>
       <Sheet open={Boolean(rates)} title="Change the limit" onClose={() => setRates(null)}>
         {rates ? (
           <form onSubmit={async (e) => { e.preventDefault(); const next = rates; setRates(null); act(setContributionRates(Number(next.car), Number(next.bike), next.note), 'Limit saved', reload); }} className="space-y-4">
@@ -259,6 +299,7 @@ export function RidePaymentsPanel() {
         <article key={p.id} className="rm-card p-4 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-base text-ink">{PAYMENT_STATES.find(([k]) => k === p.state)?.[1] ?? p.state}: {rupees(p.payable_paise)}</strong><span className="text-slate-600">{p.booking_reference} &middot; {formatRideTime(p.departure_at)}</span></div>
           <p className="mt-2 text-slate-700">Passenger {p.passenger} &middot; Driver {p.driver}{p.driver_phone ? ` (${p.driver_phone})` : ''}</p>
+          {p.fee_paise ? <p className="text-slate-700">Passenger paid {rupees(p.amount_paise)}, including {rupees(p.fee_paise)} fees for YatraSetu</p> : null}
           <p className="text-slate-700">Driver UPI <strong>{p.payout_upi || 'not added'}</strong>{p.payout_name ? `, ${p.payout_name}` : ''}</p>
           <p className="break-words text-slate-600">Razorpay payment {p.gateway_payment_id}{p.refunded_paise ? `, ${rupees(p.refunded_paise)} refunded` : ''}{p.payout_utr ? `, UTR ${p.payout_utr}` : ''}</p>
           {p.status_reason ? <p className="text-slate-600">Reason: {p.status_reason}</p> : null}

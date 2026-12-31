@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import RideLocationSelector from './RideLocationSelector';
 import { Button, Card, CheckRow, Counter, Field, Notice, RouteLine, Skeleton, Steps } from './ui';
 import { getRideFlags, requestRideBooking } from '../../services/rideBookingService';
-import { getRideContributions, rupees } from '../../services/ridePaymentService';
+import { getRideContributions, rideCostPaise, rupees } from '../../services/ridePaymentService';
 import { formatClock, formatDay, isTwoWheeler } from '../../utils/rideFormat';
 
 const STEPS = ['Pickup and drop', 'Seats', 'Review'];
@@ -19,7 +19,7 @@ export default function RideBookingForm({ ride, initial = {} }) {
   const [agreed, setAgreed] = useState(false);
   const [step, setStep] = useState(1);
   const [open, setOpen] = useState(null);
-  const [share, setShare] = useState(0);
+  const [share, setShare] = useState(undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // Same key on every retry, so a slow network cannot create two bookings.
@@ -28,7 +28,7 @@ export default function RideBookingForm({ ride, initial = {} }) {
   useEffect(() => {
     // Wait for the share as well: nobody should book before seeing what it costs.
     Promise.all([getRideFlags(), getRideContributions([ride.id])]).then(([flags, shares]) => {
-      setShare(shares ? shares[ride.id] ?? 0 : null);
+      setShare(shares ? shares[ride.id] : null);
       setOpen(Boolean(flags.bookings_enabled));
     });
   }, [ride.id]);
@@ -79,8 +79,8 @@ export default function RideBookingForm({ ride, initial = {} }) {
             <dl className="grid grid-cols-2 gap-3 rounded-2xl bg-slate-50 p-4 text-sm">
               <div><dt className="text-slate-600">Ride starts</dt><dd className="font-semibold text-ink">{ride.departure_at ? `${formatDay(ride.departure_at)}, ${formatClock(ride.departure_at)}` : '—'}</dd></div>
               <div><dt className="text-slate-600">Seats</dt><dd className="font-semibold text-ink">{seats}</dd></div>
-              <div className="col-span-2"><dt className="text-slate-600">{share ? 'Petrol and toll share' : 'Cost'}</dt>
-                <dd className="text-slate-700">{share ? <><strong className="text-ink">At most {rupees(share * seats)}</strong> ({rupees(share)} per seat for the whole route). You pay only for the part you travel, on your booking page, after your seat is confirmed.</> : <strong className="text-ink">Free</strong>}</dd></div>
+              <div className="col-span-2"><dt className="text-slate-600">Cost</dt>
+                <dd className="text-slate-700">{share ? <><strong className="text-ink">At most {rupees(rideCostPaise(share, seats))}</strong>: {rupees(share.share_paise * seats)} petrol and toll share for the driver, {rupees(share.fee_paise * seats)} platform fee and {rupees(share.transaction_paise)} transaction fee. If you travel only part of the route, you pay less. You pay on your booking page after your seat is confirmed.</> : <strong className="text-ink">Free</strong>}</dd></div>
             </dl>
             <CheckRow checked={agreed} onChange={setAgreed} label="I will check the vehicle and its number plate before I get in" text="I will not pay for this ride through any outside link." />
             <p className="text-sm text-slate-600">{ride.instant_booking ? 'Your seat is confirmed at once if your points are close to the route. Otherwise the driver decides.' : 'This is a request. Your seat is confirmed only when the driver accepts it.'}</p>
