@@ -5,10 +5,10 @@ import 'leaflet/dist/leaflet.css';
 import { mapIcon, vehicleIcon } from '../../utils/mapPin';
 
 // The background map. The address of the tile service can be changed without a code change: see docs/RIDEMATE_MAPS.md.
-// OpenStreetMap's own servers need no key and are only for light use. Geoapify asks for its credit line.
+// OpenStreetMap's own servers need no key and are only for light use.
 const TILE_URL = import.meta.env.VITE_MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_CREDIT = import.meta.env.VITE_MAP_TILE_CREDIT || '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
-const GEOAPIFY = 'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a>';
+const OLA = 'Location services by <a href="https://maps.olakrutrim.com/" target="_blank" rel="noreferrer">Ola Maps</a>';
 
 const at = (p) => [p.latitude, p.longitude];
 export const hasPoint = (p) => p?.latitude != null && p?.longitude != null;
@@ -75,7 +75,7 @@ export default function RideMap({ markers = [], line = null, vehicles = [], fit 
     <section aria-label={label} className={full ? 'badge-room fixed inset-0 z-50 flex flex-col bg-white' : 'overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card'}>
       <div className={`relative isolate w-full bg-slate-100 ${full ? 'min-h-0 flex-1' : className}`}>
         <MapContainer center={points[0] ?? [16.5062, 80.648]} zoom={12} zoomControl={false} className="h-full w-full">
-          <TileLayer url={TILE_URL} attribution={`${TILE_CREDIT} | ${GEOAPIFY}`} maxZoom={19} eventHandlers={{ tileerror: () => setTilesFailed(true), tileload: () => setTilesFailed(false) }} />
+          <TileLayer url={TILE_URL} attribution={`${TILE_CREDIT} | ${OLA}`} maxZoom={19} eventHandlers={{ tileerror: () => setTilesFailed(true), tileload: () => setTilesFailed(false) }} />
           <KeepMap onMap={setMap} />
           <Fit points={points} tick={tick} full={full} />
           {onTap ? <Tap onTap={onTap} /> : null}

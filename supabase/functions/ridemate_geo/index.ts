@@ -1,8 +1,9 @@
 import { clients } from '../_shared/razorpay.ts';
 import { siteUrl } from '../_shared/site.ts';
-import { compactAnswer, networkOf, originAllowed, parseGeoRequest, providerUrl } from '../_shared/geo.ts';
+import { networkOf, originAllowed, parseGeoRequest } from '../_shared/geo.ts';
+import { compactOlaAnswer, olaUrl } from '../_shared/olaMaps.ts';
 
-// Address search, address lookup and road routes for RideMate. The Geoapify key stays on the server.
+// Address search, address lookup and road routes for RideMate. The Ola Maps key stays on the server.
 // Signed-out visitors may use the map on the public RideMate page, with lower limits.
 // All limits, caching and usage counts are in the database (geo_begin and geo_finish).
 const users = new Map<string, { id: string; until: number }>();
@@ -51,7 +52,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const key = Deno.env.get('GEOAPIFY_API_KEY');
+    const key = Deno.env.get('OLA_MAPS_API_KEY');
     if (!key) return reply({ error: 'SERVICE_NOT_CONFIGURED' }, 503);
     const { admin } = clients(req);
     const user = await userId(req);
@@ -70,9 +71,10 @@ Deno.serve(async (req) => {
 
     let status = 0, payload = null;
     try {
-      const res = await fetch(providerUrl(geo, key), { signal: AbortSignal.timeout(9000), redirect: 'error' });
+      const res = await fetch(olaUrl(geo, key), { method: geo.op === 'route' ? 'POST' : 'GET',
+        headers: { 'X-Request-Id': crypto.randomUUID() }, signal: AbortSignal.timeout(9000), redirect: 'error' });
       status = res.status;
-      if (res.ok) payload = compactAnswer(geo.op, await res.json());
+      if (res.ok) payload = compactOlaAnswer(geo.op, await res.json());
       else await res.body?.cancel();
     } catch { payload = null; }
     // Never log the search text, the position or the key.

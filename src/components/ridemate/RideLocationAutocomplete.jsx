@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Loader2, MapPin, Star, X } from 'lucide-react';
-import { autocompleteLocation } from '../../services/geoapifyService';
+import { autocompleteLocation } from '../../services/locationService';
 import { toLocation } from '../../services/ridePlaceService';
 
 export default function RideLocationAutocomplete({
@@ -149,7 +149,7 @@ export default function RideLocationAutocomplete({
               </li>
             ))}
           </ul>
-          {saved.length ? null : <p className="px-3 pb-1 pt-1.5 text-right text-xs text-slate-600">Powered by Geoapify</p>}
+          {saved.length ? null : <p className="px-3 pb-1 pt-1.5 text-right text-xs text-slate-600">Powered by <a href="https://maps.olakrutrim.com/" target="_blank" rel="noreferrer">Ola Maps</a></p>}
         </div>
       ) : null}
     </div>

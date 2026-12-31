@@ -7,6 +7,7 @@ import { AuthProvider } from './context/AuthContext';
 import { FAQS } from './pages/public/homeFaqs';
 import AppRoutes from './routes/AppRoutes';
 import { preloadPage } from './routes/publicPages';
+import { isRideMateEnabled } from './services/rideFeatureFlag';
 import { FINISHED, PAGES, SITE_NAME, SITE_URL, headFor } from './utils/seo';
 
 const facts = {
@@ -17,9 +18,12 @@ const facts = {
   ] },
 };
 
+// A build with RideMate switched off (VITE_RIDEMATE_ENABLED) has no RideMate pages.
+const open = Object.keys(PAGES).filter((path) => isRideMateEnabled() || !path.startsWith('/ridemate'));
+
 export async function finishedPages() {
   const out = [];
-  for (const path of Object.keys(PAGES)) {
+  for (const path of open) {
     let body = '';
     if (FINISHED.includes(path)) {
       await preloadPage(path);
@@ -30,5 +34,5 @@ export async function finishedPages() {
   }
   return out;
 }
-export const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(PAGES).map((p) => `  <url><loc>${SITE_URL}${p}</loc></url>`).join('\n')}\n</urlset>\n`;
+export const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${open.map((p) => `  <url><loc>${SITE_URL}${p}</loc></url>`).join('\n')}\n</urlset>\n`;
 export const robots = () => `# Private pages answer with "X-Robots-Tag: noindex" (netlify.toml).\nUser-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;

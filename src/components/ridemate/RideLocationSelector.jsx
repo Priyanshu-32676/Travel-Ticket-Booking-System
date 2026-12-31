@@ -3,7 +3,7 @@ import { LocateFixed, Map, RotateCw } from 'lucide-react';
 import RideLocationAutocomplete from './RideLocationAutocomplete';
 import { SavePlaceButton, useSavedPlaces } from './RideSavedPlaces';
 import { AuthContext } from '../../context/AuthContext';
-import { reverseGeocodeLocation } from '../../services/geoapifyService';
+import { reverseGeocodeLocation } from '../../services/locationService';
 
 // The map library is large: load it only when a map is opened.
 const RideMapPicker = lazy(() => import('./RideMapPicker'));
