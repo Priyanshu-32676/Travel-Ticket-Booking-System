@@ -163,10 +163,43 @@ describe('admin settings', () => {
     { key: 'tax_position', title: 'Tax position', basis: 'duty', status: 'open', needed_for: [], detail: 'GST.', evidence: 'Advice.', steps: 'Ask.' }];
   const settings = () => render(<MemoryRouter><RideSettingsPanel /><AskHost /></MemoryRouter>);
 
+  it('turns payments on in one step, but only with every missing document written down', async () => {
+    rpc({ get_ride_compliance: { items }, set_ride_compliance_item: { documented: true, switched_off: [] } });
+    bookings.setRideFeatureFlag.mockClear();
+    bookings.setRideFeatureFlag.mockResolvedValue({ data: {}, error: null });
+    settings();
+    fireEvent.click(await screen.findByRole('switch', { name: 'Razorpay payments' }));
+    const box = await screen.findByRole('dialog', { name: 'Turn on Razorpay payments' });
+    const inputs = within(box).getAllByRole('textbox');
+    expect(inputs).toHaveLength(2); // one missing document, no question about duties
+    for (const i of [...inputs, within(box).getByRole('checkbox', { name: 'I have this document in writing' })]) expect(i).toBeRequired();
+    expect(bookings.setRideFeatureFlag).not.toHaveBeenCalled();
+    fireEvent.change(inputs[0], { target: { value: 'Letter 12/2027' } });
+    fireEvent.change(inputs[1], { target: { value: 'Razorpay support, 5 January 2027, allows it' } });
+    fireEvent.click(within(box).getByRole('checkbox'));
+    fireEvent.click(within(box).getByRole('button', { name: 'Save and turn on' }));
+    await waitFor(() => expect(bookings.setRideFeatureFlag).toHaveBeenCalledWith('payments_enabled', true, 'Turned on with: Letter 12/2027'));
+    expect(db.rpc).toHaveBeenCalledWith('set_ride_compliance_item', { p_key: 'payment_provider', p_documented: true, p_reference: 'Letter 12/2027', p_note: 'Razorpay support, 5 January 2027, allows it' });
+  });
+
+  it('leaves payments off when a document is not accepted', async () => {
+    db.rpc.mockImplementation((name) => Promise.resolve(name === 'set_ride_compliance_item' ? { data: null, error: { message: 'VALIDATION_ERROR: Write the reference' } } : { data: name === 'get_ride_compliance' ? { items } : [], error: null }));
+    bookings.setRideFeatureFlag.mockClear();
+    settings();
+    fireEvent.click(await screen.findByRole('switch', { name: 'Razorpay payments' }));
+    const box = await screen.findByRole('dialog');
+    within(box).getAllByRole('textbox').forEach((i) => fireEvent.change(i, { target: { value: 'A text that is long enough' } }));
+    fireEvent.click(within(box).getByRole('checkbox'));
+    fireEvent.click(within(box).getByRole('button', { name: 'Save and turn on' }));
+    expect(await within(box).findByRole('alert')).toHaveTextContent('Write the reference');
+    expect(bookings.setRideFeatureFlag).not.toHaveBeenCalled();
+  });
+
   it('says why a switch is locked, what is needed and how to get it, and opens once it is on record', async () => {
     rpc({ get_ride_compliance: { items } });
     const first = settings();
-    expect(await screen.findByRole('switch', { name: 'Razorpay payments' })).toBeDisabled();
+    expect(await screen.findByRole('switch', { name: 'Razorpay payments' })).not.toBeChecked();
+    expect(screen.getAllByText('Why is this locked, and what do I need?').length).toBeGreaterThan(0);
     for (const text of ['Collecting for drivers.', 'A written answer.', 'Write to Razorpay support.']) expect(screen.getByText(text, { exact: false })).toBeInTheDocument();
     expect(screen.queryByText('Tax position')).not.toBeInTheDocument(); // a duty is no lock
     expect(screen.getByRole('switch', { name: 'Fraud assistance' })).toBeEnabled();

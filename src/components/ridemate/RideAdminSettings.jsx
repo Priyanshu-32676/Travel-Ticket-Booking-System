@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import RideAdminCleanup from './RideAdminCleanup';
 import { Badge, Button, Card, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
 import { getRideAdminOverview, setRideFeatureFlag } from '../../services/rideBookingService';
-import { getRideCompliance, setFraudMaximum } from '../../services/ridePolicyService';
+import { getRideCompliance, setFraudMaximum, setRideComplianceItem } from '../../services/ridePolicyService';
 import { rupees, setContributionRates, setPaymentTiming, setPlatformFee } from '../../services/ridePaymentService';
 
 const GROUPS = [
@@ -40,7 +40,7 @@ async function act(promise, message, reload) {
   else { toast.success(message); reload(); }
 }
 
-function Requirements({ items }) {
+function Requirements({ items, onOpen }) {
   return (
     <details className="mt-2 rounded-xl bg-amber-50 text-sm ring-1 ring-inset ring-amber-200">
       <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 px-3 font-semibold text-amber-950"><Lock className="h-4 w-4 shrink-0" aria-hidden="true" />Why is this locked, and what do I need?</summary>
@@ -50,8 +50,46 @@ function Requirements({ items }) {
           <p className="mt-1"><strong className="text-ink">What you need:</strong> {i.evidence}</p>
           <p className="mt-1"><strong className="text-ink">How to get it:</strong> {i.steps}</p></li>
       ))}</ul>
-      <div className="px-3 pb-3"><Button small variant="secondary" to="?section=legal">Record it under Legal requirements</Button></div>
+      {onOpen ? <div className="px-3 pb-3"><Button small variant="secondary" onClick={onOpen}>Add the documents and turn it on</Button></div> : null}
     </details>
+  );
+}
+
+// One place for the whole step: write down each missing document, then the switch goes on.
+function TurnOnForm({ items, label, flag, onDone }) {
+  const [docs, setDocs] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const set = (key, field, value) => setDocs((d) => ({ ...d, [key]: { ...d[key], [field]: value } }));
+  async function save(e) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true); setError('');
+    let failed = null;
+    for (const i of items) {
+      if (failed) break;
+      ({ error: failed } = await setRideComplianceItem(i.key, true, docs[i.key].reference.trim(), docs[i.key].note.trim()));
+    }
+    if (!failed) ({ error: failed } = await setRideFeatureFlag(flag, true, `Turned on with: ${items.map((i) => docs[i.key].reference.trim()).join('; ')}`));
+    setBusy(false);
+    if (failed) setError(failed);
+    else { toast.success(`${label} is on`); onDone(); }
+  }
+  return (
+    <form onSubmit={save} className="space-y-5 text-sm">
+      <p className="text-slate-700">Fill this in from the document in your hand. It is saved with your name and the time, and it is what you show if somebody asks. The website cannot check it for you.</p>
+      {items.map((i) => (
+        <fieldset key={i.key} className="space-y-3 rounded-2xl border border-slate-200 p-4">
+          <legend className="px-1 font-semibold text-ink">{i.title}</legend>
+          <p className="text-slate-700">{i.evidence}</p>
+          <Field label="Number, or date and sender"><input required minLength={5} maxLength={200} value={docs[i.key]?.reference ?? ''} onChange={(e) => set(i.key, 'reference', e.target.value)} className="rm-input" /></Field>
+          <Field label="Who gave it, when, and what does it allow?"><textarea required minLength={20} maxLength={1000} rows={3} value={docs[i.key]?.note ?? ''} onChange={(e) => set(i.key, 'note', e.target.value)} className="rm-input" /></Field>
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-3 font-semibold text-ink"><input required type="checkbox" className="h-5 w-5 shrink-0 accent-ink" checked={docs[i.key]?.have ?? false} onChange={(e) => set(i.key, 'have', e.target.checked)} />I have this document in writing</label>
+        </fieldset>
+      ))}
+      {error ? <Notice tone="red" role="alert">{error}</Notice> : null}
+      <Button type="submit" busy={busy} className="w-full">Save and turn on</Button>
+    </form>
   );
 }
 
@@ -60,6 +98,7 @@ export default function RideSettingsPanel() {
     const [overview, legal] = await Promise.all([getRideAdminOverview(), getRideCompliance()]);
     return { data: overview.data ? { ...overview.data, items: legal.data?.items ?? [] } : null, error: overview.error };
   }, []));
+  const [opening, setOpening] = useState(null); // { flag, label, items } of a locked switch
   const [form, setForm] = useState(null); // { kind: 'fee' | 'rates' | 'fraud', ... }
   if (loading) return <Skeleton n={3} />;
   if (!data) return <Failed message={error} onRetry={reload} />;
@@ -89,9 +128,9 @@ export default function RideSettingsPanel() {
     return (
       <li key={f} className="py-3 text-sm">
         <div className="flex items-center justify-between gap-4"><span><span className="block font-semibold text-ink">{l}</span><span className="text-slate-600">{text}</span></span>
-          <button type="button" role="switch" aria-checked={on} aria-label={l} disabled={!allowed || need.length > 0} onClick={() => toggle(f, l, !on)} className="flex min-h-[44px] shrink-0 items-center gap-2 font-semibold text-ink disabled:cursor-not-allowed"><span className="w-6 text-right">{on ? 'On' : 'Off'}</span><span aria-hidden="true" className={`flex h-7 w-12 items-center rounded-full p-1 transition-colors ${on ? 'justify-end bg-emerald-700' : need.length ? 'justify-start bg-slate-300' : 'justify-start bg-slate-400'}`}><span className="grid h-5 w-5 place-items-center rounded-full bg-white">{need.length ? <Lock className="h-3 w-3 text-slate-600" /> : null}</span></span></button>
+          <button type="button" role="switch" aria-checked={on} aria-label={l} disabled={!allowed} onClick={() => (need.length ? setOpening({ flag: f, label: l, items: need }) : toggle(f, l, !on))} className="flex min-h-[44px] shrink-0 items-center gap-2 font-semibold text-ink disabled:cursor-not-allowed"><span className="w-6 text-right">{on ? 'On' : 'Off'}</span><span aria-hidden="true" className={`flex h-7 w-12 items-center rounded-full p-1 transition-colors ${on ? 'justify-end bg-emerald-700' : need.length ? 'justify-start bg-slate-300' : 'justify-start bg-slate-400'}`}><span className="grid h-5 w-5 place-items-center rounded-full bg-white">{need.length ? <Lock className="h-3 w-3 text-slate-600" /> : null}</span></span></button>
         </div>
-        {need.length ? <Requirements items={need} /> : null}
+        {need.length ? <Requirements items={need} onOpen={allowed ? () => setOpening({ flag: f, label: l, items: need }) : null} /> : null}
       </li>
     );
   };
@@ -134,6 +173,9 @@ export default function RideSettingsPanel() {
         <ul className="divide-y divide-slate-100 text-sm">{FIXED.map(([l, why, how]) => <li key={l} className="py-3"><p className="font-semibold text-ink">{l}</p><p className="mt-1 text-slate-700"><strong className="text-ink">Reason:</strong> {why}</p><p className="mt-1 text-slate-700"><strong className="text-ink">To change it:</strong> {how}</p></li>)}</ul>
       </Card>
       <RideAdminCleanup />
+      <Sheet open={Boolean(opening)} title={`Turn on ${opening?.label ?? ''}`} onClose={() => setOpening(null)}>
+        {opening ? <TurnOnForm {...opening} onDone={() => { setOpening(null); reload(); }} /> : null}
+      </Sheet>
       <Sheet open={Boolean(form)} title={{ fee: 'Change the platform fee', rates: 'Change the limit', fraud: 'Change the highest amount' }[form?.kind] ?? ''} onClose={() => setForm(null)}>
         {form ? (
           <form onSubmit={save} className="space-y-4">

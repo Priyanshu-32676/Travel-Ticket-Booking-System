@@ -2,7 +2,7 @@
 
 Written on 31 December 2026. **This is research, not legal advice.** A qualified Indian lawyer, a tax adviser and an insurance adviser have to confirm it.
 
-The same list works inside the website: **RideMate Admin > Legal requirements**. Each entry shows its reason, the evidence and the steps. Two entries lock a switch. The others are duties and advice for the owner. The website cannot tell whether a document is right. It only keeps who recorded what, and when.
+The same list works inside the website: **RideMate Admin > Legal requirements**. Each entry shows its reason, the evidence and the steps. Two entries lock a switch. In **Settings** a Super Admin can tap a locked switch, write down the missing documents and turn it on in one step. The others are duties and advice for the owner. The website cannot tell whether a document is right. It only keeps who recorded what, and when.
 
 ## What each switch needs
 
