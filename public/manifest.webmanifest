@@ -1,0 +1,14 @@
+{
+  "name": "YatraSetu Travels",
+  "short_name": "YatraSetu",
+  "description": "Personal booking assistance for train, flight and bus journeys across India.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F9FC",
+  "theme_color": "#0B1739",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

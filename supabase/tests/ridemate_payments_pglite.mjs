@@ -33,6 +33,7 @@ const flag = (f, on) => call(ADMIN, `public.set_ride_feature_flag('${f}', ${on},
 for (const f of ['membership_enabled', 'vehicle_registration_enabled', 'public_rides_enabled', 'bookings_enabled']) await flag(f, true);
 for (const u of [DRIVER, ANITA, BALA, OUTSIDER]) {
   await call(u, `public.register_ride_member('Test Person', 'v1', true, true)`);
+  await root(`INSERT INTO public.ride_documents (owner_id, doc_category, file_path, file_name, mime_type, file_size, status) VALUES ('${u}', 'identity_age', gen_random_uuid()::text, 'i.pdf', 'application/pdf', 10, 'approved')`);
   await call(ADMIN, `public.review_ride_membership('${u}', 'active', 'ok')`);
   await call(ADMIN, `public.confirm_ride_member_phone('${u}', 'Called and matched')`);
 }

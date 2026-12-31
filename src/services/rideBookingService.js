@@ -39,7 +39,7 @@ async function table(run) {
 
 // Which RideMate features are switched on. Unknown means off.
 export async function getRideFlags() {
-  const { data } = await table((db) => db.from('ride_feature_flags').select('bookings_enabled, chat_enabled, live_location_enabled').eq('id', 1).maybeSingle());
+  const { data } = await table((db) => db.from('ride_feature_flags').select('public_rides_enabled, bookings_enabled, chat_enabled, live_location_enabled').eq('id', 1).maybeSingle());
   return data ?? {};
 }
 
@@ -88,6 +88,9 @@ export const setRideFeatureFlag = (flag, enabled, note) => rideRpc('set_ride_fea
 export const setRideRegion = (r) => rideRpc('set_ride_region', {
   p_state: r.state, p_enabled: r.enabled, p_motorcycle: r.motorcycle, p_scooter: r.scooter, p_car: r.car, p_note: r.note,
 });
+export const getRideAdminReviews = () => listOf(rideRpc('get_ride_admin_reviews'));
+export const setRideReviewHidden = (id, hidden, reason) => rideRpc('set_ride_review_hidden', { p_review_id: id, p_hidden: hidden, p_reason: reason });
+export const getGeoUsage = () => rideRpc('get_geo_usage');
 export const confirmRideMemberPhone = (userId, note) => rideRpc('confirm_ride_member_phone', { p_user_id: userId, p_note: note });
 
 export const getRideUpdates = () => listOf(table((db) => db.from('ride_notifications').select('id, title, body, is_read, created_at').order('created_at', { ascending: false }).limit(30)));

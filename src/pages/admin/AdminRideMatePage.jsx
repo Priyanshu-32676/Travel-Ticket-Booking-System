@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Eye, X, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { RideOperationsPanel, RidePaymentsPanel, RideReportsPanel, RideSettingsPanel } from '../../components/ridemate/RideAdminPanels';
+import { RideOperationsPanel, RidePaymentsPanel, RideReportsPanel, RideReviewsPanel, RideSettingsPanel } from '../../components/ridemate/RideAdminPanels';
 import { DEV_PREVIEW_DATA, isDevPreviewActive } from '../../services/rideDevPreview';
 import { formatDocCategory, getRideDocSignedUrl } from '../../services/rideDocumentService';
 import { getPendingRideVerifications, reviewRideDocument, reviewRideMembership, reviewRideVehicle } from '../../services/rideVerificationService';
@@ -15,6 +15,7 @@ const ADMIN_TABS = [
   { id: 'rides', label: 'Rides' },
   { id: 'payments', label: 'Payments' },
   { id: 'reports', label: 'Safety Reports' },
+  { id: 'reviews', label: 'Reviews' },
   { id: 'settings', label: 'Settings' },
 ];
 
@@ -109,7 +110,7 @@ export default function AdminRideMatePage() {
       </header>
 
       <main className="mx-auto max-w-[1280px] space-y-6 px-4 py-8 sm:px-6">
-        {tab === 'rides' ? <RideOperationsPanel /> : tab === 'payments' ? <RidePaymentsPanel /> : tab === 'reports' ? <RideReportsPanel /> : tab === 'settings' ? <RideSettingsPanel /> : (<>
+        {tab === 'rides' ? <RideOperationsPanel /> : tab === 'payments' ? <RidePaymentsPanel /> : tab === 'reports' ? <RideReportsPanel /> : tab === 'reviews' ? <RideReviewsPanel /> : tab === 'settings' ? <RideSettingsPanel /> : (<>
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="text-xs font-semibold text-[#667085]">Pending Members</div>

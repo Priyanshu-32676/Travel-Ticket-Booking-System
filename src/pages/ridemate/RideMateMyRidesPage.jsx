@@ -4,7 +4,8 @@ import toast from 'react-hot-toast';
 import RideMateLayout from '../../components/ridemate/RideMateLayout';
 import RideStatusBadge from '../../components/ridemate/RideStatusBadge';
 import { getMyRideBookings, getRideUpdates, markRideUpdatesRead } from '../../services/rideBookingService';
-import { cancelRide, getMyRides, repeatRide } from '../../services/rideService';
+import RideMatchingRequests from '../../components/ridemate/RideMatchingRequests';
+import { cancelRide, cancelRideSeries, changeRideTime, getMyRides, repeatRide } from '../../services/rideService';
 import { REPEAT_OPTIONS, formatRideTime, isLiveBooking, repeatDates } from '../../utils/rideFormat';
 
 const TABS = [['booked', 'My Bookings'], ['requests', 'Ride Requests'], ['offered', 'My Offered Rides'], ['history', 'History'], ['updates', 'Updates']];
@@ -25,7 +26,12 @@ function BookingRow({ b }) {
   );
 }
 
-function RideRow({ r, onCancel, onRepeat }) {
+// The input shows Indian time whatever the phone is set to.
+const istInput = (iso) => new Date(new Date(iso).getTime() + 5.5 * 3600000).toISOString().slice(0, 16);
+
+function RideRow({ r, onCancel, onRepeat, onMove, onCancelSeries }) {
+  const [time, setTime] = useState(null);
+  const open = onCancel && r.status === 'PUBLISHED';
   return (
     <div className="card-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -34,12 +40,22 @@ function RideRow({ r, onCancel, onRepeat }) {
       </div>
       <p className="mt-1 text-sm text-slate-600">{formatRideTime(r.departure_at)} &middot; {r.ride_reference} &middot; up to {r.reserved_seats} of {r.seats_offered} seats taken</p>
       {onCancel && ['DRAFT', 'PUBLISHED', 'FULL'].includes(r.status) ? <button type="button" onClick={() => onCancel(r)} className="mr-4 mt-2 text-sm font-bold text-rose-700 hover:underline">Cancel ride</button> : null}
+      {open && r.series_id ? <button type="button" onClick={() => onCancelSeries(r)} className="mr-4 mt-2 text-sm font-bold text-rose-700 hover:underline">Cancel all repeats</button> : null}
+      {open && time === null ? <button type="button" onClick={() => setTime(istInput(r.departure_at))} className="mr-4 mt-2 text-sm font-bold text-ink hover:underline">Change time</button> : null}
+      {open && time !== null ? (
+        <form onSubmit={(e) => { e.preventDefault(); onMove(r, new Date(`${time}:00+05:30`).toISOString()).then((ok) => { if (ok) setTime(null); }); }} className="mt-3 flex flex-wrap items-end gap-2 text-sm">
+          <label className="font-semibold">New time (IST)<input type="datetime-local" required value={time} onChange={(e) => setTime(e.target.value)} className="field-input mt-1" /></label>
+          <button type="submit" className="btn-primary">Save</button>
+          <button type="button" onClick={() => setTime(null)} className="btn-secondary">Back</button>
+        </form>
+      ) : null}
       {onRepeat && r.status === 'PUBLISHED' ? (
         <select aria-label={`Repeat ride ${r.ride_reference}`} value="" onChange={(e) => onRepeat(r, e.target.value)} className="mt-2 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm font-semibold text-ink">
           <option value="" disabled>Repeat this ride…</option>
           {Object.entries(REPEAT_OPTIONS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
       ) : null}
+      {open ? <RideMatchingRequests ride={r} /> : null}
     </div>
   );
 }
@@ -61,6 +77,21 @@ export default function RideMateMyRidesPage() {
     const { error } = await cancelRide(ride.id, reason);
     if (error) toast.error(error);
     else { toast.success('Ride cancelled'); load(); }
+  }
+
+  async function cancelSeries(ride) {
+    const reason = window.prompt('This cancels every future ride in this series. Why? Passengers will see this.');
+    if (!reason) return;
+    const { data, error } = await cancelRideSeries(ride.id, reason);
+    if (error) toast.error(error);
+    else { toast.success(`${data.cancelled} rides cancelled`); load(); }
+  }
+
+  async function move(ride, at) {
+    const { error } = await changeRideTime(ride.id, at);
+    if (error) toast.error(error);
+    else { toast.success('Time changed'); load(); }
+    return !error;
   }
 
   async function repeat(ride, pattern) {
@@ -86,7 +117,7 @@ export default function RideMateMyRidesPage() {
   const items = {
     booked: live(state.passenger).map((b) => <BookingRow key={b.id} b={b} />),
     requests: requests.map((b) => <BookingRow key={b.id} b={b} />),
-    offered: state.rides.filter((r) => OPEN_RIDE.includes(r.status)).map((r) => <RideRow key={r.id} r={r} onCancel={cancel} onRepeat={repeat} />),
+    offered: state.rides.filter((r) => OPEN_RIDE.includes(r.status)).map((r) => <RideRow key={r.id} r={r} onCancel={cancel} onRepeat={repeat} onMove={move} onCancelSeries={cancelSeries} />),
     history: [
       ...past([...state.passenger, ...state.driver]).map((b) => <BookingRow key={b.id} b={b} />),
       ...state.rides.filter((r) => !OPEN_RIDE.includes(r.status)).map((r) => <RideRow key={r.id} r={r} />),

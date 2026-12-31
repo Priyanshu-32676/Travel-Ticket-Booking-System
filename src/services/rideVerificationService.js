@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { readableRideError } from './rideRpc';
 
 export async function getPendingRideVerifications() {
   const { data, error } = await supabase.rpc('get_pending_ride_verifications');
@@ -20,7 +21,7 @@ export async function reviewRideMembership(userId, decision, reason = null) {
     p_decision: decision,
     p_reason: reason,
   });
-  return { data, error: error?.message ?? null };
+  return { data, error: readableRideError(error?.message) };
 }
 
 export async function reviewRideVehicle(vehicleId, decision, reason = null) {

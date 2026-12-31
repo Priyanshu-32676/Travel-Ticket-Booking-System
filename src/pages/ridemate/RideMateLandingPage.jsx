@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeftRight, Calendar, ChevronDown, Search, ShieldCheck, Users, GraduationCap } from 'lucide-react';
 import RideMateNavbar from '../../components/ridemate/RideMateNavbar';
 import RideLocationSelector from '../../components/ridemate/RideLocationSelector';
 import RideRouteMap from '../../components/ridemate/RideRouteMap';
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
+import { getRideFlags } from '../../services/rideBookingService';
 import ridemateHero from '../../assets/ridemate-hero.webp';
 
 const FAQS = [
@@ -23,6 +24,9 @@ export default function RideMateLandingPage() {
   const [searchError, setSearchError] = useState('');
   const [comingSoonMsg, setComingSoonMsg] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
+
+  const [paused, setPaused] = useState(false);
+  useEffect(() => { getRideFlags().then((f) => setPaused(f?.public_rides_enabled === false)).catch(() => {}); }, []);
 
   function handleSwap() {
     setFromLoc(toLoc);
@@ -59,6 +63,7 @@ export default function RideMateLandingPage() {
     <div className="min-h-screen bg-[#F7F9FC] text-[#101828]">
       <RideMateNavbar />
       {import.meta.env.VITE_RIDEMATE_ENROLLMENT_ONLY === 'true' && <p className="bg-amber-50 px-4 py-3 text-center text-sm text-amber-950">Registration is open. Applications will stay pending until verification starts. Ride posting and matching are paused.</p>}
+      {paused ? <p role="status" className="bg-amber-50 px-4 py-3 text-center text-sm text-amber-950">Registration is open. Rides are not open yet: they will start after our safety and legal checks.</p> : null}
       {import.meta.env.VITE_RIDEMATE_PUBLIC_ONLY === "true" && <p className="bg-amber-50 px-4 py-3 text-center text-sm text-amber-950">RideMate preview · Registration, ride matching and posting are currently unavailable.</p>}
 
       {/* Cinematic Hero */}

@@ -20,9 +20,11 @@ import { DEV_PREVIEW_DATA, isDevPreviewActive } from '../../services/rideDevPrev
 import {
   cancelPassengerRideRequest,
   createPassengerRideRequest,
+  getMyRideInvites,
   getMyPassengerRideRequests,
   updatePassengerRideRequest,
 } from '../../services/rideService';
+import { formatRideTime } from '../../utils/rideFormat';
 import { getDefaultFutureIST, isDepartureInPastIST, isSameLocation } from './RideMateOfferPage';
 
 const STEPS = ['01 Journey', '02 Schedule', '03 Preferences', '04 Review'];
@@ -72,6 +74,7 @@ export default function RideMateRequestPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submittedRequest, setSubmittedRequest] = useState(null);
   const [myRequests, setMyRequests] = useState([]);
+  const [invites, setInvites] = useState([]);
   const [error, setError] = useState('');
 
   const collegeVerified = previewMode ? DEV_PREVIEW_DATA.eligibility.college_verified : Boolean(user?.college_verified);
@@ -99,6 +102,7 @@ export default function RideMateRequestPage() {
     getMyPassengerRideRequests().then(({ data }) => {
       if (data?.length) setMyRequests(data);
     });
+    getMyRideInvites()?.then((list) => setInvites(list ?? []));
   }, [previewMode]);
 
   const hasValidRoute = Boolean(pickup?.latitude != null && destination?.latitude != null && !isSameLocation(pickup, destination));
@@ -170,7 +174,7 @@ export default function RideMateRequestPage() {
 
     setSubmitting(true);
     const desiredIso = new Date(`${journeyDate}T${earliestTime}:00+05:30`).toISOString();
-    const flexMinutes = Math.max(15, Math.round((new Date(`${journeyDate}T${latestTime}:00+05:30`) - new Date(`${journeyDate}T${earliestTime}:00+05:30`)) / 60000));
+    const flexMinutes = Math.min(180, Math.max(15, Math.round((new Date(`${journeyDate}T${latestTime}:00+05:30`) - new Date(`${journeyDate}T${earliestTime}:00+05:30`)) / 60000)));
     const { data, error: rpcErr } = await createPassengerRideRequest({
       pickup,
       destination,
@@ -238,7 +242,7 @@ export default function RideMateRequestPage() {
           <CheckCircle2 className="mx-auto h-12 w-12 text-[#12B76A]" />
           <h1 className="mt-4 text-2xl font-bold text-[#101828]">Ride Request Submitted</h1>
           <p className="mt-2 text-xs font-mono font-bold text-ink">{submittedRequest.request_reference}</p>
-          <p className="mt-2 text-sm text-[#667085]">Your request is saved. Drivers cannot see saved requests yet, so please keep checking Find a Ride.</p>
+          <p className="mt-2 text-sm text-[#667085]">Drivers going your way can see your first name, your time and how far you are from their route. They cannot see your places. If a driver invites you, it appears here and in My Rides.</p>
           <div className="mt-4 space-y-1 rounded-2xl bg-slate-50 p-4 text-left text-xs text-[#667085]">
             <div>Pickup: <strong className="text-[#101828]">{submittedRequest.pickup_name}</strong></div>
             <div>Destination: <strong className="text-[#101828]">{submittedRequest.destination_name}</strong></div>
@@ -437,7 +441,10 @@ export default function RideMateRequestPage() {
                       <div className="font-bold text-[#101828]">{r.pickup_name} &rarr; {r.destination_name}</div>
                       <div className="text-[#667085]">{r.required_seats} seat(s) &bull; Status: <strong>{r.status}</strong></div>
                     </div>
-                    {r.status === 'open' ? (
+                    {invites.filter((v) => v.request_id === r.id).map((v) => (
+                      <Link key={v.ride_id} to={`/customer/ridemate/rides/${v.ride_id}`} className="w-full rounded-xl bg-emerald-50 px-3 py-2 font-bold text-emerald-900">{v.driver.name} is going your way, {formatRideTime(v.departure_at)}. See the ride</Link>
+                    ))}
+                    {String(r.status).toLowerCase() === 'open' ? (
                       <div className="flex gap-2">
                         <button type="button" onClick={() => handleIncrementSeats(r)} className="rounded-lg border border-slate-300 px-2.5 py-1 font-semibold">+1 Seat</button>
                         <button type="button" onClick={() => handleCancelRequest(r.id)} className="rounded-lg border border-rose-300 px-2.5 py-1 font-semibold text-rose-700">Cancel</button>
