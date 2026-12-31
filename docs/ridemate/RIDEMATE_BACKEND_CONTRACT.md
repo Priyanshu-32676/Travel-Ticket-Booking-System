@@ -1,4 +1,4 @@
-# YatraSetu RideMate — Backend API Contract
+# Yaarido RideMate — Backend API Contract
 
 ## 1. Proposed RPCs (18 `SECURITY DEFINER` Functions)
 1. `register_ride_member()` -> initializes `ride_members` for `auth.uid()`

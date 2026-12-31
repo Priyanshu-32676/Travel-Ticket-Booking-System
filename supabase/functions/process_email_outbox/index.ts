@@ -69,7 +69,7 @@ Deno.serve(withCors(async (req) => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   const brevoKey = Deno.env.get('BREVO_API_KEY') ?? '';
   const fromEmail = Deno.env.get('EMAIL_FROM_ADDRESS') ?? '';
-  const fromName = Deno.env.get('EMAIL_FROM_NAME') ?? COMPANY;
+  const fromName = COMPANY;
   const appBaseUrl = siteUrl();
   const schedulerSecret = Deno.env.get('EMAIL_SCHEDULER_SECRET') ?? '';
 

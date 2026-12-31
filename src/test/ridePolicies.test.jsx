@@ -41,7 +41,7 @@ describe('the policies', () => {
   });
   // The version is what a member accepts. When this fails, change POLICY_VERSION and POLICY_DATE, ride_feature_flags.policy_version and then the fingerprint.
   it('gets a new version whenever a text changes', () => {
-    expect([POLICY_VERSION, createHash('sha256').update(text).digest('hex').slice(0, 16)]).toEqual(['2027-01-01-draft-5', '2c19d0d7d396baa0']);
+    expect([POLICY_VERSION, createHash('sha256').update(text).digest('hex').slice(0, 16)]).toEqual(['2027-01-01-draft-6', '1a7150666693ec54']);
   });
   it('never makes a promise that RideMate cannot keep', () => {
     for (const bad of [/100\s?% safe/i, /guaranteed (earnings|refund|reimbursement|compensation|insurance)/i, /government.(certified|approved|verified) (driver|member)/i, /BlaBlaCar/i, /KL University/i]) {

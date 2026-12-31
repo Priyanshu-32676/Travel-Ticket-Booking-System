@@ -1,7 +1,7 @@
 # Phase 10 Integration Guide
 
 ## Overview
-Phase 10 introduces two major improvements to **YatraSetu Travels**:
+Phase 10 introduces two major improvements to **Yaarido**:
 1. **Phase 10A/10B — Direct Quotation Payment**: Customers can submit their UPI payment (UTR + receipt) directly when a booking is in `quotation_sent` status, without a separate mandatory "Accept Quotation" step.
 2. **Phase 10C — Automated Transactional Email Notifications**: Status transitions and ticket uploads enqueue events into `public.email_outbox`, which are processed asynchronously by the `process_email_outbox` Edge Function via Brevo (`/v3/smtp/email`).
 

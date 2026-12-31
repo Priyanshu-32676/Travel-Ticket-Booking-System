@@ -1,4 +1,4 @@
-# YatraSetu RideMate — Testing Strategy
+# Yaarido RideMate — Testing Strategy
 
 ## 1. Database & Concurrency Tests (PGlite / pgTAP)
 - Prevent self-join, double booking, and seat overbooking under concurrent `respond_to_join_request` calls.

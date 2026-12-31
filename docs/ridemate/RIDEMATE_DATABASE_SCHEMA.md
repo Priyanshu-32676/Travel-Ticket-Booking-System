@@ -1,4 +1,4 @@
-# YatraSetu RideMate — Database Schema (Proposed — Not Yet Implemented)
+# Yaarido RideMate — Database Schema (Proposed — Not Yet Implemented)
 
 ## 1. Entity-Relationship Diagram
 ```mermaid

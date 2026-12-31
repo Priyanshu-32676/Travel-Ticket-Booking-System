@@ -1,6 +1,6 @@
 import { renderReceipt } from '../supabase/functions/_shared/paymentReceiptPdf.ts';
 const bytes = await renderReceipt({
-  receiptNumber: 'TEST-ONLY', agencyName: 'YatraSetu Travels', customerName: 'आशु Kumar',
+  receiptNumber: 'TEST-ONLY', agencyName: 'Yaarido', customerName: 'आशु Kumar',
   customerEmail: 'test@example.invalid', bookingReference: 'TEST', travelType: 'Train',
   source: 'A', destination: 'B', journeyDate: '2027-01-01', passengerCount: 1,
   bookingAmount: 100, serviceCharge: 10, amount: 110, currency: 'INR',

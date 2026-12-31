@@ -1,6 +1,6 @@
 <div align="center">
 
-# ✈️ YatraSetu Travels
+# ✈️ Yaarido
 
 **Connecting You to Every Destination**
 
@@ -49,7 +49,7 @@ A full-stack Travel Agency Booking Management System built with React, Vite, Tai
 
 ## 🌍 Project Overview
 
-**YatraSetu Travels** streamlines manual travel agency operations by replacing scattered WhatsApp/spreadsheet workflows with a structured, auditable web platform.
+**Yaarido** streamlines manual travel agency operations by replacing scattered WhatsApp/spreadsheet workflows with a structured, auditable web platform.
 
 - **Customers** submit travel requests (Flight, Train Normal/Tatkal, Bus), review itemized quotations, pay manually via UPI, upload payment receipts, and download confirmed tickets.
 - **Administrators** claim and review requests, prepare and send quotations with their UPI/QR details, independently verify bank/UPI receipts, upload confirmed tickets with actual purchase costs, and track ticket-wise revenue and profit.
@@ -357,7 +357,7 @@ VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 
 <div align="center">
 
-**YatraSetu Travels** — *Connecting You to Every Destination*  
+**Yaarido** — *Connecting You to Every Destination*  
 Developed by **Kumar Priyanshu** and **Ashu Kumar**.
 
 [⬆ Back to Top](#-yatrasetu-travels)

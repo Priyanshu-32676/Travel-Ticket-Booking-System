@@ -16,11 +16,11 @@ import {
   Ticket,
   Zap,
 } from 'lucide-react';
-import yatrasetuHero from '../../assets/yatrasetu-hero.webp';
-import yatrasetuHeroSmall from '../../assets/yatrasetu-hero-small.webp';
-import heroPhone from '../../assets/yatrasetu-hero-phone.webp';
-import heroAvif from '../../assets/yatrasetu-hero.avif';
-import heroSmallAvif from '../../assets/yatrasetu-hero-small.avif';
+import travelHero from '../../assets/travel-hero.webp';
+import travelHeroSmall from '../../assets/travel-hero-small.webp';
+import heroPhone from '../../assets/travel-hero-phone.webp';
+import heroAvif from '../../assets/travel-hero.avif';
+import heroSmallAvif from '../../assets/travel-hero-small.avif';
 import SetuBridge from '../../components/layout/SetuBridge';
 import CampaignBanner from '../../components/offers/CampaignBanner';
 import RideMatePromoBanner from '../../components/ridemate/RideMatePromoBanner';
@@ -138,8 +138,8 @@ export default function HomePage() {
             <picture>
               <source type="image/avif" srcSet={`${heroSmallAvif} 800w, ${heroAvif} 1200w`} sizes={HERO_WIDTH} />
               <img
-                src={yatrasetuHero}
-                srcSet={`${heroPhone} 560w, ${yatrasetuHeroSmall} 800w, ${yatrasetuHero} 1200w`}
+                src={travelHero}
+                srcSet={`${heroPhone} 560w, ${travelHeroSmall} 800w, ${travelHero} 1200w`}
                 sizes={HERO_WIDTH}
                 {...{ fetchpriority: 'high' }}
                 alt={`${COMPANY} train, flight and bus booking assistance`}

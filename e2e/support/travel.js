@@ -18,7 +18,7 @@ const tables = (booking, quotes) => ({
   bookings: [booking, trainBooking], quotations: quotes, profiles: [{ id: ME, full_name: 'Sample Traveller', phone: '+91 90000 00000' }],
   passengers: [{ id: 'p-1', full_name: 'Sample Traveller', age: 24, gender: 'female', passenger_type: 'adult', berth_preference: null }],
   booking_status_history: [{ id: 'h-1', old_status: null, new_status: 'request_submitted', remarks: 'Booking request submitted', created_at: at(-30) }, { id: 'h-2', old_status: 'under_review', new_status: 'quotation_sent', remarks: 'Quotation sent', created_at: at(-5) }],
-  payments: [], tickets: [], notifications: [], agency_settings: [{ id: 'a-1', agency_name: 'YatraSetu Travels', phone: '+91 90000 00000', email: 'help@example.com', address: 'Vijayawada' }], user_roles: undefined,
+  payments: [], tickets: [], notifications: [], agency_settings: [{ id: 'a-1', agency_name: 'Yaarido', phone: '+91 90000 00000', email: 'help@example.com', address: 'Vijayawada' }], user_roles: undefined,
 });
 const travel = (base, { bus = false, booking = flightBooking(), quotes = [quotation()], payments = [] } = {}) => {
   const data = base();
@@ -30,7 +30,7 @@ const travel = (base, { bus = false, booking = flightBooking(), quotes = [quotat
   let waiting = false;
   data.tables = { ...data.tables, ...mine };
   Object.assign(data.rpc, {
-    get_public_agency_info: { agency_name: 'YatraSetu Travels', phone: '+91 90000 00000', email: 'help@example.com', address: 'Vijayawada', bus_enabled: bus },
+    get_public_agency_info: { agency_name: 'Yaarido', phone: '+91 90000 00000', email: 'help@example.com', address: 'Vijayawada', bus_enabled: bus },
     bus_waitlist: (b) => { if (typeof b.p_on === 'boolean') waiting = b.p_on; return waiting; },
     get_service_settings: { bus_enabled: bus, bus_waiting: 4, can_change: true },
     set_bus_bookings: (b) => ({ bus_enabled: b.p_on, told: 4 }),

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { SERVICES_HERO } from '../../utils/heroes';
 import PageHero from '../../components/layout/PageHero';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { COMPANY } from '../../config/brand';
+import { COMPANY, FORMERLY } from '../../config/brand';
 
 export default function AboutPage() {
   useDocumentTitle('About Us');
@@ -21,6 +21,7 @@ export default function AboutPage() {
           <p className="text-xl leading-relaxed text-slate-700">
             Follow your booking in the customer dashboard, review the fare and service charges, and access your digital ticket when it is issued. Availability depends on successful booking and processing.
           </p>
+          <p className="mt-4 text-slate-600">{COMPANY} was called {FORMERLY} until the end of 2026. It is the same team, and your account and bookings are the same too.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link className="btn-primary" to="/services">Explore services</Link>
             <Link className="btn-secondary" to="/contact">Contact us</Link>

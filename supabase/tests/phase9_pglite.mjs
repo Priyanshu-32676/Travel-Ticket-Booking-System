@@ -63,7 +63,7 @@ await db.exec(`
     ('${admin1}', 'a1@test.local', now(), '{"full_name":"Admin 1"}'),
     ('${admin2}', 'a2@test.local', now(), '{"full_name":"Admin 2"}');
   UPDATE public.user_roles SET role = 'admin' WHERE user_id IN ('${admin1}', '${admin2}');
-  INSERT INTO public.agency_settings (agency_name, phone, email, currency) VALUES ('YatraSetu', '+91000', 'a@b.c', 'INR');
+  INSERT INTO public.agency_settings (agency_name, phone, email, currency) VALUES ('Yaarido', '+91000', 'a@b.c', 'INR');
   INSERT INTO public.admin_payment_profiles (admin_id, account_holder_name, upi_id, qr_path)
   VALUES ('${admin1}', 'Admin 1', 'admin1@upi', 'admin-qr/a1.png');
 `);

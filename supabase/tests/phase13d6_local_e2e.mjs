@@ -98,7 +98,7 @@ async function run() {
   assert.ifError(urErr);
   const { data: existingSettings } = await serviceClient.from('agency_settings').select('id').limit(1);
   if (!existingSettings?.length) {
-    const { error: asErr } = await serviceClient.from('agency_settings').insert({ agency_name: 'YatraSetu Travels', upi_id: 'yatrasetu@upi', qr_code_path: 'qr/admin.png', phone: '9876543210', email: 'yatrasetutravels30@gmail.com' });
+    const { error: asErr } = await serviceClient.from('agency_settings').insert({ agency_name: 'Yaarido', upi_id: 'yatrasetu@upi', qr_code_path: 'qr/admin.png', phone: '9876543210', email: 'yatrasetutravels30@gmail.com' });
     assert.ifError(asErr);
   } else {
     await serviceClient.from('agency_settings').update({ upi_id: 'yatrasetu@upi', qr_code_path: 'qr/admin.png' }).eq('id', existingSettings[0].id);

@@ -1,4 +1,4 @@
-# YatraSetu RideMate — Admin Requirements
+# Yaarido RideMate — Admin Requirements
 
 ## Admin Dashboard Sections
 - RideMate Overview

@@ -16,7 +16,7 @@ const compiled = await build({
 const module = { exports: {} };
 new Function('require', 'module', 'exports', compiled.outputFiles[0].text)(require, module, module.exports);
 const bytes = await module.exports.renderReceipt({
-  receiptNumber: 'TEST-RECEIPT', agencyName: 'YatraSetu Travels', customerName: 'आशु Kumar',
+  receiptNumber: 'TEST-RECEIPT', agencyName: 'Yaarido', customerName: 'आशु Kumar',
   customerEmail: 'test@example.invalid', bookingReference: 'TEST-BOOKING', travelType: 'Train',
   source: 'Vijayawada', destination: 'Delhi', journeyDate: '2027-01-03', passengerCount: 1,
   bookingAmount: 100, serviceCharge: 10, amount: 110, currency: 'INR', method: 'upi',

@@ -1,6 +1,6 @@
 # Security
 
-How YatraSetu and RideMate protect data, what stays open, and how to report a problem. State: 31 December 2026. No system is perfectly safe, and passing tests do not prove that one is.
+How Yaarido and RideMate protect data, what stays open, and how to report a problem. State: 31 December 2026. No system is perfectly safe, and passing tests do not prove that one is.
 
 ## Report a problem
 

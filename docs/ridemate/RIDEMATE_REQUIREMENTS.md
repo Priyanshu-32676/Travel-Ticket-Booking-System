@@ -1,4 +1,4 @@
-# YatraSetu RideMate — Requirements (Proposed)
+# Yaarido RideMate — Requirements (Proposed)
 
 ## 1. User Eligibility
 - Single Supabase Auth account for both offering and joining rides.

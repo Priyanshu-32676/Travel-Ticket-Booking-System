@@ -23,7 +23,7 @@ describe('Phase 13C Public Pages (Services, Contact, Policy)', () => {
       error: null,
       retry: vi.fn(),
       settings: {
-        agencyName: 'YatraSetu Travels',
+        agencyName: 'Yaarido',
         email: 'yatrasetutravels30@gmail.com',
         phone: '+91 98765 43210',
         address: 'Vijayawada, Andhra Pradesh',
@@ -130,7 +130,7 @@ describe('Phase 13C Public Pages (Services, Contact, Policy)', () => {
         <ServicesPage />
       </MemoryRouter>,
     );
-    expect(screen.getByAltText(/YatraSetu Travels train, flight, bus and luggage illustration/i)).toBeInTheDocument();
+    expect(screen.getByAltText(/Yaarido train, flight, bus and luggage illustration/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Explore Services/i })).toBeInTheDocument();
     unmount();
 
@@ -139,7 +139,7 @@ describe('Phase 13C Public Pages (Services, Contact, Policy)', () => {
         <ContactPage />
       </MemoryRouter>,
     );
-    expect(screen.getByAltText(/YatraSetu Travels customer support representative/i)).toBeInTheDocument();
+    expect(screen.getByAltText(/Yaarido customer support representative/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Contact Support/i })).toBeInTheDocument();
     unmountContact();
 
@@ -148,6 +148,6 @@ describe('Phase 13C Public Pages (Services, Contact, Policy)', () => {
         <PolicyPage type="terms" />
       </MemoryRouter>,
     );
-    expect(screen.getByAltText(/YatraSetu Travels legal and policy verification illustration/i)).toBeInTheDocument();
+    expect(screen.getByAltText(/Yaarido legal and policy verification illustration/i)).toBeInTheDocument();
   });
 });

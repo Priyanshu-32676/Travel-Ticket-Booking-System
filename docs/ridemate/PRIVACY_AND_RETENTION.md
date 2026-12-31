@@ -25,7 +25,7 @@ State: 31 December 2026. This is not legal advice. The 32 policies are drafts un
 - **Kept for one year after the last ride:** legal name, date of birth, phone and number plate, for accidents and questions of the police. Then run it once more. The page names the date.
 - **Kept as records:** bookings, payments, complaints, decisions, accepted policies, audit log. They hold a number instead of a name.
 - **Chat:** stays until the nightly clean-up deletes it, because it belongs to the other person too.
-- **Not touched:** the YatraSetu account itself and its travel bookings. If the person wants that too, first settle open bookings and check the tax periods.
+- **Not touched:** the Yaarido account itself and its travel bookings. If the person wants that too, first settle open bookings and check the tax periods.
 - After loading an old back-up, delete these members again.
 
 ## Periods

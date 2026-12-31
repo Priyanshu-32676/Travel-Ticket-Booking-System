@@ -1,4 +1,4 @@
-# YatraSetu RideMate — Legal & Regulatory Checklist (India & Andhra Pradesh)
+# Yaarido RideMate — Legal & Regulatory Checklist (India & Andhra Pradesh)
 
 > [!IMPORTANT]
 > This checklist distinguishes verified regulatory frameworks from assumptions requiring formal legal counsel before enabling any monetary exchange.

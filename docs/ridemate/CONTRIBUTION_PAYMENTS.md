@@ -1,6 +1,6 @@
 # RideMate fuel share payments
 
-A driver can ask passengers to share the fuel cost. The passenger sees the total before booking and pays it through Razorpay, **after the ride** (or before it, if a Super Admin chooses that), to YatraSetu. An admin then sends the driver's share by UPI, or refunds the passenger.
+A driver can ask passengers to share the fuel cost. The passenger sees the total before booking and pays it through Razorpay, **after the ride** (or before it, if a Super Admin chooses that), to Yaarido. An admin then sends the driver's share by UPI, or refunds the passenger.
 
 **Status (31 December 2026): deployed, and switched on in Sandbox only.** It works there once the test keys are saved and testers are added. A Super Admin can turn it on or off in **Settings > Payments** at any time. **Live** needs two things on record: the State licence or a written legal opinion, and Razorpay's written approval. The entries of 31 December 2026 say "for checking" and name no document, so they are no approval. See [COMPLIANCE_CHECKLIST.md](COMPLIANCE_CHECKLIST.md). No real passenger has paid with this code yet. While the switch `payments_enabled` is off, every ride is free and no amount or pay button appears.
 
@@ -41,7 +41,7 @@ The owner decided on 31 December 2026: 20% of the share for cars, 8% for bikes, 
 | Car, 100 km, driver and 3 seats | ₹200 | ₹40 | ₹2 | ₹242 |
 | Bike, 20 km | ₹25 | ₹2 | ₹2 | ₹29 |
 
-- Razorpay takes its own charge out of what YatraSetu receives. It is usually about 2% plus GST: roughly ₹5.70 of ₹242, and ₹0.70 of ₹29. Check the rate of your own account.
+- Razorpay takes its own charge out of what Yaarido receives. It is usually about 2% plus GST: roughly ₹5.70 of ₹242, and ₹0.70 of ₹29. Check the rate of your own account.
 - The rates are fixed for a ride when it is published. A change applies to rides published afterwards.
 - The passenger sees share, platform fee and transaction fee before booking. The driver sees only the share.
 - If the booking is cancelled, the passenger gets everything back, the fees too. Razorpay may keep its charge.
@@ -73,7 +73,7 @@ The owner decided on 31 December 2026: 20% of the share for cars, 8% for bikes, 
 | Reviewer decides on a refund, or money arrives for a cancelled booking | `refund_due` | Admin refunds in the Razorpay Dashboard. The next check marks it `refunded`. |
 | Marked as no-show | `on_hold` | Admin decides: pay the driver or refund the passenger |
 
-Admins work in **Admin > RideMate > Payments**. **Accounts** on that page shows the drivers' money apart from YatraSetu's fees, tax, the charge that Razorpay reported, refunds and fraud assistance. Only designated reviewers can open it. The app never sends a payout or refund by itself. Every decision is written to `ride_admin_audit`.
+Admins work in **Admin > RideMate > Payments**. **Accounts** on that page shows the drivers' money apart from Yaarido's fees, tax, the charge that Razorpay reported, refunds and fraud assistance. Only designated reviewers can open it. The app never sends a payout or refund by itself. Every decision is written to `ride_admin_audit`.
 
 If payments are switched off later, no new payment can start and rides already agreed can still start. Money that is already on its way, payouts, refunds and records are still handled.
 

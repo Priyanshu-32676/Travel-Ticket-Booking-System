@@ -1,8 +1,9 @@
 # terms | Terms and Conditions | What RideMate is, what it is not, and the rules for everyone who uses it.
 ## Who these terms are between
-These terms are between you and the business that runs YatraSetu Travels and RideMate: [registered business name], [registered office address], [registration number]. "We", "us" and "RideMate" mean that business. "Member" means a person with a RideMate account. "Driver" means a member who offers seats in a journey they are making. "Passenger" means a member who travels with a driver.
+These terms are between you and the business that runs Yaarido and RideMate: [registered business name], [registered office address], [registration number]. "We", "us" and "RideMate" mean that business. "Member" means a person with a RideMate account. "Driver" means a member who offers seats in a journey they are making. "Passenger" means a member who travels with a driver.
+Yaarido was called YatraSetu Travels until the end of 2026. Only the name changed. What you agreed with us under the former name stays as it was.
 These terms apply together with the other RideMate policies. If two of them say different things, the text that protects the member better applies, unless a law says otherwise.
-Train, bus and flight booking with YatraSetu Travels has its own terms. These terms do not change them.
+Train, bus and flight booking with Yaarido has its own terms. These terms do not change them.
 ## What RideMate is
 RideMate is a technology platform. Members use it to find other members who are already going the same way and to share the cost of that journey. Drivers and passengers are independent people. They decide themselves whether to travel together.
 RideMate does not own, rent, drive, send or control any vehicle. Drivers are not our employees, agents, partners or contractors. RideMate is not a taxi, cab, bike-taxi or transport service, and no member may use it as one.
@@ -15,7 +16,7 @@ A service that is switched off is not available, even if a policy describes it. 
 This list describes a limited service. It does not remove a duty that the law puts on us. If a law requires us to arrange something from this list, we follow the law or keep the affected service closed.
 ## Who may join
 - You are at least 18 years old and can make a contract under Indian law.
-- You have a YatraSetu account with a confirmed e-mail address and a phone number we can call.
+- You have a Yaarido account with a confirmed e-mail address and a phone number we can call.
 - You give your real name, date of birth and documents, and you use one account only.
 - You have not been excluded from RideMate before.
 ## Your account

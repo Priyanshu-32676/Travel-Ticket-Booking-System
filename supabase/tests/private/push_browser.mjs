@@ -27,7 +27,7 @@ await page.waitForTimeout(500);
 assert.deepEqual((await until(1))[0].body, 'Second time');
 ok('a notice is shown with its text and link; a second one about the same matter replaces it');
 await push('this is not JSON');
-assert.ok((await until(2)).some((n) => n.title === 'YatraSetu RideMate' && n.body === 'Open RideMate to read your notice.'));
+assert.ok((await until(2)).some((n) => n.title === 'Yaarido RideMate' && n.body === 'Open RideMate to read your notice.'));
 ok('a broken message shows a plain notice and breaks nothing');
 
 // A tap: the event as the browser sends it, in the worker itself.

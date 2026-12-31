@@ -7,7 +7,7 @@ import path from 'node:path';
 const args = process.argv.slice(2);
 const outIndex = args.indexOf('--out');
 if (outIndex >= 0 && !args[outIndex+1]) throw new Error('Provide a new output directory after --out.');
-const requested = path.resolve(outIndex >= 0 ? args[outIndex+1] : path.join(tmpdir(),'yatrasetu-receipt-dev-' + randomBytes(8).toString('hex')));
+const requested = path.resolve(outIndex >= 0 ? args[outIndex+1] : path.join(tmpdir(),'yaarido-receipt-dev-' + randomBytes(8).toString('hex')));
 const parent = await realpath(path.dirname(requested));
 const out = path.join(parent,path.basename(requested));
 if (/onedrive/i.test(out)) throw new Error('Choose a directory outside OneDrive.');
@@ -19,7 +19,7 @@ while (true) {
   const next = path.dirname(ancestor); if (next === ancestor) break; ancestor = next;
 }
 const pair = generateKeyPairSync('ec',{namedCurve:'prime256v1'});
-const probe = Buffer.from('YatraSetu signing key self-test');
+const probe = Buffer.from('Yaarido signing key self-test');
 if (!verify('sha256',probe,pair.publicKey,sign('sha256',probe,pair.privateKey))) throw new Error('Key self-test failed.');
 const id = 'yst-' + randomBytes(12).toString('hex');
 const privateKey = pair.privateKey.export({format:'der',type:'pkcs8'}).toString('base64');

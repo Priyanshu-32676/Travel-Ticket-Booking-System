@@ -48,7 +48,7 @@ The payment UI continues to use existing server-side verification and digital re
 - `src/pages/public/LiveTrainStatusPage.jsx`
 - `src/components/train/StationTimeline.jsx`
 - `src/components/history/ReceiptHistory.jsx`
-- `src/assets/yatrasetu-hero.webp`
+- `src/assets/travel-hero.webp`
 - `docs/UI_REDESIGN_REPORT.md`
 
 ## Verification

@@ -1,4 +1,4 @@
-# YatraSetu RideMate — Matching Algorithm
+# Yaarido RideMate — Matching Algorithm
 
 ## 1. Pilot Matching Criteria (No Paid Maps API)
 1. **Exact Location Match**: `pickup_location_id` and `destination_location_id` match approved pilot locations.

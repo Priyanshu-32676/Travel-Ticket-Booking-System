@@ -56,8 +56,8 @@ assert.equal(await cryptoTools.verifyRecord(refundRecord,refundSignature,current
 assert.match(verificationUrl(token),/\/verify-receipt\?token=/);
 if (process.argv.includes('--samples')) {
   await mkdir('output/pdf',{recursive:true});
-  await writeFile('output/pdf/YatraSetu-Sample-Payment-Receipt.pdf',pdf);
-  await writeFile('output/pdf/YatraSetu-Sample-Refund-Acknowledgement.pdf',refund);
+  await writeFile('output/pdf/Yaarido-Sample-Payment-Receipt.pdf',pdf);
+  await writeFile('output/pdf/Yaarido-Sample-Refund-Acknowledgement.pdf',refund);
   await writeFile('output/pdf/sample-signature-manifest.json',JSON.stringify({test_data:true,
     note:'Offline test signatures only. These tokens are not registered on the production site.',
     public_spki:current.publicKey,documents:[{record,signature},{record:refundRecord,signature:refundSignature}]},null,2));

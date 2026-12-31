@@ -33,6 +33,11 @@ for (const a of [ADMIN, ADMIN2]) {
   await root('INSERT INTO public.ride_reviewers (user_id, is_super_admin) VALUES ($1, true)', [a]);
 }
 
+// --- The name: texts that the database writes itself follow a rename
+assert.deepEqual(await root(`SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname IN ('public', 'private') AND p.prosrc LIKE '%YatraSetu%'`), []);
+assert.equal((await root(`SELECT count(*)::int AS n FROM pg_proc WHERE proname IN ('record_ride_payment', 'settle_ride_payment', 'admin_cancel_ride') AND prosrc LIKE '%Yaarido%'`))[0].n, 3);
+ok('notices of the database carry the new name');
+
 // --- Nothing that needs a legal basis opens without one
 await flag('membership_enabled'); await flag('vehicle_registration_enabled');
 const live = () => call(ADMIN, `public.set_ride_payment_mode('live', 'Decided by the owner')`);

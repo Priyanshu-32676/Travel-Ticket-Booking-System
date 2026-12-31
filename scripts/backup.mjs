@@ -126,7 +126,7 @@ async function make(folder) {
     writeFileSync(path.join(parts, 'manifest.json'), JSON.stringify(manifest));
     console.log('3 of 4: encryption');
     run('tar', ['-czf', path.join(dir, 'all.tar.gz'), '-C', parts, '.']);
-    const out = path.join(folder, `yatrasetu-${manifest.made_at.slice(0, 16).replace(/[:T]/g, '-')}.backup`);
+    const out = path.join(folder, `yaarido-${manifest.made_at.slice(0, 16).replace(/[:T]/g, '-')}.backup`);
     await seal(path.join(dir, 'all.tar.gz'), out, key);
     console.log('4 of 4: reading it back');
     await opened(out, key, path.join(dir, 'again'));

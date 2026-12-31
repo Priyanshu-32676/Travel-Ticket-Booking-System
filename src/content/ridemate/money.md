@@ -88,7 +88,7 @@ This is a gift from RideMate in some proven cases of fraud, up to ₹1,000, and 
 - A ride that took place as booked. If something was wrong with it, question the booking within 14 days or send a complaint.
 - Money you paid outside the website. We cannot return money we never received, but you can still report it.
 ## Tickets
-Refunds for train, bus and flight tickets follow the refund policy of YatraSetu Travels and the rules of the railway, bus operator or airline.
+Refunds for train, bus and flight tickets follow the refund policy of Yaarido and the rules of the railway, bus operator or airline.
 
 # fraud-assistance | RideMate Fraud Assistance Policy | A voluntary gift of up to ₹1,000 in some proven cases of fraud.
 ## When the programme is open

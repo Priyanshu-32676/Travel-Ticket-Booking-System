@@ -5,7 +5,7 @@ import { getRideAccounts, rupees } from '../../services/ridePaymentService';
 import { istDate } from '../../utils/rideFormat';
 import { BRAND } from '../../config/brand';
 
-// Where the money went. The drivers' money is shown apart, because it is not revenue of YatraSetu.
+// Where the money went. The drivers' money is shown apart, because it is not revenue of Yaarido.
 export default function RideAccounts({ version }) {
   const today = istDate();
   const [from, setFrom] = useState(`${today.slice(0, 8)}01`);

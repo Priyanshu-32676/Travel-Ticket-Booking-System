@@ -4,7 +4,7 @@ import { renderTransactionalEmail } from './templates.ts';
 import { AgencyBrand, EmailContext, EmailEventType } from './types.ts';
 
 const BRAND: AgencyBrand = {
-  name: 'YatraSetu Travels',
+  name: 'Yaarido',
   tagline: 'Your journey starts here.',
   email: 'yatrasetutravels30@gmail.com',
   phone: '+91 9142762401',

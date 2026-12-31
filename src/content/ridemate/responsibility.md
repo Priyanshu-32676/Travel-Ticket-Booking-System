@@ -38,7 +38,7 @@ As far as the law allows, and apart from "What we never limit", our total respon
 - [amount to be set by a lawyer]
 This limit has nothing to do with the ₹1,000 of the voluntary fraud assistance programme. A refund that is due to you comes on top of it.
 ## Who is protected
-These limits protect RideMate, YatraSetu Travels and the business that runs them, and in the same way its founders, owners, directors, employees, administrators and authorised representatives. They do not protect a person for that person's own fraud, crime or intentional harm.
+These limits protect RideMate, Yaarido and the business that runs them, and in the same way its founders, owners, directors, employees, administrators and authorised representatives. They do not protect a person for that person's own fraud, crime or intentional harm.
 ## What you can do to keep a loss small
 Tell us and the authorities about a problem soon, keep evidence and take reasonable steps to prevent more damage.
 ## Fairness
@@ -63,7 +63,7 @@ This duty applies only if
 - a loss that an insurer or another person has already paid
 - penalties that the law puts on us personally
 ## Who is covered
-The duty is towards RideMate, YatraSetu Travels and the business that runs them, its owners, directors, employees and authorised representatives.
+The duty is towards RideMate, Yaarido and the business that runs them, its owners, directors, employees and authorised representatives.
 ## Settlements
 We do not accept a claim at your cost without asking you first, and you do not accept one in our name.
 ## Consumers
@@ -126,7 +126,7 @@ The name of a company, a college or an authority on our website does not mean th
 
 # intellectual-property | Intellectual Property Policy | Who owns names, texts, pictures and software.
 ## What belongs to us
-The names RideMate and YatraSetu, the logos, the design, the texts and the software of this website belong to the business that runs it or to people who allow us to use them. Open-source parts stay under their own licences.
+The names RideMate and Yaarido, the logos, the design, the texts and the software of this website belong to the business that runs it or to people who allow us to use them. Open-source parts stay under their own licences.
 ## What you may do
 Use the website for your own rides. You may share a link to a page or a trip. Do not copy, sell, frame or change the website, do not take its data with a program, and do not use our names as if you worked for us.
 ## Your content

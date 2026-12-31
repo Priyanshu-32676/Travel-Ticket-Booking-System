@@ -9,7 +9,7 @@ export function isValidPhone(phone) {
 }
 
 // The passwords that are tried first in every attack. Supabase checks leaked passwords only on a paid plan.
-const COMMON = /^(.)\1+$|^(password|passw0rd|p@ssw0rd|qwerty|qwertyuiop|iloveyou|welcome|admin|administrator|india|bharat|yatrasetu|ridemate|letmein|abc|abcd|asdfghjkl|krishna|ganesh|sairam|jaishriram|computer)[@#!._-]?\d*[@#!._-]?$|^(0?123456789?0?|0?987654321?0?|1234567890|12341234|11223344|1q2w3e4r(5t)?|1qaz2wsx|a1b2c3d4)$/i;
+const COMMON = /^(.)\1+$|^(password|passw0rd|p@ssw0rd|qwerty|qwertyuiop|iloveyou|welcome|admin|administrator|india|bharat|yatrasetu|yaarido|ridemate|letmein|abc|abcd|asdfghjkl|krishna|ganesh|sairam|jaishriram|computer)[@#!._-]?\d*[@#!._-]?$|^(0?123456789?0?|0?987654321?0?|1234567890|12341234|11223344|1q2w3e4r(5t)?|1qaz2wsx|a1b2c3d4)$/i;
 
 export function validatePassword(password) {
   if (!password || password.length < 8) {

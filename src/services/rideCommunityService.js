@@ -1,6 +1,6 @@
 import { rideRpc } from './rideRpc';
 
-// Colleges, universities, workplaces and other groups that YatraSetu manages. Closed until the owner opens them.
+// Colleges, universities, workplaces and other groups that Yaarido manages. Closed until the owner opens them.
 export async function getRideCommunities() {
   const { data, error } = await rideRpc('get_ride_communities');
   return { data: data ?? { enabled: false, communities: [] }, error };

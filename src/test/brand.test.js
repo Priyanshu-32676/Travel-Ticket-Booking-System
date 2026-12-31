@@ -9,7 +9,7 @@ import { assetLinks, manifest, withBrand } from '../../scripts/brandFiles.mjs';
 describe('the name of the service stands in one file', () => {
   it('is the same on the website, in e-mails and receipts, and in the app', () => {
     expect([BRAND, COMPANY]).toEqual([brand.name, brand.company]);
-    expect([mail.BRAND, mail.COMPANY]).toEqual([brand.name, brand.company]);
+    expect([mail.BRAND, mail.COMPANY, mail.FORMERLY]).toEqual([brand.name, brand.company, brand.formerly]);
     expect(manifest()).toMatchObject({ id: '/', name: brand.company, short_name: brand.name, theme_color: brand.colours.ink });
     for (const { src } of manifest().icons) expect(existsSync(`public${src}`), src).toBe(true);
     expect(withBrand('%BRAND_NAME%|%BRAND_COMPANY%')).toBe(`${brand.name}|${brand.company}`);
@@ -18,8 +18,12 @@ describe('the name of the service stands in one file', () => {
   it('is not written by hand in a page or an Edge Function', () => {
     const files = execSync('git ls-files -co --exclude-standard src supabase/functions index.html public').toString().trim().split('\n')
       .filter((f) => /\.(jsx?|ts|html)$/.test(f) && !/\/test\/|src\/content\/|\.test\.|_shared\/brand\.ts$/.test(f) && existsSync(f));
-    const found = files.flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => l.includes(brand.name) && !l.trim().startsWith('//')).map((l) => `${f}: ${l.trim()}`));
+    const found = files.flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => (l.includes(brand.name) || l.includes('YatraSetu')) && !l.trim().startsWith('//')).map((l) => `${f}: ${l.trim()}`));
     expect(found).toEqual([]);
+  });
+  it('says under which name an earlier receipt was issued', () => {
+    expect(mail.issuerOn('2026-12-31T10:00:00Z')).toBe('YatraSetu Travels (now Yaarido)');
+    expect(mail.issuerOn('2027-01-02T10:00:00Z')).toBe('Yaarido');
   });
   it('links the Android app only with a complete fingerprint', () => {
     const print = Array(32).fill('AB').join(':');
