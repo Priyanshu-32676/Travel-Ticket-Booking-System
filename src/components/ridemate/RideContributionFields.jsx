@@ -52,10 +52,12 @@ export default function RideContributionFields({ vehicle, fare, error, onRetry, 
               <>
                 <Lines rows={[['Your passenger pays you', rupees(share)], [`Platform fee, ${Number(fare.fee_percent)}%`, rupees(fees.platform)], ['Fixed fee per booking', rupees(fees.fixed)], fees.tax ? [`Tax on the fees, ${Number(fare.tax_percent)}%`, rupees(fees.tax)] : null]} total={['One passenger pays at most', rupees(fees.total)]} />
                 <ByPassengers fare={fare} share={share} />
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {payout.saved ? (
+                  <p className="flex flex-wrap items-center gap-x-3 text-sm text-slate-700"><span>Your share is sent to <strong className="text-ink">{payout.saved}</strong> ({payout.name}).</span><button type="button" className="rm-link min-h-[44px]" onClick={() => onPayoutChange({ ...payout, saved: null, upi: '' })}>Use another UPI ID</button></p>
+                ) : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field label="Your UPI ID"><input value={payout.upi} autoComplete="off" autoCapitalize="none" onChange={(e) => onPayoutChange({ ...payout, upi: e.target.value })} placeholder="name@bank" className="rm-input" /></Field>
                   <Field label="Name on that account"><input value={payout.name} autoComplete="name" onChange={(e) => onPayoutChange({ ...payout, name: e.target.value })} className="rm-input" /></Field>
-                </div>
+                </div>}
                 <p className="text-sm text-slate-600">{fare.timing === 'before' ? 'Passengers pay YatraSetu before the ride.' : 'Passengers pay YatraSetu after the ride.'} When the payment has arrived, YatraSetu sends your share to this UPI ID. If fewer people travel, nobody pays more than the agreed amount and you bear the rest.</p>
               </>
             ) : null}

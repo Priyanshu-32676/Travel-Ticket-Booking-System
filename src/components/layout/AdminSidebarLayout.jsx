@@ -15,6 +15,7 @@ import {
   Menu,
   MessageSquare,
   Settings,
+  ShieldCheck,
   Ticket,
   Users,
   X,
@@ -106,6 +107,7 @@ export default function AdminSidebarLayout() {
         { to: '/admin/feedback', label: 'Feedback', icon: MessageSquare },
         ...(isRideMateEnabled() ? [{ to: '/admin/ridemate', label: 'RideMate', icon: Car }] : []),
         { to: '/admin/settings', label: 'Settings', icon: Settings },
+        { to: '/admin/security', label: 'Sign-in security', icon: ShieldCheck },
       ],
     },
   ];

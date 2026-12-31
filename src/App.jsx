@@ -3,6 +3,7 @@ import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
 import { AgencyProvider } from './context/AgencyContext';
 import AppRoutes from './routes/AppRoutes';
+import ConfirmIdentity from './components/common/ConfirmIdentity';
 import ScrollManager from './components/common/ScrollManager';
 
 export default function App() {
@@ -12,6 +13,7 @@ export default function App() {
         <AgencyProvider>
           <ScrollManager />
           <AppRoutes />
+          <ConfirmIdentity />
           <Toaster
             position="top-right"
             toastOptions={{

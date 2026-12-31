@@ -1,4 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom';
+import StaffGate from '../components/admin/StaffGate';
 import LoadingState from '../components/common/LoadingState';
 import { useAuth } from '../hooks/useAuth';
 
@@ -43,5 +44,5 @@ export default function RoleRoute({ allowedRoles }) {
     return <Navigate to="/" replace />;
   }
 
-  return <Outlet />;
+  return role === 'admin' ? <StaffGate><Outlet /></StaffGate> : <Outlet />;
 }

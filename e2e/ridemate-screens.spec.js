@@ -8,7 +8,7 @@ const P = '/customer/ridemate';
 const MEMBER = ['/ridemate', '/ridemate/policies', '/ridemate/policies/terms', '/ridemate/policies/fraud-assistance', `/trip#${TOKEN}`, P, `${P}/drive`, `${P}/verification`, `${P}/vehicles`, `${P}/vehicles/new`, `${P}/offer`, `${P}/find`, `${P}/request`, `${P}/rides`, `${P}/rides?tab=offered`, `${P}/rides/c1`, `${P}/bookings/b1`, `${P}/bookings/d1`,
   `${P}/messages`, `${P}/messages?with=b1`, `${P}/notifications`, `${P}/notifications?settings=1`, `${P}/safety`, `${P}/account`, `${P}/payments`, `${P}/payments?as=driver`];
 const ADMIN = ['overview', 'health', 'communication', 'corrected', 'driver', 'photos', 'papers', 'insurance', 'check-members', 'check-vehicles', 'conflicts', 'flagged', 'expired', 'documents', 'reports', 'appeals', 'claims', 'legal', 'members', 'drivers', 'vehicles', 'communities', 'reviews', 'active', 'rides', 'requests', 'bookings', 'payments', 'maps', 'states', 'settings', 'audit'].map((s) => `/admin/ridemate?section=${s}`)
-  .concat('/admin/ridemate?section=check-documents&member=x&document=doc-10');
+  .concat('/admin/ridemate?section=check-documents&member=x&document=doc-10', '/admin/security');
 
 async function visit(page, url) {
   await page.goto(url);

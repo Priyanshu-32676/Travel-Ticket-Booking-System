@@ -117,6 +117,7 @@ export function sample() {
       ride_payout_accounts: [],
     },
     rpc: {
+      my_staff_session: 'ok', get_staff_security: { state: 'ok', required: false, super_admin: true, recovery_left: 0, sessions: [{ since: at(-30), last_used: at(-1), device: 'Mozilla/5.0 (Windows NT 10.0) Chrome/130', this: true }], staff: [{ name: 'Sample Admin', second_step: false }] },
       get_my_ride_profile: verification.profile, get_ride_eligibility: { passenger_eligible: true, college_verified: false, membership_status: 'active' },
       get_my_ride_verification: verification, start_ride_photo_code: { code: 'YS4821', expires_at: at(0.5) },
       get_my_ride_vehicles: vehicles, get_my_ride_documents: documents, get_my_rides: rides,
@@ -258,6 +259,7 @@ export async function useBackend(page, data = sample(), { tiles = 'blank', geoDe
       if (value?.fail) return send({ message: value.fail, code: 'P0001' }, 400);
       return send(value === undefined ? null : value);
     }
+    if (name === 'ridemate_private') return send(body.action === 'show_upi' ? { upi: 'dev.kumar@okbank', ref: 'mark-1' } : { success: true });
     if (name === 'get_ridemate_doc_signed_url') return send({ signed_url: `data:image/png;base64,${TILE.toString('base64')}` });
     if (url.pathname.includes('/functions/')) return send(data.functions?.[name] ?? { ok: true });
     const tables = { user_roles: [{ role: data.role }], ride_feature_flags: [data.flags], ...data.tables };

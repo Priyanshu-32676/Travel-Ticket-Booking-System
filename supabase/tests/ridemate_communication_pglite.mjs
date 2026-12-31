@@ -2,7 +2,7 @@
 import { postgis } from '@electric-sql/pglite-postgis';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
-import { BOOTSTRAP, cacheRoute, licence, memberPapers, migrations, vehiclePapers } from './ridemate_bootstrap.mjs';
+import { UPI_ARGS, BOOTSTRAP, cacheRoute, licence, memberPapers, migrations, vehiclePapers } from './ridemate_bootstrap.mjs';
 
 const db = new PGlite({ extensions: { postgis } });
 await db.exec(BOOTSTRAP);
@@ -48,7 +48,7 @@ await root(`UPDATE public.ride_compliance_items SET status = 'documented', refer
 await flag('payments_enabled', true); await call(ADMIN, `public.set_ride_payment_mode('live', NULL)`);
 await call(ADMIN, 'public.set_ride_fare_rules((SELECT mileage_limits FROM public.ride_feature_flags), 100, 0, NULL)').catch(() => {});
 await root('UPDATE public.ride_feature_flags SET share_below_percent = 100');
-await call(DRIVER, `public.save_ride_payout_account('Dev Kumar', 'dev.kumar@okbank')`);
+await call(DRIVER, `public.save_ride_payout_account('Dev Kumar', ${UPI_ARGS})`);
 async function ride(hours, { paise = 0, instant = false } = {}) {
   const r = await call(DRIVER, `public.create_ride($1, 'Benz Circle', 'Vijayawada', $2, $3, 'Ameerpet', 'Hyderabad', $4, $5, now() + make_interval(hours => $6), 1, 3, 1000, 'PUBLIC', true)`, [car, ...VJA, ...HYD, hours]);
   await call(DRIVER, 'public.configure_ride($1, $2, $3)', [r.ride_id, { coordinates: [VJA, [16.85, 80.1], MID, HYD], duration_seconds: 16200 }, { pickup_state: 'Andhra Pradesh', destination_state: 'Telangana', instant_booking: instant }]);

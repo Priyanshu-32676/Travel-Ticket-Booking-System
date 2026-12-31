@@ -114,7 +114,7 @@ function OfferForm() {
   useEffect(() => {
     loadGarage();
     getRidePaymentSettings().then(setSettings);
-    getPayoutAccount().then((a) => { if (a) setPayout({ upi: a.upi_id, name: a.account_name }); });
+    getPayoutAccount().then((a) => { if (a) setPayout({ upi: '', name: a.account_name, saved: a.upi_hint }); });
   }, [loadGarage]);
 
   const missing = (v) => v.checks.find((c) => c.required && c.status !== 'approved'); // the server decides again when publishing
@@ -171,7 +171,7 @@ function OfferForm() {
       if (fare?.needs_mileage) return 'Add the mileage of your vehicle, so that we can calculate the fuel cost.';
       if (share > 0 && share * 100 > (fare?.max_paise ?? 0)) return `The share can be at most ₹${(fare?.max_paise ?? 0) / 100}.`;
       if (share > 0 && share * 100 < fare.min_paise) return `The share is at least ₹${fare.min_paise / 100}, or 0 for a free ride.`;
-      if (share > 0 && (!payout.upi.trim() || !payout.name.trim())) return 'Enter your UPI ID and the name on that account, or 0 for a free ride.';
+      if (share > 0 && !payout.saved && (!payout.upi.trim() || !payout.name.trim())) return 'Enter your UPI ID and the name on that account, or 0 for a free ride.';
     }
     return '';
   }
@@ -213,7 +213,7 @@ function OfferForm() {
       });
       if (e) { stop(e); return; }
       if (paying) {
-        const account = share > 0 ? await savePayoutAccount(payout) : { error: null };
+        const account = share > 0 && !payout.saved ? await savePayoutAccount(payout) : { error: null };
         const result = account.error ? account : await setRideContribution(id, share);
         if (result.error) { stop(result.error); return; }
       }

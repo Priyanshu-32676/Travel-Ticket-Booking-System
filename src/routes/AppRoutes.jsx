@@ -55,6 +55,7 @@ const AdminTicketsPage = lazy(() => import('../pages/admin/AdminTicketsPage'));
 const AdminSettingsPage = lazy(
   () => import('../pages/admin/AdminSettingsPage')
 );
+const AdminSecurityPage = lazy(() => import('../pages/admin/AdminSecurityPage'));
 const AdminReportsPage = lazy(() => import('../pages/admin/AdminReportsPage'));
 const AdminFeedbackPage = lazy(() => import('../pages/admin/AdminFeedbackPage'));
 const AdminHistoryPage = lazy(() => import('../pages/admin/AdminHistoryPage'));
@@ -170,6 +171,7 @@ export default function AppRoutes() {
                 element={<AdminPaymentsPage />}
               />
               <Route path="settings" element={<AdminSettingsPage />} />
+              <Route path="security" element={<AdminSecurityPage />} />
               <Route path="reports" element={<AdminReportsPage />} />
               <Route path="history" element={<AdminHistoryPage />} />
               <Route path="feedback" element={<AdminFeedbackPage />} />

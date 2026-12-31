@@ -50,7 +50,8 @@ describe('validators', () => {
     expect(isValidPhone('9876543210')).toBe(true);
     expect(isValidPhone('abc')).toBe(false);
     expect(validatePassword('1234567')).not.toBe('');
-    expect(validatePassword('12345678')).toBe('');
+    expect(validatePassword('12345678')).not.toBe(''); // long enough, but the first one that is tried
+    expect(validatePassword('rk72-pul')).toBe('');
   });
 });
 

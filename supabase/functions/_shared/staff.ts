@@ -6,7 +6,8 @@ const answer = (error: string, status: number) => Response.json({ error }, { sta
 // A signed-in administrator, or the refusal to send back. The database decides, with the caller's own session:
 // role, confirmed e-mail, and the second step of signing in where the account has one.
 // Asked before a file is read or stored, so that nobody else can fill the storage.
-export async function requireStaff(req: Request) {
+// recent: the action moves money or shows a private account, so the last proof of who is there may not be old.
+export async function requireStaff(req: Request, { recent = false } = {}) {
   const token = req.headers.get('Authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
   if (!token) return { refused: answer('AUTH_REQUIRED', 401) } as const;
   const url = Deno.env.get('SUPABASE_URL')!;
@@ -16,6 +17,7 @@ export async function requireStaff(req: Request) {
   const { data: state, error: failed } = await user.rpc('my_staff_session');
   if (failed) return { refused: answer('ROLE_CHECK_FAILED', 503) } as const;
   if (state !== 'ok') return { refused: answer(state === 'second_step' ? 'SECOND_STEP_REQUIRED' : 'FORBIDDEN_ROLE', 403) } as const;
+  if (recent && (await user.rpc('confirm_my_identity')).data !== true) return { refused: answer('CONFIRM_IDENTITY: Please confirm that it is you', 403) } as const;
   return { user: data.user, userClient: user, admin: createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } }) } as const;
 }
 

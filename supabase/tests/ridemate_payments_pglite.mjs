@@ -2,7 +2,7 @@
 import { postgis } from '@electric-sql/pglite-postgis';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
-import { BOOTSTRAP, cacheRoute, licence, memberPapers, migrations, vehiclePapers } from './ridemate_bootstrap.mjs';
+import { UPI_ARGS, refOf, BOOTSTRAP, cacheRoute, licence, memberPapers, migrations, vehiclePapers } from './ridemate_bootstrap.mjs';
 
 const db = new PGlite({ extensions: { postgis } });
 await db.exec(BOOTSTRAP);
@@ -71,8 +71,8 @@ ok('contributions are off until a Super Admin switches live payments on');
 
 // --- The limit
 await fails(share(ride, 10000), /PAYOUT_REQUIRED/);
-await fails(call(DRIVER, `public.save_ride_payout_account('Dev', 'not-a-upi')`), /VALIDATION_ERROR/);
-await call(DRIVER, `public.save_ride_payout_account('Dev Kumar', 'dev.kumar@okbank')`);
+await fails(call(DRIVER, `public.save_ride_payout_account('Dev', 'plain@okbank', 'pl•••@okbank')`), /VALIDATION_ERROR/);
+await call(DRIVER, `public.save_ride_payout_account('Dev Kumar', ${UPI_ARGS})`);
 assert.equal((await as(ANITA, 'SELECT * FROM public.ride_payout_accounts')).length, 0);
 const { route_distance_meters: metres } = (await root('SELECT route_distance_meters FROM public.rides WHERE id = $1', [ride]))[0];
 const cap = Math.floor((metres / 1000) * 800 / 4 / 100) * 100; // driver + 3 seats
@@ -151,12 +151,16 @@ const due = await state(a);
 assert.equal(due.state, 'payout_due');
 await fails(call(DRIVER, 'public.get_ride_admin_payments()'), /FORBIDDEN_ROLE/);
 const [row] = (await as(ADMIN, 'SELECT public.get_ride_admin_payments() AS r')).map((x) => x.r);
-assert.deepEqual([row.amount_paise, row.fee_paise, row.payable_paise, row.payout_upi], [cap + fee, fee, cap, 'dev.kumar@okbank']);
-const done = (who, utr, paise = cap) => call(who, `public.mark_ride_payout_done('${due.id}', '${utr}', ${paise}, 'dev.kumar@okbank')`);
+assert.deepEqual([row.amount_paise, row.fee_paise, row.payable_paise, row.payout_upi], [cap + fee, fee, cap, 'de•••@okbank']);
+const done = (who, utr, paise = cap) => call(who, `public.mark_ride_payout_done('${due.id}', '${utr}', ${paise}, '${refOf('dev.kumar@okbank')}')`);
 await fails(done(DRIVER, '412345678901'), /FORBIDDEN_ROLE/);
 await fails(done(ADMIN, 'x'), /UTR/);
 await fails(done(ADMIN, '412345678901', cap - 100), /PAYMENT_CHANGED/);
 await fails(done(ADMIN, '412345678901', cap + fee), /PAYMENT_CHANGED/);
+await fails(call(ADMIN, `public.mark_ride_payout_done('${due.id}', '412345678901', ${cap}, '${refOf('other@okbank')}')`), /UPI ID has changed/);
+await fails(call(DRIVER, `public.open_ride_payout_upi('${due.id}')`), /FORBIDDEN_ROLE/);
+assert.equal((await call(ADMIN, `public.open_ride_payout_upi('${due.id}')`)).ref, refOf('dev.kumar@okbank'));
+assert.equal((await root(`SELECT count(*)::int n FROM public.ride_verification_audit WHERE action = 'OPEN_PAYOUT_UPI'`))[0].n, 1);
 await done(ADMIN, '412345678901');
 await fails(done(ADMIN, '412345678902'), /INVALID_STATUS/);
 assert.equal((await seen(DRIVER, a)).payout_utr, '412345678901');
@@ -325,7 +329,7 @@ await fails(service(`public.reserve_ride_payment('${BALA}', '${last}')`), /FEATU
 await onItsWay.capture();
 const owedToDriver = await state(last);
 assert.equal(owedToDriver.state, 'payout_due');
-await call(ADMIN, `public.mark_ride_payout_done('${owedToDriver.id}', 'UTR55667788', 10000, 'dev.kumar@okbank')`);
+await call(ADMIN, `public.mark_ride_payout_done('${owedToDriver.id}', 'UTR55667788', 10000, '${refOf('dev.kumar@okbank')}')`);
 assert.ok((await root(`SELECT body FROM public.ride_notifications WHERE user_id = $1 AND event_type = 'PAYOUT_SENT'`, [DRIVER])).some((m) => m.body.includes('UTR55667788')), 'the driver is told');
 await service(`public.record_ride_refund('pay_FIRST', ${first.amount_paise})`);
 assert.equal((await state(payFirst)).state, 'refunded');
@@ -410,7 +414,7 @@ await trialPay.capture();
 const trialRow = await state(trial);
 assert.deepEqual([trialRow.mode, trialRow.state], ['test', 'payout_due']);
 assert.equal((await as(ADMIN, `SELECT public.get_ride_admin_payments('payout_due') AS r`)).find((x) => x.r.id === trialRow.id).r.test, true);
-await call(ADMIN, `public.mark_ride_payout_done('${trialRow.id}', 'SANDBOX0001', 10000, 'dev.kumar@okbank')`);
+await call(ADMIN, `public.mark_ride_payout_done('${trialRow.id}', 'SANDBOX0001', 10000, '${refOf('dev.kumar@okbank')}')`);
 assert.equal((await state(trial)).state, 'payout_done');
 assert.deepEqual((await root('SELECT status FROM public.ride_compliance_items WHERE needed_for <> $1', [[]])).map((i) => i.status), ['open', 'open'], 'nothing records an approval by itself');
 await tester(ADMIN, `${ANITA}@example.com`, false);
