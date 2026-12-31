@@ -1,4 +1,3 @@
-import { supabase } from '../lib/supabase';
 import { rideRpc } from './rideRpc';
 import { TWO_WHEELER_TYPES } from './rideVehicleService';
 
@@ -9,7 +8,7 @@ export function computeMaxOfferableSeats(vehicle, existingOccupants = 1) {
 }
 
 export async function createRide(payload) {
-  const { data, error } = await supabase.rpc('create_ride', {
+  return rideRpc('create_ride', {
     p_vehicle_id: payload.vehicleId,
     p_pickup_name: payload.pickup.displayName,
     p_pickup_address: payload.pickup.formattedAddress,
@@ -26,18 +25,16 @@ export async function createRide(payload) {
     p_visibility: payload.visibility ?? 'PUBLIC',
     p_helmet_available: Boolean(payload.helmetAvailable),
   });
-  return { data, error: error?.message ?? null };
 }
 
 export async function updateRide(rideId, payload) {
-  const { data, error } = await supabase.rpc('update_ride', {
+  return rideRpc('update_ride', {
     p_ride_id: rideId,
     p_departure_at: payload.departureAt ?? null,
     p_seats_offered: payload.seatsOffered ?? null,
     p_waiting_time_minutes: payload.waitingTimeMinutes ?? null,
     p_notes: payload.notes ?? null,
   });
-  return { data, error: error?.message ?? null };
 }
 
 export async function publishRide(rideId) {
@@ -56,10 +53,10 @@ export async function cancelRide(rideId, reason) {
 // The database sends one nested driver object; the ride cards read flat fields.
 export function toRideCard(ride) {
   if (!ride?.driver) return ride;
-  const { driver, ...rest } = ride;
+  const { driver } = ride;
   return {
-    ...rest,
-    status: String(rest.status ?? 'published').toLowerCase(),
+    ...ride,
+    status: String(ride.status ?? 'published').toLowerCase(),
     driver_name: driver.name,
     driver_initials: String(driver.name || 'M').slice(0, 2).toUpperCase(),
     driver_verified: Boolean(driver.verified),
@@ -103,8 +100,8 @@ export async function getRequestsForRide(rideId) {
 }
 export const inviteRideRequest = (rideId, requestId) => rideRpc('invite_ride_request', { p_ride_id: rideId, p_request_id: requestId });
 export async function getMyRideInvites() {
-  const { data } = await rideRpc('get_my_ride_invites');
-  return data ?? [];
+  const { data, error } = await rideRpc('get_my_ride_invites');
+  return { data: data ?? [], error };
 }
 
 export const repeatRide = (rideId, departures) => rideRpc('repeat_ride', { p_ride_id: rideId, p_departures: departures });
@@ -115,7 +112,7 @@ export async function getMyRides() {
 }
 
 export async function createPassengerRideRequest(payload) {
-  const { data, error } = await supabase.rpc('create_passenger_ride_request', {
+  return rideRpc('create_passenger_ride_request', {
     p_pickup_name: payload.pickup.displayName,
     p_pickup_address: payload.pickup.formattedAddress || payload.pickup.displayName,
     p_pickup_lat: payload.pickup.latitude,
@@ -127,44 +124,29 @@ export async function createPassengerRideRequest(payload) {
     p_desired_departure_at: payload.desiredDepartureAt,
     p_required_seats: Number(payload.requiredSeats ?? 1),
     p_flex_minutes: Number(payload.flexMinutes ?? 30),
-    p_visibility: payload.visibility ?? 'PUBLIC',
+    p_visibility: 'PUBLIC',
+    p_vehicle: payload.vehicle || null,
+    p_max_walking_meters: Number(payload.maxWalkingMeters ?? 5000),
+    p_luggage: payload.luggage ?? 'none',
+    p_notes: payload.notes || null,
   });
-  return { data, error: error?.message ?? null };
 }
 
-export async function updatePassengerRideRequest(requestId, { requiredSeats = null, notes = null }) {
-  const { data, error } = await supabase.rpc('update_passenger_ride_request', {
-    p_request_id: requestId,
-    p_required_seats: requiredSeats,
-    p_notes: notes,
-  });
-  return { data, error: error?.message ?? null };
-}
-
-export async function cancelPassengerRideRequest(requestId) {
-  const { data, error } = await supabase.rpc('cancel_passenger_ride_request', {
-    p_request_id: requestId,
-  });
-  return { data, error: error?.message ?? null };
-}
-
+export const updatePassengerRideRequest = (requestId, { requiredSeats = null, notes = null }) => rideRpc('update_passenger_ride_request', {
+  p_request_id: requestId, p_required_seats: requiredSeats, p_notes: notes,
+});
+export const cancelPassengerRideRequest = (requestId) => rideRpc('cancel_passenger_ride_request', { p_request_id: requestId });
 export async function getMyPassengerRideRequests() {
-  const { data, error } = await supabase.rpc('get_my_passenger_ride_requests');
-  return { data: data ?? [], error: error?.message ?? null };
+  const { data, error } = await rideRpc('get_my_passenger_ride_requests');
+  return { data: data ?? [], error };
 }
+export const declineRideInvite = (requestId, rideId) => rideRpc('decline_ride_invite', { p_request_id: requestId, p_ride_id: rideId });
 
-export async function searchPassengerRideRequests({ pickupLat, pickupLon, radiusMeters = 5000 }) {
-  const { data, error } = await supabase.rpc('search_passenger_ride_requests', {
-    p_pickup_lat: pickupLat,
-    p_pickup_lon: pickupLon,
-    p_radius_meters: radiusMeters,
-  });
-  return { data: data ?? [], error: error?.message ?? null };
+export async function getNearbyRides(lat, lon) {
+  const { data, error } = await rideRpc('get_nearby_rides', { p_lat: lat, p_lon: lon });
+  return { data: (data ?? []).map(toRideCard), error };
 }
-
-export async function getMatchingPassengerRequests(rideId) {
-  const { data, error } = await supabase.rpc('get_matching_passenger_requests', {
-    p_ride_id: rideId,
-  });
-  return { data: data ?? [], error: error?.message ?? null };
+export async function getPopularRideRoutes() {
+  const { data } = await rideRpc('get_popular_ride_routes');
+  return data ?? [];
 }

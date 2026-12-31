@@ -1,0 +1,128 @@
+import { test, expect } from '@playwright/test';
+import { adminSample, flagsOff, flagsOn, sample, signIn, useBackend } from './support/ridemate';
+
+const P = '/customer/ridemate';
+const phone = { width: 390, height: 844 };
+
+async function start(page, { data = sample(), flags = flagsOn, size = phone } = {}) {
+  await page.setViewportSize(size);
+  data.flags = flags;
+  const calls = await useBackend(page, data);
+  await signIn(page);
+  return (name) => calls.filter((c) => c.name === name).map((c) => c.body);
+}
+async function choose(page, label, text, option) {
+  await page.getByRole('combobox', { name: label }).fill(text);
+  await page.getByRole('option', { name: option }).first().click();
+}
+
+test('search, look at a ride, choose seats and send one booking request', async ({ page }) => {
+  const sent = await start(page);
+  await page.goto(`${P}/find`);
+  await choose(page, 'Pickup location', 'KL Univ', /KL University/);
+  await choose(page, 'Destination location', 'Vijayawada', /Vijayawada/);
+  await page.getByRole('button', { name: 'Search Rides' }).click();
+  await page.getByRole('link', { name: /Arjun/ }).first().click();
+  await expect(page.getByRole('heading', { name: 'Request a seat' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await expect(page.getByRole('alert')).toContainText('confirm the safety points');
+  expect(sent('request_ride_booking')).toHaveLength(0);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Send request' }).dblclick();
+  await expect(page).toHaveURL(/\/bookings\/b3$/);
+  expect(sent('request_ride_booking')).toHaveLength(1);
+});
+
+test('filters open as a sheet on a phone, and Escape closes it', async ({ page }) => {
+  await start(page);
+  await page.goto(`${P}/find`);
+  await choose(page, 'Pickup location', 'KL Univ', /KL University/);
+  await choose(page, 'Destination location', 'Vijayawada', /Vijayawada/);
+  await page.getByRole('button', { name: 'Search Rides' }).click();
+  await expect(page.getByRole('link', { name: /Arjun/ }).first()).toBeVisible();
+  const before = await page.locator('main li a[href*="/rides/"]').count();
+  await page.getByRole('button', { name: /^Filters/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Filters' });
+  await sheet.getByLabel('Vehicle Type').selectOption({ index: 1 });
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeVisible();
+  expect(await page.locator('main li a[href*="/rides/"]').count()).toBeLessThan(before);
+  await page.getByRole('button', { name: 'Map' }).click();
+  await expect(page.locator('.leaflet-container').first()).toBeVisible();
+});
+
+test('a message that did not go out stays on the screen and can be sent again', async ({ page }) => {
+  const data = sample();
+  let fail = true;
+  data.rpc.send_ride_message = () => (fail ? { fail: 'RATE_LIMITED: Please wait a moment' } : { id: 'g9' });
+  const sent = await start(page, { data });
+  await page.goto(`${P}/messages?with=b1`);
+  await page.getByLabel('Message', { exact: true }).fill('I am near the gate');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByText(/Not sent\. Please wait a moment/)).toBeVisible();
+  fail = false;
+  await page.getByRole('button', { name: 'Send again' }).click();
+  await expect(page.getByText(/Not sent/)).toBeHidden();
+  await expect.poll(() => sent('send_ride_message').length).toBe(2);
+});
+
+test('an active ride shows the last real position, and says when it is old', async ({ page }) => {
+  const data = sample();
+  await start(page, { data });
+  await page.goto(`${P}/bookings/b1`);
+  await expect(page.getByText(/^Live · updated/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Call 112' })).toHaveAttribute('href', 'tel:112');
+  data.tables.ride_live_locations = [{ lat: 16.47, lon: 80.615, accuracy_meters: 14, updated_at: new Date(Date.now() - 600000).toISOString() }];
+  await page.reload();
+  await expect(page.getByText(/^Not live · last seen/)).toBeVisible();
+  await page.context().setOffline(true);
+  await expect(page.getByText(/offline/i).first()).toBeVisible();
+});
+
+test('while rides are closed every page says so and nothing is searched', async ({ page }) => {
+  const sent = await start(page, { flags: flagsOff });
+  for (const path of ['find', 'offer', 'request']) {
+    await page.goto(`${P}/${path}`);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/not open/i);
+    await expect(page.getByRole('combobox', { name: 'Pickup location' })).toHaveCount(0);
+  }
+  await page.goto('/ridemate');
+  await expect(page.getByText(/Registration is open/).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Search', exact: true })).toHaveCount(0);
+  expect(sent('get_matching_rides')).toHaveLength(0);
+});
+
+test('drivers and passengers have their own dashboard and navigation', async ({ page }) => {
+  const sent = await start(page);
+  await page.goto(P);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Hello');
+  await page.getByRole('button', { name: 'Toggle navigation' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Driver', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Driver dashboard');
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Offer', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Accept' }).first().click();
+  await expect.poll(() => sent('respond_ride_booking').length).toBe(1);
+});
+
+test('a reviewer opens a document, rejects it with a written reason', async ({ page }) => {
+  const sent = await start(page, { data: adminSample(), size: { width: 1366, height: 850 } });
+  await page.goto('/admin/ridemate?section=check-documents');
+  await page.getByRole('row', { name: /Driving Licence/ }).getByRole('button', { name: 'Check' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Ravi Kumar' });
+  await expect(sheet.getByRole('img', { name: /Driving Licence/ })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Reject', exact: true }).click();
+  const question = page.getByRole('dialog', { name: 'Reject this document?' });
+  await expect(question.getByRole('button', { name: 'Reject' })).toBeDisabled();
+  await question.getByLabel(/^Reason/).fill('The end date cannot be read');
+  await question.getByRole('button', { name: 'Reject' }).click();
+  await expect.poll(() => sent('review_ride_document')).toEqual([{ p_document_id: 'doc-10', p_decision: 'rejected', p_rejection_reason: 'The end date cannot be read' }]);
+});
+
+test('a customer cannot open the RideMate administration', async ({ page }) => {
+  await start(page);
+  await page.goto('/admin/ridemate');
+  await expect(page).not.toHaveURL(/\/admin/);
+});

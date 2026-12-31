@@ -5,7 +5,10 @@ import RideMateFindPage from '../pages/ridemate/RideMateFindPage';
 import RideMateRequestPage from '../pages/ridemate/RideMateRequestPage';
 import RideMateRideDetailsPage from '../pages/ridemate/RideMateRideDetailsPage';
 import { AuthContext } from '../context/AuthContext';
-import { getDevPreviewRides, isDevPreviewActive } from '../services/rideDevPreview';
+import { RideContext } from '../components/ridemate/rideContext';
+import { AskHost } from '../components/ridemate/ui';
+import { getRideContributions } from '../services/ridePaymentService';
+import { RIDES } from './support/rideSamples';
 import * as rideService from '../services/rideService';
 
 const PICKUP_KL = {
@@ -40,13 +43,8 @@ vi.mock('../components/ridemate/RideLocationSelector', () => ({
   ),
 }));
 
-vi.mock('../services/rideDevPreview', async (importOriginal) => {
-  const actual = await importOriginal();
-  return {
-    ...actual,
-    isDevPreviewActive: vi.fn(() => false),
-  };
-});
+vi.mock('../services/ridePaymentService', async (importOriginal) => ({ ...(await importOriginal()), getRideContributions: vi.fn() }));
+vi.mock('../components/ridemate/RideMap', () => ({ default: ({ vehicles }) => <div data-testid="map">{vehicles.map((v) => <button key={v.id} type="button" onClick={v.onSelect}>{v.label}</button>)}</div> }));
 
 vi.mock('../services/rideService', async (importOriginal) => {
   const actual = await importOriginal();
@@ -58,6 +56,8 @@ vi.mock('../services/rideService', async (importOriginal) => {
     updatePassengerRideRequest: vi.fn(),
     cancelPassengerRideRequest: vi.fn(),
     getMyPassengerRideRequests: vi.fn(),
+    getMyRideInvites: vi.fn(),
+    declineRideInvite: vi.fn(),
   };
 });
 
@@ -66,9 +66,15 @@ let mockUser = { id: 'user-1', college_verified: true };
 function renderWithRouter(ui, initialEntries = ['/']) {
   return render(
     <AuthContext.Provider value={{ user: mockUser }}>
-      <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
+      <MemoryRouter initialEntries={initialEntries}>{ui}<AskHost /></MemoryRouter>
     </AuthContext.Provider>,
   );
+}
+
+async function searchFor() {
+  fireEvent.click(screen.getByTestId('select-kl-Pickup location'));
+  fireEvent.click(screen.getByTestId('select-vja-Destination location'));
+  fireEvent.click(screen.getByRole('button', { name: /Search Rides/i }));
 }
 
 describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
@@ -76,7 +82,8 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
     sessionStorage.clear();
     vi.clearAllMocks();
     mockUser = { id: 'user-1', college_verified: true };
-    vi.mocked(isDevPreviewActive).mockReturnValue(false);
+    vi.mocked(getRideContributions).mockResolvedValue({});
+    vi.mocked(rideService.getMyRideInvites).mockResolvedValue({ data: [], error: null });
     vi.mocked(rideService.getMatchingRides).mockResolvedValue({ data: [], error: null });
     vi.mocked(rideService.getMyPassengerRideRequests).mockResolvedValue({ data: [], error: null });
     vi.mocked(rideService.createPassengerRideRequest).mockResolvedValue({ data: { request_id: 'req-1', request_reference: 'REQ-101' }, error: null });
@@ -104,19 +111,34 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
     expect(screen.getByTestId('loc-value-Destination location')).toHaveTextContent('KL University, Vaddeswaram');
   });
 
-  it('renders dev preview rides with masked registration and filters results', () => {
-    vi.mocked(isDevPreviewActive).mockReturnValue(true);
+  it('shows real results with a masked number plate, and filters, sorts and maps them', async () => {
+    vi.mocked(rideService.getMatchingRides).mockResolvedValue({ data: RIDES, error: null });
+    vi.mocked(getRideContributions).mockResolvedValue({ c4: 15000 });
     renderWithRouter(<RideMateFindPage />);
-    expect(screen.getByText('RM-2026-101')).toBeInTheDocument();
-    expect(screen.getByText('AP 39 ** 1234')).toBeInTheDocument();
-    expect(screen.queryByText('AP39AB1234')).not.toBeInTheDocument();
+    await searchFor();
+    expect(await screen.findByText(/AP 39 \*\* 1234/)).toBeInTheDocument();
+    expect(screen.queryByText(/AP39AB1234|Exact Match/)).not.toBeInTheDocument();
+    expect(screen.getByText('₹150')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('2 rides');
 
-    fireEvent.change(screen.getByLabelText(/Vehicle Type/i), { target: { value: 'suv' } });
-    expect(screen.queryByText('RM-2026-101')).not.toBeInTheDocument();
-    expect(screen.getByText('RM-2026-104')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Vehicle Type'), { target: { value: 'suv' } });
+    expect(screen.queryByText(/AP 39 \*\* 1234/)).not.toBeInTheDocument();
+    expect(screen.getByText(/AP 39 \*\* 1122/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(screen.getByText(/AP 39 \*\* 1234/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Clear All/i }));
-    expect(screen.getByText('RM-2026-101')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Map' }));
+    expect((await screen.findAllByRole('button', { name: /Arjun: KL University Main Gate to Vijayawada Junction/ })).length).toBeGreaterThan(0);
+  });
+
+  it('asks the server for the place, Indian time and seats that were chosen', async () => {
+    renderWithRouter(<RideMateFindPage />);
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2099-01-10' } });
+    fireEvent.change(screen.getByLabelText('Time (IST)'), { target: { value: '09:30' } });
+    fireEvent.change(screen.getByLabelText('Passengers'), { target: { value: '2' } });
+    await searchFor();
+    await screen.findByText(/No matching rides found yet/);
+    expect(rideService.getMatchingRides).toHaveBeenCalledWith(expect.objectContaining({ pickupLat: 16.4419, destLat: 16.5186, desiredDepartureAt: '2099-01-10T04:00:00.000Z', requiredSeats: 2, offset: 0 }));
   });
 
   it('shows empty state when no matching rides exist and preserves data to Request a Ride', async () => {
@@ -134,7 +156,7 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
     await screen.findByText(/No matching rides found yet\./i);
 
     fireEvent.click(screen.getByRole('button', { name: /Request a Ride/i }));
-    await screen.findByText(/Request a Ride — Journey/i);
+    await screen.findByText('Your journey');
     expect(screen.getByTestId('loc-value-Pickup location')).toHaveTextContent('KL University, Vaddeswaram');
   });
 
@@ -145,22 +167,23 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
     fireEvent.click(screen.getByTestId('select-vja-Destination location'));
     fireEvent.click(screen.getByRole('button', { name: /Search Rides/i }));
     await screen.findByText(/Service unavailable/i);
-    expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
-  it('renders RideMateRideDetailsPage with masked registration and disabled Request to Join', async () => {
-    vi.mocked(isDevPreviewActive).mockReturnValue(true);
+  it('shows a ride with a masked number plate and no booking button while bookings are closed', async () => {
+    vi.mocked(rideService.getRideDetails).mockResolvedValue({ data: RIDES[0], error: null });
     renderWithRouter(
       <Routes>
         <Route path="/customer/ridemate/rides/:rideId" element={<RideMateRideDetailsPage />} />
       </Routes>,
-      ['/customer/ridemate/rides/preview-001'],
+      ['/customer/ridemate/rides/c1'],
     );
-    await screen.findByText('RM-2026-101');
+    await screen.findByText('Ride RM-2026-101');
     expect(screen.getByText('AP 39 ** 1234')).toBeInTheDocument();
     expect(screen.getByText(/14\.2 km/i)).toBeInTheDocument();
     expect(screen.getByText(/28 mins/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Request to Join — Sample Ride/i })).toBeDisabled();
+    expect(await screen.findByText('Seat requests are not open yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Send request|Continue/ })).not.toBeInTheDocument();
   });
 
   it('shows Ride Unavailable for cancelled or missing rides', async () => {
@@ -174,37 +197,42 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
     await screen.findByText(/Ride Unavailable/i);
   });
 
-  it('enforces multi-seat two-wheeler restriction, invalid window, and submits/cancels request', async () => {
+  it('enforces multi-seat two-wheeler restriction, a future time, and submits/cancels the request', async () => {
+    const saved = { id: 'req-1', status: 'OPEN', pickup_name: 'KL University, Vaddeswaram', destination_name: 'Vijayawada Junction', required_seats: 2, desired_departure_at: '2099-01-10T04:30:00Z', expires_at: '2099-01-10T06:30:00Z', created_at: new Date().toISOString() };
     renderWithRouter(<RideMateRequestPage />);
     fireEvent.click(screen.getByTestId('select-kl-Pickup location'));
     fireEvent.click(screen.getByTestId('select-vja-Destination location'));
     fireEvent.click(screen.getByRole('button', { name: /Continue to Schedule/i }));
     await screen.findByText(/Schedule & Seats/i);
 
-    fireEvent.change(screen.getByLabelText(/Required Passenger Seats/i), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Increase seats' }));
     fireEvent.change(screen.getByLabelText(/Journey Date \(IST\)/i), { target: { value: '2020-01-01' } });
     fireEvent.click(screen.getByRole('button', { name: /Continue to Preferences/i }));
-    expect(screen.getByText(/Earliest departure must be in the future/i)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('The departure must be in the future (IST).');
 
-    const futureDate = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-    fireEvent.change(screen.getByLabelText(/Journey Date \(IST\)/i), { target: { value: futureDate } });
-    fireEvent.change(screen.getByLabelText(/Earliest Acceptable Departure/i), { target: { value: '10:00' } });
-    fireEvent.change(screen.getByLabelText(/Latest Acceptable Departure/i), { target: { value: '11:00' } });
+    fireEvent.change(screen.getByLabelText(/Journey Date \(IST\)/i), { target: { value: '2099-01-10' } });
+    fireEvent.change(screen.getByLabelText('Leave at (IST)'), { target: { value: '10:00' } });
     fireEvent.click(screen.getByRole('button', { name: /Continue to Preferences/i }));
     await screen.findByText(/Passenger Preferences/i);
-
-    const motoOption = screen.getByRole('option', { name: /Motorcycle/i });
-    expect(motoOption).toBeDisabled();
+    expect(screen.getByRole('option', { name: 'Motorcycle' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Your luggage'), { target: { value: 'medium' } });
 
     fireEvent.click(screen.getByRole('button', { name: /Review Request/i }));
     await screen.findByText(/Review & Submit Request/i);
+    const submit = screen.getByRole('button', { name: /Submit Ride Request/i });
+    expect(submit).toBeDisabled();
     fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: /Submit Ride Request/i }));
+    vi.mocked(rideService.getMyPassengerRideRequests).mockResolvedValue({ data: [saved], error: null });
+    fireEvent.click(submit);
+    fireEvent.click(submit);
 
     await screen.findByText(/Ride Request Submitted/i);
     expect(rideService.createPassengerRideRequest).toHaveBeenCalledTimes(1);
+    expect(rideService.createPassengerRideRequest).toHaveBeenCalledWith(expect.objectContaining({ desiredDepartureAt: '2099-01-10T04:30:00.000Z', requiredSeats: 2, vehicle: null, luggage: 'medium' }));
 
     fireEvent.click(screen.getByRole('button', { name: /Cancel Request/i }));
+    expect(rideService.cancelPassengerRideRequest).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel request' }));
     await waitFor(() => expect(rideService.cancelPassengerRideRequest).toHaveBeenCalledWith('req-1'));
   });
 
@@ -219,20 +247,14 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
     expect(screen.getByTestId('loc-value-Pickup location')).toHaveTextContent('');
   });
 
-  it('provides 7+ realistic dev preview rides with stable timestamps', () => {
-    const first = getDevPreviewRides();
-    const second = getDevPreviewRides();
-    expect(first.length).toBeGreaterThanOrEqual(7);
-    expect(first[0].departure_at).toBe(second[0].departure_at);
-    expect(first.some((r) => r.status === 'cancelled')).toBe(true);
-    expect(first.some((r) => r.status === 'expired')).toBe(true);
-    expect(first.some((r) => r.remaining_seats === 0)).toBe(true);
-  });
-
-  it('hides Exact Match badges when no search criteria are entered in preview mode', () => {
-    vi.mocked(isDevPreviewActive).mockReturnValue(true);
-    renderWithRouter(<RideMateFindPage />);
-    expect(screen.queryByText('Exact Match')).not.toBeInTheDocument();
-    expect(screen.getAllByText('Preview Ride').length).toBeGreaterThan(0);
+  it('shows the closed notice instead of a search while rides are off', () => {
+    render(
+      <RideContext.Provider value={{ flags: { public_rides_enabled: false }, counts: {}, refreshCounts: () => {}, role: 'passenger' }}>
+        <MemoryRouter><RideMateFindPage /></MemoryRouter>
+      </RideContext.Provider>,
+    );
+    expect(screen.queryByRole('button', { name: /Search Rides/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/not open/i);
+    expect(rideService.getMatchingRides).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,37 @@ export function formatRideTime(iso) {
   return `${new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }).format(d)} IST`;
 }
 
+const inIndia = (options) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', ...options });
+const CLOCK = inIndia({ hour: 'numeric', minute: '2-digit', hour12: true });
+const DAY_NAME = inIndia({ weekday: 'short', day: 'numeric', month: 'short' });
+const DAY_YEAR = inIndia({ day: 'numeric', month: 'short', year: 'numeric' });
+const DAY_KEY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
+export const istDate = (iso = Date.now()) => DAY_KEY.format(new Date(iso)); // 2027-01-10
+export const formatClock = (iso) => (iso ? CLOCK.format(new Date(iso)) : '');
+// "Today", "Tomorrow" or "Sun, 10 Jan", in India time.
+export function formatDay(iso) {
+  if (!iso) return '';
+  const key = istDate(iso);
+  if (key === istDate()) return 'Today';
+  if (key === istDate(Date.now() + 86400000)) return 'Tomorrow';
+  if (key === istDate(Date.now() - 86400000)) return 'Yesterday';
+  // Another year is named, except for trips in the next weeks across New Year.
+  return (key.slice(0, 4) === istDate().slice(0, 4) || Math.abs(new Date(iso) - Date.now()) < 30 * 86400000 ? DAY_NAME : DAY_YEAR).format(new Date(iso));
+}
+export function formatAgo(iso) {
+  const min = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (min < 1) return 'Just now';
+  if (min < 60) return `${min} min ago`;
+  if (min < 1440) return `${Math.round(min / 60)} h ago`;
+  return formatDay(iso);
+}
+export const formatKm = (meters) => (meters == null ? '' : meters < 1000 ? `${Math.round(meters / 50) * 50} m` : `${(meters / 1000).toFixed(1)} km`);
+export function formatDuration(seconds) {
+  if (seconds == null) return '';
+  const min = Math.max(1, Math.round(seconds / 60));
+  return min < 60 ? `${min} mins` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`;
+}
+
 const DAY = 86400000;
 // India has no daylight saving, so adding whole days keeps the same local time.
 export const REPEAT_OPTIONS = { daily: 'Next 7 days', weekdays: 'Next 5 weekdays', weekly: 'Same day, next 4 weeks' };
@@ -36,11 +67,17 @@ export const isLiveBooking = (status) => status === 'REQUESTED' || ACTIVE_BOOKIN
 export const LUGGAGE_LABELS = { none: 'No Luggage', small: 'Small Backpack', medium: 'Cabin Bag', large: 'Large Bag' };
 export const luggageCode = (label) => Object.keys(LUGGAGE_LABELS).find((k) => LUGGAGE_LABELS[k] === label) ?? 'small';
 
-const km = (m) => (m < 1000 ? `${Math.max(0, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(1)} km`);
 
 // One plain sentence about why a ride was suggested, using only numbers the search returned.
 export function explainMatch(ride) {
   if (ride.pickup_walk_meters == null || ride.drop_walk_meters == null) return '';
   const time = ride.time_gap_minutes < 5 ? 'leaves when you asked' : `leaves ${ride.time_gap_minutes} min from your chosen time`;
-  return `The route passes ${km(ride.pickup_walk_meters)} from your pickup and ${km(ride.drop_walk_meters)} from your drop, and ${time}.`;
+  return `The route passes ${formatKm(ride.pickup_walk_meters)} from your pickup and ${formatKm(ride.drop_walk_meters)} from your drop, and ${time}.`;
 }
+
+export const VEHICLE_LABELS = { motorcycle: 'Motorcycle', scooter: 'Scooter', electric_motorcycle: 'Electric motorcycle', electric_scooter: 'Electric scooter', hatchback: 'Hatchback', sedan: 'Sedan', suv: 'SUV', muv: 'MUV', electric_car: 'Electric car', other_passenger_car: 'Car' };
+export const isTwoWheeler = (type) => /motorcycle|scooter/.test(type || '');
+export const RIDE_STATUS = {
+  DRAFT: { label: 'Draft', tone: 'grey' }, PUBLISHED: { label: 'Published', tone: 'green' }, FULL: { label: 'Full', tone: 'blue' }, IN_PROGRESS: { label: 'In progress', tone: 'blue' },
+  COMPLETED: { label: 'Completed', tone: 'grey' }, CANCELLED: { label: 'Cancelled', tone: 'red' }, EXPIRED: { label: 'Expired', tone: 'grey' }, OPEN: { label: 'Looking for a driver', tone: 'amber' },
+};

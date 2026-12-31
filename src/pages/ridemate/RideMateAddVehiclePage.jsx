@@ -1,134 +1,85 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useState } from 'react';
 import toast from 'react-hot-toast';
-import RideMateLayout from '../../components/ridemate/RideMateLayout';
 import RideDocUpload from '../../components/ridemate/RideDocUpload';
-import { registerRideVehicle, TWO_WHEELER_TYPES, VEHICLE_CATEGORIES } from '../../services/rideVehicleService';
+import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
+import { Button, Card, Counter, Field, Notice, PageTitle, Steps, useLoad } from '../../components/ridemate/ui';
+import { VEHICLE_DOCUMENTS, getMyRideDocuments } from '../../services/rideDocumentService';
+import { TWO_WHEELER_TYPES, VEHICLE_CATEGORIES, registerRideVehicle } from '../../services/rideVehicleService';
+import { formatRegistrationNumber } from '../../utils/rideOffer';
+
+const PLATE = /^([A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}|\d{2}BH\d{4}[A-Z]{1,2})$/;
 
 export default function RideMateAddVehiclePage() {
-  const navigate = useNavigate();
   const [step, setStep] = useState(1);
-  const [vehicleType, setVehicleType] = useState('motorcycle');
-  const [manufacturer, setManufacturer] = useState('');
-  const [model, setModel] = useState('');
-  const [regNumber, setRegNumber] = useState('');
-  const [colour, setColour] = useState('Black');
-  const [fuelType, setFuelType] = useState('Petrol');
-  const [capacity, setCapacity] = useState(2);
-  const [createdVehicleId, setCreatedVehicleId] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm] = useState({ vehicleType: 'motorcycle', manufacturer: '', model: '', registrationNumber: '', vehicleColour: '', fuelType: 'Petrol', registeredSeatingCapacity: 2 });
+  const [vehicle, setVehicle] = useState(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const { data: documents, reload } = useLoad(useCallback(() => getMyRideDocuments(), []));
+  const two = TWO_WHEELER_TYPES.includes(form.vehicleType);
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const plate = form.registrationNumber.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-  const isTwoWheeler = TWO_WHEELER_TYPES.includes(vehicleType);
-
-  async function handleCreateVehicle(e) {
+  function pick(c) {
+    const bike = TWO_WHEELER_TYPES.includes(c.value);
+    setForm((f) => ({ ...f, vehicleType: c.value, registeredSeatingCapacity: bike ? 2 : c.maxCapacity > 5 ? 7 : 5, fuelType: /electric/.test(c.value) ? 'Electric' : f.fuelType === 'Electric' ? 'Petrol' : f.fuelType }));
+    setStep(2);
+  }
+  async function save(e) {
     e.preventDefault();
+    if ([form.manufacturer, form.model, form.vehicleColour].some((v) => v.trim().length < 2)) { setError('Fill in the company, model and colour.'); return; }
+    if (!PLATE.test(plate)) { setError('Check the number plate. It looks like AP39AB1234.'); return; }
+    setBusy(true);
+    const { data, error: failed } = await registerRideVehicle({ ...form, registrationNumber: plate });
+    setBusy(false);
+    if (failed) { setError(/duplicate key/i.test(failed) || /went wrong/.test(failed) ? 'This vehicle could not be saved. If the number plate is already registered, contact us.' : failed); return; }
     setError('');
-    setSubmitting(true);
-    const { data, error: regErr } = await registerRideVehicle({
-      vehicleType,
-      manufacturer,
-      model,
-      registrationNumber: regNumber,
-      vehicleColour: colour,
-      fuelType,
-      registeredSeatingCapacity: isTwoWheeler ? Math.min(2, Number(capacity)) : Number(capacity),
-    });
-    setSubmitting(false);
-    if (regErr) {
-      setError(regErr);
-      return;
-    }
-    setCreatedVehicleId(data?.vehicle_id ?? null);
-    toast.success('Vehicle saved! Now upload RC & Insurance.');
+    setVehicle(data.vehicle_id);
+    toast.success('Vehicle saved');
     setStep(3);
   }
 
   return (
-    <RideMateLayout>
-      <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="text-2xl font-bold text-[#101828]">Register a Vehicle</h1>
-        <p className="mt-1 text-xs text-[#667085]">You can choose how many available seats to offer when publishing each ride.</p>
-
-        <div className="my-5 flex justify-between border-b border-slate-200 pb-3 text-xs font-bold">
-          {['01 Select Vehicle', '02 Vehicle Details', '03 Upload Documents', '04 Review'].map((lbl, idx) => (
-            <span key={lbl} className={step === idx + 1 ? 'text-action-700' : step > idx + 1 ? 'text-[#12B76A]' : 'text-[#667085]'}>{lbl}</span>
+    <div className="mx-auto max-w-3xl">
+      <PageTitle back={{ to: '/customer/ridemate/vehicles', label: 'My vehicles' }} title="Add a vehicle" />
+      <Steps steps={['Type', 'Details', 'Papers']} current={step} onGo={step < 3 ? setStep : null} />
+      {step === 1 ? (
+        <Card title="What do you drive?" text="Private bikes, scooters and cars only.">
+          {['Two-Wheeler', 'Four-Wheeler'].map((g) => (
+            <div key={g} className="mb-5 last:mb-0">
+              <h3 className="mb-2 text-sm font-semibold text-slate-600">{g === 'Two-Wheeler' ? 'Two-wheelers' : 'Cars'}</h3>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {VEHICLE_CATEGORIES.filter((c) => c.group === g).map((c) => (
+                  <button key={c.value} type="button" aria-pressed={form.vehicleType === c.value} onClick={() => pick(c)} className={`flex flex-col items-center gap-2 rounded-2xl border p-3 text-center text-sm font-semibold text-ink transition hover:border-ink ${form.vehicleType === c.value ? 'border-ink bg-slate-50' : 'border-slate-200 bg-white'}`}><VehicleCardArtwork type={c.value} className="h-14 w-auto" />{c.label}</button>
+                ))}
+              </div>
+            </div>
           ))}
-        </div>
-
-        {step === 1 ? (
-          <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {VEHICLE_CATEGORIES.map((c) => (
-                <button
-                  key={c.value}
-                  type="button"
-                  onClick={() => { setVehicleType(c.value); setCapacity(TWO_WHEELER_TYPES.includes(c.value) ? 2 : 5); }}
-                  className={`rounded-xl border-2 p-3 text-left transition ${vehicleType === c.value ? 'border-action-700 bg-orange-50/40' : 'border-slate-200'}`}
-                >
-                  <div className="text-xs font-semibold text-[#667085]">{c.group}</div>
-                  <div className="text-sm font-bold text-[#101828]">{c.label}</div>
-                </button>
-              ))}
+        </Card>
+      ) : null}
+      {step === 2 ? (
+        <Card title="Details" text="Write them as they are on the registration certificate.">
+          <form noValidate onSubmit={save} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Company"><input value={form.manufacturer} maxLength={40} onChange={set('manufacturer')} placeholder="Honda" className="rm-input" /></Field>
+              <Field label="Model"><input value={form.model} maxLength={40} onChange={set('model')} placeholder="Shine" className="rm-input" /></Field>
+              <Field label="Number plate"><input value={form.registrationNumber} maxLength={16} autoCapitalize="characters" autoComplete="off" onChange={set('registrationNumber')} placeholder="AP39AB1234" className="rm-input uppercase" /></Field>
+              <Field label="Colour"><input value={form.vehicleColour} maxLength={30} onChange={set('vehicleColour')} placeholder="Black" className="rm-input" /></Field>
+              <Field label="Fuel"><select value={form.fuelType} onChange={set('fuelType')} className="rm-input">{['Petrol', 'Diesel', 'Electric', 'CNG'].map((v) => <option key={v}>{v}</option>)}</select></Field>
             </div>
-            <button type="button" onClick={() => setStep(2)} className="w-full rounded-xl bg-action-700 py-3 text-sm font-bold text-white hover:bg-action-800">
-              Continue to Details
-            </button>
-          </div>
-        ) : null}
-
-        {step === 2 ? (
-          <form onSubmit={handleCreateVehicle} className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <input type="text" required value={manufacturer} onChange={(e) => setManufacturer(e.target.value)} placeholder="Manufacturer (e.g. Honda)" className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-              <input type="text" required value={model} onChange={(e) => setModel(e.target.value)} placeholder="Model (e.g. Shine)" className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <input type="text" required value={regNumber} onChange={(e) => setRegNumber(e.target.value)} placeholder="Registration (AP39AB1234)" className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm uppercase" />
-              <input type="text" required value={colour} onChange={(e) => setColour(e.target.value)} placeholder="Colour" className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <select value={fuelType} onChange={(e) => setFuelType(e.target.value)} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
-                <option value="Petrol">Petrol</option>
-                <option value="Diesel">Diesel</option>
-                <option value="Electric">Electric</option>
-                <option value="CNG">CNG</option>
-              </select>
-              <input type="number" min={isTwoWheeler ? 1 : 2} max={isTwoWheeler ? 2 : 9} required value={capacity} onChange={(e) => setCapacity(Number(e.target.value))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-            </div>
-            {error ? <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div> : null}
-            <div className="flex gap-3">
-              <button type="button" onClick={() => setStep(1)} className="flex-1 rounded-xl border border-slate-300 py-3 text-sm font-semibold">Back</button>
-              <button type="submit" disabled={submitting} className="flex-1 rounded-xl bg-action-700 py-3 text-sm font-bold text-white disabled:opacity-50">
-                {submitting ? 'Saving...' : 'Save & Upload Docs'}
-              </button>
-            </div>
+            {two ? <p className="text-sm text-slate-600">A two-wheeler can take one passenger. Both must wear a helmet.</p> : <Counter label="Seats in the vehicle" text="With the driver" name="seats" value={form.registeredSeatingCapacity} min={2} max={9} onChange={(n) => setForm((f) => ({ ...f, registeredSeatingCapacity: n }))} />}
+            {error ? <Notice tone="red" role="alert">{error}</Notice> : null}
+            <div className="flex gap-3"><Button variant="secondary" onClick={() => setStep(1)}>Back</Button><Button type="submit" busy={busy} className="flex-1">Save and add papers</Button></div>
           </form>
-        ) : null}
-
-        {step === 3 ? (
-          <div className="space-y-4">
-            <RideDocUpload docCategory="rc" label="Registration Certificate (RC)" vehicleId={createdVehicleId} />
-            <RideDocUpload docCategory="insurance" label="Vehicle Insurance" vehicleId={createdVehicleId} requireExpiry />
-            <button type="button" onClick={() => setStep(4)} className="w-full rounded-xl bg-ink py-3 text-sm font-bold text-white">
-              Continue to Review
-            </button>
-          </div>
-        ) : null}
-
-        {step === 4 ? (
-          <div className="space-y-4">
-            <div className="rounded-2xl bg-[#F7F9FC] p-4 text-sm">
-              <p><strong>Vehicle:</strong> {manufacturer} {model} ({vehicleType})</p>
-              <p><strong>Registration:</strong> {regNumber.toUpperCase()}</p>
-              <p><strong>Capacity:</strong> {capacity} seats (incl. driver)</p>
-            </div>
-            <button type="button" onClick={() => navigate('/customer/ridemate/vehicles')} className="w-full rounded-xl bg-action-700 py-3 text-sm font-bold text-white">
-              Submit for Verification
-            </button>
-          </div>
-        ) : null}
-      </div>
-    </RideMateLayout>
+        </Card>
+      ) : null}
+      {step === 3 ? (
+        <Card title={`Papers for ${form.manufacturer} ${form.model}`} text={`${formatRegistrationNumber(plate)}. We check the vehicle when both required papers are here.`}>
+          <div className="divide-y divide-slate-100">{VEHICLE_DOCUMENTS.map((d) => <RideDocUpload key={d.category} docCategory={d.category} documents={documents ?? []} vehicleId={vehicle} requireExpiry={d.expiry} optional={d.optional} onUploaded={reload} />)}</div>
+          <Button to="/customer/ridemate/vehicles" className="mt-4 w-full" variant="dark">Done</Button>
+          <p className="mt-2 text-center text-sm text-slate-600">You can also add papers later under My vehicles.</p>
+        </Card>
+      ) : null}
+    </div>
   );
 }

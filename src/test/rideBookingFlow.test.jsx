@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import RideBookingForm from '../components/ridemate/RideBookingForm';
+import RideConversation from '../components/ridemate/RideConversation';
+import { AskHost } from '../components/ridemate/ui';
 import RideMateBookingPage from '../pages/ridemate/RideMateBookingPage';
 import RideMateMyRidesPage from '../pages/ridemate/RideMateMyRidesPage';
-import { RideReviewsPanel, RideSettingsPanel } from '../components/ridemate/RideAdminPanels';
+import { RideGeoPanel, RideReviewsPanel, RideSettingsPanel } from '../components/ridemate/RideAdminPanels';
 import * as service from '../services/rideBookingService';
 import * as payments from '../services/ridePaymentService';
 import * as rideService from '../services/rideService';
@@ -41,6 +43,13 @@ function openBooking(over) {
   );
 }
 
+// Answers the question that opens in place of window.prompt.
+async function answer(text, button) {
+  const box = await screen.findByRole('dialog');
+  if (text) fireEvent.change(within(box).getByRole('textbox'), { target: { value: text } });
+  fireEvent.click(within(box).getByRole('button', { name: button }));
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
   service.getRideFlags.mockResolvedValue({ bookings_enabled: true, chat_enabled: true, live_location_enabled: true });
@@ -64,7 +73,10 @@ describe('seat request form', () => {
   it('sends the same request key when the person tries again', async () => {
     service.requestRideBooking.mockResolvedValueOnce({ data: null, error: 'Network problem' }).mockResolvedValueOnce({ data: { booking_id: 'b1' }, error: null });
     show();
-    const send = await screen.findByRole('button', { name: 'Send request' });
+    const next = await screen.findByRole('button', { name: 'Continue' });
+    fireEvent.click(next);
+    fireEvent.click(next);
+    const send = screen.getByRole('button', { name: 'Send request' });
     fireEvent.click(send);
     expect(screen.getByRole('alert')).toHaveTextContent('confirm the safety points');
     expect(service.requestRideBooking).not.toHaveBeenCalled();
@@ -80,8 +92,9 @@ describe('seat request form', () => {
 
   it('offers one seat on a two-wheeler', async () => {
     show({ vehicle_type: 'scooter', remaining_seats: 1 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
     await screen.findByText(/carry one passenger/i);
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Increase seats' })).not.toBeInTheDocument();
   });
 
   it('says so when bookings are switched off', async () => {
@@ -96,10 +109,10 @@ describe('booking page', () => {
   it('shows the passenger the plate and a start code, and no driver buttons', async () => {
     service.issueRideStartCode.mockResolvedValue({ data: { code: '042917' }, error: null });
     openBooking();
-    await screen.findByText('AP39CD5678');
+    await screen.findByText('AP 39 CD 5678');
     expect(screen.queryByRole('button', { name: /arrived/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Show start code' }));
-    await screen.findByText('042917');
+    expect(await screen.findByText(/042917|042 917/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Call 112/ })).toHaveAttribute('href', 'tel:112');
   });
 
@@ -118,12 +131,13 @@ describe('booking page', () => {
     service.getRideLocation.mockResolvedValue({ data: { lat: 1, lon: 1, updated_at: new Date(Date.now() - 5 * 60000).toISOString() }, error: null });
     openBooking();
     await screen.findByText(/^Not live/);
-    expect(screen.queryByText(/^Live/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Live ·/)).not.toBeInTheDocument();
   });
 
   it('closes chat after the ride but keeps the history', async () => {
     service.getRideMessages.mockResolvedValue({ data: [{ id: 'm1', sender_id: 'u2', body: 'On my way', created_at: '2027-01-10T05:00:00Z' }], error: null });
-    openBooking({ status: 'COMPLETED' });
+    service.getRideBooking.mockResolvedValue({ data: booking({ status: 'COMPLETED' }), error: null });
+    render(<AuthContext.Provider value={{ user: { id: 'u1' } }}><MemoryRouter><RideConversation bookingId="b1" /></MemoryRouter></AuthContext.Provider>);
     await screen.findByText('On my way');
     expect(screen.queryByLabelText('Message')).not.toBeInTheDocument();
     expect(service.markRideMessagesRead).toHaveBeenCalledWith('b1');
@@ -136,8 +150,8 @@ it('My Rides separates open requests from history', async () => {
   rideService.getMyRides.mockResolvedValue({ data: [], error: null });
   render(<MemoryRouter><RideMateMyRidesPage /></MemoryRouter>);
   await screen.findByText('You have no upcoming bookings.');
-  fireEvent.click(screen.getByRole('tab', { name: 'Ride Requests (1)' }));
-  expect(screen.getByText(/Passenger: Anita/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: /Seat requests/ }));
+  expect(screen.getByText('Anita')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'History' }));
   expect(screen.getByText('Completed')).toBeInTheDocument();
 });
@@ -146,15 +160,18 @@ it('admin switches need a written reason', async () => {
   service.getGeoUsage.mockResolvedValue({ data: { limit: 2700, paused: false, days: [{ day: new Date().toISOString().slice(0, 10), credits: 2200, cache_hits: 40, limited: 3, quota_refused: 0, errors: 1 }] }, error: null });
   service.getRideAdminOverview.mockResolvedValue({ data: { flags: { bookings_enabled: false }, metrics: {}, regions: [], phone_pending: [] }, error: null });
   service.setRideFeatureFlag.mockResolvedValue({ data: {}, error: null });
-  const prompt = vi.spyOn(window, 'prompt').mockReturnValueOnce(null).mockReturnValueOnce('Approved by the owner');
-  render(<RideSettingsPanel />);
+  render(<><RideSettingsPanel /><AskHost /></>);
   const toggle = await screen.findByRole('switch', { name: 'Seat bookings' });
   fireEvent.click(toggle);
+  await answer('', 'Back');
   expect(service.setRideFeatureFlag).not.toHaveBeenCalled();
   fireEvent.click(toggle);
+  await answer('Approved by the owner', 'Turn on');
   await waitFor(() => expect(service.setRideFeatureFlag).toHaveBeenCalledWith('bookings_enabled', true, 'Approved by the owner'));
-  prompt.mockRestore();
-  expect(screen.getByText(/2200 of 2700 credits used today. Address search stops at the limit/)).toBeInTheDocument();
+  render(<RideGeoPanel />);
+  expect(await screen.findByRole('meter')).toHaveAttribute('aria-valuenow', '2200');
+  expect(screen.getByText('Close to the limit')).toBeInTheDocument();
+  expect(screen.getByText(/Address search stops at the limit/)).toBeInTheDocument();
 });
 
 it('turns database errors into plain sentences', () => {
@@ -187,31 +204,31 @@ it('a driver finds passengers, moves an unbooked ride in Indian time and cancels
   rideService.inviteRideRequest.mockResolvedValue({ data: {}, error: null });
   rideService.changeRideTime.mockResolvedValue({ data: {}, error: null });
   rideService.cancelRideSeries.mockResolvedValue({ data: { cancelled: 3 }, error: null });
-  render(<MemoryRouter initialEntries={['/?tab=offered']}><RideMateMyRidesPage /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={['/?tab=offered']}><RideMateMyRidesPage /><AskHost /></MemoryRouter>);
   fireEvent.click(await screen.findByRole('button', { name: 'Find passengers' }));
   expect(await screen.findByText(/Gets in on your route, gets off about 1.5 km from your route/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Invite' }));
   await waitFor(() => expect(rideService.inviteRideRequest).toHaveBeenCalledWith('r1', 'q1'));
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   fireEvent.click(screen.getByRole('button', { name: 'Change time' }));
-  const input = screen.getByLabelText('New time (IST)');
+  const input = await screen.findByLabelText('New time (IST)');
   expect(input.value).toBe('2027-01-10T10:00');
   fireEvent.change(input, { target: { value: '2027-01-10T11:30' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(rideService.changeRideTime).toHaveBeenCalledWith('r1', '2027-01-10T06:00:00.000Z'));
-  const prompt = vi.spyOn(window, 'prompt').mockReturnValue('Vehicle sold');
   fireEvent.click(await screen.findByRole('button', { name: 'Cancel all repeats' }));
+  await answer('Vehicle sold', 'Cancel all rides');
   await waitFor(() => expect(rideService.cancelRideSeries).toHaveBeenCalledWith('r1', 'Vehicle sold'));
-  prompt.mockRestore();
 });
 
 it('reviewers hide a review only with a reason', async () => {
   service.getRideAdminReviews.mockResolvedValue({ data: [{ id: 'v1', rating: 1, comment: 'Rude words', is_hidden: false, reviewer: 'A', reviewee: 'B', booking_reference: 'RB-1', created_at: '2027-01-10T04:30:00Z' }], error: null });
   service.setRideReviewHidden.mockResolvedValue({ data: {}, error: null });
-  const prompt = vi.spyOn(window, 'prompt').mockReturnValueOnce(null).mockReturnValueOnce('Abusive language');
-  render(<RideReviewsPanel />);
+  render(<><RideReviewsPanel /><AskHost /></>);
   fireEvent.click(await screen.findByRole('button', { name: 'Hide' }));
+  await answer('', 'Back');
   expect(service.setRideReviewHidden).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Hide' }));
+  await answer('Abusive language', 'Hide review');
   await waitFor(() => expect(service.setRideReviewHidden).toHaveBeenCalledWith('v1', true, 'Abusive language'));
-  prompt.mockRestore();
 });

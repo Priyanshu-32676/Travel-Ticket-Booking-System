@@ -1,117 +1,45 @@
 import { useRef, useState } from 'react';
-import { MapContainer, Marker, useMapEvents } from 'react-leaflet';
-import { LocateFixed, X } from 'lucide-react';
-import 'leaflet/dist/leaflet.css';
-import RideMapTiles from './RideMapTiles';
-import { createPinIcon } from '../../utils/mapPin';
+import { LocateFixed } from 'lucide-react';
+import RideMap from './RideMap';
+import { Button, Sheet } from './ui';
 import { reverseGeocodeLocation } from '../../services/geoapifyService';
 
-const pin = createPinIcon('#C2410C', 26);
-
-function MapClickHandler({ onPickCoords }) {
-  useMapEvents({
-    click(e) {
-      onPickCoords(e.latlng.lat, e.latlng.lng);
-    },
-  });
-  return null;
-}
-
 export default function RideMapPicker({ initialLocation, onConfirm, onCancel }) {
-  const defaultLat = initialLocation?.latitude ?? 16.5062; // Vijayawada default
-  const defaultLon = initialLocation?.longitude ?? 80.648;
-  const [coords, setCoords] = useState([defaultLat, defaultLon]);
+  const [coords, setCoords] = useState({ latitude: initialLocation?.latitude ?? 16.5062, longitude: initialLocation?.longitude ?? 80.648 }); // Vijayawada
   const [resolved, setResolved] = useState(initialLocation || null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
   const latest = useRef(0);
 
-  async function resolveCoords(lat, lon) {
+  async function resolve(latitude, longitude) {
     const turn = ++latest.current;
-    setCoords([lat, lon]);
+    setCoords({ latitude, longitude });
     setLoading(true);
     setError('');
-    // Without this, Confirm would save the previous place while the pin shows a new one.
-    setResolved(null);
-    const { location, error: err } = await reverseGeocodeLocation(lat, lon);
+    setResolved(null); // without this, Confirm would save the previous place while the pin shows a new one
+    const { location, error: err } = await reverseGeocodeLocation(latitude, longitude);
     if (turn !== latest.current) return; // the pin has moved again
     setLoading(false);
     if (err) setError(err);
     else setResolved(location);
   }
-
-  function handleLocateMe() {
-    if (!navigator?.geolocation) {
-      setError('Geolocation is not supported by your browser.');
-      return;
-    }
+  function locate() {
+    if (!navigator?.geolocation) { setError('This browser cannot find your position.'); return; }
     setLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => resolveCoords(pos.coords.latitude, pos.coords.longitude),
-      () => { setLoading(false); setError('Unable to access your current GPS location.'); },
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
+    navigator.geolocation.getCurrentPosition((p) => resolve(p.coords.latitude, p.coords.longitude), () => { setLoading(false); setError('Your position could not be found. Move the pin instead.'); }, { enableHighAccuracy: true, timeout: 8000 });
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-0 sm:p-4">
-      <div className="badge-room flex h-full w-full flex-col overflow-hidden bg-white sm:h-[85vh] sm:max-w-3xl sm:rounded-3xl">
-        <div className="flex items-center justify-between border-b px-5 py-3.5">
-          <h2 className="text-base font-bold text-[#101828]">Choose Location on Map</h2>
-          <button type="button" onClick={onCancel} aria-label="Close map" className="rounded-lg p-1 text-[#667085] hover:bg-slate-100">
-            <X className="h-5 w-5" />
-          </button>
+    <Sheet open wide title="Choose Location on Map" onClose={onCancel} footer={<><Button variant="secondary" className="flex-1" onClick={onCancel}>Cancel</Button><Button className="flex-1" disabled={!resolved || loading} onClick={() => onConfirm(resolved)}>Confirm Location</Button></>}>
+      <RideMap label="Choose a place" className="h-[46dvh] sm:h-[52vh]" canExpand={false} onTap={resolve} onLocate={(p) => resolve(p.latitude, p.longitude)}
+        markers={[{ ...coords, kind: 'place', label: 'Chosen place. Drag to move.', draggable: true, onMove: resolve }]} />
+      <div className="mt-3 flex items-start justify-between gap-3">
+        <div aria-live="polite" className="min-w-0 text-sm">
+          {error ? <p role="alert" className="text-rose-700">{error}</p> : loading ? <p className="text-slate-600">Finding the address…</p>
+            : resolved ? <p className="font-semibold text-ink">{resolved.formattedAddress}</p> : <p className="text-slate-600">Tap the map or drag the pin.</p>}
         </div>
-
-        <div className="relative flex-1">
-          <MapContainer center={coords} zoom={13} className="h-full w-full">
-            <RideMapTiles />
-            <MapClickHandler onPickCoords={resolveCoords} />
-            <Marker
-              position={coords}
-              icon={pin}
-              title="Chosen place"
-              draggable
-              eventHandlers={{
-                dragend(e) {
-                  const p = e.target.getLatLng();
-                  resolveCoords(p.lat, p.lng);
-                },
-              }}
-            />
-          </MapContainer>
-          <button
-            type="button"
-            onClick={handleLocateMe}
-            className="absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-ink shadow-md hover:bg-slate-50"
-          >
-            <LocateFixed className="h-4 w-4 text-action-700" /> Locate Me
-          </button>
-        </div>
-
-        <div className="border-t bg-white p-4">
-          <div className="text-xs text-[#667085]">
-            {loading ? 'Resolving address...' : resolved ? (
-              <strong className="text-[#101828]">{resolved.formattedAddress}</strong>
-            ) : 'Click on the map or drag the marker to select a location.'}
-          </div>
-          {error ? <p className="mt-1 text-xs text-red-600">{error}</p> : null}
-          <div className="mt-3 flex gap-3">
-            <button type="button" onClick={onCancel} className="flex-1 rounded-xl border border-slate-300 py-2.5 text-sm font-semibold text-[#101828]">
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={!resolved || loading}
-              onClick={() => onConfirm(resolved)}
-              className="flex-1 rounded-xl bg-action-700 py-2.5 text-sm font-bold text-white disabled:opacity-50"
-            >
-              Confirm Location
-            </button>
-          </div>
-        </div>
+        <Button variant="secondary" small icon={LocateFixed} onClick={locate}>Locate Me</Button>
       </div>
-    </div>
+    </Sheet>
   );
 }

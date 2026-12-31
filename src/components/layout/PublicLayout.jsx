@@ -1,6 +1,7 @@
 import { isRideMateEnabled } from '../../services/rideFeatureFlag';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import LoadingState from '../common/LoadingState';
 import { Menu, TrainFront, X } from 'lucide-react';
 import logo from '../../assets/logo.png';
 import { useAuth } from '../../hooks/useAuth';
@@ -182,7 +183,7 @@ export default function PublicLayout() {
       </header>
 
       <main className="flex-1">
-        <Outlet />
+        <Suspense fallback={<div className="min-h-[70vh]"><LoadingState label="Loading..." /></div>}><Outlet /></Suspense>
       </main>
 
       <footer className="on-dark bg-ink text-slate-300">

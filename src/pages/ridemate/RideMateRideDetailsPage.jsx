@@ -1,154 +1,79 @@
-import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
-import { Calendar, Clock, MapPin, ShieldCheck, Users } from 'lucide-react';
-import RideMateLayout from '../../components/ridemate/RideMateLayout';
-import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
+import { Suspense, lazy, useCallback } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
+import { CarFront, ShieldCheck } from 'lucide-react';
 import RideBookingForm from '../../components/ridemate/RideBookingForm';
-import RideRouteMap from '../../components/ridemate/RideRouteMap';
-import { getDevPreviewRides, isDevPreviewActive } from '../../services/rideDevPreview';
-import { TWO_WHEELER_TYPES } from '../../services/rideVehicleService';
+import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
+import RideStatusBadge from '../../components/ridemate/RideStatusBadge';
+import { Button, Card, Empty, Notice, PageTitle, Person, RouteLine, Skeleton, useLoad } from '../../components/ridemate/ui';
 import { getRideDetails } from '../../services/rideService';
-import { LUGGAGE_LABELS } from '../../utils/rideFormat';
+import { LUGGAGE_LABELS, formatClock, formatDay, formatDuration, isTwoWheeler } from '../../utils/rideFormat';
+
+const RideRouteMap = lazy(() => import('../../components/ridemate/RideRouteMap'));
 
 export default function RideMateRideDetailsPage() {
   const { rideId } = useParams();
   const { state: search } = useLocation();
-  const previewMode = isDevPreviewActive();
-  const [ride, setRide] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { loading, data: ride, error, reload } = useLoad(useCallback(() => getRideDetails(rideId), [rideId]));
+  const back = { to: '/customer/ridemate/find', label: 'Find a ride' };
 
-  useEffect(() => {
-    setLoading(true);
-    setError('');
-    if (previewMode) {
-      const found = getDevPreviewRides().find((r) => r.ride_id === rideId) || null;
-      if (!found) setError('Ride not found or unavailable.');
-      else setRide(found);
-      setLoading(false);
-      return;
-    }
-    getRideDetails(rideId).then(({ data, error: rpcErr }) => {
-      setLoading(false);
-      if (rpcErr || !data) setError(rpcErr || 'Ride not found or unavailable.');
-      else setRide(data);
-    });
-  }, [rideId, previewMode]);
-
-  if (loading) {
-    return (
-      <RideMateLayout previewMode={previewMode}>
-        <div className="h-64 animate-pulse rounded-3xl border border-slate-200 bg-white p-6" />
-      </RideMateLayout>
-    );
-  }
-
+  if (loading) return <Skeleton n={2} className="h-56" />;
   if (error || !ride) {
-    return (
-      <RideMateLayout previewMode={previewMode}>
-        <div className="mx-auto max-w-xl rounded-3xl border border-rose-200 bg-white p-8 text-center shadow-sm">
-          <h1 className="text-xl font-bold text-[#101828]">Ride Unavailable</h1>
-          <p className="mt-2 text-sm text-[#667085]">{error || 'This ride is no longer available.'}</p>
-          <Link to={previewMode ? '/customer/ridemate/find?preview=1' : '/customer/ridemate/find'} className="mt-5 inline-block rounded-xl bg-action-700 px-5 py-2.5 text-sm font-bold text-white">
-            Back to Search
-          </Link>
-        </div>
-      </RideMateLayout>
-    );
+    return <Empty icon={CarFront} title="Ride Unavailable" text={error || 'This ride is full, cancelled or already over.'} action={<><Button to={back.to}>Back to search</Button><Button variant="secondary" onClick={reload}>Try again</Button></>} />;
   }
-
-  const isUnavailable = ride.status === 'cancelled' || ride.status === 'expired' || (ride.remaining_seats === 0 && !search?.pickup);
+  const status = String(ride.status).toUpperCase();
+  const closed = ['CANCELLED', 'EXPIRED', 'COMPLETED', 'IN_PROGRESS'].includes(status) || (ride.remaining_seats === 0 && !search?.pickup);
+  const twoWheeler = isTwoWheeler(ride.vehicle_type);
+  const facts = [
+    ['Vehicle', `${ride.vehicle_colour ?? ''} ${ride.manufacturer} ${ride.model}`.trim()], ['Number plate', ride.masked_registration], ['Luggage', LUGGAGE_LABELS[ride.luggage_allowance] ?? 'Ask the driver'],
+    twoWheeler ? ['Helmet', ride.helmet_available ? 'The driver brings one' : 'Bring your own'] : ['AC', ride.ac_available ? 'Yes' : 'No'],
+    ['Smoking', ride.smoking_allowed ? 'Allowed' : 'Not allowed'], ['Pets', ride.pets_allowed ? 'Allowed' : 'Not allowed'],
+  ];
 
   return (
-    <RideMateLayout previewMode={previewMode}>
-      <div className="mb-4">
-        <Link to={previewMode ? '/customer/ridemate/find?preview=1' : '/customer/ridemate/find'} className="text-xs font-bold text-ink hover:underline">
-          &larr; Back to Find a Ride
-        </Link>
-      </div>
+    <>
+      <PageTitle back={back} title={`${formatDay(ride.departure_at)}, ${formatClock(ride.departure_at)}`} text={`Ride ${ride.ride_reference}`} action={status !== 'PUBLISHED' ? <RideStatusBadge status={status} /> : null} />
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <Card className="lg:col-span-7">
+          <RouteLine from={ride.pickup_name} to={ride.destination_name} stops={ride.stops} fromTime={formatClock(ride.departure_at)} toTime={formatClock(ride.estimated_arrival_at)} />
+          <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-slate-200 pt-4 text-sm">
+            <div><dt className="text-slate-600">Distance</dt><dd className="font-semibold text-ink">{ride.distance_km ? `${ride.distance_km} km` : '—'}</dd></div>
+            <div><dt className="text-slate-600">Duration</dt><dd className="font-semibold text-ink">{ride.duration_minutes ? formatDuration(ride.duration_minutes * 60) : '—'}</dd></div>
+            <div><dt className="text-slate-600">Seats left</dt><dd className="font-semibold text-ink">{ride.remaining_seats ?? 0}</dd></div>
+          </dl>
+        </Card>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">
-                {ride.driver_initials || 'DR'}
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-lg font-bold text-[#101828]">{ride.driver_name || 'Verified Member'}</h1>
-                  {ride.driver_verified ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ShieldCheck className="h-3 w-3" /> Verified</span> : null}
-                </div>
-                <div className="font-mono text-xs text-[#667085]">{ride.ride_reference}</div>
-                {ride.driver_completed_rides != null ? <div className="text-xs text-[#667085]">{ride.driver_rating ? `${ride.driver_rating} ★ (${ride.driver_review_count}) · ` : 'No ratings yet · '}{ride.driver_completed_rides} completed ride{ride.driver_completed_rides === 1 ? '' : 's'}</div> : null}
-              </div>
-            </div>
-            {ride.status !== 'published' ? (
-              <span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold uppercase text-rose-700">{ride.status}</span>
-            ) : null}
-          </div>
-
-          <div className="space-y-2 rounded-2xl bg-slate-50 p-4 text-xs">
-            <div className="flex items-center gap-2 font-bold text-[#101828]"><MapPin className="h-4 w-4 text-action-700" /> {ride.pickup_name} {ride.pickup_area ? `(${ride.pickup_area})` : ''}</div>
-            {ride.stops?.length ? <div className="pl-6 text-[#667085]">Stops: {ride.stops.join(' • ')}</div> : null}
-            <div className="flex items-center gap-2 font-bold text-[#101828]"><MapPin className="h-4 w-4 text-[#12B76A]" /> {ride.destination_name} {ride.destination_area ? `(${ride.destination_area})` : ''}</div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 p-3">
-              <div className="flex items-center gap-1 text-[#667085]"><Calendar className="h-3.5 w-3.5" /> Departure</div>
-              <div className="mt-1 font-bold text-[#101828]">
-                {new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(ride.departure_at))} IST
-              </div>
-            </div>
-            <div className="rounded-xl border border-slate-200 p-3">
-              <div className="flex items-center gap-1 text-[#667085]"><Clock className="h-3.5 w-3.5" /> Published Estimate</div>
-              <div className="mt-1 font-bold text-[#101828]">{ride.distance_km ? `${ride.distance_km} km • ` : ''}{ride.duration_minutes ? `${ride.duration_minutes} mins` : '—'}</div>
-            </div>
-            <div className="rounded-xl border border-slate-200 p-3">
-              <div className="flex items-center gap-1 text-[#667085]"><Users className="h-3.5 w-3.5" /> Available Seats</div>
-              <div className="mt-1 font-bold text-[#101828]">{ride.remaining_seats ?? 0}</div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4 rounded-2xl border border-slate-200 p-4 text-xs">
-            <VehicleCardArtwork type={ride.vehicle_type} />
-            <div className="space-y-1">
-              <div className="text-sm font-bold text-[#101828]">{ride.manufacturer} {ride.model} ({ride.vehicle_colour})</div>
-              <div>Registration: <strong className="whitespace-nowrap font-mono text-[#101828]">{ride.masked_registration || 'Masked'}</strong></div>
-              <div>Luggage: <strong>{LUGGAGE_LABELS[ride.luggage_allowance] || ride.luggage_allowance || 'Standard'}</strong> &bull; Visibility: <strong>{ride.visibility === 'COLLEGE_ONLY' ? 'College Only' : 'Public'}</strong></div>
-              {ride.helmet_available != null && TWO_WHEELER_TYPES.includes(ride.vehicle_type) ? <div>Helmet: <strong>{ride.helmet_available ? 'Spare helmet available' : 'Bring your own helmet'}</strong></div> : null}
-            </div>
-          </div>
-
-          {ride.smoking_allowed != null ? (
-            <p className="text-xs text-[#667085]">
-              {ride.ac_available ? 'AC available' : 'No AC'} &bull; {ride.smoking_allowed ? 'Smoking allowed' : 'No smoking'} &bull; {ride.pets_allowed ? 'Pets allowed' : 'No pets'} &bull; Driver waits up to {ride.waiting_time_minutes} min
-            </p>
-          ) : null}
-          {ride.notes ? <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">{ride.notes}</p> : null}
-
-          {ride.is_owner ? (
-            <Link to="/customer/ridemate/rides?tab=requests" className="btn-primary w-full justify-center">See requests for my rides</Link>
-          ) : previewMode || (isUnavailable && !ride.my_booking_id) ? (
-            <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-slate-200 py-3 text-sm font-bold text-slate-600">
-              {isUnavailable ? 'Ride Unavailable' : 'Request to Join — Sample Ride'}
-            </button>
-          ) : <RideBookingForm ride={ride} initial={search || {}} />}
+        <div className="lg:sticky lg:top-24 lg:col-span-5 lg:col-start-8 lg:row-span-4 lg:row-start-1">
+          {ride.is_owner ? <Card title="This is your ride" text="See who has asked for a seat, or change the ride."><div className="flex flex-wrap gap-3"><Button to="/customer/ridemate/rides?tab=requests">Seat requests</Button><Button variant="secondary" to="/customer/ridemate/rides?tab=offered">Manage ride</Button></div></Card>
+            : closed && !ride.my_booking_id ? <Notice tone="amber" title={ride.remaining_seats === 0 && status === 'PUBLISHED' ? 'This ride is full' : 'You cannot book this ride any more'} action={<Button to={back.to} small variant="dark">Find another ride</Button>} />
+              : <RideBookingForm ride={ride} initial={search || {}} />}
         </div>
 
-        <div className="space-y-2 lg:col-span-5">
-          {ride.pickup_lat && ride.dest_lat ? (
-            <>
-              <RideRouteMap
-                pickup={{ latitude: ride.pickup_lat, longitude: ride.pickup_lon, displayName: ride.pickup_name }}
-                destination={{ latitude: ride.dest_lat, longitude: ride.dest_lon, displayName: ride.destination_name }}
-              />
-              <p className="text-[11px] text-[#667085]">Approximate privacy-safe route preview. Exact pickup coordinates are shared only after confirmation.</p>
-            </>
-          ) : null}
-        </div>
+        <Card title="Driver" className="lg:col-span-7">
+          <Person person={ride.driver ?? { name: ride.driver_name, verified: ride.driver_verified, rating: ride.driver_rating, review_count: ride.driver_review_count, completed_rides: ride.driver_completed_rides }} />
+          {ride.notes ? <blockquote className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700">{ride.notes}</blockquote> : null}
+        </Card>
+
+        <Card title="Vehicle and rules" className="lg:col-span-7">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+            <VehicleCardArtwork type={ride.vehicle_type} className="h-16 w-auto" />
+            <dl className="grid min-w-[240px] flex-1 grid-cols-2 gap-3 text-sm">{facts.map(([k, v]) => <div key={k}><dt className="text-slate-600">{k}</dt><dd className="font-semibold text-ink">{v}</dd></div>)}</dl>
+          </div>
+          <ul className="mt-4 space-y-2 border-t border-slate-200 pt-4 text-sm text-slate-700">
+            <li>The driver waits up to {ride.waiting_time_minutes ?? 10} minutes at the pickup. After that you can be marked as not present.</li>
+            <li>You can cancel until the ride starts. The driver sees your reason.</li>
+            <li className="flex gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />The full number plate appears after confirmation. Give your 6-digit start code only when you are at the right vehicle.</li>
+          </ul>
+        </Card>
+
+        {ride.pickup_lat && ride.dest_lat ? (
+          <div className="lg:col-span-7">
+            <Suspense fallback={<Skeleton n={1} className="h-72" />}>
+              <RideRouteMap pickup={{ latitude: ride.pickup_lat, longitude: ride.pickup_lon, displayName: ride.pickup_name }} destination={{ latitude: ride.dest_lat, longitude: ride.dest_lon, displayName: ride.destination_name }} summary={false} />
+            </Suspense>
+            <p className="mt-2 text-sm text-slate-600">The start and end are shown to about 1 km. Exact points are shared after confirmation.</p>
+          </div>
+        ) : null}
       </div>
-    </RideMateLayout>
+    </>
   );
 }

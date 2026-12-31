@@ -48,8 +48,9 @@ Deno.serve(withCors(async (req) => {
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
   const { data: reviewers } = await admin.from("ride_reviewers").select("user_id").eq("is_active", true).is("revoked_at", null).limit(1);
   if (!reviewers?.length) return Response.json({ error: "Document review is paused" }, { status: 503 });
+  // A rejected member must be able to send a corrected document; a suspended one must not.
   const { data: member } = await userClient.from('ride_members').select('user_id')
-    .eq('user_id', user.id).in('membership_status', ['active', 'pending']).maybeSingle();
+    .eq('user_id', user.id).in('membership_status', ['active', 'pending', 'rejected']).maybeSingle();
   if (!member) return Response.json({ error: 'Membership required' }, { status: 403 });
 
   const form = await req.formData();

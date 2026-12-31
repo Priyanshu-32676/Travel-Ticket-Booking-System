@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Bike, Car, CheckCircle2, Compass, Users, X } from 'lucide-react';
 import ridemateHero from '../../assets/ridemate-hero.webp';
+import ridemateHeroSmall from '../../assets/ridemate-hero-small.webp';
 
 export default function RideMatePromoBanner() {
   const [modalOpen, setModalOpen] = useState(false);
@@ -10,7 +11,7 @@ export default function RideMatePromoBanner() {
   return (
     <section id="ridemate-promo" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
       <div className="on-dark relative overflow-hidden rounded-2xl bg-ink text-white">
-        <div className="grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:py-12 lg:pl-14">
+        <div className="grid grid-cols-1 items-center gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:py-12 lg:pl-14">
           <div className="lg:col-span-6">
             <p className="font-semibold text-slate-300">
               YatraSetu RideMate &middot; {isRideMateEnabled() ? 'Beta' : 'Coming Soon'}
@@ -21,7 +22,7 @@ export default function RideMatePromoBanner() {
             <p className="mt-4 max-w-lg text-lg leading-relaxed text-slate-300">
               Find people travelling your way, share empty seats and make everyday journeys more convenient.
             </p>
-            <ul className="mt-6 grid gap-x-6 gap-y-3 text-slate-200 sm:grid-cols-2">
+            <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-3 text-slate-200 sm:grid-cols-2">
               <li className="flex items-center gap-2.5"><Compass className="h-5 w-5 shrink-0 text-glow" aria-hidden="true" /> Find a Ride</li>
               <li className="flex items-center gap-2.5"><Car className="h-5 w-5 shrink-0 text-glow" aria-hidden="true" /> Offer a Ride</li>
               <li className="flex items-center gap-2.5"><Users className="h-5 w-5 shrink-0 text-glow" aria-hidden="true" /> Community-based travel</li>
@@ -38,6 +39,10 @@ export default function RideMatePromoBanner() {
           <div className="flex justify-center lg:col-span-6">
             <img
               src={ridemateHero}
+              srcSet={`${ridemateHeroSmall} 640w, ${ridemateHero} 1120w`}
+              sizes="(min-width: 640px) 560px, 90vw"
+              width="1120"
+              height="747"
               alt="YatraSetu RideMate motorcycle and car ride sharing illustration"
               loading="lazy"
               className="h-auto w-full max-w-[560px]"

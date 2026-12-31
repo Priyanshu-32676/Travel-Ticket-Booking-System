@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import RideBookingForm from '../components/ridemate/RideBookingForm';
+import { AskHost } from '../components/ridemate/ui';
 import RidePaymentPanel from '../components/ridemate/RidePaymentPanel';
 import { RidePaymentsPanel } from '../components/ridemate/RideAdminPanels';
 import { maxContributionRupees, payRideShare } from '../services/ridePaymentService';
@@ -72,12 +73,16 @@ describe('booking page', () => {
 });
 
 describe('seat request', () => {
-  const form = () => render(<MemoryRouter><RideBookingForm ride={{ id: 'r1', vehicle_type: 'sedan', remaining_seats: 3 }} initial={{ requiredSeats: 2 }} /></MemoryRouter>);
+  const form = () => render(<MemoryRouter><RideBookingForm ride={{ id: 'r1', vehicle_type: 'sedan', remaining_seats: 3 }} initial={{ requiredSeats: 2, pickup: { displayName: 'A', latitude: 16.5, longitude: 80.6 }, destination: { displayName: 'B', latitude: 17.2, longitude: 79.2 } }} /></MemoryRouter>);
   it('shows the most a passenger can be asked to pay before they book', async () => {
     bookings.getRideFlags.mockResolvedValue({ bookings_enabled: true });
     rpc({ get_ride_contributions: { r1: 20000 } });
     form();
-    await screen.findByText('Petrol and toll share: at most ₹400');
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText('Petrol and toll share')).toBeInTheDocument();
+    expect(screen.getByText('At most ₹400')).toBeInTheDocument();
+    expect(bookings.requestRideBooking).not.toHaveBeenCalled();
   });
   it('does not allow booking when the cost could not be loaded', async () => {
     bookings.getRideFlags.mockResolvedValue({ bookings_enabled: true });
@@ -90,9 +95,11 @@ describe('seat request', () => {
 
 it('admin records a payout with the amount and UPI ID shown on screen', async () => {
   rpc({ get_ride_admin_payments: [{ id: 'p1', state: 'payout_due', amount_paise: 25000, payable_paise: 25000, refunded_paise: 0, payout_upi: 'dev@okbank', payout_name: 'Dev', booking_reference: 'RB-1', driver: 'Dev', passenger: 'Anita' }] });
-  vi.spyOn(window, 'prompt').mockReturnValue('412345678901');
-  render(<RidePaymentsPanel />);
+  render(<><RidePaymentsPanel /><AskHost /></>);
   fireEvent.click(await screen.findByRole('button', { name: 'Record payout' }));
-  expect(window.prompt.mock.calls[0][0]).toContain('₹250 to dev@okbank');
+  const box = await screen.findByRole('dialog');
+  expect(box).toHaveTextContent('₹250 to dev@okbank');
+  fireEvent.change(within(box).getByRole('textbox'), { target: { value: '412345678901' } });
+  fireEvent.click(within(box).getByRole('button', { name: 'Record payout' }));
   await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('mark_ride_payout_done', { p_payment_id: 'p1', p_utr: '412345678901', p_paise: 25000, p_upi: 'dev@okbank' }));
 });
