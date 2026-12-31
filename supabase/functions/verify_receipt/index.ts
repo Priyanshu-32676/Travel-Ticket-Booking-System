@@ -21,7 +21,7 @@ Deno.serve(withCors(async req => {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return json({error:'INVALID_INPUT'},400);
   const token = String(body.token || '').trim();
   const hash = body.pdf_hash == null ? null : String(body.pdf_hash);
-  if (!/^(?:[a-f0-9]{64}|YST-RCP-[0-9]{4}-[0-9]{6,})$/.test(token) || (hash !== null && !/^[a-f0-9]{64}$/.test(hash)))
+  if (!/^(?:[a-f0-9]{64}|YST-RCP-[0-9]{4}(?:[0-9]{4})?-[0-9]{6,})$/.test(token) || (hash !== null && !/^[a-f0-9]{64}$/.test(hash)))
     return json({error:'INVALID_INPUT'},400);
   const admin = createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const ip = (req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'unknown').split(',')[0].trim();
@@ -32,16 +32,28 @@ Deno.serve(withCors(async req => {
   const { data: allowed, error: rateError } = await admin.rpc('receipt_verify_rate',{p_bucket:bucket});
   if (rateError) return json({error:'VERIFICATION_UNAVAILABLE'},503);
   if (!allowed) return json({error:'RATE_LIMITED'},429);
-  if (token.startsWith('YST-RCP-')) {
+  const numberLookup = token.startsWith('YST-RCP-');
+  const { data: row, error } = await admin.from('signed_receipt_documents')
+    .select('id,receipt_number,document_type,verification_token,verified_reference,amount_paise,currency,signed_at,key_id,pdf_hash,signature,state,schema_version')
+    .eq(numberLookup ? 'receipt_number' : 'verification_token',token).in('state',['issued','revoked','superseded']).maybeSingle();
+  if (error) return json({error:'VERIFICATION_UNAVAILABLE'},503);
+  if (!row && numberLookup) {
     const { data, error } = await admin.from('payment_receipts').select('receipt_number,generation_state')
       .eq('receipt_number',token).maybeSingle();
     if (error) return json({error:'VERIFICATION_UNAVAILABLE'},503);
-    return json({state:data?.generation_state === 'ready' ? 'legacy_unsigned' : 'not_found'});
+    if (!data) return json({state:'not_found'});
+    const {data:job,error:jobError} = await admin.from('payment_receipts').select('id').eq('receipt_number',token).maybeSingle();
+    if (jobError) return json({error:'VERIFICATION_UNAVAILABLE'},503);
+    const {data:replacement,error:replacementError} = await admin.from('historical_receipt_jobs')
+      .select('document_id').eq('original_receipt_id',job?.id || '').maybeSingle();
+    if (replacementError) return json({error:'VERIFICATION_UNAVAILABLE'},503);
+    if (replacement?.document_id) {
+      const {data:doc,error:docError} = await admin.from('signed_receipt_documents').select('state').eq('id',replacement.document_id).maybeSingle();
+      if (docError) return json({error:'VERIFICATION_UNAVAILABLE'},503);
+      if (doc?.state === 'issued') return json({state:'superseded'});
+    }
+    return json({state:data.generation_state === 'ready' || data.generation_state === null ? 'legacy_unsigned' : 'not_found'});
   }
-  const { data: row, error } = await admin.from('signed_receipt_documents')
-    .select('id,receipt_number,document_type,verification_token,verified_reference,amount_paise,currency,signed_at,key_id,pdf_hash,signature,state,schema_version')
-    .eq('verification_token',token).in('state',['issued','revoked','superseded']).maybeSingle();
-  if (error) return json({error:'VERIFICATION_UNAVAILABLE'},503);
   if (!row) return json({state:'not_found'});
   const { data: key, error: keyError } = await admin.from('receipt_signing_keys').select('public_spki').eq('key_id',row.key_id).maybeSingle();
   if (keyError) return json({error:'VERIFICATION_UNAVAILABLE'},503);

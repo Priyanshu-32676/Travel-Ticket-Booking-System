@@ -149,9 +149,15 @@ Deno.serve(withCors(async (req) => {
         .select('file_path,payments!inner(booking_id,customer_id)')
         .eq('id', ev.event_reference).eq('generation_state', 'ready').maybeSingle();
       const owner = receipt?.payments as unknown as { booking_id: string; customer_id: string } | null;
-      const valid = receipt?.file_path && owner?.booking_id === ev.booking_id && owner?.customer_id === ev.recipient_user_id;
+      const valid = receipt && owner?.booking_id === ev.booking_id && owner?.customer_id === ev.recipient_user_id;
+      const { data: signed, error: signedError } = valid
+        ? await adminClient.from('signed_receipt_documents').select('file_path')
+          .eq('payment_receipt_id', ev.event_reference).eq('state', 'issued').maybeSingle()
+        : { data: null, error: null };
+      const path = signed?.file_path || receipt?.file_path;
       const { data: blob, error: downloadError } = valid
-        ? await adminClient.storage.from('payment-receipts').download(receipt.file_path)
+        && path && !signedError && (signed?.file_path || !path.startsWith('signed/'))
+        ? await adminClient.storage.from('payment-receipts').download(path)
         : { data: null, error: true };
       if (downloadError || !blob || blob.size > MAX_ATTACHMENT_BYTES) {
         await updateOutboxRow(adminClient, ev.id, {

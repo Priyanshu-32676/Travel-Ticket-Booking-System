@@ -30,17 +30,21 @@ Deno.serve(withCors(async (req) => {
 
   if (receipt_id) {
     const { data, error } = await userClient.from('payment_receipts').select('file_path,generation_state,receipt_number').eq('id', receipt_id).single();
-    if (error || !data?.file_path || (data.generation_state && data.generation_state !== 'ready')) return new Response(JSON.stringify({ error: 'UNAUTHORIZED_OR_NOT_FOUND' }), { status: 403 });
+    if (error || !data) return new Response(JSON.stringify({ error: 'UNAUTHORIZED_OR_NOT_FOUND' }), { status: 403 });
     bucket = 'payment-receipts';
     filePath = data.file_path;
     if (data.receipt_number) downloadName = 'YatraSetu-Receipt-' + data.receipt_number + '.pdf';
-    if (filePath.startsWith('signed/')) {
+    {
       const service = createClient(supabaseUrl, serviceKey);
       const {data:doc,error:docError} = await service.from('signed_receipt_documents')
         .select('file_path,receipt_number').eq('payment_receipt_id',receipt_id).eq('state','issued').maybeSingle();
-      if (docError || !doc?.file_path) return new Response(JSON.stringify({error:'DOCUMENT_INACTIVE'}),{status:403});
-      filePath = doc.file_path;
-      downloadName = 'YatraSetu-Receipt-' + doc.receipt_number + '.pdf';
+      if (docError) return new Response(JSON.stringify({error:'DOCUMENT_LOOKUP_FAILED'}),{status:503});
+      if (doc?.file_path) {
+        filePath = doc.file_path;
+        downloadName = 'YatraSetu-Receipt-' + doc.receipt_number + '.pdf';
+      } else if (!filePath || filePath.startsWith('signed/') || (data.generation_state && data.generation_state !== 'ready')) {
+        return new Response(JSON.stringify({error:'DOCUMENT_INACTIVE'}),{status:403});
+      }
     }
   } else if (ticket_id) {
     const { data, error } = await userClient.from('tickets').select('file_path').eq('id', ticket_id).single();
