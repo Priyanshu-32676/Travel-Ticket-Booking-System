@@ -10,6 +10,7 @@ import { AskHost } from '../components/ridemate/ui';
 import { getRideContributions } from '../services/ridePaymentService';
 import { RIDES } from './support/rideSamples';
 import * as rideService from '../services/rideService';
+import { getRideFlags } from '../services/rideBookingService';
 
 const PICKUP_KL = {
   displayName: 'KL University, Vaddeswaram',
@@ -44,6 +45,7 @@ vi.mock('../components/ridemate/RideLocationSelector', () => ({
 }));
 
 vi.mock('../services/ridePaymentService', async (importOriginal) => ({ ...(await importOriginal()), getRideContributions: vi.fn() }));
+vi.mock('../services/rideBookingService', async (importOriginal) => ({ ...(await importOriginal()), getRideFlags: vi.fn() }));
 vi.mock('../components/ridemate/RideMap', () => ({ default: ({ vehicles }) => <div data-testid="map">{vehicles.map((v) => <button key={v.id} type="button" onClick={v.onSelect}>{v.label}</button>)}</div> }));
 
 vi.mock('../services/rideService', async (importOriginal) => {
@@ -83,6 +85,7 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
     vi.clearAllMocks();
     mockUser = { id: 'user-1', college_verified: true };
     vi.mocked(getRideContributions).mockResolvedValue({});
+    vi.mocked(getRideFlags).mockResolvedValue({ bookings_enabled: false });
     vi.mocked(rideService.getMyRideInvites).mockResolvedValue({ data: [], error: null });
     vi.mocked(rideService.getMatchingRides).mockResolvedValue({ data: [], error: null });
     vi.mocked(rideService.getMyPassengerRideRequests).mockResolvedValue({ data: [], error: null });

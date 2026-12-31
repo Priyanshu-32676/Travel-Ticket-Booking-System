@@ -7,7 +7,7 @@ const encoder = new TextEncoder();
 export const decode64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 export const encode64 = (b: Uint8Array) => btoa(Array.from(b, c => String.fromCharCode(c)).join(''));
 export async function sha256(bytes: Uint8Array) {
-  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes))), n => n.toString(16).padStart(2, '0')).join('');
 }
 export function signingPayload(r: SigningRecord) {
   const amount = Number(r.amount_paise);

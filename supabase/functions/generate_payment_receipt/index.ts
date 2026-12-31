@@ -32,9 +32,12 @@ Deno.serve(async req => {
       try {
         const { data: payment, error: paymentError } = await admin.from('payments')
           .select('status,gateway_provider,utr_number,amount,currency').eq('id',row.payment_id).single();
-        if (paymentError || payment?.status !== 'verified' ||
-          (row.document_type === 'payment' && !row.legacy_reissue && payment.gateway_provider !== 'razorpay')) throw new Error('INVALID_PAYMENT');
-        if (row.legacy_reissue) {
+        const {data:historical,error:historyError} = await admin.from('historical_receipt_jobs')
+          .select('document_id').eq('document_id',row.id).maybeSingle();
+        if (historyError || paymentError || payment?.status !== 'verified' ||
+          (row.document_type === 'payment' && !row.legacy_reissue && !historical && payment.gateway_provider !== 'razorpay')) throw new Error('INVALID_PAYMENT');
+        if (row.legacy_reissue || historical) {
+          if (!/^pay_[A-Za-z0-9]+$/.test(payment.utr_number || '')) throw new Error('INVALID_PAYMENT');
           const captured = await razorpay('payments/' + payment.utr_number);
           if (captured.id !== payment.utr_number || captured.captured !== true ||
             !['captured','refunded'].includes(captured.status) || captured.amount !== Math.round(Number(payment.amount)*100) ||
