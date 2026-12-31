@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ExternalLink, FileText, Phone } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideAdminConduct from './RideAdminConduct';
+import RideAdminErase from './RideAdminErase';
 import { ReviewBadge, sayAction } from './RideAdminList';
 import { MEMBER_CATEGORY } from './RideDetailsForm';
 import { Badge, Button, CheckRow, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
@@ -189,6 +190,7 @@ export default function RideAdminMember({ userId, documentId, onClose, onChange 
           <RideAdminConduct member={m} onChange={() => { reload(); onChange(); }} />
           {m.history.length ? <section><h3 className="font-semibold text-ink">History</h3><ul className="mt-2 space-y-2 text-sm">{m.history.map((h) => <li key={`${h.action}${h.item}${h.created_at}`} className="flex flex-wrap justify-between gap-x-4"><span className="text-ink">{sayAction(h.action)}{h.item ? ` (${(ITEMS[h.item]?.label ?? formatDocCategory(h.item)).toLowerCase()})` : ''}{h.previous_status && h.new_status && h.previous_status !== h.new_status ? <span className="text-slate-600"> {sayAction(h.previous_status).toLowerCase()} → {sayAction(h.new_status).toLowerCase()}</span> : null}{h.reason ? <span className="text-slate-600">: {h.reason}</span> : null}</span><span className="text-slate-600">{h.actor ?? 'System'}, {formatRideTime(h.created_at)}</span></li>)}</ul></section> : null}
           {m.status === 'suspended' ? <Button variant="secondary" busy={busy} onClick={bringBack}>Bring member back</Button> : null}
+          <RideAdminErase userId={m.user_id} name={m.name} onDone={() => { reload(); onChange(); }} />
         </div>
       )}
     </Sheet>

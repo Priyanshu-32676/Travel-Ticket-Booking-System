@@ -68,7 +68,8 @@ Ticket payments for trains, buses and flights are separate and not affected.
 - [ ] All 32 policies reviewed by the lawyer, every [bracket] filled in, approved by you
 - [ ] Limit of liability, court city and applicable law decided with the lawyer
 - [ ] Privacy notice, storage country, contact person and retention periods decided
-- [ ] Plan for a data leak, and a contact for security reports
+- [ ] Plan for a data leak: written ([INCIDENT_RESPONSE.md](INCIDENT_RESPONSE.md)), a lawyer has to read it. Contact for security reports: to be named
+- [ ] Open data questions answered by a lawyer: [PRIVACY_AND_RETENTION.md](PRIVACY_AND_RETENTION.md)
 - [ ] Razorpay: written approval for this exact flow of money
 - [ ] Tax adviser: GST, invoices, commission, and the ₹2 fee
 - [ ] Fraud assistance: budget from your own money, who checks, who approves, who pays

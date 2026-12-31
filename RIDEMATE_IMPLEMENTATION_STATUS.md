@@ -1,6 +1,6 @@
 # RideMate implementation status
 
-Last updated: 31 December 2026 (IST). Branch: `main`. Describes Phase 5, the central settings and the automatic fare.
+Last updated: 31 December 2026 (IST). Branch: `main`. Describes everything up to Phase 8 (security).
 
 ## What is switched on
 
@@ -201,6 +201,27 @@ Faults found and repaired in Phase 7:
 4. TalkBack and VoiceOver.
 5. A first back-up of the real database, and one practice of the recovery.
 
+## Phase 8: security before the launch
+
+Details: [SECURITY.md](SECURITY.md), [checklist before launch](docs/ridemate/PRE_LAUNCH_SECURITY_CHECKLIST.md), [incidents](docs/ridemate/INCIDENT_RESPONSE.md), [privacy and retention](docs/ridemate/PRIVACY_AND_RETENTION.md), [back-ups](docs/ridemate/RECOVERY.md).
+
+| Part | Result |
+| --- | --- |
+| Website | Security headers and a content policy, checked on the live address |
+| Database | Unneeded rights of visitors and members removed on the whole platform. `20270124090000`, `20270125090000`, `20270126090000` |
+| Administrators | Authenticator app, 10 recovery codes, "confirm that it is you" before money, rights and settings. The rule for everybody is **off** until the owner has set up an app |
+| Sensitive values | UPI IDs and licence numbers sealed one by one (AES-256-GCM), keys in the Supabase Vault, change of the key built and tested |
+| Files | Camera data removed, dangerous PDFs refused, permission checked before a file is stored |
+| Misuse | Daily limits for each account and action |
+| Watching | System health shows security numbers, warns at 70, 85 and 95 % of each measurable limit, and tells an administrator about a sign-in from a new browser |
+| Own data | A member downloads it or asks for its deletion; a Super Admin deletes it with a plan first |
+| Back-up | `scripts/backup.mjs`: one encrypted file, read back, loaded into an empty private database, everything compared. **Not yet made of the real project** |
+| GitHub | Actions pinned, CodeQL, Dependabot, no production secrets in CI |
+
+Found: nothing critical or high. One of medium weight (a file was stored before the permission of the staff member was checked) and several of low weight, all repaired. No outside penetration test was done, and passing tests do not prove that nothing is left.
+
+Not tested: real phones, a real authenticator app on the live website, a restore into a real Supabase project.
+
 ## Central settings
 
 `20270115090000_ridemate_admin_control.sql` adds the switches, the Super Admin mark and the time of payment. It switches nothing on or off and deletes nothing.
@@ -241,11 +262,11 @@ To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_
 
 | Kind | Check | Result |
 | --- | --- | --- |
-| Stand-in backend | Unit tests (`npm test`) | 232 of 232 |
-| Stand-in backend, real browser | Browser tests (`npm run test:e2e`) | 52 of 52: every screen at 320 to 1440 px, accessibility, journeys |
-| Stand-in services | Edge Functions (Deno) | 67 of 67 |
+| Stand-in backend | Unit tests (`npm test`) | 250 of 250 |
+| Stand-in backend, real browser | Browser tests (`npm run test:e2e`) | 54 of 54: every screen at 320 to 1440 px, accessibility, journeys |
+| Stand-in services | Edge Functions (Deno) | 77 of 77 |
 | Real SQL, in memory | Database tests (`npm run test:db`) | All suites passed, with checks for every new switch, the Super Admin rule and both times of payment |
-| Real PostgreSQL | Parallel booking (`npm run test:db:ridemate:parallel`) | 7 of 7 |
+| Real PostgreSQL | Parallel booking (`npm run test:db:ridemate:parallel`) | 17 of 17 |
 | Private backend with real sign-in, database and storage | `supabase/tests/private/`: upload of fictional documents (20 steps), registration and review in the browser (8 steps), a full ride with complaint, assistance, appeal and withdrawal of the legal basis, a ride with payment, the real sender with 19 e-mails and a browser notice | Passed. Address service and GPS are simulated, and there is no Realtime. |
 | Production | 10 pages at 7 widths after Phase 4; the evidence function refuses visitors; visitors can call only two ride functions | Passed |
 | Real phones | GPS, camera, Realtime chat | **Not done** |
@@ -280,7 +301,7 @@ To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_
 2. Someone who reviews documents and reads safety reports every day. One reviewer is set up. Nobody watches reports round the clock; the app tells people to call 112.
 3. The two-phone test.
 4. A map tile provider.
-5. Back-ups: the free plan makes none. Make one by hand every week, or choose the Pro plan. See `docs/ridemate/RECOVERY.md`.
+5. Back-ups: the free plan makes none. Make one every week with `scripts/backup.mjs`, or choose the Pro plan. See `docs/ridemate/RECOVERY.md`.
 6. How long documents are kept. After that, switch the nightly deleting on.
 7. Payments: the first real payment and payout worked. Check a refund. Before Live is switched on again, replace the placeholder texts by the real documents.
 

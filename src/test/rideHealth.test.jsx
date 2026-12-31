@@ -38,8 +38,8 @@ it('shows no numbers when the server gives none', async () => {
 });
 
 it('has an instruction for every problem that the database can report', () => {
-  const sql = readFileSync('supabase/migrations/20270123090000_ridemate_health.sql', 'utf8');
-  const keys = [...sql.slice(sql.indexOf('ride_health_problems(f JSONB)'), sql.indexOf('CREATE FUNCTION public.get_ride_health')).matchAll(/SELECT '([a-z_]+)', /g)].map((m) => m[1]);
-  expect(keys.length).toBeGreaterThan(14);
+  const sql = readFileSync('supabase/migrations/20270126090000_ridemate_security_watch.sql', 'utf8');
+  const keys = [...sql.slice(sql.indexOf('ride_health_problems(f JSONB)'), sql.indexOf('CREATE OR REPLACE FUNCTION private.watch_ride_health')).matchAll(/(?:SELECT|VALUES|,|^) *\n? *\(?'([a-z]+_[a-z_]+|connections)', (?:'(?:red|amber)'|CASE|\(f#|\(f->|round)/g)].map((m) => m[1]);
+  expect(keys.length).toBeGreaterThan(24);
   expect(keys.filter((k) => !PROBLEMS[k])).toEqual([]);
 });
