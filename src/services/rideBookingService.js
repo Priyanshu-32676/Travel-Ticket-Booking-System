@@ -142,6 +142,8 @@ export const setRideRegions = (r) => rideRpc('set_ride_regions', {
 export const getRideAdminReviews = (offset = 0) => listOf(rideRpc('get_ride_admin_reviews', { p_offset: offset }));
 export const setRideReviewHidden = (id, hidden, reason) => rideRpc('set_ride_review_hidden', { p_review_id: id, p_hidden: hidden, p_reason: reason });
 export const getGeoUsage = () => rideRpc('get_geo_usage');
+export const getRideHealth = () => rideRpc('get_ride_health');
+export const checkRideFunctions = () => rideRpc('check_ride_functions');
 export const confirmRideMemberPhone = (userId, note) => rideRpc('confirm_ride_member_phone', { p_user_id: userId, p_note: note });
 
 export const getRideUpdates = (offset = 0) => listOf(table((db) => db.from('ride_notifications').select('id, event_type, title, body, link, is_read, created_at').order('created_at', { ascending: false }).range(offset, offset + 29)));

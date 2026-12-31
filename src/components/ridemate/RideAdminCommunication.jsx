@@ -4,14 +4,11 @@ import toast from 'react-hot-toast';
 import { getCommunication, getDeliveries, getSmsState, getUnpaidRides, retryDelivery, sendAnnouncement, sendTestNotice, setCommunication, withdrawAnnouncement } from '../../services/rideNoticeService';
 import { rupees } from '../../services/ridePaymentService';
 import { formatAgo, formatRideTime } from '../../utils/rideFormat';
+import { JOBS } from '../../utils/rideJobs';
 import { Switch } from './RideNoticeSettings';
 import { Badge, Button, Card, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
 
 const REMINDERS = { ride_soon: 'leaving soon', ride_tomorrow: 'coming up', response_waiting: 'drivers to answer', request_ending: 'requests ending', verification: 'verification', reviewers: 'reviewers', unread: 'unread notices', paused: 'paused for maintenance' };
-const JOBS = {
-  'ridemate-reminders-every-15-minutes': 'Ride, answer and verification reminders', 'ridemate-deliveries-every-minute': 'Send e-mails and browser notices', 'ridemate-payment-reminder-daily': 'Unpaid rides: day 1, 3 and 7',
-  'ridemate-document-expiry-daily': 'Documents that end', 'ridemate-policy-reminder-daily': 'Policy reminder, once a quarter', 'ridemate-expire-outdated-rides-every-15-minutes': 'Close old requests and rides',
-};
 const WHY = {
   EMAIL_NOT_CONFIGURED: 'No e-mail provider is connected', NO_RECIPIENT_EMAIL: 'The member has no e-mail address', DAILY_LIMIT: 'Daily limit for optional e-mails, so that ticket e-mails keep their room', ALREADY_READ: 'Already read on the website',
   TOO_LATE: 'Too late to be useful', DEVICE_GONE: 'The browser has ended its subscription', NO_ANSWER: 'No answer from the sender', TIMEOUT: 'The provider did not answer in time', NETWORK_ERROR: 'No connection to the provider',

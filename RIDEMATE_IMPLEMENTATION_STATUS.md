@@ -167,13 +167,39 @@ Details, limits and set-up: `docs/ridemate/COMMUNICATION.md`. Migration: `202701
 | Unpaid rides | Shown to the member and the administrator. The rule that stops new paid bookings is off. |
 | Administration | **RideMate Admin > Communication**: real delivery records, failures with "Send again", jobs, unpaid rides, choices in numbers, announcements |
 
-### Still to test in Phase 7
+## Phase 7: load, faults, security and health
 
-1. Browser notices on a real Android phone, a computer and an iPhone (home screen), with the website closed.
-2. E-mails in Gmail and Outlook, also whether they land in spam.
-3. Two real phones: chat, live location, the trip link and WhatsApp.
-4. A Sandbox payment that fails, one that succeeds, a refund and a settlement with their messages. Needs Razorpay test keys.
-5. Load test, screen reader test.
+Details: `docs/ridemate/LOAD_AND_SCALING.md`, `docs/ridemate/RECOVERY.md`, `docs/ridemate/DEVICE_CHECKLIST.md`, `docs/RIDEMATE_MAPS.md`.
+
+| Part | Result |
+| --- | --- |
+| Load, on a private copy with 4 processors | Up to 500 members at the same time without an error (95 % of answers within 0.25 s). At 1,000: 4.5 % errors. **The live server is smaller (free plan) and was never load-tested**, so these numbers are not a promise for it. |
+| Speed | Ride search 3.8 s before, 0.2 s after, with 5,000 invented members. The other lists 0.6 to 1.2 s before, under 0.1 s after. Migration `20270120090000_ridemate_speed.sql`. |
+| Live pages | 200 members at once is the limit of the free plan. Further pages ask every 15 seconds instead. |
+| At the same moment | 17 of 17: last seat, double payment, double payout, double start and others |
+| Payment with a stand-in for Razorpay | 6 of 6: failure, second try, lost browser, false signature, smaller amount, refund in parts |
+| Live position and chat in two browsers | Works, also after a lost connection. The last step (a third member who must not hear anything live) has not finished a run; the same rule is proven by the security test. |
+| Browser notices, e-mails | Chromium: 4 of 4. E-mails: retry, size, links and blocked devices tested with a stand-in for Brevo. |
+| Security | 9 of 9 attacks refused. No known weakness in the packages. No secret in the website or in the history of GitHub. |
+| **RideMate Admin > System health** | Database, functions, jobs, limits, waiting money, failed messages, with what to do. Red problems go to the Super Admins, at most once a day each. Migration `20270123090000_ridemate_health.sql`. |
+
+Faults found and repaired in Phase 7:
+
+- Slow search and lists with many members.
+- The passenger page noticed a lost connection only after more than 35 seconds, and did not fetch what was missed.
+- "Live" went out while the driver stood still, because the phone sent no new position.
+- An e-mail was given up for ever when the account service had a short failure.
+- After closing a dialog the keyboard was at the start of the page again.
+- Some links were too small for a thumb.
+- After a new version, a missing file answered with the home page instead of "not found".
+
+### Still to test, with people
+
+1. The ride with two real phones, step by step: `docs/ridemate/DEVICE_CHECKLIST.md`.
+2. Browser notices on a real Android phone, an iPhone, Edge and Firefox. E-mails in Gmail and Outlook.
+3. A Sandbox payment, a failure and a refund with Razorpay's own test keys. They are not saved yet.
+4. TalkBack and VoiceOver.
+5. A first back-up of the real database, and one practice of the recovery.
 
 ## Central settings
 
@@ -215,8 +241,8 @@ To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_
 
 | Kind | Check | Result |
 | --- | --- | --- |
-| Stand-in backend | Unit tests (`npm test`) | 225 of 225 |
-| Stand-in backend, real browser | Browser tests (`npm run test:e2e`) | 45 of 45: every screen at 320 to 1440 px, accessibility, journeys |
+| Stand-in backend | Unit tests (`npm test`) | 232 of 232 |
+| Stand-in backend, real browser | Browser tests (`npm run test:e2e`) | 52 of 52: every screen at 320 to 1440 px, accessibility, journeys |
 | Stand-in services | Edge Functions (Deno) | 67 of 67 |
 | Real SQL, in memory | Database tests (`npm run test:db`) | All suites passed, with checks for every new switch, the Super Admin rule and both times of payment |
 | Real PostgreSQL | Parallel booking (`npm run test:db:ridemate:parallel`) | 7 of 7 |
@@ -252,14 +278,15 @@ To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_
 
 1. Rules for shared rides in each state, insurance cover, and a licence if a platform fee is charged. See `docs/ridemate/COMPLIANCE_CHECKLIST.md`.
 2. Someone who reviews documents and reads safety reports every day. One reviewer is set up. Nobody watches reports round the clock; the app tells people to call 112.
-3. The two-phone test, then chat and live location can be switched on.
+3. The two-phone test.
 4. A map tile provider.
-5. How long documents are kept. After that, switch the nightly deleting on.
-6. Payments: the first real payment and payout worked. Check a refund. Before Live is switched on again, replace the placeholder texts by the real documents.
+5. Back-ups: the free plan makes none. Make one by hand every week, or choose the Pro plan. See `docs/ridemate/RECOVERY.md`.
+6. How long documents are kept. After that, switch the nightly deleting on.
+7. Payments: the first real payment and payout worked. Check a refund. Before Live is switched on again, replace the placeholder texts by the real documents.
 
 ## Later
 
-Payments and platform fee in real use, payouts and refunds without manual steps, driver earnings, SMS check, first partner community, load test, screen reader test.
+Payments and platform fee in real use, payouts and refunds without manual steps, driver earnings, SMS check, first partner community, an app for location in the background.
 
 ## External services
 
