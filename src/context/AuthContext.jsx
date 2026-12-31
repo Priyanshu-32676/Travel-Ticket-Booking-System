@@ -2,12 +2,12 @@ import { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { switchPushOff } from '../utils/pushDevice';
 import { toFriendlyError } from '../utils/errorMessages';
+import { LAST_ACTIVITY_STORAGE_KEY } from '../utils/sessionActivity';
 
 export const AuthContext = createContext(null);
 
 export const IDLE_TIMEOUT_MINUTES = 15;
 export const IDLE_WARNING_MINUTES = 14;
-const LAST_ACTIVITY_STORAGE_KEY = 'yatrasetu_last_activity_at';
 const ACTIVITY_THROTTLE_MS = 1000;
 const SLEEP_CHECK_INTERVAL_MS = 30 * 1000;
 

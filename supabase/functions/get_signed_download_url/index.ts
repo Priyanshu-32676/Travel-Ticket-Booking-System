@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { withCors } from '../_shared/cors.ts';
 
 Deno.serve(withCors(async (req) => {
@@ -21,7 +21,8 @@ Deno.serve(withCors(async (req) => {
     return new Response(JSON.stringify({ error: 'AUTH_REQUIRED' }), { status: 401 });
   }
 
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== 'object') return new Response(JSON.stringify({ error: 'VALIDATION_ERROR' }), { status: 400 });
   const { receipt_id, ticket_id, quotation_id, refund_id, agency_asset } = body;
 
   let bucket = '';

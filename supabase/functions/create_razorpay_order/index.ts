@@ -1,4 +1,5 @@
 import { withCors } from '../_shared/cors.ts';
+import { safeError, UUID } from '../_shared/staff.ts';
 import { authenticateCustomer, clients, credentials, json, razorpay, reconcileOrder, recoverCreatingOrder } from '../_shared/razorpay.ts';
 
 Deno.serve(withCors(async (req) => {
@@ -8,13 +9,13 @@ Deno.serve(withCors(async (req) => {
   const { customer } = auth;
   let key: string;
   try { key = credentials().key; } catch { return json({ error: 'GATEWAY_NOT_CONFIGURED' }, 503); }
-  const { booking_id, quotation_id } = await req.json();
-  if (!booking_id || !quotation_id) return json({ error: 'VALIDATION_ERROR' }, 400);
+  const { booking_id, quotation_id } = await req.json().catch(() => ({})) ?? {};
+  if (!UUID.test(String(booking_id)) || !UUID.test(String(quotation_id))) return json({ error: 'VALIDATION_ERROR' }, 400);
   const { admin } = clients(req);
   const { data: order, error } = await admin.rpc('reserve_razorpay_order', {
     p_customer_id: customer.id, p_booking_id: booking_id, p_quotation_id: quotation_id,
   });
-  if (error || !order) return json({ error: error?.message || 'ORDER_FAILED' }, 400);
+  if (error || !order) return json({ error: error ? safeError(error.message) : 'ORDER_FAILED' }, 400);
   if (!Number.isSafeInteger(order.amount_paise) || order.amount_paise < 100) {
     return json({ error: 'AMOUNT_BELOW_MINIMUM' }, 400);
   }

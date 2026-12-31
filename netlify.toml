@@ -22,12 +22,15 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    # Nobody may show our pages inside theirs, for example under a hidden "Pay" button.
-    Content-Security-Policy = "base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
+    # frame-ancestors: nobody may show our pages inside theirs, for example under a hidden "Pay" button.
+    # Scripts, pictures and connections only from us, Supabase, Razorpay and the map. A new provider must be added here.
+    # The hash is the one small script in the page (src/utils/earlyScript.js). src/test/headers.test.js checks that it fits.
+    Content-Security-Policy = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https://*.razorpay.com; script-src 'self' 'sha256-kYH+Hlk4yFylPCobJ/eJ675wvslcRoLCvD9bOpLd6bI=' https://*.razorpay.com; style-src 'self' 'unsafe-inline' https://*.razorpay.com; font-src 'self' data: https://*.razorpay.com; img-src 'self' data: blob: https://fzrmbcinmqgiwwjirnax.supabase.co https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.razorpay.com; connect-src 'self' https://fzrmbcinmqgiwwjirnax.supabase.co wss://fzrmbcinmqgiwwjirnax.supabase.co https://*.razorpay.com; frame-src https://fzrmbcinmqgiwwjirnax.supabase.co https://*.razorpay.com; worker-src 'self'; manifest-src 'self'; media-src 'self'; upgrade-insecure-requests"
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "microphone=(), camera=(self), geolocation=(self)"
+    Permissions-Policy = "camera=(self), geolocation=(self), microphone=(), usb=(), serial=(), bluetooth=(), hid=(), midi=(), display-capture=()"
+    Cross-Origin-Opener-Policy = "same-origin-allow-popups"
 
 [context.production.environment]
   VITE_RIDEMATE_ENABLED = "true"

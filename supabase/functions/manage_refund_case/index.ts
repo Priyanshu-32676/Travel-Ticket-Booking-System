@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { withCors } from '../_shared/cors.ts';
+import { requireStaff } from '../_shared/staff.ts';
 import { json, razorpay } from '../_shared/razorpay.ts';
 import { detectImageMime } from '../_shared/validation.ts';
 
@@ -52,6 +53,7 @@ Deno.serve(withCors(async req => {
   const actor = auth.user.id;
   const { data: role } = await admin.from('user_roles').select('role').eq('user_id', actor).maybeSingle();
   if (!role || !['admin','customer'].includes(role.role)) return json({ error: 'FORBIDDEN_ROLE' }, 403);
+  if (role.role === 'admin') { const staff = await requireStaff(req); if ('refused' in staff) return staff.refused!; }
   async function manage(action: string, data: Record<string, unknown>, evidence: Record<string, unknown> = {}) {
     const { data: result, error } = await admin.rpc('manage_refund_case', { p_actor: actor, p_action: action, p_data: data, p_evidence: evidence });
     if (error) throw new Error(/^[A-Z_]+$/.test(error.message) ? error.message : 'REFUND_REQUEST_REJECTED');

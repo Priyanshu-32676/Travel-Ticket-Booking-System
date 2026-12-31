@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { stopRideLocation, updateRideLocation } from '../../services/rideBookingService';
 import { NO_CONNECTION } from '../../services/rideRpc';
+import { keepSignedIn } from '../../utils/sessionActivity';
 
 const EVERY_MS = 10000;
 const QUIET_MS = 30000; // a phone that stands still may report nothing by itself
@@ -40,7 +41,7 @@ export default function useRideSharing(rideId, active) {
       if (watch.current == null || heard - last < EVERY_MS) return;
       last = Date.now();
       const { error } = await updateRideLocation(rideId, coords);
-      if (!error) setProblem('');
+      if (!error) { setProblem(''); keepSignedIn(); }
       else if (error === NO_CONNECTION) { last = 0; setProblem('offline'); } // the next position tries again
       else { stop(); setProblem(error); }
     };

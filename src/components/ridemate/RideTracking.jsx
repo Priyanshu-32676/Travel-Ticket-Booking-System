@@ -4,6 +4,7 @@ import useRideSharing, { SHARING_PROBLEM } from './useRideSharing';
 import { Button, Card, Notice, Skeleton } from './ui';
 import { formatClock, formatDay, formatDuration, formatKm, formatRideTime } from '../../utils/rideFormat';
 import { metersBetween, positionAge, remainingOnRoute } from '../../utils/rideTracking';
+import { keepSignedIn } from '../../utils/sessionActivity';
 
 const HOUR = 3600000;
 const RideRouteMap = lazy(() => import('./RideRouteMap'));
@@ -15,10 +16,16 @@ export default function RideTracking({ booking, position, enabled, connected }) 
   const driver = booking.role === 'driver';
   const opensAt = new Date(booking.departure_at).getTime() - HOUR; // the server refuses a position before that
   const { sharing, problem, start, stop } = useRideSharing(booking.ride_id, enabled);
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t); }, []);
+  const moving = booking.status === 'IN_PROGRESS';
+  useEffect(() => {
+    const t = setInterval(() => {
+      setNow(Date.now());
+      if (moving && enabled && document.visibilityState === 'visible') keepSignedIn(); // someone who follows the ride does not touch the phone
+    }, 5000);
+    return () => clearInterval(t);
+  }, [moving, enabled]);
 
   const age = positionAge(position, now);
-  const moving = booking.status === 'IN_PROGRESS';
   const left = age?.live && moving ? remainingOnRoute(position, route) : null;
   const toPickup = age?.live && !moving ? metersBetween([position.lat, position.lon], [booking.pickup_lat, booking.pickup_lon]) : null;
   const facts = [
