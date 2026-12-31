@@ -29,6 +29,7 @@ Deno.serve(async req => {
     if (error) throw new Error('CLAIM_FAILED');
     let completed = 0;
     for (const row of rows || []) {
+      let phase = 'payment_check';
       try {
         const { data: payment, error: paymentError } = await admin.from('payments')
           .select('status,gateway_provider,utr_number,amount,currency').eq('id',row.payment_id).single();
@@ -49,6 +50,7 @@ Deno.serve(async req => {
           if (refundError || refund?.status !== 'REFUNDED' || Number(refund.approved_paise) !== Number(row.amount_paise))
             throw new Error('INVALID_REFUND');
         }
+        phase = 'render_and_sign';
         const signedAt = row.signed_at ? new Date(row.signed_at).toISOString() : new Date().toISOString();
         const keyId = row.key_id || signer.id;
         const path = 'signed/' + row.id + '/' + row.receipt_number + '.pdf';
@@ -78,12 +80,14 @@ Deno.serve(async req => {
           });
           if (stageError || !staged) throw new Error('STAGE_FAILED');
         }
+        phase = 'storage_upload';
         const { error: uploadError } = await admin.storage.from('payment-receipts')
           .upload(path,bytes,{contentType:'application/pdf',upsert:false});
         if (uploadError) {
           const { data: existing } = await admin.storage.from('payment-receipts').download(path);
           if (!existing || await sha256(new Uint8Array(await existing.arrayBuffer())) !== hash) throw new Error('UPLOAD_FAILED');
         }
+        phase = 'issue_record';
         const { data: done, error: finishError } = await admin.rpc('finish_signed_document',{
           p_id:row.id,p_lease:row.lease_token,p_path:path,p_size:bytes.length
         });
@@ -91,6 +95,7 @@ Deno.serve(async req => {
         completed++;
       } catch {
         await admin.rpc('retry_signed_document',{p_id:row.id,p_lease:row.lease_token});
+        await admin.from('receipt_document_events').insert({document_id:row.id,action:'issuance_failure',reason:phase});
       }
     }
     return json({completed});
