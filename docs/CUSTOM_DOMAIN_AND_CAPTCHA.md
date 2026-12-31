@@ -10,7 +10,7 @@ Example: `www.example.in`. Do the steps in this order, so that nobody is locked 
 | --- | --- | --- |
 | 1 | Netlify > Domain management | Add the domain, make it the primary domain, wait for the certificate (HTTPS). |
 | 2 | Supabase > Authentication > URL Configuration | Add `https://www.example.in/login` and `https://www.example.in/reset-password` to Redirect URLs. **Keep** the Netlify ones. Then change Site URL to the new domain. |
-| 3 | Supabase > Edge Functions > Secrets | `APP_BASE_URL` = `https://www.example.in`. E-mail links, new receipts and the map service follow it. |
+| 3 | Supabase > Edge Functions > Secrets | `APP_BASE_URL` = `https://www.example.in` for e-mail links and new receipts, and `GEO_EXTRA_ORIGINS` = `https://www.example.in` so that the place search answers the new address. |
 | 4 | Netlify > Deploys | Trigger a deploy. The build takes the primary domain from Netlify (`URL`) and writes it into the canonical addresses, the sitemap, `robots.txt`, the link previews and the copied receipt links. |
 | 5 | Razorpay > Settings > Website details | Add the new domain. Live payments work only from domains Razorpay knows. The webhook stays on Supabase and does not change. |
 | 6 | Brevo > Senders and domains | Only if e-mails should come from the new domain: add the SPF, DKIM and DMARC records at the domain seller, then change `EMAIL_FROM_ADDRESS`. |

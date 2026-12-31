@@ -1,5 +1,4 @@
 import { clients } from '../_shared/razorpay.ts';
-import { siteUrl } from '../_shared/site.ts';
 import { networkOf, originAllowed, parseGeoRequest } from '../_shared/geo.ts';
 import { compactOlaAnswer, olaUrl } from '../_shared/olaMaps.ts';
 
@@ -29,7 +28,7 @@ async function userId(req: Request) {
 
 Deno.serve(async (req) => {
   const origin = req.headers.get('Origin');
-  const allowed = originAllowed(origin, `${siteUrl()},${Deno.env.get('GEO_EXTRA_ORIGINS') ?? ''}`);
+  const allowed = originAllowed(origin, Deno.env.get('GEO_EXTRA_ORIGINS'));
   const headers: Record<string, string> = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin' };
   if (allowed) {
     headers['Access-Control-Allow-Origin'] = origin!;

@@ -1,4 +1,4 @@
-// The one place where the server knows the address of the website: e-mail links, receipts and the origins that may ask for maps.
+// The one place where the server knows the address of the website: e-mail links and receipts.
 // With an own domain: set the secret APP_BASE_URL to it. The Netlify address keeps working beside it.
 export const NETLIFY_SITE = 'https://yatrasetu-travels.netlify.app';
 
