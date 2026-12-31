@@ -256,7 +256,7 @@ export default function NewBookingPage() {
 
       <form onSubmit={handleSubmit} noValidate className="card-surface p-6">
         {step === 1 ? (
-          <div className="space-y-5">
+          <div className="enter space-y-5">
             <h2
               ref={stepHeadingRef}
               tabIndex={-1}
@@ -419,7 +419,7 @@ export default function NewBookingPage() {
         ) : null}
 
         {step === 2 ? (
-          <div className="space-y-6">
+          <div className="enter space-y-6">
             <h2
               ref={stepHeadingRef}
               tabIndex={-1}
@@ -461,7 +461,7 @@ export default function NewBookingPage() {
         ) : null}
 
         {step === 3 ? (
-          <div className="space-y-6">
+          <div className="enter space-y-6">
             <h2
               ref={stepHeadingRef}
               tabIndex={-1}

@@ -11,6 +11,6 @@ export async function receiptModule(entry) {
       });
     }}]});
   const module = {exports:{}};
-  new Function('require','module','exports',result.outputFiles[0].text)(require,module,module.exports);
+  new Function('require','module','exports','Deno',result.outputFiles[0].text)(require,module,module.exports,{env:{get:() => undefined}});
   return module.exports;
 }

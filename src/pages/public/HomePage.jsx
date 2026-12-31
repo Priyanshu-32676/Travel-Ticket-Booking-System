@@ -18,12 +18,16 @@ import {
 } from 'lucide-react';
 import yatrasetuHero from '../../assets/yatrasetu-hero.webp';
 import yatrasetuHeroSmall from '../../assets/yatrasetu-hero-small.webp';
+import heroPhone from '../../assets/yatrasetu-hero-phone.webp';
+import heroAvif from '../../assets/yatrasetu-hero.avif';
+import heroSmallAvif from '../../assets/yatrasetu-hero-small.avif';
 import SetuBridge from '../../components/layout/SetuBridge';
 import RideMatePromoBanner from '../../components/ridemate/RideMatePromoBanner';
 import Reveal from '../../components/common/Reveal';
 import { ServiceCards } from '../../components/common/ServiceTiles';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { travelServices } from '../../utils/travelServices';
+import { FAQS } from './homeFaqs';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getTodayIST } from '../../utils/istDate';
 
@@ -42,21 +46,11 @@ const STEPS = [
   { step: '04', icon: Ticket, title: 'Receive Your Ticket', desc: 'Once successfully booked, receive your digital ticket through your dashboard and email. Confirmation depends on availability and successful processing.' },
 ];
 
-const FAQS = [
-  { q: 'How do I request a ticket?', a: 'Select your travel mode above, enter your route, date, and passenger count, and submit your request through the booking form.' },
-  { q: 'When do I need to pay?', a: 'You only pay after our team reviews your request and sends you a quotation with the fare and service charges.' },
-  { q: 'How do I receive my quotation?', a: 'Your quotation appears in your customer dashboard and is also sent to your registered email address.' },
-  { q: 'What happens if my ticket cannot be booked?', a: 'If your ticket cannot be confirmed, our team initiates a full refund of your verified payment.' },
-  { q: 'How do I download my confirmed ticket?', a: 'Once issued, your digital ticket is available in My Bookings and attached to your confirmation email.' },
-  { q: 'How can I track my refund?', a: 'You can view real-time refund status, UTR details, and proof directly on your booking details page.' },
-  { q: 'How long does refund processing take?', a: 'We target refund initiation within 1 hour of approval; actual bank credit time depends on your bank or payment provider.' },
-  { q: 'How can I contact customer support?', a: 'Visit the Contact page or use the agency email and phone number listed in the footer.' },
-  { q: 'What is YatraSetu RideMate?', a: isRideMateEnabled() ? 'Explore community ride sharing for two-wheelers and four-wheelers in the RideMate preview.' : 'YatraSetu RideMate is our upcoming community ride-sharing service for two-wheelers and four-wheelers, currently under development.' },
-];
-
 const ROUTE_INPUT = 'mt-1 h-14 w-full border-0 border-b-2 border-slate-300 bg-transparent px-0 font-display text-xl font-semibold text-ink placeholder:font-sans placeholder:text-lg placeholder:font-normal placeholder:text-slate-500 focus:border-ink focus:outline-none focus:ring-0 sm:text-2xl';
 
 const SOON_RIDEMATE = { id: 'ridemate', icon: Zap, name: 'RideMate (Coming Soon)', text: 'Community ride-sharing for two-wheelers and four-wheelers is currently under development.' };
+
+const HERO_WIDTH = '(min-width: 1024px) 620px, 260px'; // small on purpose: enough for the sharp screen of a phone
 
 function scrollToId(id) {
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -139,16 +133,19 @@ export default function HomePage() {
             </div>
           </div>
           <div className="lg:col-span-6">
-            <img
-              src={yatrasetuHero}
-              srcSet={`${yatrasetuHeroSmall} 800w, ${yatrasetuHero} 1200w`}
-              sizes="(min-width: 1024px) 620px, 260px" /* small on purpose: enough for the sharp screen of a phone */
-              {...{ fetchpriority: 'high' }}
-              alt="YatraSetu Travels train, flight and bus booking assistance"
-              width={1200}
-              height={649}
-              className="mx-auto h-auto w-full max-w-[760px]"
-            />
+            <picture>
+              <source type="image/avif" srcSet={`${heroSmallAvif} 800w, ${heroAvif} 1200w`} sizes={HERO_WIDTH} />
+              <img
+                src={yatrasetuHero}
+                srcSet={`${heroPhone} 560w, ${yatrasetuHeroSmall} 800w, ${yatrasetuHero} 1200w`}
+                sizes={HERO_WIDTH}
+                {...{ fetchpriority: 'high' }}
+                alt="YatraSetu Travels train, flight and bus booking assistance"
+                width={1200}
+                height={649}
+                className="mx-auto h-auto w-full max-w-[760px]"
+              />
+            </picture>
           </div>
         </div>
       </section>

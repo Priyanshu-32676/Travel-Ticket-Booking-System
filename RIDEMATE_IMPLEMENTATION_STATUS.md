@@ -1,6 +1,6 @@
 # RideMate implementation status
 
-Last updated: 31 December 2026 (IST). Branch: `main`. Describes everything up to Phase 8 (security).
+Last updated: 1 January 2027 (IST). Branch: `main`. Describes everything up to the final polish before the launch.
 
 ## What is switched on
 
@@ -141,7 +141,7 @@ Layout shift is 0 on both. Nobody has measured the website with thousands of vis
 
 | Part | Where |
 | --- | --- |
-| Policies | `/ridemate/policies`. Texts in `src/content/ridemate/*.md`, version `2026-12-31-draft-4`. How to change them: `docs/ridemate/LEGAL_DRAFTS.md` |
+| Policies | `/ridemate/policies`. Texts in `src/content/ridemate/*.md`, version `2027-01-01-draft-5`. How to change them: `docs/ridemate/LEGAL_DRAFTS.md` |
 | Confirmations | Joining, driver rules, vehicle, publishing, repeating, booking, accepting an offer, paying, complaining. The record is valid for one hour and one step, and cannot be changed later. |
 | Complaints, decisions, appeals | Safety Centre for members. RideMate Admin > Safety reports, Asked to look again, and the member sheet. |
 | Fraud assistance, legal requirements | RideMate Admin |
@@ -221,6 +221,26 @@ Details: [SECURITY.md](SECURITY.md), [checklist before launch](docs/ridemate/PRE
 Found: nothing critical or high. One of medium weight (a file was stored before the permission of the staff member was checked) and several of low weight, all repaired. No outside penetration test was done, and passing tests do not prove that nothing is left.
 
 Not tested: real phones, a real authenticator app on the live website, a restore into a real Supabase project.
+
+## Final polish before the launch
+
+Covers the whole website, not only RideMate. Pull requests 76 and 78.
+
+| Part | State |
+| --- | --- |
+| Train | Unchanged: request, quotation, payment, ticket by hand. |
+| Flight | Same way as train, with cabin, time of day, stops, baggage, flight details in the quotation, a new price that the customer must accept, and quotations that expire by themselves. |
+| Bus | Coming soon. A Super Admin opens it in **Admin > Settings**; people on the list are told once. The database refuses bus requests while it is closed. |
+| Dashboard and home page | Train, flight, bus, bike pooling and car pooling side by side. |
+| Finished pages | The build writes home, services, bus, about, contact and RideMate as complete pages (`src/prerender.jsx`, `vite.config.js`). Everything else starts from `app.html`. |
+| Motion | One set of lengths and curves in `src/index.css`. Only position and opacity move. Scenes stop outside the screen, and everything stands still with "reduce motion". No library was added. |
+| Payment mark | Drawn only for a payment that the database holds as verified. |
+| Search engines | Title, description, address and preview for each public page (`src/utils/seo.js`), sitemap, robots.txt. Private pages say "noindex". |
+| Own domain, robot check | Prepared, not switched on: `docs/CUSTOM_DOMAIN_AND_CAPTCHA.md`. |
+
+Home page, Lighthouse mobile, middle of 3 runs on the same computer, before and after: performance 87 and 92 to 95, first text 2.2 s and 0.9 to 1.5 s, layout shift 0 and 0. The calculated time of the largest picture went from 3.4 s to 3.0 to 3.3 s, so the target of 2.5 s is **not** reached in that calculation. The main program is 148 KB compressed (144 KB before).
+
+Not measured: real phones, and the time a page needs to answer a tap (INP), which needs real visitors.
 
 ## Central settings
 

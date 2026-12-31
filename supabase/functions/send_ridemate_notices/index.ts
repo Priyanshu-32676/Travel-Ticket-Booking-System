@@ -1,12 +1,11 @@
 import { clients, json } from '../_shared/razorpay.ts';
-import { sanitizeAppUrl } from '../_shared/email/formatters.ts';
+import { siteUrl } from '../_shared/site.ts';
 import { hasRideEmail, renderRideEmail } from '../_shared/email/ride.ts';
 import { isAuthorizedSchedulerRequest } from '../_shared/scheduler.ts';
 import { newPushKeys, sendPush } from '../_shared/webPush.ts';
 
 // Sends what private.queue_ride_notice has put in ride_deliveries: e-mails with the Brevo account of the ticket e-mails, and browser
 // notices. The database wakes this function after a new notice, and every minute while something is still due.
-const SITE = 'https://yatrasetu-travels.netlify.app';
 const NOW = /ARRIV|STARTED|SOON|MESSAGE/; // useless an hour later
 type Outcome = { result: string; error?: string; id?: string };
 
@@ -14,7 +13,7 @@ async function handler(req: Request): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
   if (!isAuthorizedSchedulerRequest(req, Deno.env.get('EMAIL_SCHEDULER_SECRET') ?? '')) return json({ error: 'UNAUTHORIZED' }, 401);
   const { admin } = clients(req);
-  const site = sanitizeAppUrl(Deno.env.get('APP_BASE_URL') ?? SITE), brevo = Deno.env.get('BREVO_API_KEY') ?? '', from = Deno.env.get('EMAIL_FROM_ADDRESS') ?? '';
+  const site = siteUrl(), brevo = Deno.env.get('BREVO_API_KEY') ?? '', from = Deno.env.get('EMAIL_FROM_ADDRESS') ?? '';
   const call = async (name: string, args = {}) => {
     const { data, error } = await admin.rpc(name, args);
     if (error) throw new Error(`${name}: ${error.message}`);

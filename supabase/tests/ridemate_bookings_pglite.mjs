@@ -210,6 +210,24 @@ await fails(ANITA, `public.update_ride_location('${ride}', 1, 1, 10)`, /NOT_FOUN
 assert.equal((await as(ANITA, 'SELECT lat FROM public.ride_live_locations')).length, 1);
 assert.equal((await as(BALA, 'SELECT lat FROM public.ride_live_locations')).length, 0);
 assert.equal((await as(OUTSIDER, 'SELECT lat FROM public.ride_live_locations')).length, 0);
+// Nobody else, by any other way: not without an account, not by writing into the tables, not for someone else's booking.
+for (const t of ['ride_messages', 'ride_live_locations']) {
+  await db.exec('SET ROLE anon');
+  await assert.rejects(() => db.query(`SELECT * FROM public.${t}`), /permission denied/);
+  await db.exec('RESET ROLE');
+  for (const who of [OUTSIDER, CHITRA, ANITA, DRIVER]) await assert.rejects(() => as(who, `DELETE FROM public.${t} WHERE true`), /permission denied/);
+}
+await assert.rejects(() => as(DRIVER, "UPDATE public.ride_messages SET body = 'changed' WHERE true"), /permission denied/);
+await assert.rejects(() => as(OUTSIDER, `UPDATE public.ride_live_locations SET lat = 1 WHERE ride_id = '${ride}'`), /permission denied/);
+for (const who of [OUTSIDER, CHITRA]) {
+  await fails(who, `public.update_ride_location('${ride}', 1, 1, 10)`, /NOT_FOUND/);
+  await call(who, `public.stop_ride_location('${ride}')`); // answers nothing, and must not end the driver's sharing
+  assert.equal((await as(ANITA, 'SELECT lat FROM public.ride_live_locations')).length, 1);
+  const unread = (await root('SELECT count(*)::int c FROM public.ride_messages WHERE read_at IS NULL'))[0].c;
+  await call(who, `public.mark_ride_messages_read('${a1.booking_id}')`).catch((e) => assert.match(e.message, /NOT_FOUND/));
+  assert.equal((await root('SELECT count(*)::int c FROM public.ride_messages WHERE read_at IS NULL'))[0].c, unread);
+}
+ok('chat and position cannot be read without an account, changed directly, or touched through somebody else\'s booking');
 
 // --- Completion and reviews
 await fails(ANITA, `public.submit_ride_review('${a1.booking_id}', 5)`, /INVALID_STATUS/);

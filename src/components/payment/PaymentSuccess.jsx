@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Download, Eye } from 'lucide-react';
+import { Download, Eye } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import SuccessTick from '../common/SuccessTick';
 import { supabase } from '../../lib/supabase';
 import { getReceiptUrl } from '../../services/digitalReceiptService';
 import { formatCurrency, formatIndiaDateTime, getBookingStatusMeta } from '../../utils/formatters';
@@ -16,6 +17,7 @@ export async function openReceipt(id, download = false) {
   anchor.click();
 }
 
+// Shown only for a payment the server has confirmed: PaymentSuccessPage and the booking page read that from the database.
 export default function PaymentSuccess({ booking }) {
   const payment = booking.payment;
   const [receipt, setReceipt] = useState(payment.receipt);
@@ -32,10 +34,10 @@ export default function PaymentSuccess({ booking }) {
     return () => { active = false; clearInterval(timer); };
   }, [payment.id, receipt?.generation_state]);
   return <section className="card-surface space-y-5 p-6 animate-page-fade" aria-label="Payment confirmation">
-    <div className="flex items-start gap-3">
-      <CheckCircle2 className="motion-enter h-9 w-9 shrink-0 text-emerald-600" aria-hidden="true" />
-      <div><h2 className="text-xl font-bold text-slate-900">Payment Successful</h2>
-        <p className="mt-1 text-sm text-slate-600">Your payment has been received successfully. Our team will process your booking and notify you once your ticket is confirmed.</p></div>
+    <div className="flex flex-col items-center gap-4 border-b border-dashed border-slate-300 pb-6 text-center">
+      <SuccessTick />
+      <div><h2 className="text-2xl font-bold text-ink sm:text-3xl">Payment Successful</h2>
+        <p className="mx-auto mt-2 max-w-xl text-slate-600">Your payment has been received successfully. Our team will process your booking and notify you once your ticket is confirmed.</p></div>
     </div>
     <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
       {[

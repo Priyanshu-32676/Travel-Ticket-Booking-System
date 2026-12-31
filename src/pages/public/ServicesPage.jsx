@@ -1,8 +1,10 @@
 import { useNavigate } from 'react-router-dom';
 import { Bus, CheckCircle2, IndianRupee, Plane, Train } from 'lucide-react';
-import servicesHero from '../../assets/services-hero.webp';
+import { SERVICES_HERO } from '../../utils/heroes';
 import RideMatePromoBanner from '../../components/ridemate/RideMatePromoBanner';
+import Reveal from '../../components/common/Reveal';
 import PageHero from '../../components/layout/PageHero';
+import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { scrollToElement } from '../../utils/scroll';
 
@@ -43,10 +45,13 @@ const SERVICE_SECTIONS = [
 ];
 
 export default function ServicesPage() {
-  useDocumentTitle('Services — YatraSetu Travels');
+  useDocumentTitle('Services');
   const navigate = useNavigate();
+  const { settings } = useAgencySettings();
+  const soon = (s) => s.id === 'bus' && settings?.busEnabled !== true;
 
   function handleRequest(service) {
+    if (soon(service)) { navigate('/bus'); return; }
     navigate('/customer/bookings/new', {
       state: {
         serviceType: service.serviceType,
@@ -61,7 +66,7 @@ export default function ServicesPage() {
         title="Travel services for"
         highlight=" every journey."
         intro="Submit your travel request, receive a transparent quotation, and get personal assistance from request to digital ticket delivery."
-        image={servicesHero}
+        image={SERVICES_HERO}
         imageAlt="YatraSetu Travels train, flight, bus and luggage illustration"
         action={
           <button type="button" onClick={() => scrollToElement(document.getElementById('services-list'))} className="btn-glow">
@@ -75,15 +80,16 @@ export default function ServicesPage() {
           {SERVICE_SECTIONS.map((s) => {
             const Icon = s.icon;
             return (
-              <article key={s.id} className="grid gap-8 py-12 lg:grid-cols-12 lg:gap-12">
+              <Reveal as="article" key={s.id} className="grid gap-8 py-12 lg:grid-cols-12 lg:gap-12">
                 <div className="lg:col-span-5">
                   <span className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-ink text-glow">
                     <Icon className="h-7 w-7" aria-hidden="true" />
                   </span>
                   <h2 className="mt-5 text-2xl font-bold text-ink sm:text-3xl">{s.title}</h2>
+                  {soon(s) ? <p className="mt-2 inline-block rounded-full bg-amber-100 px-3 py-1 text-sm font-bold text-amber-900">Coming soon</p> : null}
                   <p className="mt-3 text-lg leading-relaxed text-slate-600">{s.description}</p>
                   <button type="button" onClick={() => handleRequest(s)} className="btn-primary mt-6">
-                    Request Booking
+                    {soon(s) ? 'Get notified' : 'Request Booking'}
                   </button>
                 </div>
                 <div className="lg:col-span-7">
@@ -110,7 +116,7 @@ export default function ServicesPage() {
                     </p>
                   </div>
                 </div>
-              </article>
+              </Reveal>
             );
           })}
         </div>

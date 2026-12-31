@@ -3,8 +3,9 @@ import * as fontkit from 'npm:fontkit@2.0.4';
 import qrcode from 'npm:qrcode-generator@1.4.4';
 import { defaultReceiptLogo } from './receiptLogo.ts';
 import { receiptFonts } from './receiptFonts.ts';
+import { siteUrl } from './site.ts';
 
-export const VERIFY_ORIGIN = 'https://yatrasetu-travels.netlify.app';
+export const VERIFY_ORIGIN = siteUrl();
 export const verificationUrl = (token: string) => VERIFY_ORIGIN + '/verify-receipt?token=' + encodeURIComponent(token);
 const decode = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const ink = rgb(.09,.16,.29), muted = rgb(.31,.37,.45), rule = rgb(.80,.84,.89), accent = rgb(.72,.24,.04);

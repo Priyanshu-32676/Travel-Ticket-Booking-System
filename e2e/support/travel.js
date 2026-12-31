@@ -20,9 +20,10 @@ const tables = (booking, quotes) => ({
   booking_status_history: [{ id: 'h-1', old_status: null, new_status: 'request_submitted', remarks: 'Booking request submitted', created_at: at(-30) }, { id: 'h-2', old_status: 'under_review', new_status: 'quotation_sent', remarks: 'Quotation sent', created_at: at(-5) }],
   payments: [], tickets: [], notifications: [], agency_settings: [{ id: 'a-1', agency_name: 'YatraSetu Travels', phone: '+91 90000 00000', email: 'help@example.com', address: 'Vijayawada' }], user_roles: undefined,
 });
-const travel = (base, { bus = false, booking = flightBooking(), quotes = [quotation()] } = {}) => {
+const travel = (base, { bus = false, booking = flightBooking(), quotes = [quotation()], payments = [] } = {}) => {
   const data = base();
   const { user_roles: _role, ...mine } = tables(booking, quotes);
+  mine.payments = payments;
   let waiting = false;
   data.tables = { ...data.tables, ...mine };
   Object.assign(data.rpc, {
@@ -34,5 +35,6 @@ const travel = (base, { bus = false, booking = flightBooking(), quotes = [quotat
   });
   return data;
 };
+export const payment = (o = {}) => ({ id: 'pay-1', quotation_id: 'q-1', booking_id: 'bk-1', amount: 5650, currency: 'INR', utr_number: 'pay_SAMPLE1', gateway_provider: 'razorpay', status: 'verified', rejection_reason: null, verified_at: at(-1), created_at: at(-1), gateway_method: 'upi', gateway_paid_at: at(-1), gateway_refund_state: null, gateway_refund_last_state: null, gateway_refunded_paise: 0, payment_receipts: [{ id: 'r-1', receipt_number: 'YS-2027-0001', generation_state: 'ready', generated_at: at(-1) }], ...o });
 export const travelSample = (o) => travel(sample, { ...o });
 export const travelAdmin = (o) => ({ ...travel(adminSample, { ...o }), role: 'admin' });

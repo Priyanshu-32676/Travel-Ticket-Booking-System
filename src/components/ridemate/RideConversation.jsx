@@ -19,6 +19,7 @@ export default function RideConversation({ bookingId, onBack }) {
   const [booking, setBooking] = useState(null);
   const [enabled, setEnabled] = useState(null);
   const [messages, setMessages] = useState(null);
+  const [opened] = useState(() => new Date().toISOString());
   const [outbox, setOutbox] = useState([]); // written here, not yet confirmed by the server
   const [connected, setConnected] = useState(true);
   const [error, setError] = useState('');
@@ -98,12 +99,12 @@ export default function RideConversation({ bookingId, onBack }) {
           return (
             <div key={m.id}>
               {first ? <p className="py-2 text-center text-xs font-semibold text-slate-600">{label}</p> : null}
-              <div className={`flex ${mine ? 'justify-end' : ''}`}><p className={bubble(mine)}><span className="sr-only">{mine ? 'You: ' : `${booking.other?.name ?? 'Member'}: `}</span><span>{m.body}</span><span className={`mt-0.5 block text-right text-xs ${mine ? 'text-slate-300' : 'text-slate-600'}`}>{formatClock(m.created_at)}</span></p></div>
+              <div className={`flex ${mine ? 'justify-end' : m.created_at > opened ? 'motion-enter' : ''}`}><p className={bubble(mine)}><span className="sr-only">{mine ? 'You: ' : `${booking.other?.name ?? 'Member'}: `}</span><span>{m.body}</span><span className={`mt-0.5 block text-right text-xs ${mine ? 'text-slate-300' : 'text-slate-600'}`}>{formatClock(m.created_at)}</span></p></div>
             </div>
           );
         })}
         {outbox.map((m) => (
-          <div key={m.id} className="flex flex-col items-end gap-1">
+          <div key={m.id} className="motion-enter flex flex-col items-end gap-1">
             <p className={`${bubble(true)} ${m.failed ? 'opacity-70' : ''}`}><span>{m.body}</span>{m.failed ? null : <span className="mt-0.5 block text-right text-xs text-slate-300">Sending…</span>}</p>
             {m.failed ? <p role="alert" className="flex flex-wrap items-center justify-end gap-x-2 text-sm text-rose-700">Not sent. {m.failed}<button type="button" onClick={() => retry(m)} className="inline-flex min-h-[40px] items-center gap-1 font-semibold underline"><RotateCw className="h-4 w-4" aria-hidden="true" />Send again</button></p> : null}
           </div>

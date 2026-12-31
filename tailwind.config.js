@@ -34,8 +34,8 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Hanken Grotesk Variable', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-        display: ['Bricolage Grotesque Variable', 'Hanken Grotesk Variable', 'system-ui', 'sans-serif'],
+        sans: ['Hanken Grotesk Variable', 'Hanken Fallback', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        display: ['Bricolage Grotesque Variable', 'Bricolage Fallback', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         card: '0 1px 2px rgb(11 23 57 / 0.04), 0 4px 16px -6px rgb(11 23 57 / 0.08)',

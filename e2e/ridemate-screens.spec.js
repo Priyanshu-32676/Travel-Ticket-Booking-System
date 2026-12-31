@@ -38,6 +38,8 @@ for (const [who, screens, data] of [['member', MEMBER, sample], ['admin', ADMIN,
         });
         if (wide.length) faults.push(`${url} is wider than ${width}px: ${wide.join(' | ')}`);
         if ([390, 1440].includes(width)) {
+          // Colours are judged when the entrance is over, not while a card is still half transparent.
+          await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
           await page.evaluate(AXE);
           const found = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }));
           for (const v of found.violations) faults.push(`${url} ${v.id} (${v.impact}): ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 160)).join(' || ')}`);

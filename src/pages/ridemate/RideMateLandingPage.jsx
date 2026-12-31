@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, CalendarClock, ChevronDown, FileCheck2, HardHat, KeyRound, LifeBuoy, PhoneCall, UserRoundCheck } from 'lucide-react';
-import { HERO } from '../../utils/rideHero';
+import { HERO, HERO_AVIF, HERO_SIZES } from '../../utils/rideHero';
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
 import RideLimits from '../../components/ridemate/RideLimits';
 import RideSearchForm, { searchProblem } from '../../components/ridemate/RideSearchForm';
@@ -68,7 +68,7 @@ export default function RideMateLandingPage() {
             <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-200 sm:text-lg">Share a bike, scooty or car with members who are going your way anyway. The driver pays a part too, and nobody earns from the ride.</p>
             <div className="mt-6 flex flex-wrap gap-3">{joinable ? <Button to={start.to}>{start.label}</Button> : null}<Button href="#how-it-works" variant="quiet" className="!px-5 !text-white ring-1 ring-inset ring-white/30 hover:!bg-white/10">How it works</Button></div>
           </div>
-          <img {...HERO} width="1120" height="747" alt="A motorcycle and a car on a shared journey" {...{ fetchpriority: 'high' }} className="mx-auto h-auto w-full max-w-[560px]" />
+          <picture className="block"><source type="image/avif" srcSet={HERO_AVIF} sizes={HERO_SIZES} /><img {...HERO} width="1120" height="747" alt="A motorcycle and a car on a shared journey" {...{ fetchpriority: 'high' }} className="mx-auto h-auto w-full max-w-[560px]" /></picture>
         </div>
       </section>
 

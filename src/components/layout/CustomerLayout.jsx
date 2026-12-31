@@ -129,7 +129,7 @@ export default function CustomerLayout() {
                 <span>{label}</span>
               </span>
               {count > 0 ? (
-                <span className="rounded-full bg-action-700 px-2 py-0.5 text-xs font-semibold text-white">
+                <span key={count} className="pop rounded-full bg-action-700 px-2 py-0.5 text-xs font-semibold text-white">
                   {count}
                 </span>
               ) : null}

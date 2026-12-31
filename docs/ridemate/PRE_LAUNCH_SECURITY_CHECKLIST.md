@@ -20,7 +20,9 @@ State: 31 December 2026. "Done" means built and tested by us, not certified by a
 | 12 | Name a security contact and the people in the incident guide | [INCIDENT_RESPONSE.md](INCIDENT_RESPONSE.md) | 15 min | **Yes** |
 | 13 | Test with real phones | [DEVICE_CHECKLIST.md](DEVICE_CHECKLIST.md) | Half a day | **Yes** |
 | 14 | Payment Sandbox: failed payment and refund with Razorpay test keys | DEVICE_CHECKLIST.md, steps 14 to 18 | 1 h | **Yes** |
-| 15 | Legal requirements with real documents instead of placeholders | [COMPLIANCE_CHECKLIST.md](COMPLIANCE_CHECKLIST.md) | Weeks | **Yes** |
+| 15 | Robot check: Cloudflare Turnstile keys, in the right order | [CUSTOM_DOMAIN_AND_CAPTCHA.md](../CUSTOM_DOMAIN_AND_CAPTCHA.md) | 15 min | Recommended |
+| 16 | Own domain, if wanted | CUSTOM_DOMAIN_AND_CAPTCHA.md | 1 h | No |
+| 17 | Legal requirements with real documents instead of placeholders | [COMPLIANCE_CHECKLIST.md](COMPLIANCE_CHECKLIST.md) | Weeks | **Yes** |
 
 ## Done and tested
 
