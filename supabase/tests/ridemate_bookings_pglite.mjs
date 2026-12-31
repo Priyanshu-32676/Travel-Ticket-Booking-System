@@ -3,7 +3,7 @@
 import { postgis } from '@electric-sql/pglite-postgis';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
-import { BOOTSTRAP, migrations } from './ridemate_bootstrap.mjs';
+import { BOOTSTRAP, cacheRoute, migrations } from './ridemate_bootstrap.mjs';
 
 const db = new PGlite({ extensions: { postgis } });
 await db.exec(BOOTSTRAP);
@@ -63,9 +63,18 @@ async function draft({ vehicle = car, seats = 2, hours = 5, instant = false } = 
     { pickup_state: 'Andhra Pradesh', destination_state: 'Telangana', instant_booking: instant, luggage_allowance: 'medium' }]);
   return r.ride_id;
 }
+await cacheRoute(db, line);
 const ride = await draft();
-await assert.rejects(() => call(DRIVER, 'public.configure_ride($1, $2, $3)', [ride, { coordinates: [P.hyd, P.vja], duration_seconds: 16200 }, {}]), /does not match/);
-await assert.rejects(() => call(DRIVER, 'public.configure_ride($1, $2, $3)', [ride, { coordinates: 'x' }, {}]), /VALIDATION_ERROR/);
+// The browser cannot supply its own route or its own distance.
+await call(DRIVER, 'public.configure_ride($1, $2, $3)', [ride, { coordinates: [P.hyd, P.vja], duration_seconds: 60 }, { pickup_state: 'Andhra Pradesh', destination_state: 'Telangana', luggage_allowance: 'medium' }]);
+assert.deepEqual((await root('SELECT route_distance_meters d, route_duration_seconds s FROM public.rides WHERE id = $1', [ride]))[0], { d: 275000, s: 16200 });
+assert.equal((await root('SELECT is_provisional p FROM public.ride_route_geometry WHERE ride_id = $1', [ride]))[0].p, false);
+const viaSuryapet = { stops: [{ name: 'Suryapet', address: 'Suryapet, Telangana', lat: P.sur[0], lon: P.sur[1] }], pickup_state: 'Andhra Pradesh', destination_state: 'Telangana', luggage_allowance: 'medium' };
+await assert.rejects(() => call(DRIVER, 'public.configure_ride($1, NULL, $2)', [ride, viaSuryapet]), /ROUTE_REQUIRED/);
+await cacheRoute(db, line, { waypoints: [P.vja, P.sur, P.hyd] });
+await call(DRIVER, 'public.configure_ride($1, NULL, $2)', [ride, viaSuryapet]);
+assert.equal((await as(DRIVER, 'SELECT stop_name FROM public.ride_stops WHERE ride_id = $1', [ride]))[0].stop_name, 'Suryapet');
+await assert.rejects(() => call(DRIVER, 'public.configure_ride($1, NULL, $2)', [ride, { stops: 'x' }]), /VALIDATION_ERROR/);
 await assert.rejects(() => call(ANITA, 'public.configure_ride($1, $2, $3)', [ride, { coordinates: line, duration_seconds: 16200 }, {}]), /NOT_FOUND/);
 await fails(DRIVER, `public.publish_ride('${ride}')`, /DRIVER_NOT_READY/);
 const doc = (cat, v, exp) => root(`INSERT INTO public.ride_documents (owner_id, vehicle_id, doc_category, file_path, file_name, mime_type, file_size, status, expires_at)

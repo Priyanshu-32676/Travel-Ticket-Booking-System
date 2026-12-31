@@ -18,3 +18,9 @@ export function migrations() {
   const dir = path.resolve(import.meta.dirname, '../migrations');
   return fs.readdirSync(dir).filter((n) => n.endsWith('.sql')).sort().map((n) => fs.readFileSync(path.join(dir, n), 'utf8'));
 }
+
+// Puts a route in the server's cache, as the ridemate_geo function does after asking Geoapify.
+export async function cacheRoute(db, line, { seconds = 16200, metres = 275000, waypoints = [line[0], line.at(-1)] } = {}) {
+  const w = waypoints.map((p) => p.map((n) => Number(n.toFixed(5))));
+  await db.query(`SELECT public.geo_finish('route', $1, $2, 200)`, [{ w }, { route: { distanceMeters: metres, durationSeconds: seconds, coordinates: line } }]);
+}
