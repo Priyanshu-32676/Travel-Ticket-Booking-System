@@ -7,6 +7,7 @@ import RideDetailsForm, { MEMBER_CATEGORY } from '../../components/ridemate/Ride
 import RideDocUpload from '../../components/ridemate/RideDocUpload';
 import { Badge, Button, Card, Empty, Failed, Notice, PageTitle, Sheet, Skeleton, ask, useLoad } from '../../components/ridemate/ui';
 import { acceptRideDriverRules, getMyRideVerification, updateRideProfile } from '../../services/rideMemberService';
+import { consentPoints } from '../../content/ridemate/consent';
 import { formatRideTime } from '../../utils/rideFormat';
 import { CHECK_STATUS, ITEMS, driverSteps, memberSteps, vehicleSteps } from '../../utils/rideOnboarding';
 
@@ -44,7 +45,7 @@ export default function RideMateVerificationPage() {
     return '';
   }
   async function rules() {
-    if (!await ask({ title: 'Driver safety rules', text: RULES, confirm: 'I accept these rules' })) return;
+    if (!await ask({ title: 'Driver safety rules', text: RULES, points: consentPoints('driver'), confirm: 'I accept these rules' })) return;
     const { error: failed } = await acceptRideDriverRules();
     if (failed) toast.error(failed); else { toast.success('Thank you'); reload(); }
   }

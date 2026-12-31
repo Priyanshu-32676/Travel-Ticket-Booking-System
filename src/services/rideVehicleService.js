@@ -1,3 +1,4 @@
+import { withAcceptance } from './ridePolicyService';
 import { rideRpc } from './rideRpc';
 
 export const TWO_WHEELER_TYPES = ['motorcycle', 'scooter', 'electric_motorcycle', 'electric_scooter'];
@@ -17,7 +18,7 @@ export const VEHICLE_CATEGORIES = [
 ];
 
 export async function registerRideVehicle(payload) {
-  return rideRpc('register_ride_vehicle', {
+  return withAcceptance('vehicle', null, () => rideRpc('register_ride_vehicle', {
     p_vehicle_type: payload.vehicleType,
     p_manufacturer: payload.manufacturer,
     p_model: payload.model,
@@ -26,7 +27,7 @@ export async function registerRideVehicle(payload) {
     p_fuel_type: payload.fuelType,
     p_registered_seating_capacity: Number(payload.registeredSeatingCapacity),
     p_details: { manufacturing_year: Number(payload.manufacturingYear), has_ac: Boolean(payload.hasAc), boot_space: payload.bootSpace },
-  });
+  }));
 }
 
 export async function getMyRideVehicles() {

@@ -134,7 +134,7 @@ await approve(/^Identity & Age Proof \(corrected\)/); await approve(/^Photo of t
 await sheet.getByRole('button', { name: 'Confirm phone' }).click(); await answer('Confirm number', 'Called, the member answered');
 await sheet.getByText('Phone confirmed').first().waitFor();
 await sheet.getByRole('button', { name: 'Approve member' }).click(); await answer('Yes, approve');
-await sheet.getByText('Suspend member').waitFor();
+await sheet.getByRole('button', { name: 'Take a decision' }).waitFor();
 for (const [label, dated] of [[/Photograph, front/], [/Photograph, rear/], [/Photograph, side/], [/Registration/, true], [/Insurance/, true], [/Pollution/, true]]) await approve(label, dated);
 await sheet.getByRole('button', { name: 'Approve vehicle' }).click(); await answer('Yes, approve');
 await sheet.getByText(/The approved licence has no class for this vehicle/).waitFor();

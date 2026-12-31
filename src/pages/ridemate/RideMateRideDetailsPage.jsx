@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { CarFront, ShieldCheck } from 'lucide-react';
 import RideBookingForm from '../../components/ridemate/RideBookingForm';
+import { RideLimitsNote } from '../../components/ridemate/RideLimits';
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
 import RideStatusBadge from '../../components/ridemate/RideStatusBadge';
 import { Button, Card, Empty, Notice, PageTitle, Person, RouteLine, Skeleton, useLoad } from '../../components/ridemate/ui';
@@ -26,7 +27,8 @@ export default function RideMateRideDetailsPage() {
   const facts = [
     ['Vehicle', `${ride.vehicle_colour ?? ''} ${ride.manufacturer} ${ride.model}`.trim()], ['Number plate', ride.masked_registration], ['Luggage', LUGGAGE_LABELS[ride.luggage_allowance] ?? 'Ask the driver'],
     twoWheeler ? ['Helmet', ride.helmet_available ? 'The driver brings one' : 'Bring your own'] : ['AC', ride.ac_available ? 'Yes' : 'No'],
-    ['Smoking', ride.smoking_allowed ? 'Allowed' : 'Not allowed'], ['Pets', ride.pets_allowed ? 'Allowed' : 'Not allowed'],
+    ['Smoking', ride.smoking_allowed ? 'Allowed' : 'Not allowed'], ['Pets', ride.pets_allowed ? 'Allowed' : 'Not allowed'], ['Insurance document', { reviewed: 'Read by a person', submitted: 'Submitted, not checked yet' }[ride.insurance?.document] ?? 'Not checked'],
+    ['Cover confirmed by insurer', ride.insurance?.cover === 'confirmed' ? (ride.insurance.passengers ? 'Yes, with passengers' : 'Yes, passengers not confirmed') : 'Not confirmed'],
   ];
 
   return (
@@ -60,9 +62,10 @@ export default function RideMateRideDetailsPage() {
           </div>
           <ul className="mt-4 space-y-2 border-t border-slate-200 pt-4 text-sm text-slate-700">
             <li>The driver waits up to {ride.waiting_time_minutes ?? 10} minutes at the pickup. After that you can be marked as not present.</li>
-            <li>You can cancel until the ride starts. The driver sees your reason.</li>
+            <li>You can cancel until the ride starts. There is no cancellation fee, and the driver sees your reason. <a href="/ridemate/policies/cancellation" className="rm-link">Cancellation policy</a></li>
             <li className="flex gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />The full number plate appears after confirmation. Give your 6-digit start code only when you are at the right vehicle.</li>
           </ul>
+          <RideLimitsNote className="mt-4 border-t border-slate-200 pt-4" />
         </Card>
 
         {ride.pickup_lat && ride.dest_lat ? (

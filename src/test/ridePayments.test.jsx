@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { tickAll } from './tickAll';
 import { MemoryRouter } from 'react-router-dom';
 import RideBookingForm from '../components/ridemate/RideBookingForm';
 import { AskHost } from '../components/ridemate/ui';
@@ -38,15 +39,25 @@ describe('booking page', () => {
     db.functions.invoke.mockResolvedValueOnce({ data: { key_id: 'k', order_id: 'order_1', amount: 25000, currency: 'INR', reference: 'RB-1' } })
       .mockResolvedValueOnce({ data: { status: 'paid' } });
     panel(share(), {}, onPaid);
-    fireEvent.click(await screen.findByRole('button', { name: 'Pay ₹250 with Razorpay' }));
+    const pay = await screen.findByRole('button', { name: 'Pay ₹250 with Razorpay' });
+    tickAll(() => pay);
+    fireEvent.click(pay);
     await waitFor(() => expect(checkout?.order_id).toBe('order_1'));
     expect(onPaid).not.toHaveBeenCalled();
+    expect(db.rpc).toHaveBeenCalledWith('accept_ride_policies', expect.objectContaining({ p_context: 'payment', p_subject_id: 'b1' }));
     await act(() => checkout.handler({ razorpay_payment_id: 'pay_1', razorpay_signature: 's' }));
     expect(db.functions.invoke).toHaveBeenLastCalledWith('ridemate_payment', { body: { action: 'verify', id: 'b1', razorpay_payment_id: 'pay_1', razorpay_signature: 's' } });
     await waitFor(() => expect(onPaid).toHaveBeenCalled());
   });
 
+  it('opens no payment when the confirmation could not be saved', async () => {
+    db.rpc.mockResolvedValue({ data: null, error: { message: 'POLICY_CHANGED: The policies have changed. Load this page again' } });
+    expect((await payRideShare('b1')).error).toMatch(/policies have changed/);
+    expect(db.functions.invoke).not.toHaveBeenCalled();
+  });
+
   it('never says a payment failed when only the check failed', async () => {
+    rpc({});
     db.functions.invoke.mockResolvedValueOnce({ data: { order_id: 'order_1' } }).mockResolvedValueOnce({ data: null, error: { context: {} } });
     const result = payRideShare('b1');
     await waitFor(() => expect(checkout?.order_id).toBe('order_1'));

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { tickAll } from './tickAll';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import RideBookingForm from '../components/ridemate/RideBookingForm';
@@ -79,9 +80,14 @@ describe('seat request form', () => {
     fireEvent.click(next);
     const send = screen.getByRole('button', { name: 'Send request' });
     fireEvent.click(send);
-    expect(screen.getByRole('alert')).toHaveTextContent('confirm the safety points');
+    expect(screen.getByRole('alert')).toHaveTextContent('confirm every point');
     expect(service.requestRideBooking).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('checkbox'));
+    const boxes = screen.getAllByRole('checkbox');
+    boxes.forEach((b) => expect(b).not.toBeChecked());
+    fireEvent.click(boxes[0]);
+    fireEvent.click(send);
+    expect(service.requestRideBooking).not.toHaveBeenCalled(); // one point is not enough
+    boxes.slice(1).forEach((b) => fireEvent.click(b));
     fireEvent.click(send);
     await screen.findByText('Network problem');
     fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
@@ -133,6 +139,8 @@ describe('booking page', () => {
     openBooking({ status: 'NO_SHOW', departure_at: new Date(Date.now() - 3600000).toISOString() });
     render(<AskHost />);
     fireEvent.click(await screen.findByRole('button', { name: 'This result is wrong' }));
+    await screen.findByRole('dialog');
+    tickAll(() => screen.getByRole('button', { name: 'Send' }));
     await answer('I waited at the gate', 'Send');
     await waitFor(() => expect(service.openRideDispute).toHaveBeenCalledWith('b1', 'I waited at the gate'));
     cleanup();

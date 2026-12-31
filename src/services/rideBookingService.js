@@ -1,4 +1,6 @@
 import { supabase } from '../lib/supabase';
+import { callFunction } from './rideDocumentService';
+import { withAcceptance } from './ridePolicyService';
 import { readableRideError, rideRpc } from './rideRpc';
 
 const listOf = async (promise) => {
@@ -6,7 +8,7 @@ const listOf = async (promise) => {
   return { data: data ?? [], error };
 };
 
-export const requestRideBooking = ({ rideId, seats, pickup, drop, note, idempotencyKey }) => rideRpc('request_ride_booking', {
+export const requestRideBooking = ({ rideId, seats, pickup, drop, note, idempotencyKey }) => withAcceptance('booking', rideId, () => rideRpc('request_ride_booking', {
   p_ride_id: rideId,
   p_seats: Number(seats),
   p_pickup_name: pickup.displayName,
@@ -17,7 +19,7 @@ export const requestRideBooking = ({ rideId, seats, pickup, drop, note, idempote
   p_drop_lon: drop.longitude,
   p_note: note || null,
   p_idempotency_key: idempotencyKey,
-});
+}));
 export const respondRideBooking = (id, accept, reason = null) => rideRpc('respond_ride_booking', { p_booking_id: id, p_accept: accept, p_reason: reason });
 export const cancelRideBooking = (id, reason) => rideRpc('cancel_ride_booking', { p_booking_id: id, p_reason: reason });
 export const advanceRideBooking = (id, status) => rideRpc('advance_ride_booking', { p_booking_id: id, p_status: status });
@@ -45,7 +47,7 @@ export const getMyRideReviews = () => listOf(rideRpc('get_my_ride_reviews'));
 
 // Which RideMate features are switched on. Unknown means off.
 export async function getRideFlags() {
-  const { data } = await table((db) => db.from('ride_feature_flags').select('public_rides_enabled, bookings_enabled, chat_enabled, live_location_enabled, college_rides_enabled').eq('id', 1).maybeSingle());
+  const { data } = await table((db) => db.from('ride_feature_flags').select('public_rides_enabled, bookings_enabled, chat_enabled, live_location_enabled, college_rides_enabled, fraud_assistance_enabled').eq('id', 1).maybeSingle());
   return data ?? {};
 }
 
@@ -76,10 +78,18 @@ export function subscribeToRideBooking({ bookingId, rideId, userId, onMessage, o
 }
 
 // Safety
-export const submitRideReport = ({ category, details, bookingId = null, block = false }) => rideRpc('submit_ride_report', {
-  p_category: category, p_details: details, p_booking_id: bookingId, p_block: block,
-});
-export const openRideDispute = (id, details) => rideRpc('open_ride_dispute', { p_booking_id: id, p_details: details });
+// A call for help and a remark about a review are sent at once. Every other complaint comes with the statement that it is true.
+export const submitRideReport = ({ category, details, bookingId = null, block = false }) => {
+  const send = () => rideRpc('submit_ride_report', { p_category: category, p_details: details, p_booking_id: bookingId, p_block: block });
+  return ['sos', 'review'].includes(category) ? send() : withAcceptance('complaint', bookingId, send);
+};
+export async function sendRideEvidence(reportId, file) {
+  const form = new FormData();
+  form.append('report_id', reportId); form.append('file', file);
+  return callFunction('ridemate_evidence', form);
+}
+export const openRideEvidence = (evidenceId) => callFunction('ridemate_evidence', { evidence_id: evidenceId });
+export const openRideDispute = (id, details) => withAcceptance('complaint', id, () => rideRpc('open_ride_dispute', { p_booking_id: id, p_details: details }));
 export const resolveRideDispute = (reportId, bookingStatus, note) => rideRpc('resolve_ride_dispute', { p_report_id: reportId, p_booking_status: bookingStatus || null, p_note: note });
 
 // Links a traveller gives to family. The link itself is shown once: the database keeps only a hash of it.
@@ -105,7 +115,7 @@ export const getRideAdminMember = (userId) => rideRpc('get_ride_admin_member', {
 export const getRideAdminMetrics = (from, to) => rideRpc('get_ride_admin_metrics', { p_from: from, p_to: to });
 export const adminCancelRide = (id, reason) => rideRpc('admin_cancel_ride', { p_ride_id: id, p_reason: reason });
 export const getRideAdminReports = (openOnly = true, offset = 0) => listOf(rideRpc('get_ride_admin_reports', { p_open_only: openOnly, p_offset: offset }));
-export const updateRideReport = (id, status, note) => rideRpc('update_ride_report', { p_report_id: id, p_status: status, p_note: note });
+export const updateRideReport = (id, status, note, outcome = null) => rideRpc('update_ride_report', { p_report_id: id, p_status: status, p_note: note, p_outcome: outcome });
 export const getRideCleanup = () => rideRpc('get_ride_cleanup');
 export const previewRideCleanup = () => rideRpc('preview_ride_cleanup');
 export const setRideFeatureFlag = (flag, enabled, note) => rideRpc('set_ride_feature_flag', { p_flag: flag, p_enabled: enabled, p_note: note });

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, CalendarClock, ChevronDown, FileCheck2, HardHat, KeyRound, LifeBuoy, PhoneCall, UserRoundCheck } from 'lucide-react';
 import { HERO } from '../../utils/rideHero';
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
+import RideLimits from '../../components/ridemate/RideLimits';
 import RideSearchForm, { searchProblem } from '../../components/ridemate/RideSearchForm';
 import { useRide } from '../../components/ridemate/rideContext';
 import { Button, Skeleton } from '../../components/ridemate/ui';
@@ -26,14 +27,16 @@ const HOW = [
   ['Meet and ride', 'Check the number plate, give the driver your 6-digit start code and share the trip with someone you trust.'],
 ];
 const SAFETY = [
-  [UserRoundCheck, 'Every member is 18 or older', 'A person in our team checks each ID.'], [FileCheck2, 'Every driver has valid papers', 'Licence, registration certificate and insurance. An expired paper stops new rides.'],
+  [UserRoundCheck, 'Every member is 18 or older', 'A person in our team looks at each ID.'], [FileCheck2, 'We read the driver’s papers', 'Licence, registration certificate and insurance document, checked by a person. An expired paper stops new rides.'],
   [KeyRound, 'A start code for each ride', 'The ride starts only when you say your code at the vehicle.'], [PhoneCall, 'Your number stays private', 'You talk in the app. Others see your first name, rating and finished rides.'],
   [HardHat, 'Helmet and seat belt', 'A condition for every ride.'], [LifeBuoy, 'Report and block', 'In danger, call 112 first. Our team reads every report.'],
 ];
 const FAQS = [
   ['Who can join?', 'Anyone who is 18 or older and has a YatraSetu account with a confirmed email. We confirm your phone number with a call and check one ID.'],
-  ['What does it cost?', 'A ride can be free. If the driver asks for a share of petrol and toll, you see that share, the platform fee and the transaction fee before you book. You pay after the driver accepts, and get everything back if the ride is cancelled.'],
-  ['Is this a taxi service?', 'No. Drivers are members who are making the journey anyway. They are not employees of YatraSetu and may not drive for profit.'],
+  ['What does it cost?', 'A ride can be free. Later, a driver can ask for a share of petrol and toll. You then see that share, the platform fee and the transaction fee before you book. Payment through the website is not open yet.'],
+  ['Is this a taxi service?', 'No. Drivers are members who are making the journey anyway. They are not employees of YatraSetu, pay a part of the cost themselves and may not drive for profit.'],
+  ['Am I insured during a ride?', 'RideMate gives no insurance. The driver is responsible for the insurance of the vehicle, and an insurer may refuse a claim. We show whether the insurer has confirmed the cover to us.'],
+  ['Is it safe?', 'No ride is free of risk. We check documents by hand, but we cannot promise how a person drives or behaves. Nobody watches rides live. In danger, call 112.'],
   ['Do I need a college ID?', 'No. A college ID is only needed for rides that a college limits to its own students.'],
   ['What happens to my documents?', 'They are stored privately. Only our reviewers can open them, and each time is recorded.'],
 ];
@@ -61,8 +64,8 @@ export default function RideMateLandingPage() {
       <section className="on-dark overflow-hidden bg-ink pb-28 pt-8 text-white sm:pb-32 sm:pt-12">
         <div className="mx-auto grid grid-cols-1 max-w-[1240px] items-center gap-6 px-4 sm:px-6 lg:grid-cols-2">
           <div>
-            <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.5rem]">Your journey. <span className="block text-glow">Better together.</span></h1>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-200 sm:text-lg">Share a bike, scooty or car with verified members who are going your way.</p>
+            <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.5rem]">Share the Journey. <span className="block text-glow">Share the Cost.</span></h1>
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-200 sm:text-lg">Share a bike, scooty or car with members who are going your way anyway. The driver pays a part too, and nobody earns from the ride.</p>
             <div className="mt-6 flex flex-wrap gap-3">{joinable ? <Button to={start.to}>{start.label}</Button> : null}<Button href="#how-it-works" variant="quiet" className="!px-5 !text-white ring-1 ring-inset ring-white/30 hover:!bg-white/10">How it works</Button></div>
           </div>
           <img {...HERO} width="1120" height="747" alt="A motorcycle and a car on a shared journey" {...{ fetchpriority: 'high' }} className="mx-auto h-auto w-full max-w-[560px]" />
@@ -116,9 +119,11 @@ export default function RideMateLandingPage() {
       </section>
 
       <section id="safety" className="mx-auto max-w-[1240px] scroll-mt-20 px-4 pt-16 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4"><h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">Checked before the first ride</h2>{joinable ? <Link to={`${P}/safety`} className="rm-link">Safety Centre</Link> : null}</div>
+        <div className="flex flex-wrap items-end justify-between gap-4"><h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">What we check, and how you stay safer</h2>{joinable ? <Link to={`${P}/safety`} className="rm-link">Safety Centre</Link> : null}</div>
         <ul className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">{SAFETY.map(([Icon, title, text]) => <li key={title} className="flex gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800"><Icon className="h-5 w-5" aria-hidden="true" /></span><span><span className="block font-semibold text-ink">{title}</span><span className="text-sm text-slate-700">{text}</span></span></li>)}</ul>
       </section>
+
+      <section className="mx-auto max-w-[1240px] px-4 pt-16 sm:px-6"><RideLimits /></section>
 
       <section id="questions" className="mx-auto max-w-3xl scroll-mt-20 px-4 pt-16 sm:px-6">
         <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">Questions</h2>
@@ -128,7 +133,7 @@ export default function RideMateLandingPage() {
       </section>
 
       <footer className="badge-room mt-16 border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-slate-600 sm:px-6"><p>&copy; {new Date().getFullYear()} YatraSetu Travels</p><nav aria-label="Legal" className="flex flex-wrap gap-x-5"><Link to="/terms" className="inline-flex min-h-[40px] items-center hover:text-ink">Terms</Link><Link to="/privacy" className="inline-flex min-h-[40px] items-center hover:text-ink">Privacy</Link><Link to="/contact" className="inline-flex min-h-[40px] items-center hover:text-ink">Contact</Link></nav></div>
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-slate-600 sm:px-6"><p>&copy; {new Date().getFullYear()} YatraSetu Travels</p><nav aria-label="Legal" className="flex flex-wrap gap-x-5"><Link to="/ridemate/policies" className="inline-flex min-h-[40px] items-center font-semibold hover:text-ink">RideMate policies</Link><Link to="/terms" className="inline-flex min-h-[40px] items-center hover:text-ink">Terms</Link><Link to="/privacy" className="inline-flex min-h-[40px] items-center hover:text-ink">Privacy</Link><Link to="/contact" className="inline-flex min-h-[40px] items-center hover:text-ink">Contact</Link></nav></div>
       </footer>
     </>
   );
