@@ -15,6 +15,7 @@ import {
   advanceRideBooking, cancelRideBooking, getRideBooking, getRideFlags, getRideLocation, getRideTimeline, issueRideStartCode, openRideDispute,
   respondRideBooking, submitRideReview, subscribeToRideBooking, verifyRideStartCode,
 } from '../../services/rideBookingService';
+import { reportDriverAbsent } from '../../services/rideNoticeService';
 import { consentPoints } from '../../content/ridemate/consent';
 import { ACTIVE_BOOKING, BOOKING_STATUS, BOOKING_STEP, VEHICLE_LABELS, formatClock, formatDay } from '../../utils/rideFormat';
 
@@ -101,6 +102,9 @@ export default function RideMateBookingPage() {
   async function decline() {
     if (await ask({ title: 'Decline this passenger?', text: 'They are told that the seat is not available.', confirm: 'Decline', danger: true })) run(() => respondRideBooking(bookingId, false), 'Request declined');
   }
+  async function absent() {
+    if (await ask({ title: 'Did the driver not come?', text: 'This closes the booking, and you pay nothing. Our team looks at it, and the driver can say what happened. Try the chat first if the driver may only be late.', confirm: 'The driver did not come', cancel: 'Wait longer', danger: true })) run(() => reportDriverAbsent(bookingId), 'Booking closed. Our team will look at it.');
+  }
   async function dispute() {
     const details = await ask({ title: 'Ask us to check this booking', text: 'Use this when the result shown here is wrong, for example a wrong no-show. The other person is told that we are checking, not what you wrote.', input: { label: 'What happened?', long: true, min: 10, max: 2000 }, points: consentPoints('complaint'), confirm: 'Send' });
     if (details) run(() => openRideDispute(bookingId, details), 'Sent. Our team will look at it.');
@@ -114,6 +118,7 @@ export default function RideMateBookingPage() {
   const onTheWay = status === 'CONFIRMED' && booking.on_the_way_at;
   const next = onTheWay ? (driver ? 'The passenger knows that you are on the way. Tap I have arrived when you are at the pickup.' : `The driver is on the way since ${formatClock(booking.on_the_way_at)}. Be ready at the pickup.`) : WHAT_NEXT[booking.role]?.[status];
   const maySetOff = driver && status === 'CONFIRMED' && !onTheWay && now >= new Date(booking.departure_at).getTime() - 3 * 3600000;
+  const absentFrom = new Date(booking.departure_at).getTime() + Math.max(15, booking.waiting_time_minutes ?? 0) * 60000;
   const { dispute: check } = booking;
   const checking = ['OPEN', 'IN_REVIEW'].includes(check?.status);
   const mayQuestion = QUESTIONABLE.includes(status) && !checking && now < new Date(booking.completed_at ?? booking.estimated_arrival_at ?? booking.departure_at).getTime() + 14 * 86400000;
@@ -149,6 +154,7 @@ export default function RideMateBookingPage() {
               </div>
             ) : null}
 
+            {!driver && status === 'CONFIRMED' && now >= absentFrom ? <Button variant="secondary" className="mt-3 w-full" disabled={busy} onClick={absent}>The driver did not come</Button> : null}
             {active || flags.chat_enabled ? (
               <div className="mt-4 grid grid-cols-2 gap-3 first:mt-0">
                 <Button variant="secondary" icon={MessageSquareText} to={`/customer/ridemate/messages?with=${bookingId}`} className="!px-3">Chat{booking.unread ? <span className="rounded-full bg-action-700 px-1.5 text-xs text-white">{booking.unread}<span className="sr-only"> new</span></span> : null}</Button>

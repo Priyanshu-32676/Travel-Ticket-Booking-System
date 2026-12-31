@@ -40,7 +40,7 @@ export function checkText(c) {
   if (c.status === 'approved') return { phone: 'Confirmed', membership: 'Active' }[c.item] ?? 'Approved';
   if (c.status === 'expired') return `Ended on ${showDate(c.expires_at)}. Send the current one.`;
   if (['rejected', 'resubmission_required', 'suspended'].includes(c.status)) return c.reason ? `${CHECK_STATUS[c.status].label}: ${c.reason}` : { membership: 'Not approved yet. Send a corrected document and we look again.' }[c.item] ?? 'Please send a new copy.';
-  if (c.item === 'phone' && c.status === 'pending') return 'We call the number in your YatraSetu profile. There is no SMS code.';
+  if (c.item === 'phone' && c.status === 'pending') return 'We call the number in your YatraSetu profile.';
   if (c.item === 'membership') return ITEMS.membership.need;
   if (c.status === 'under_review') return 'A person from our team is checking it now.';
   if (c.status === 'pending') return 'Received. Our team will check it.';

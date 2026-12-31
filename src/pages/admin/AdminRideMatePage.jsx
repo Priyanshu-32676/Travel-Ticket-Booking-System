@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Activity, ArrowLeft, Ban, Banknote, BarChart3, CalendarRange, Camera, Car, ClipboardList, Clock, Copy, FileCheck2, Files, Gauge, Gavel, GraduationCap, HandHeart, History, IdCard, MapPinned, Megaphone, Menu, RotateCcw, Scale, School, Settings2, ShieldAlert, ShieldCheck, Star, TicketCheck, TriangleAlert, UserRoundCheck, UserRoundX, Users,
+  Activity, ArrowLeft, Ban, Banknote, BarChart3, BellRing, CalendarRange, Camera, Car, ClipboardList, Clock, Copy, FileCheck2, Files, Gauge, Gavel, GraduationCap, HandHeart, History, IdCard, MapPinned, Megaphone, Menu, RotateCcw, Scale, School, Settings2, ShieldAlert, ShieldCheck, Star, TicketCheck, TriangleAlert, UserRoundCheck, UserRoundX, Users,
 } from 'lucide-react';
+import RideAdminCommunication from '../../components/ridemate/RideAdminCommunication';
 import RideAdminCommunities from '../../components/ridemate/RideAdminCommunities';
 import RideAdminList from '../../components/ridemate/RideAdminList';
 import { RideAppealsPanel } from '../../components/ridemate/RideAdminConduct';
@@ -20,7 +21,7 @@ const GROUPS = [
   ['Follow-up', [['expired', 'Expired documents', Clock, ''], ['resubmission', 'Sent back', RotateCcw, ''], ['suspended', 'Suspended documents', Ban, ''], ['suspended-members', 'Suspended members', UserRoundX, ''], ['suspended-vehicles', 'Suspended vehicles', Ban, '']]],
   ['People', [['members', 'Members', Users], ['drivers', 'Drivers', UserRoundCheck], ['vehicles', 'Vehicles', Car], ['documents', 'All documents', Files], ['communities', 'Communities', School], ['reviews', 'Ratings and reviews', Star]]],
   ['Rides', [['active', 'Active rides', Activity], ['rides', 'Published rides', CalendarRange], ['requests', 'Ride requests', Megaphone], ['bookings', 'Bookings', TicketCheck], ['payments', 'Payments', Banknote]]],
-  ['Control', [['maps', 'Geoapify usage', BarChart3], ['legal', 'Legal requirements', Gavel], ['states', 'State configuration', MapPinned], ['settings', 'Settings', Settings2], ['audit', 'Audit log', History]]],
+  ['Control', [['communication', 'Communication', BellRing], ['maps', 'Geoapify usage', BarChart3], ['legal', 'Legal requirements', Gavel], ['states', 'State configuration', MapPinned], ['settings', 'Settings', Settings2], ['audit', 'Audit log', History]]],
 ];
 const ALL = GROUPS.flatMap(([, items]) => items);
 
@@ -66,7 +67,7 @@ export default function AdminRideMatePage() {
     ...Object.fromEntries(['corrected', 'identity', 'student', 'driver', 'photos', 'papers', 'insurance', 'expired', 'resubmission', 'suspended'].map((q) => [q, () => list('queue', { queue: q })])),
     conflicts: () => list('conflicts', { queue: 'conflicts' }), flagged: () => list('flagged', { queue: 'rides' }), 'suspended-members': () => list('members', { fixed: 'suspended' }), 'suspended-vehicles': () => list('vehicles', { fixed: 'suspended' }), documents: () => list('documents'),
     members: () => list('members'), drivers: () => list('drivers'), vehicles: () => list('vehicles'), active: () => list('rides', { fixed: 'IN_PROGRESS' }), rides: () => list('rides'), requests: () => list('requests'), bookings: () => list('bookings'), audit: () => list('audit'),
-    reports: () => <RideReportsPanel onMember={openMember} />, communities: () => <RideAdminCommunities onMember={openMember} />, reviews: () => <RideReviewsPanel />, appeals: () => <RideAppealsPanel />, claims: () => <RideFraudPanel />, legal: () => <RideLegalPanel />, payments: () => <RidePaymentsPanel key={params.get('show') ?? ''} show={params.get('show') ?? ''} />, maps: () => <RideGeoPanel />, states: () => <RideStatesPanel />, settings: () => <RideSettingsPanel />,
+    reports: () => <RideReportsPanel onMember={openMember} />, communities: () => <RideAdminCommunities onMember={openMember} />, reviews: () => <RideReviewsPanel />, appeals: () => <RideAppealsPanel />, claims: () => <RideFraudPanel />, legal: () => <RideLegalPanel />, payments: () => <RidePaymentsPanel key={params.get('show') ?? ''} show={params.get('show') ?? ''} />, communication: () => <RideAdminCommunication onMember={openMember} />, maps: () => <RideGeoPanel />, states: () => <RideStatesPanel />, settings: () => <RideSettingsPanel />,
   }[id];
 
   return (

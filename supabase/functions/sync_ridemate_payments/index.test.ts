@@ -43,6 +43,11 @@ Deno.test('records a payment whose passenger closed the browser, and leaves an u
   assertEquals(JSON.parse(recorded[0].body).p_gateway_fee_paise, 571);
   assertEquals([JSON.parse(recorded[0].body).p_order_id, JSON.parse(recorded[0].body).p_amount_paise], ['order_A', 24200]);
 });
+Deno.test('tells the passenger when every try has failed, and not while one is still open', async () => {
+  const { data, calls } = await run({ [OPEN]: [row('A'), row('B')], [DUE]: [], 'orders/order_A/payments': { items: [{ ...paid, status: 'failed', captured: false }] }, 'orders/order_B/payments': { items: [{ ...paid, order_id: 'order_B', status: 'failed' }, { ...paid, order_id: 'order_B', status: 'authorized' }] }, 'rpc/note_ride_payment_failed': true });
+  assertEquals([data.paid, data.failed], [0, 0]);
+  assertEquals(calls.filter((c) => c.url.includes('note_ride')).map((c) => JSON.parse(c.body)), [{ p_order_id: 'order_A' }]);
+});
 Deno.test('records a refund that was made in Razorpay', async () => {
   const { data, calls } = await run({ [OPEN]: [], [DUE]: [{ gateway_payment_id: 'pay_A', mode: 'live' }], 'payments/pay_A/refunds': { items: [{ status: 'processed', amount: 24200 }] }, 'rpc/record_ride_refund': null });
   assertEquals(data.refunds, 1);
