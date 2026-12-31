@@ -1,10 +1,11 @@
 import { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarClock, History, LifeBuoy, LocateFixed, Megaphone, MessageSquareText, Search, ShieldCheck, Star } from 'lucide-react';
+import { CalendarClock, History, LifeBuoy, Megaphone, MessageSquareText, Search, ShieldCheck, Star } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import RideBookingCard from '../../components/ridemate/RideBookingCard';
 import RideCard from '../../components/ridemate/RideCard';
 import RideChecklist from '../../components/ridemate/RideChecklist';
+import RideNear from '../../components/ridemate/RideNear';
 import RideRequestCard, { requestStatus } from '../../components/ridemate/RideRequestCard';
 import RideSavedRoutes from '../../components/ridemate/RideSavedRoutes';
 import RideSearchForm, { searchProblem } from '../../components/ridemate/RideSearchForm';
@@ -27,28 +28,6 @@ const LINKS = [
   { to: `${P}/messages`, icon: MessageSquareText, label: 'Messages', count: 'messages' }, { to: `${P}/request`, icon: Megaphone, label: 'My requests', count: 'invites' },
   { to: `${P}/rides?tab=history`, icon: History, label: 'Ride history' }, { to: `${P}/safety`, icon: LifeBuoy, label: 'Safety Centre' }, { to: `${P}/account`, icon: Star, label: 'Saved places' }, { to: `${P}/verification`, icon: ShieldCheck, label: 'Verification' },
 ];
-
-function Nearby() {
-  const [state, setState] = useState({ step: 'ask', rides: [], error: '' });
-  function find() {
-    if (!navigator.geolocation) { setState({ step: 'ask', rides: [], error: 'This device does not share its location.' }); return; }
-    setState({ step: 'loading', rides: [], error: '' });
-    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
-      const { data, error } = await getNearbyRides(coords.latitude, coords.longitude);
-      setState({ step: error ? 'ask' : 'done', rides: data, error: error || '' });
-    }, () => setState({ step: 'ask', rides: [], error: 'We could not read your location. Allow it in your browser, or search by address.' }), { timeout: 15000, maximumAge: 300000 });
-  }
-  return (
-    <section aria-labelledby="nearby">
-      <div className="mb-3 flex items-center justify-between gap-3"><h2 id="nearby" className="rm-h2">Rides starting near you</h2>{state.step === 'done' ? <button type="button" onClick={find} className="rm-link text-sm">Refresh</button> : null}</div>
-      {state.step === 'loading' ? <Skeleton n={2} className="h-40" /> : state.step === 'done' ? (
-        state.rides.length ? <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">{state.rides.map((r) => <li key={r.ride_id}><RideCard ride={r} /></li>)}</ul> : <p className="rm-card p-5 text-sm text-slate-700">No ride starts within 10 km in the next two days.</p>
-      ) : (
-        <div className="rm-card flex flex-wrap items-center justify-between gap-3 p-5 text-sm text-slate-700"><p className="max-w-md">See rides within 10 km in the next two days. Your position is used once and not saved.</p><Button variant="secondary" small icon={LocateFixed} onClick={find}>Show rides near me</Button>{state.error ? <p role="alert" className="w-full text-rose-700">{state.error}</p> : null}</div>
-      )}
-    </section>
-  );
-}
 
 export default function RideMateHomePage() {
   const navigate = useNavigate();
@@ -112,7 +91,7 @@ export default function RideMateHomePage() {
           {waiting.length ? (
             <section aria-labelledby="requests"><h2 id="requests" className="rm-h2 mb-3">Your ride requests</h2><ul className="space-y-4">{waiting.slice(0, 2).map((q) => <li key={q.id}><RideRequestCard request={q} invites={invites.filter((v) => v.request_id === q.id)} onChange={reload} /></li>)}</ul></section>
           ) : null}
-          {open && active ? <Nearby /> : null}
+          {open && active ? <RideNear id="nearby" title="Rides starting near you" what="rides of the next two days that start" button="Show rides near me" none="No ride starts here in the next two days." fetcher={getNearbyRides}>{(r) => <li key={r.ride_id}><RideCard ride={r} /></li>}</RideNear> : null}
           {past.length ? <section aria-labelledby="recent"><div className="mb-3 flex items-center justify-between"><h2 id="recent" className="rm-h2">Recent rides</h2><Button variant="quiet" small to={`${P}/rides?tab=history`}>All</Button></div><ul className="space-y-4">{past.map((b) => <li key={b.id}><RideBookingCard booking={b} /></li>)}</ul></section> : null}
         </div>
         <div className="space-y-6 lg:col-span-4">

@@ -1,15 +1,13 @@
 import { useState } from 'react';
-import { CalendarClock, Repeat, UserSearch } from 'lucide-react';
+import { CalendarClock, Copy, Pencil, Repeat, UserSearch } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideMatchingRequests from './RideMatchingRequests';
 import RideStatusBadge from './RideStatusBadge';
 import { Badge, Button, RouteLine, Sheet, ask } from './ui';
 import { cancelRide, cancelRideSeries, changeRideTime, publishRide, repeatRide } from '../../services/rideService';
-import { REPEAT_OPTIONS, formatClock, formatDay, formatRideTime, repeatDates } from '../../utils/rideFormat';
+import { REPEAT_OPTIONS, formatClock, formatDay, formatRideTime, istInput, repeatDates } from '../../utils/rideFormat';
 
-// The input shows Indian time whatever the phone is set to.
-const istInput = (iso) => new Date(new Date(iso).getTime() + 5.5 * 3600000).toISOString().slice(0, 16);
-
+const OFFER = '/customer/ridemate/offer';
 export default function RideOfferedCard({ ride: r, onChange }) {
   const [repeating, setRepeating] = useState(false);
   const [matching, setMatching] = useState(false);
@@ -35,8 +33,8 @@ export default function RideOfferedCard({ ride: r, onChange }) {
     if (reason) act(() => cancelRideSeries(r.id, reason), (d) => `${d.cancelled} rides cancelled`);
   }
   async function move() {
-    const time = await ask({ title: 'Change the time', text: 'You can change it until a passenger has booked.', input: { label: 'New time (IST)', type: 'datetime-local', value: istInput(r.departure_at) }, confirm: 'Save' });
-    if (time) act(() => changeRideTime(r.id, new Date(`${time}:00+05:30`).toISOString()), () => 'Time changed');
+    const time = await ask({ title: 'Change the time', text: 'Once someone has asked for a seat you can move it by up to 30 minutes in total. They are told at once.', input: { label: 'New time (IST)', type: 'datetime-local', value: istInput(r.departure_at) }, confirm: 'Save' });
+    if (time) act(() => changeRideTime(r.id, new Date(`${time}:00+05:30`).toISOString()), (d) => (d?.told ? `Time changed. ${d.told} passenger${d.told === 1 ? ' was' : 's were'} told.` : 'Time changed'));
   }
   function repeat(pattern) {
     setRepeating(false);
@@ -48,12 +46,16 @@ export default function RideOfferedCard({ ride: r, onChange }) {
       <div className="mb-3 flex items-center justify-between gap-3"><p className="text-sm font-semibold text-slate-600">{formatDay(r.departure_at)}, {formatClock(r.departure_at)}</p><span className="flex gap-2">{r.series_id ? <Badge icon={Repeat}>Repeats</Badge> : null}<RideStatusBadge status={r.status} /></span></div>
       <RouteLine from={r.pickup_name} to={r.destination_name} />
       <p className="mt-3 text-sm text-slate-700">{r.status === 'DRAFT' ? 'Passengers cannot see a draft.' : <>Up to <strong className="text-ink">{r.reserved_seats} of {r.seats_offered}</strong> seats taken</>} &middot; {r.ride_reference}</p>
+      {onChange ? null : <div className="mt-3 border-t border-slate-100 pt-3"><Button small variant="secondary" icon={Copy} to={OFFER} state={{ rideId: r.id, copy: true }}>Offer again</Button></div>}
       {onChange && ['DRAFT', 'PUBLISHED', 'FULL'].includes(r.status) ? (
         <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
           {r.status === 'DRAFT' && upcoming ? <Button small busy={busy} onClick={() => act(() => publishRide(r.id), () => 'Ride published')}>Publish</Button> : null}
+          {r.status === 'DRAFT' ? <Button small variant={upcoming ? 'secondary' : 'primary'} icon={Pencil} to={OFFER} state={{ rideId: r.id }}>{upcoming ? 'Edit' : 'Choose a new time'}</Button> : null}
           {published ? <Button small icon={UserSearch} onClick={() => setMatching(true)}>Find passengers</Button> : null}
           {published ? <Button small variant="secondary" icon={CalendarClock} disabled={busy} onClick={move}>Change time</Button> : null}
+          {published ? <Button small variant="secondary" icon={Pencil} to={OFFER} state={{ rideId: r.id }}>Edit</Button> : null}
           {published ? <Button small variant="secondary" icon={Repeat} disabled={busy} onClick={() => setRepeating(true)}>Repeat</Button> : null}
+          {published ? <Button small variant="quiet" icon={Copy} to={OFFER} state={{ rideId: r.id, copy: true }}>Copy</Button> : null}
           <Button small variant="quiet" className="!text-rose-700" disabled={busy} onClick={cancel}>{r.status === 'DRAFT' ? 'Delete draft' : 'Cancel ride'}</Button>
           {published && r.series_id ? <Button small variant="quiet" className="!text-rose-700" disabled={busy} onClick={cancelSeries}>Cancel all repeats</Button> : null}
         </div>

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import RideBookingForm from '../components/ridemate/RideBookingForm';
@@ -7,12 +7,12 @@ import RideConversation from '../components/ridemate/RideConversation';
 import { AskHost } from '../components/ridemate/ui';
 import RideMateBookingPage from '../pages/ridemate/RideMateBookingPage';
 import RideMateMyRidesPage from '../pages/ridemate/RideMateMyRidesPage';
-import { RideGeoPanel, RideReviewsPanel, RideSettingsPanel } from '../components/ridemate/RideAdminPanels';
+import { RideGeoPanel, RideReportsPanel, RideReviewsPanel, RideSettingsPanel } from '../components/ridemate/RideAdminPanels';
 import * as service from '../services/rideBookingService';
 import * as payments from '../services/ridePaymentService';
 import * as rideService from '../services/rideService';
 import { readableRideError } from '../services/rideRpc';
-import { explainMatch, luggageCode, repeatDates } from '../utils/rideFormat';
+import { explainMatch, luggageCode, meetingAdvice, repeatDates } from '../utils/rideFormat';
 
 vi.mock('../services/rideBookingService');
 vi.mock('../services/rideService');
@@ -127,6 +127,26 @@ describe('booking page', () => {
     await waitFor(() => expect(service.verifyRideStartCode).toHaveBeenCalledWith('b1', '042917'));
   });
 
+  it('a passenger may question a wrong no-show, once', async () => {
+    service.openRideDispute.mockResolvedValue({ data: {}, error: null });
+    openBooking({ status: 'NO_SHOW', departure_at: new Date(Date.now() - 3600000).toISOString() });
+    render(<AskHost />);
+    fireEvent.click(await screen.findByRole('button', { name: 'This result is wrong' }));
+    await answer('I waited at the gate', 'Send');
+    await waitFor(() => expect(service.openRideDispute).toHaveBeenCalledWith('b1', 'I waited at the gate'));
+    cleanup();
+    openBooking({ status: 'NO_SHOW', dispute: { status: 'OPEN', mine: true, report_reference: 'RS-9' } });
+    expect(await screen.findByText(/Reference RS-9/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'This result is wrong' })).not.toBeInTheDocument();
+  });
+
+  it('tells the passenger when the driver sets off', async () => {
+    service.advanceRideBooking.mockResolvedValue({ data: {}, error: null });
+    openBooking({ role: 'driver', status: 'CONFIRMED', departure_at: new Date(Date.now() + 3600000).toISOString() });
+    fireEvent.click(await screen.findByRole('button', { name: 'I am on the way' }));
+    await waitFor(() => expect(service.advanceRideBooking).toHaveBeenCalledWith('b1', 'DRIVER_ARRIVING'));
+  });
+
   it('never calls an old position live', async () => {
     service.getRideLocation.mockResolvedValue({ data: { lat: 1, lon: 1, updated_at: new Date(Date.now() - 5 * 60000).toISOString() }, error: null });
     openBooking();
@@ -174,6 +194,19 @@ it('admin switches need a written reason', async () => {
   expect(screen.getByText(/Address search stops at the limit/)).toBeInTheDocument();
 });
 
+it('a reviewer decides a dispute with a result and a note, and both people are told', async () => {
+  service.getRideAdminReports.mockResolvedValue({ data: [{ id: 's1', report_reference: 'RS-9', category: 'dispute', details: 'I was there on time', status: 'OPEN', booking_reference: 'RB-1', booking_status: 'NO_SHOW', reporter: 'A', reported: 'B', reported_id: 'u2', created_at: '2027-01-10T04:30:00Z' }], error: null });
+  service.resolveRideDispute.mockResolvedValue({ data: {}, error: null });
+  render(<><RideReportsPanel /><AskHost /></>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Decide' }));
+  expect(screen.queryByRole('button', { name: 'Resolve' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: 'Passenger did not come' })).not.toBeInTheDocument(); // it is already that
+  fireEvent.change(screen.getByLabelText('Right result'), { target: { value: 'COMPLETED' } });
+  fireEvent.change(screen.getByLabelText(/How did you find out/), { target: { value: 'Both confirmed on the phone' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save decision' }));
+  await waitFor(() => expect(service.resolveRideDispute).toHaveBeenCalledWith('s1', 'COMPLETED', 'Both confirmed on the phone'));
+});
+
 it('turns database errors into plain sentences', () => {
   expect(readableRideError('SEATS_UNAVAILABLE: Not enough seats are left')).toBe('Not enough seats are left');
   expect(readableRideError('FORBIDDEN')).toBe('This action is not allowed.');
@@ -193,6 +226,9 @@ it('explains a match with real numbers only', () => {
   expect(explainMatch({ pickup_walk_meters: 320, drop_walk_meters: 1400, time_gap_minutes: 20 })).toBe('The route passes 300 m from your pickup and 1.4 km from your drop, and leaves 20 min from your chosen time.');
   expect(explainMatch({ pickup_walk_meters: 300 })).toBe('');
   expect(luggageCode('Cabin Bag')).toBe('medium');
+  expect(meetingAdvice({ pickup_walk_meters: 800, drop_walk_meters: 100, max_detour_meters: 1000 })).toMatch(/they can come to you/);
+  expect(meetingAdvice({ pickup_walk_meters: 4000, drop_walk_meters: 100, max_detour_meters: 1000 })).toMatch(/Agree on a meeting point/);
+  expect(meetingAdvice({ pickup_walk_meters: 50, drop_walk_meters: 100, max_detour_meters: 0 })).toBe('');
 });
 
 it('a driver finds passengers, moves an unbooked ride in Indian time and cancels a series', async () => {

@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useContext, useEffect, useRef, useState } 
 import { useLocation } from 'react-router-dom';
 import { ArrowUpDown, CheckCircle2, MapPinned, Pencil } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
+import RideAudience, { useMyCommunities } from '../../components/ridemate/RideAudience';
 import RideClosed from '../../components/ridemate/RideClosed';
 import RideLocationSelector from '../../components/ridemate/RideLocationSelector';
 import RideRequestCard, { requestStatus } from '../../components/ridemate/RideRequestCard';
@@ -17,7 +18,7 @@ const RideRouteMap = lazy(() => import('../../components/ridemate/RideRouteMap')
 const STEPS = ['Journey', 'Schedule', 'Preferences', 'Review'];
 const VEHICLES = { any: 'Any vehicle', motorcycle: 'Motorcycle', scooter: 'Scooter', car: 'Car' };
 const FLEX = { 60: '1 hour', 120: '2 hours', 180: '3 hours' };
-const EMPTY = { pickup: null, destination: null, date: '', time: '', flex: 60, seats: 1, vehicle: 'any', walk: 1000, luggage: 'small', notes: '' };
+const EMPTY = { pickup: null, destination: null, date: '', time: '', flex: 60, seats: 1, vehicle: 'any', walk: 1000, luggage: 'small', notes: '', community: '' };
 
 function startingForm(key, chosen) {
   let saved = null;
@@ -42,12 +43,16 @@ export default function RideMateRequestPage() {
   const [error, setError] = useState('');
   const [sentId, setSentId] = useState('');
   const top = useRef(null);
+  const communities = useMyCommunities();
+  const { hash } = useLocation();
   const mine = useLoad(useCallback(async () => {
     const [q, v] = await Promise.all([getMyPassengerRideRequests(), getMyRideInvites()]);
     return { data: { requests: q.data, invites: v?.data ?? [] }, error: q.error };
   }, []));
 
   useEffect(() => { try { sessionStorage.setItem(draftKey, JSON.stringify(form)); } catch { /* storage is full or blocked */ } }, [draftKey, form]);
+  // A notice opens this page at the request it is about.
+  useEffect(() => { if (hash && mine.data) document.getElementById(hash.slice(1))?.scrollIntoView?.(); }, [hash, mine.data]);
   const { pickup, destination, seats } = form;
   const vehicle = seats > 1 && ['motorcycle', 'scooter'].includes(form.vehicle) ? 'any' : form.vehicle;
   const goodPlaces = Boolean(pickup?.latitude != null && destination?.latitude != null && !isSameLocation(pickup, destination));
@@ -69,7 +74,7 @@ export default function RideMateRequestPage() {
     if (wrong || busy) { setError(wrong); return; }
     setBusy(true);
     setError('');
-    const { data, error: failed } = await createPassengerRideRequest({ pickup, destination, desiredDepartureAt: istIso(form.date, form.time), requiredSeats: seats, flexMinutes: form.flex, vehicle: vehicle === 'any' ? null : vehicle, maxWalkingMeters: form.walk, luggage: form.luggage, notes: form.notes });
+    const { data, error: failed } = await createPassengerRideRequest({ pickup, destination, desiredDepartureAt: istIso(form.date, form.time), requiredSeats: seats, flexMinutes: form.flex, vehicle: vehicle === 'any' ? null : vehicle, maxWalkingMeters: form.walk, luggage: form.luggage, notes: form.notes, communityId: communities.some((c) => c.id === form.community) ? form.community : null });
     if (failed) { setBusy(false); setError(failed); return; }
     await mine.reload();
     setBusy(false);
@@ -85,7 +90,7 @@ export default function RideMateRequestPage() {
 
   if (flags && !flags.public_rides_enabled) return <RideClosed />;
   const requests = mine.data?.requests ?? [];
-  const card = (q) => <li key={q.id}><RideRequestCard request={q} invites={(mine.data?.invites ?? []).filter((v) => v.request_id === q.id)} onChange={mine.reload} /></li>;
+  const card = (q) => <li key={q.id} id={`request-${q.id}`} className="scroll-mt-24"><RideRequestCard request={q} invites={(mine.data?.invites ?? []).filter((v) => v.request_id === q.id)} onChange={mine.reload} /></li>;
   const open = requests.filter((q) => requestStatus(q) === 'OPEN' && q.id !== sentId);
   const ended = requests.filter((q) => requestStatus(q) !== 'OPEN' && q.id !== sentId).slice(0, 5);
   const sent = requests.find((q) => q.id === sentId);
@@ -141,6 +146,7 @@ export default function RideMateRequestPage() {
                     <Field label="Longest walk to the pickup"><select value={form.walk} onChange={(e) => set({ walk: Number(e.target.value) })} className="rm-input">{[500, 1000, 2000, 5000].map((m) => <option key={m} value={m}>Up to {formatKm(m)}</option>)}</select></Field>
                     <Field label="Your luggage"><select value={form.luggage} onChange={(e) => set({ luggage: e.target.value })} className="rm-input">{Object.entries(LUGGAGE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
                   </div>
+                  <RideAudience communities={communities} value={form.community} onChange={(community) => set({ community })} label="Who can see this request" />
                   <Field label="Note for drivers (optional)" hint="Do not write your phone number or address."><textarea rows={3} maxLength={300} value={form.notes} onChange={(e) => set({ notes: e.target.value })} className="rm-input" /></Field>
                 </>
               ) : null}

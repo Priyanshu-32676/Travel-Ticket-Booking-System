@@ -22,8 +22,9 @@ export async function createRide(payload) {
     p_existing_occupants: Number(payload.existingOccupants),
     p_seats_offered: Number(payload.seatsOffered),
     p_max_detour_meters: Number(payload.maxDetourMeters ?? 0),
-    p_visibility: payload.visibility ?? 'PUBLIC',
+    p_visibility: payload.communityId ? 'COLLEGE_ONLY' : 'PUBLIC',
     p_helmet_available: Boolean(payload.helmetAvailable),
+    p_community_id: payload.communityId || null,
   });
 }
 
@@ -34,8 +35,13 @@ export async function updateRide(rideId, payload) {
     p_seats_offered: payload.seatsOffered ?? null,
     p_waiting_time_minutes: payload.waitingTimeMinutes ?? null,
     p_notes: payload.notes ?? null,
+    p_options: payload.options ?? null,
   });
 }
+// A draft can change its places, vehicle and seats. A published ride first goes back to a draft (reopenRide).
+export const changeRideDraft = (rideId, changes) => rideRpc('change_ride_draft', { p_ride_id: rideId, p_changes: changes });
+export const reopenRide = (rideId) => rideRpc('reopen_ride', { p_ride_id: rideId });
+export const getRideForEdit = (rideId) => rideRpc('get_ride_for_edit', { p_ride_id: rideId });
 
 export async function publishRide(rideId) {
   return rideRpc('publish_ride', { p_ride_id: rideId });
@@ -98,7 +104,18 @@ export async function getRequestsForRide(rideId) {
   const { data, error } = await rideRpc('get_requests_for_ride', { p_ride_id: rideId });
   return { data: data ?? [], error };
 }
-export const inviteRideRequest = (rideId, requestId) => rideRpc('invite_ride_request', { p_ride_id: rideId, p_request_id: requestId });
+// `suggest` may hold { pickup, drop, note }: a better meeting point on the route, and a few words.
+export const inviteRideRequest = (rideId, requestId, suggest = null) => rideRpc('invite_ride_request', { p_ride_id: rideId, p_request_id: requestId, p_suggest: suggest });
+export const withdrawRideInvite = (requestId, rideId) => rideRpc('withdraw_ride_invite', { p_request_id: requestId, p_ride_id: rideId });
+export const acceptRideInvite = (requestId, rideId, idempotencyKey) => rideRpc('accept_ride_invite', { p_request_id: requestId, p_ride_id: rideId, p_idempotency_key: idempotencyKey });
+export async function getMySentRideInvites() {
+  const { data, error } = await rideRpc('get_my_sent_ride_invites');
+  return { data: data ?? [], error };
+}
+export async function getNearbyRideRequests(lat, lon, radiusMeters) {
+  const { data, error } = await rideRpc('get_nearby_ride_requests', { p_lat: lat, p_lon: lon, p_radius_meters: radiusMeters });
+  return { data: data ?? [], error };
+}
 export async function getMyRideInvites() {
   const { data, error } = await rideRpc('get_my_ride_invites');
   return { data: data ?? [], error };
@@ -124,11 +141,12 @@ export async function createPassengerRideRequest(payload) {
     p_desired_departure_at: payload.desiredDepartureAt,
     p_required_seats: Number(payload.requiredSeats ?? 1),
     p_flex_minutes: Number(payload.flexMinutes ?? 30),
-    p_visibility: 'PUBLIC',
+    p_visibility: payload.communityId ? 'COLLEGE_ONLY' : 'PUBLIC',
     p_vehicle: payload.vehicle || null,
     p_max_walking_meters: Number(payload.maxWalkingMeters ?? 5000),
     p_luggage: payload.luggage ?? 'none',
     p_notes: payload.notes || null,
+    p_community_id: payload.communityId || null,
   });
 }
 
@@ -142,8 +160,8 @@ export async function getMyPassengerRideRequests() {
 }
 export const declineRideInvite = (requestId, rideId) => rideRpc('decline_ride_invite', { p_request_id: requestId, p_ride_id: rideId });
 
-export async function getNearbyRides(lat, lon) {
-  const { data, error } = await rideRpc('get_nearby_rides', { p_lat: lat, p_lon: lon });
+export async function getNearbyRides(lat, lon, radiusMeters = 10000) {
+  const { data, error } = await rideRpc('get_nearby_rides', { p_lat: lat, p_lon: lon, p_radius_meters: radiusMeters });
   return { data: (data ?? []).map(toRideCard), error };
 }
 export async function getPopularRideRoutes() {

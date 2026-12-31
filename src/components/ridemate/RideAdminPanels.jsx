@@ -5,11 +5,11 @@ import toast from 'react-hot-toast';
 import { REPORT_CATEGORIES } from './RideReportForm';
 import { Badge, Button, Card, CheckRow, Empty, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
 import {
-  getGeoUsage, getRideAdminMetrics, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, setRideFeatureFlag, setRideRegion, setRideReviewHidden, updateRideReport,
+  getGeoUsage, getRideAdminMetrics, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, setRideFeatureFlag, setRideRegion, setRideReviewHidden, resolveRideDispute, updateRideReport,
 } from '../../services/rideBookingService';
 import { getRideReviewCounts } from '../../services/rideVerificationService';
 import { getRideAdminPayments, markRidePayoutDone, resolveRidePayment, rupees, setContributionRates, syncRideRefund } from '../../services/ridePaymentService';
-import { formatAgo, formatRideTime, istDate } from '../../utils/rideFormat';
+import { BOOKING_STATUS, formatAgo, formatRideTime, istDate } from '../../utils/rideFormat';
 
 async function act(promise, message, reload) {
   const { error } = await promise;
@@ -180,7 +180,7 @@ const FLAGS = [
   ['membership_enabled', 'New memberships', 'People can join RideMate.'], ['vehicle_registration_enabled', 'Vehicle registration', 'Members can add vehicles.'],
   ['public_rides_enabled', 'Offering and finding rides', 'Works only in open states.'], ['bookings_enabled', 'Seat bookings', 'Passengers can ask for a seat.'],
   ['chat_enabled', 'Chat', 'For confirmed bookings.'], ['live_location_enabled', 'Live location', 'The driver can share the position during a ride.'],
-  ['payments_enabled', 'Petrol and toll payments', 'Needs written legal advice first.'], ['maintenance_mode', 'Maintenance mode', 'Pauses all of RideMate.'],
+  ['college_rides_enabled', 'Communities', 'Rides only for one college or workplace.'], ['payments_enabled', 'Petrol and toll payments', 'Needs written legal advice first.'], ['maintenance_mode', 'Maintenance mode', 'Pauses all of RideMate.'],
 ];
 export function RideSettingsPanel() {
   const { loading, data, error, reload } = useLoad(getRideAdminOverview);
@@ -274,10 +274,13 @@ export function RidePaymentsPanel() {
 
 // 7. Safety reports ------------------------------------------------------------------------------------------------------
 // Emergencies come first (the database sorts them), then threats and driving, then the rest.
-const PRIORITY = { sos: ['Urgent', 'red', 0], harassment: ['High', 'red', 1], unsafe_driving: ['High', 'red', 1], wrong_vehicle: ['High', 'red', 1], fake_profile: ['Medium', 'amber', 2], no_show: ['Normal', 'grey', 3], other: ['Normal', 'grey', 3] };
+const PRIORITY = { sos: ['Urgent', 'red', 0], harassment: ['High', 'red', 1], unsafe_driving: ['High', 'red', 1], wrong_vehicle: ['High', 'red', 1], fake_profile: ['Medium', 'amber', 2], dispute: ['Medium', 'amber', 2], review: ['Normal', 'grey', 3], no_show: ['Normal', 'grey', 3], other: ['Normal', 'grey', 3] };
 const REPORT_STATUS = { OPEN: ['New', 'amber'], IN_REVIEW: ['In review', 'blue'], RESOLVED: ['Resolved', 'green'], DISMISSED: ['No action', 'grey'] };
 const rank = (r) => (PRIORITY[r.category]?.[2] ?? 3) + (['OPEN', 'IN_REVIEW'].includes(r.status) ? 0 : 10);
+const RESULTS = { '': 'Keep the result', COMPLETED: 'Completed', NO_SHOW: 'Passenger did not come', CANCELLED_BY_DRIVER: 'Cancelled by the driver', CANCELLED_BY_PASSENGER: 'Cancelled by the passenger' };
+const reportName = (r) => (r.category === 'dispute' ? 'Does not agree with the result' : REPORT_CATEGORIES[r.category]?.replace(' (call 112 first)', '') ?? r.category);
 export function RideReportsPanel({ onMember }) {
+  const [deciding, setDeciding] = useState(null);
   const [openOnly, setOpenOnly] = useState(true);
   const [state, load] = usePages(useCallback((offset) => getRideAdminReports(openOnly, offset), [openOnly]));
 
@@ -292,21 +295,32 @@ export function RideReportsPanel({ onMember }) {
       <Pages state={sorted} load={load} empty="No reports.">
         {(r) => (
           <article key={r.id} className={`rm-card p-4 text-sm ${r.category === 'sos' ? '!border-rose-300' : ''}`}>
-            <div className="flex flex-wrap items-center gap-2"><Badge tone={PRIORITY[r.category]?.[1]} icon={r.category === 'sos' ? ShieldAlert : null}>{PRIORITY[r.category]?.[0]}</Badge><strong className="text-base text-ink">{REPORT_CATEGORIES[r.category]?.replace(' (call 112 first)', '') ?? r.category}</strong><Badge tone={REPORT_STATUS[r.status]?.[1]}>{REPORT_STATUS[r.status]?.[0]}</Badge><span className="ml-auto text-slate-600">{r.report_reference} &middot; {formatAgo(r.created_at)}</span></div>
+            <div className="flex flex-wrap items-center gap-2"><Badge tone={PRIORITY[r.category]?.[1]} icon={r.category === 'sos' ? ShieldAlert : null}>{PRIORITY[r.category]?.[0]}</Badge><strong className="text-base text-ink">{reportName(r)}</strong><Badge tone={REPORT_STATUS[r.status]?.[1]}>{REPORT_STATUS[r.status]?.[0]}</Badge><span className="ml-auto text-slate-600">{r.report_reference} &middot; {formatAgo(r.created_at)}</span></div>
             <p className="mt-3 whitespace-pre-wrap break-words text-ink">{r.details}</p>
-            <p className="mt-2 text-slate-600">From {r.reporter}{r.reported ? ` about ${r.reported}` : ''}{r.booking_reference ? `, booking ${r.booking_reference}` : ''}</p>
+            <p className="mt-2 text-slate-600">From {r.reporter}{r.reported ? ` about ${r.reported}` : ''}{r.booking_reference ? `, booking ${r.booking_reference}` : ''}{r.category === 'dispute' && r.booking_status ? `, now “${BOOKING_STATUS[r.booking_status]?.label ?? r.booking_status}”` : ''}</p>
             {r.resolution_note ? <p className="mt-1 text-slate-600">Note: {r.resolution_note}</p> : null}
             {['OPEN', 'IN_REVIEW'].includes(r.status) ? (
               <div className="mt-3 flex flex-wrap gap-2">
                 {r.status === 'OPEN' ? <Button small onClick={() => act(updateRideReport(r.id, 'IN_REVIEW', ''), 'Report updated', load)}>Start review</Button> : null}
-                <Button small variant={r.status === 'OPEN' ? 'secondary' : 'dark'} onClick={() => close(r, 'RESOLVED')}>Resolve</Button>
-                <Button small variant="secondary" onClick={() => close(r, 'DISMISSED')}>No action needed</Button>
+                {r.category === 'dispute' ? <Button small variant={r.status === 'OPEN' ? 'secondary' : 'dark'} onClick={() => setDeciding({ report: r, result: '', note: '' })}>Decide</Button> : (
+                  <><Button small variant={r.status === 'OPEN' ? 'secondary' : 'dark'} onClick={() => close(r, 'RESOLVED')}>Resolve</Button><Button small variant="secondary" onClick={() => close(r, 'DISMISSED')}>No action needed</Button></>
+                )}
                 {r.reported_id ? <Button small variant="quiet" onClick={() => onMember?.(r.reported_id)}>Open {r.reported}</Button> : null}
               </div>
             ) : null}
           </article>
         )}
       </Pages>
+      <Sheet open={Boolean(deciding)} title="Decide this booking" onClose={() => setDeciding(null)}>
+        {deciding ? (
+          <form onSubmit={(e) => { e.preventDefault(); const d = deciding; setDeciding(null); act(resolveRideDispute(d.report.id, d.result, d.note), 'Both people were told', load); }} className="space-y-4 text-sm">
+            <p className="text-slate-700">Ask both people first. Booking {deciding.report.booking_reference} is now “{BOOKING_STATUS[deciding.report.booking_status]?.label}”.</p>
+            <Field label="Right result"><select value={deciding.result} onChange={(e) => setDeciding({ ...deciding, result: e.target.value })} className="rm-input">{Object.entries(RESULTS).filter(([k]) => k !== deciding.report.booking_status).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <Field label="How did you find out?" hint="Kept in the audit log. The two people do not see it."><textarea required minLength={5} maxLength={300} rows={3} value={deciding.note} onChange={(e) => setDeciding({ ...deciding, note: e.target.value })} className="rm-input" /></Field>
+            <Button type="submit" className="w-full">Save decision</Button>
+          </form>
+        ) : null}
+      </Sheet>
     </div>
   );
 }

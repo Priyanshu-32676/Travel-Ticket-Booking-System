@@ -86,6 +86,45 @@ try {
   assert.equal(r.filter((x) => x.ok).length, 2);
   assert.equal(await confirmed(RIDES[3]), 2);
   console.log('PASS: accepting six requests at once fills only the two seats');
+
+  // A driver offers one free seat to two people. Both accept, and one of them taps ten times.
+  const offer = async (request, passenger, ride) => must(`INSERT INTO public.ride_passenger_requests (id, passenger_id, pickup_name, pickup_address, pickup_lat, pickup_lon, destination_name, destination_address, destination_lat, destination_lon, desired_departure_at, required_seats, flex_minutes, expires_at)
+      SELECT '${request}', '${passenger}', 'Pickup', 'Pickup', 17, 80, 'Drop', 'Drop', 17, 79, r.departure_at, 1, 60, r.departure_at + interval '2 hours' FROM public.rides r WHERE r.id = '${ride}';
+    INSERT INTO public.ride_request_invites (request_id, ride_id) VALUES ('${request}', '${ride}');`);
+  const newRide = async (id, days, status = 'PUBLISHED', seats = 1, minutes = 0) => must(`INSERT INTO public.rides (id, rider_id, vehicle_id, pickup_name, pickup_address, pickup_lat, pickup_lon, destination_name, destination_address, destination_lat, destination_lon,
+      departure_at, estimated_arrival_at, existing_occupants, seats_offered, max_detour_meters, status, instant_booking, pickup_state, destination_state, route_duration_seconds)
+    VALUES ('${id}', '${uid(1)}', '${uid(800)}', 'Start', 'Start', 17, 80, 'End', 'End', 17, 79, date_trunc('hour', now()) + interval '${days} days ${minutes} minutes', date_trunc('hour', now()) + interval '${days} days 3 hours ${minutes} minutes', 1, ${seats}, 1000, '${status}', true, 'test state', 'test state', 10800);
+    INSERT INTO public.ride_route_geometry (ride_id, route_line) VALUES ('${id}', extensions.ST_GeogFromText('LINESTRING(80 17, 79 17)'));`);
+  const [R5, R6, R7, R8, R9] = [905, 906, 907, 908, 909].map(uid);
+  await newRide(R5, 9);
+  await offer(uid(701), uid(2), R5); await offer(uid(702), uid(3), R5);
+  const take = (u, q, k) => [uid(u), `public.accept_ride_invite('${uid(q)}', '${R5}', '${uid(k)}')`];
+  r = await race([...Array.from({ length: 10 }, (_, i) => take(2, 701, 500 + i)), take(3, 702, 520)]);
+  assert.equal(await confirmed(R5), 1, r.map((x) => x.err).join('\n'));
+  assert.equal(await must(`SELECT count(*) FROM public.ride_passenger_requests WHERE status = 'MATCHED'`), '1');
+  assert.ok(r.filter((x) => !x.ok).every((x) => /SEATS_UNAVAILABLE|no longer/.test(x.err)), r.find((x) => !x.ok && !/SEATS_UNAVAILABLE|no longer/.test(x.err))?.err);
+  assert.ok([1, 10].includes(r.filter((x) => x.ok).length));
+  console.log('PASS: two people accept the last offered seat at once, one of them ten times: one booking');
+
+  await must(`INSERT INTO public.ride_regions (state, is_enabled, motorcycle_enabled, scooter_enabled, car_enabled, compliance_note, updated_by) VALUES ('test state', true, true, true, true, 'test', '${uid(1)}')`);
+  await newRide(R6, 12, 'DRAFT'); await newRide(R7, 12, 'DRAFT', 1, 30);
+  r = await race([[uid(1), `public.publish_ride('${R6}')`], [uid(1), `public.publish_ride('${R7}')`]]);
+  assert.equal(r.filter((x) => x.ok).length, 1);
+  assert.match(r.find((x) => !x.ok).err, /TIME_CONFLICT/);
+  console.log('PASS: two overlapping rides published at the same moment: one is refused');
+
+  // The driver moves a ride while a passenger, who already has a ride close to it, books it. Whoever comes first wins and no overlap is left.
+  await newRide(R8, 15); await newRide(R9, 15, 'PUBLISHED', 1, 200);
+  await must(`INSERT INTO public.ride_vehicles (id, owner_id, vehicle_type, manufacturer, model, registration_number, vehicle_colour, fuel_type, registered_seating_capacity, verification_status)
+      VALUES ('${uid(801)}', '${uid(40)}', 'sedan', 'Maruti', 'Dzire', 'AP39CD9999', 'White', 'Petrol', 5, 'approved');
+    ${licence(uid(40))} ${vehiclePapers(uid(40), uid(801))}
+    UPDATE public.rides SET rider_id = '${uid(40)}', vehicle_id = '${uid(801)}' WHERE id = '${R9}'`);
+  await must(`SET request.jwt.claim.sub = '${uid(5)}'; SET ROLE authenticated; SELECT ${book(R9, 600)};`);
+  r = await race([[uid(5), book(R8, 601)], [uid(1), `public.update_ride('${R8}', (SELECT date_trunc('hour', now()) + interval '15 days 1 hour'))`]]);
+  assert.ok(r.every((x) => x.ok || /TIME_CONFLICT|TRY_AGAIN|30 minutes/.test(x.err)), r.find((x) => !x.ok)?.err);
+  assert.equal(await must(`SELECT count(*) FROM public.ride_bookings a JOIN public.rides ra ON ra.id = a.ride_id JOIN public.ride_bookings b ON b.passenger_id = a.passenger_id AND b.id > a.id JOIN public.rides rb ON rb.id = b.ride_id
+    WHERE a.status = 'CONFIRMED' AND b.status = 'CONFIRMED' AND a.passenger_id = '${uid(5)}' AND tstzrange(ra.departure_at, ra.estimated_arrival_at) && tstzrange(rb.departure_at, rb.estimated_arrival_at)`), '0');
+  console.log('PASS: changing the time and booking at the same moment never leaves a passenger with two rides at once');
 } finally {
   await psql(`DROP DATABASE ${DB} WITH (FORCE)`, 'postgres');
 }

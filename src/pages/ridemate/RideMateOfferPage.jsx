@@ -1,8 +1,10 @@
 import { Suspense, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUpDown, Car, CheckCircle2, MapPinned, Pencil, Plus, X } from 'lucide-react';
+import { ArrowUp, ArrowUpDown, Car, CheckCircle2, MapPinned, Pencil, Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { AuthContext } from '../../context/AuthContext';
+import RideAudience, { useMyCommunities } from '../../components/ridemate/RideAudience';
+import RideBookedEdit from '../../components/ridemate/RideBookedEdit';
 import RideClosed from '../../components/ridemate/RideClosed';
 import RideContributionFields from '../../components/ridemate/RideContributionFields';
 import RideLocationSelector from '../../components/ridemate/RideLocationSelector';
@@ -12,10 +14,11 @@ import { useRide } from '../../components/ridemate/rideContext';
 import { Badge, Button, Card, CheckRow, Counter, Empty, Failed, Field, Notice, PageTitle, RouteLine, Skeleton, Steps, ask } from '../../components/ridemate/ui';
 import { getMyRideVerification } from '../../services/rideMemberService';
 import { getPayoutAccount, getRidePaymentSettings, maxContributionRupees, savePayoutAccount, setRideContribution } from '../../services/ridePaymentService';
-import { cancelRide, computeMaxOfferableSeats, configureRide, createRide, publishRide, updateRide } from '../../services/rideService';
-import { LUGGAGE_LABELS, formatDuration, formatKm, isTwoWheeler, luggageCode } from '../../utils/rideFormat';
+import { changeRideDraft, computeMaxOfferableSeats, configureRide, createRide, getRideForEdit, publishRide, reopenRide, updateRide } from '../../services/rideService';
+import { LUGGAGE_LABELS, formatClock, formatDuration, formatKm, isTwoWheeler, istInput, luggageCode } from '../../utils/rideFormat';
 import { ITEMS } from '../../utils/rideOnboarding';
 import { computeEstimatedArrivalIST, formatISTDateTime, formatRegistrationNumber, getDefaultFutureIST, isDepartureInPastIST, isSameLocation, istIso } from '../../utils/rideOffer';
+import { remainingOnRoute } from '../../utils/rideTracking';
 
 const RideRouteMap = lazy(() => import('../../components/ridemate/RideRouteMap'));
 
@@ -24,7 +27,7 @@ const NO_ROUTE = { distanceMeters: null, durationSeconds: null, routeStatus: 'id
 const EXTRAS = [['ac', 'AC'], ['smoking', 'Smoking allowed'], ['pets', 'Pets allowed']];
 const EMPTY_FORM = {
   pickup: null, destination: null, stops: [], journeyDate: '', departureTime: '', waitingMinutes: 10,
-  vehicleId: '', occupants: 1, seats: 1, maxDetour: 0, luggage: 'Small Backpack', helmet: true, instant: false, ac: false, smoking: false, pets: false, notes: '',
+  vehicleId: '', occupants: 1, seats: 1, maxDetour: 0, luggage: 'Small Backpack', helmet: true, instant: false, ac: false, smoking: false, pets: false, notes: '', community: '',
 };
 
 function startingForm(key, chosen) {
@@ -35,6 +38,16 @@ function startingForm(key, chosen) {
   if (chosen.pickup) form.stops = [];
   for (const k of ['pickup', 'destination', 'journeyDate', 'departureTime']) if (chosen[k]) form[k] = chosen[k];
   return form;
+}
+
+// An existing ride back in the form. A copy of an old ride gets the next day on which its time is still ahead.
+function formFromRide(r, copy) {
+  const place = (p) => ({ displayName: p.name, formattedAddress: p.address, state: p.state, latitude: p.lat, longitude: p.lon, countryCode: 'in' });
+  let at = new Date(r.departure_at).getTime();
+  while (copy && at < Date.now() + 30 * 60000) at += 86400000;
+  const [journeyDate, departureTime] = istInput(at).split('T');
+  return { pickup: place(r.pickup), destination: place(r.destination), stops: r.stops.map(place), journeyDate, departureTime, waitingMinutes: r.waiting_minutes, vehicleId: r.vehicle_id, occupants: r.occupants, seats: r.seats,
+    maxDetour: r.max_detour, luggage: LUGGAGE_LABELS[r.luggage], helmet: r.helmet, instant: r.instant, ac: r.ac, smoking: r.smoking, pets: r.pets, notes: r.notes ?? '', community: r.community_id ?? '' };
 }
 
 function Review({ title, onEdit, rows }) {
@@ -48,12 +61,20 @@ function Review({ title, onEdit, rows }) {
   );
 }
 
+// A fresh form for each ride that is opened, also when the page is open already.
 export default function RideMateOfferPage() {
+  const { state } = useLocation();
+  return <OfferForm key={`${state?.rideId ?? ''}${state?.copy ?? ''}`} />;
+}
+
+function OfferForm() {
   const userId = useContext(AuthContext)?.user?.id;
   const { flags } = useRide();
   const draftKey = `ridemate_offer_draft_v2_${userId || 'anon'}`;
   const chosen = useLocation().state ?? {}; // places picked on another RideMate page
-  const [form, setForm] = useState(() => startingForm(draftKey, chosen));
+  const { rideId, copy = false } = chosen; // a ride opened for changes, or as a pattern for a new one
+  const [form, setForm] = useState(() => (rideId ? EMPTY_FORM : startingForm(draftKey, chosen)));
+  const [opened, setOpened] = useState({ loading: Boolean(rideId), ride: null, error: '' });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const { pickup, destination, journeyDate, departureTime, occupants, seats } = form;
   const stops = useMemo(() => form.stops.filter((s) => s?.latitude != null), [form.stops]); // an empty slot is null
@@ -65,13 +86,23 @@ export default function RideMateOfferPage() {
   const [share, setShare] = useState(0);
   const [payout, setPayout] = useState({ upi: '', name: '' });
   const [declared, setDeclared] = useState(false);
-  const [draft, setDraft] = useState({ id: null, base: '' });
+  const [draft, setDraft] = useState({ id: null, live: false }); // the ride in the database, and whether passengers can see it
   const [saving, setSaving] = useState('');
   const [published, setPublished] = useState('');
   const [error, setError] = useState('');
   const top = useRef(null);
+  const wasLive = useRef(false);
 
-  useEffect(() => { try { sessionStorage.setItem(draftKey, JSON.stringify({ ...form, stops })); } catch { /* storage is full or blocked */ } }, [draftKey, form, stops]);
+  const communities = useMyCommunities();
+  const openRide = useCallback(async () => {
+    setOpened({ loading: true, ride: null, error: '' });
+    const { data, error: failed } = await getRideForEdit(rideId);
+    if (data) { setForm(formFromRide(data, copy)); if (!copy) setDraft({ id: data.id, live: data.status === 'PUBLISHED' }); }
+    setOpened({ loading: false, ride: data, error: failed || '' });
+  }, [rideId, copy]);
+  useEffect(() => { if (rideId) openRide(); }, [rideId, openRide]);
+  // What is typed survives a reload of the page. A ride opened from My rides does not replace it.
+  useEffect(() => { if (!rideId) try { sessionStorage.setItem(draftKey, JSON.stringify({ ...form, stops })); } catch { /* storage is full or blocked */ } }, [draftKey, form, stops, rideId]);
   const loadGarage = useCallback(async () => {
     const { data, error: failed } = await getMyRideVerification();
     setGarage({ loading: false, vehicles: data?.vehicles ?? [], error: failed || '' });
@@ -97,6 +128,11 @@ export default function RideMateOfferPage() {
   const distance = routeReady ? formatKm(route.distanceMeters) : waiting;
   const duration = routeReady ? formatDuration(route.durationSeconds) : waiting;
   const arrival = computeEstimatedArrivalIST(journeyDate, departureTime, routeReady ? route.durationSeconds : null)?.fullLabel;
+  // When the car passes each stop, from the road route and its driving time.
+  const stopTimes = stops.map((s) => {
+    const left = routeReady ? remainingOnRoute({ lat: s.latitude, lon: s.longitude }, route) : null;
+    return { name: s.displayName, time: left ? `about ${formatClock(new Date(istIso(journeyDate, departureTime)).getTime() + (route.durationSeconds - left.seconds) * 1000)}` : '' };
+  });
   const maxShare = maxContributionRupees({ settings, vehicleType: vehicle?.vehicle_type, occupants, seats, distanceMeters: routeReady ? route.distanceMeters : null });
 
   function go(next) {
@@ -127,20 +163,24 @@ export default function RideMateOfferPage() {
     if (wrong || saving) { setError(wrong); return; }
     setError('');
     setSaving(publish ? 'publish' : 'draft');
-    const stop = (message) => { setSaving(''); setError(message); };
+    const stop = (message) => { setSaving(''); setError(wasLive.current ? `${message} Passengers cannot see this ride until you publish it again.` : message); };
     const departureAt = istIso(journeyDate, departureTime);
-    // A saved draft keeps its places and vehicle. If those changed, start a new draft and drop the old one.
-    const base = [routeKey, vehicle.id, occupants, form.maxDetour, form.helmet].join('|');
-    let id = draft.id;
-    if (id && draft.base !== base) { await cancelRide(id, 'Replaced by an edited draft'); id = null; }
+    let { id } = draft;
     if (id) {
-      const { error: e } = await updateRide(id, { departureAt, seatsOffered: seats, waitingTimeMinutes: form.waitingMinutes, notes: form.notes });
+      if (draft.live) {
+        const { error: e } = await reopenRide(id);
+        if (e) { stop(e); return; }
+        setDraft({ id, live: false });
+        wasLive.current = true;
+      }
+      const spot = (p) => ({ name: p.displayName, address: p.formattedAddress || p.displayName, lat: p.latitude, lon: p.longitude });
+      const { error: e } = await changeRideDraft(id, { pickup: spot(pickup), destination: spot(destination), vehicle_id: vehicle.id, occupants, seats, max_detour: form.maxDetour, helmet: form.helmet, departure_at: departureAt, community_id: form.community || null });
       if (e) { stop(e); return; }
     } else {
-      const { data, error: e } = await createRide({ vehicleId: vehicle.id, pickup, destination, departureAt, existingOccupants: occupants, seatsOffered: seats, maxDetourMeters: form.maxDetour, visibility: 'PUBLIC', helmetAvailable: form.helmet });
+      const { data, error: e } = await createRide({ vehicleId: vehicle.id, pickup, destination, departureAt, existingOccupants: occupants, seatsOffered: seats, maxDetourMeters: form.maxDetour, communityId: form.community, helmetAvailable: form.helmet });
       if (e) { stop(e); return; }
       id = data?.ride_id;
-      setDraft({ id, base });
+      setDraft({ id, live: false });
     }
     if (routeReady) {
       const { error: e } = await configureRide(id, {
@@ -155,12 +195,17 @@ export default function RideMateOfferPage() {
         if (result.error) { stop(result.error); return; }
       }
     }
+    if (!routeReady) {
+      const { error: e } = await updateRide(id, { waitingTimeMinutes: form.waitingMinutes, notes: form.notes, options: { luggage_allowance: luggageCode(form.luggage), instant_booking: form.instant, ac_available: form.ac, smoking_allowed: form.smoking, pets_allowed: form.pets } });
+      if (e) { stop(e); return; }
+    }
     if (!publish) { setSaving(''); toast.success('Draft saved. Find it under My rides.'); return; }
     const { data, error: e } = await publishRide(id);
     if (e) { stop(e); return; }
     setSaving('');
     setPublished(data?.ride_reference || id.slice(0, 8).toUpperCase());
-    setDraft({ id: null, base: '' });
+    setDraft({ id: null, live: false });
+    wasLive.current = false;
     try { sessionStorage.removeItem(draftKey); } catch { /* nothing to remove */ }
   }
 
@@ -168,23 +213,28 @@ export default function RideMateOfferPage() {
     if (!await ask({ title: 'Start again?', text: 'Everything you filled in on this page is cleared. Rides you saved or published stay as they are.', confirm: 'Clear the form', danger: true })) return;
     const soon = getDefaultFutureIST(30);
     setForm({ ...EMPTY_FORM, journeyDate: soon.date, departureTime: soon.time });
-    setDraft({ id: null, base: '' });
+    setDraft({ id: null, live: false });
     setDeclared(false);
     go(1);
   }
 
   if (flags && !flags.public_rides_enabled) return <RideClosed driver />;
+  if (opened.loading) return <Skeleton n={3} className="h-44" />;
+  if (rideId && !opened.ride) return <Failed message={opened.error} onRetry={openRide} />;
+  const editing = Boolean(rideId && !copy);
+  if (editing && opened.ride.has_passengers) return <RideBookedEdit ride={opened.ride} capacity={capacity} />;
+  if (editing && !['DRAFT', 'PUBLISHED'].includes(opened.ride.status)) return <Empty icon={Car} title="This ride can no longer be changed" text="You can offer the same route again on another day." action={<Button to="/customer/ridemate/offer" state={{ rideId, copy: true }}>Offer again</Button>} />;
   if (published) {
     return (
       <Card className="mx-auto max-w-xl text-center">
         <CheckCircle2 className="mx-auto mt-4 h-14 w-14 text-emerald-700" aria-hidden="true" />
-        <h1 className="rm-h1 mt-4">Ride Published</h1>
+        <h1 className="rm-h1 mt-4">{editing ? 'Changes published' : 'Ride Published'}</h1>
         <p className="mt-1 text-slate-700">{formatISTDateTime(journeyDate, departureTime)}. Reference <strong className="text-ink">{published}</strong></p>
         <RouteLine from={pickup?.displayName} to={destination?.displayName} className="mx-auto mt-5 max-w-sm text-left" />
         <p className="mx-auto mt-5 max-w-sm text-sm text-slate-600">We tell you when a passenger asks for a seat. You can repeat this ride, change its time or cancel it under My rides.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3 pb-2">
           <Button to="/customer/ridemate/rides?tab=offered">My rides</Button>
-          <Button variant="secondary" onClick={() => { setPublished(''); setForm({ ...form, pickup: null, destination: null, stops: [] }); setDeclared(false); go(1); }}>Offer another ride</Button>
+          {editing ? null : <Button variant="secondary" onClick={() => { setPublished(''); setForm({ ...form, pickup: null, destination: null, stops: [] }); setDeclared(false); go(1); }}>Offer another ride</Button>}
         </div>
       </Card>
     );
@@ -192,7 +242,7 @@ export default function RideMateOfferPage() {
 
   return (
     <div ref={top} className="scroll-mt-20">
-      <PageTitle title="Offer a ride" text="Share a trip you are already making." action={form.pickup || form.destination ? <Button variant="quiet" small onClick={startAgain}>Start again</Button> : null} />
+      <PageTitle back={editing ? { to: '/customer/ridemate/rides?tab=offered', label: 'Rides I offer' } : null} title={editing ? 'Change your ride' : 'Offer a ride'} text={editing ? `Ride ${opened.ride.ride_reference}${opened.ride.status === 'PUBLISHED' ? '. It stays in the search until you save.' : ''}` : copy ? 'Copied from an earlier ride. Check the date, then publish.' : 'Share a trip you are already making.'} action={!editing && (form.pickup || form.destination) ? <Button variant="quiet" small onClick={startAgain}>Start again</Button> : null} />
       <Steps steps={STEPS} current={step} onGo={go} />
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <Card className="space-y-5 lg:col-span-7">
@@ -205,7 +255,7 @@ export default function RideMateOfferPage() {
                 <RideLocationSelector value={pickup} onChange={(v) => set({ pickup: v })} placeholder="Pickup location" ariaLabel="Pickup location" />
                 {form.stops.map((s, i) => (
                   <div key={i} className="border-l-2 border-dashed border-slate-300 pl-3">
-                    <div className="mb-1.5 flex items-center justify-between"><p className="text-sm font-semibold text-ink">Stop {i + 1}</p><button type="button" onClick={() => set({ stops: form.stops.filter((_, n) => n !== i) })} className="inline-flex min-h-[40px] items-center gap-1 text-sm font-semibold text-rose-700"><X className="h-4 w-4" aria-hidden="true" />Remove<span className="sr-only"> stop {i + 1}</span></button></div>
+                    <div className="mb-1.5 flex items-center justify-between"><p className="text-sm font-semibold text-ink">Stop {i + 1}</p>{i > 0 ? <button type="button" onClick={() => set({ stops: form.stops.map((x, n) => (n === i ? form.stops[i - 1] : n === i - 1 ? s : x)) })} className="ml-auto mr-3 inline-flex min-h-[40px] items-center gap-1 text-sm font-semibold text-ink"><ArrowUp className="h-4 w-4" aria-hidden="true" />Move up<span className="sr-only"> stop {i + 1}</span></button> : null}<button type="button" onClick={() => set({ stops: form.stops.filter((_, n) => n !== i) })} className="inline-flex min-h-[40px] items-center gap-1 text-sm font-semibold text-rose-700"><X className="h-4 w-4" aria-hidden="true" />Remove<span className="sr-only"> stop {i + 1}</span></button></div>
                     <RideLocationSelector value={s} onChange={(v) => set({ stops: form.stops.map((x, n) => (n === i ? v : x)) })} placeholder={`Stop ${i + 1}`} ariaLabel={`Stop ${i + 1}`} kind="stop" />
                   </div>
                 ))}
@@ -284,6 +334,7 @@ export default function RideMateOfferPage() {
               <div role="group" aria-label="In the vehicle" className="flex flex-wrap gap-2">
                 {EXTRAS.filter(([k]) => k !== 'ac' || !twoWheeler).map(([k, label]) => <button key={k} type="button" aria-pressed={form[k]} onClick={() => set({ [k]: !form[k] })} className="rm-chip">{label}</button>)}
               </div>
+              <RideAudience communities={communities} value={form.community} onChange={(community) => set({ community })} label="Who can see this ride" />
               {settings.payments_enabled ? <RideContributionFields max={maxShare} value={share} onChange={setShare} payout={payout} onPayoutChange={setPayout} /> : null}
               <Field label="Notes for passengers" hint="Do not write your phone number. You can chat here after a booking is confirmed."><textarea rows={3} maxLength={500} value={form.notes} onChange={(e) => set({ notes: e.target.value })} className="rm-input" placeholder="Pickup landmark or timing" /></Field>
             </>
@@ -292,12 +343,12 @@ export default function RideMateOfferPage() {
           {step === 5 ? (
             <>
               <h2 className="rm-h2">Review &amp; Publish Ride</h2>
-              <Review title="Route" onEdit={() => go(1)} rows={[['Pickup', pickup?.displayName || 'Not set'], ['Destination', destination?.displayName || 'Not set'], stops.length ? ['Stops', stops.map((s) => s.displayName).join(', '), true] : null, ['Distance', distance], ['Duration', duration]]} />
+              <Review title="Route" onEdit={() => go(1)} rows={[['Pickup', pickup?.displayName || 'Not set'], ['Destination', destination?.displayName || 'Not set'], stops.length ? ['Stops', stopTimes.map((s) => (s.time ? `${s.name} (${s.time})` : s.name)).join(', '), true] : null, ['Distance', distance], ['Duration', duration]]} />
               <Review title="Schedule" onEdit={() => go(2)} rows={[['Departure', formatISTDateTime(journeyDate, departureTime)], ['Estimated arrival', arrival || 'Shown when the route is ready'], ['Waiting time', form.waitingMinutes ? `${form.waitingMinutes} minutes` : 'None']]} />
               <Review title="Vehicle" onEdit={() => go(3)} rows={vehicle ? [['Vehicle', `${vehicle.vehicle_colour} ${vehicle.manufacturer} ${vehicle.model}`], ['Registration', formatRegistrationNumber(vehicle.registration_number)], ['Seats offered', `${seats} of ${Math.max(0, capacity - occupants)} free`]] : [['Vehicle', 'Not chosen']]} />
               <Review title="Preferences" onEdit={() => go(4)} rows={[['Booking', form.instant ? 'Confirmed at once' : 'You accept each passenger'], ['Luggage', form.luggage], ['Detour', form.maxDetour ? `Up to ${form.maxDetour / 1000} km` : 'No detour'],
                 twoWheeler ? ['Helmet', form.helmet ? 'You bring one' : 'Passenger brings one'] : null, ['In the vehicle', EXTRAS.filter(([k]) => form[k]).map(([, l]) => l).join(', ') || 'Nothing added'],
-                settings.payments_enabled ? ['Petrol and toll share', share ? `₹${share} per seat` : 'Free'] : null, form.notes ? ['Notes', form.notes, true] : null]} />
+                settings.payments_enabled ? ['Petrol and toll share', share ? `₹${share} per seat` : 'Free'] : null, form.community ? ['Who can see it', `Only ${communities.find((c) => c.id === form.community)?.name ?? 'your community'}`] : null, form.notes ? ['Notes', form.notes, true] : null]} />
               {route.routeStatus === 'error' ? <Notice tone="amber" title="The road route is not ready">You can save a draft now. Use Try again on the map before you publish.</Notice> : null}
               <CheckRow checked={declared} onChange={setDeclared} label="I confirm this is a trip I am making myself, not a paid service" text="My licence, registration certificate and insurance are valid, and I will drive safely." />
             </>
@@ -309,8 +360,8 @@ export default function RideMateOfferPage() {
             {step > 1 ? <Button variant="secondary" onClick={() => go(step - 1)}>Back</Button> : null}
             {step < 5 ? <Button className="flex-1" onClick={next}>{['Continue to Schedule', 'Continue to Vehicle', 'Continue to Preferences', 'Review & Publish'][step - 1]}</Button> : (
               <>
-                <Button variant="secondary" busy={saving === 'draft'} disabled={Boolean(saving)} onClick={() => save(false)}>Save as Draft</Button>
-                <Button className="flex-1" busy={saving === 'publish'} disabled={!routeReady || !declared || Boolean(saving) || Boolean(problem(4))} onClick={() => save(true)}>{saving === 'publish' ? 'Publishing…' : 'Publish Ride'}</Button>
+                {draft.live ? null : <Button variant="secondary" busy={saving === 'draft'} disabled={Boolean(saving)} onClick={() => save(false)}>Save as Draft</Button>}
+                <Button className="flex-1" busy={saving === 'publish'} disabled={!routeReady || !declared || Boolean(saving) || Boolean(problem(4))} onClick={() => save(true)}>{saving === 'publish' ? 'Publishing…' : draft.live ? 'Save and publish' : 'Publish Ride'}</Button>
               </>
             )}
           </div>
@@ -323,7 +374,7 @@ export default function RideMateOfferPage() {
             </Suspense>
           ) : <div className="grid h-40 place-items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 text-center text-sm text-slate-600 lg:h-72"><span><MapPinned className="mx-auto mb-2 h-6 w-6 text-slate-500" aria-hidden="true" />Choose a pickup and a destination to see the route here.</span></div>}
           <Card>
-            <RouteLine from={pickup?.displayName} to={destination?.displayName} stops={stops.map((s) => s.displayName)} />
+            <RouteLine from={pickup?.displayName} to={destination?.displayName} stops={stopTimes} />
             <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-sm">
               {[['Distance', distance], ['Duration', duration], ['Departure', formatISTDateTime(journeyDate, departureTime)], ['Arrival', arrival || '—'], ['Vehicle', vehicle ? `${vehicle.manufacturer} ${vehicle.model}` : 'Not chosen'], ['Seats', vehicle ? seats : '—']].map(([k, v]) => <div key={k}><dt className="text-slate-600">{k}</dt><dd className="font-semibold text-ink">{v}</dd></div>)}
             </dl>

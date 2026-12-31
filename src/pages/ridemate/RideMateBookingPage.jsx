@@ -1,20 +1,21 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { CarFront, Flag, MessageSquareText, Phone, Share2 } from 'lucide-react';
+import { CarFront, Flag, MessageSquareText, Navigation, Phone, Scale, Share2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RidePaymentPanel from '../../components/ridemate/RidePaymentPanel';
 import RideReportForm from '../../components/ridemate/RideReportForm';
 import RideReviewForm from '../../components/ridemate/RideReviewForm';
 import RideStatusBadge from '../../components/ridemate/RideStatusBadge';
+import RideTripShare from '../../components/ridemate/RideTripShare';
 import RideTracking from '../../components/ridemate/RideTracking';
 import { Button, Card, Empty, Field, Notice, PageTitle, Person, RouteLine, Sheet, Skeleton, ask } from '../../components/ridemate/ui';
 import { AuthContext } from '../../context/AuthContext';
 import { formatRegistrationNumber } from '../../utils/rideOffer';
 import {
-  advanceRideBooking, cancelRideBooking, getRideBooking, getRideFlags, getRideLocation, getRideTimeline, issueRideStartCode,
+  advanceRideBooking, cancelRideBooking, getRideBooking, getRideFlags, getRideLocation, getRideTimeline, issueRideStartCode, openRideDispute,
   respondRideBooking, submitRideReview, subscribeToRideBooking, verifyRideStartCode,
 } from '../../services/rideBookingService';
-import { ACTIVE_BOOKING, BOOKING_STATUS, VEHICLE_LABELS, formatClock, formatDay, formatRideTime } from '../../utils/rideFormat';
+import { ACTIVE_BOOKING, BOOKING_STATUS, BOOKING_STEP, VEHICLE_LABELS, formatClock, formatDay } from '../../utils/rideFormat';
 
 const WHAT_NEXT = {
   passenger: {
@@ -22,10 +23,11 @@ const WHAT_NEXT = {
     DRIVER_ARRIVED: 'The driver says they are at the pickup. Check the number plate, then tell them your start code.', IN_PROGRESS: 'You are on the way. Share your trip with someone you trust.',
   },
   driver: {
-    REQUESTED: 'This passenger wants a seat. Accept or decline.', CONFIRMED: 'Seat confirmed. Tap I have arrived when you are at the pickup.',
+    REQUESTED: 'This passenger wants a seat. Accept or decline.', CONFIRMED: 'Seat confirmed. Tell the passenger when you set off and when you are at the pickup.',
     DRIVER_ARRIVED: 'Ask the passenger for the start code before you drive.', IN_PROGRESS: 'Drive safely. Tap below after the passenger has got off.',
   },
 };
+const QUESTIONABLE = ['IN_PROGRESS', 'COMPLETED', 'NO_SHOW', 'CANCELLED_BY_DRIVER', 'CANCELLED_BY_PASSENGER'];
 const BY = { you: 'you', driver: 'the driver', passenger: 'the passenger', yatrasetu: 'YatraSetu' };
 
 export default function RideMateBookingPage() {
@@ -42,7 +44,7 @@ export default function RideMateBookingPage() {
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const [entered, setEntered] = useState('');
-  const [reporting, setReporting] = useState(false);
+  const [sheet, setSheet] = useState(''); // 'report' or 'share'
 
   const load = useCallback(async () => {
     const [{ data, error: err }, history] = await Promise.all([getRideBooking(bookingId), getRideTimeline(bookingId)]);
@@ -98,12 +100,9 @@ export default function RideMateBookingPage() {
   async function decline() {
     if (await ask({ title: 'Decline this passenger?', text: 'They are told that the seat is not available.', confirm: 'Decline', danger: true })) run(() => respondRideBooking(bookingId, false), 'Request declined');
   }
-  async function shareTrip() {
-    const text = `I am travelling with YatraSetu RideMate. ${booking.pickup_name} to ${booking.drop_name}, ${formatRideTime(booking.departure_at)}. Vehicle: ${booking.vehicle}, ${booking.registration}. ${driver ? 'Passenger' : 'Driver'}: ${booking.other?.name}. Booking ${booking.booking_reference}.`;
-    try {
-      if (navigator.share) await navigator.share({ title: 'My RideMate trip', text });
-      else { await navigator.clipboard.writeText(text); toast.success('Trip details copied'); }
-    } catch { /* the person closed the share sheet */ }
+  async function dispute() {
+    const details = await ask({ title: 'Ask us to check this booking', text: 'Use this when the result shown here is wrong, for example a wrong no-show. The other person is told that we are checking, not what you wrote.', input: { label: 'What happened?', long: true, min: 10, max: 2000 }, confirm: 'Send' });
+    if (details) run(() => openRideDispute(bookingId, details), 'Sent. Our team will look at it.');
   }
 
   const back = { to: `/customer/ridemate/rides${driver ? '?tab=requests' : ''}`, label: 'My rides' };
@@ -111,7 +110,12 @@ export default function RideMateBookingPage() {
 
   const { status } = booking;
   const noShowFrom = booking.arrived_at ? Math.max(new Date(booking.arrived_at).getTime(), new Date(booking.departure_at).getTime()) + (booking.waiting_time_minutes ?? 0) * 60000 : Infinity;
-  const next = WHAT_NEXT[booking.role]?.[status];
+  const onTheWay = status === 'CONFIRMED' && booking.on_the_way_at;
+  const next = onTheWay ? (driver ? 'The passenger knows that you are on the way. Tap I have arrived when you are at the pickup.' : `The driver is on the way since ${formatClock(booking.on_the_way_at)}. Be ready at the pickup.`) : WHAT_NEXT[booking.role]?.[status];
+  const maySetOff = driver && status === 'CONFIRMED' && !onTheWay && now >= new Date(booking.departure_at).getTime() - 3 * 3600000;
+  const { dispute: check } = booking;
+  const checking = ['OPEN', 'IN_REVIEW'].includes(check?.status);
+  const mayQuestion = QUESTIONABLE.includes(status) && !checking && now < new Date(booking.completed_at ?? booking.estimated_arrival_at ?? booking.departure_at).getTime() + 14 * 86400000;
   return (
     <>
       <PageTitle back={back} title={`${formatDay(booking.departure_at)}, ${formatClock(booking.departure_at)}`} text={`Booking ${booking.booking_reference}`} action={<RideStatusBadge status={status} />} />
@@ -123,7 +127,9 @@ export default function RideMateBookingPage() {
             {booking.status_reason ? <Notice className="mb-4" title="Reason">{booking.status_reason}</Notice> : null}
 
             {driver && status === 'REQUESTED' ? <div className="flex gap-3"><Button className="flex-1" busy={busy} onClick={() => run(() => respondRideBooking(bookingId, true), 'Passenger accepted')}>Accept</Button><Button variant="secondary" className="flex-1" disabled={busy} onClick={decline}>Decline</Button></div> : null}
-            {driver && status === 'CONFIRMED' ? <Button className="w-full" busy={busy} onClick={() => run(() => advanceRideBooking(bookingId, 'DRIVER_ARRIVED'), 'Passenger told')}>I have arrived</Button> : null}
+            {checking ? <Notice className="mb-4" tone="blue" title="We are checking this booking">{check.mine ? `You asked us to look at it. Reference ${check.report_reference}.` : 'The other person does not agree with the result. You do not need to do anything now.'}</Notice> : null}
+            {maySetOff ? <Button className="mb-3 w-full" icon={Navigation} busy={busy} onClick={() => run(() => advanceRideBooking(bookingId, 'DRIVER_ARRIVING'), 'Passenger told')}>I am on the way</Button> : null}
+            {driver && status === 'CONFIRMED' ? <Button variant={maySetOff ? 'secondary' : 'primary'} className="w-full" busy={busy} onClick={() => run(() => advanceRideBooking(bookingId, 'DRIVER_ARRIVED'), 'Passenger told')}>I have arrived</Button> : null}
             {driver && status === 'DRIVER_ARRIVED' ? (
               <form onSubmit={checkCode} className="space-y-3">
                 <Field label="6-digit start code"><input value={entered} onChange={(e) => setEntered(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="off" enterKeyHint="go" className="rm-input text-center !text-2xl font-bold tracking-[0.4em]" /></Field>
@@ -145,7 +151,7 @@ export default function RideMateBookingPage() {
             {active || flags.chat_enabled ? (
               <div className="mt-4 grid grid-cols-2 gap-3 first:mt-0">
                 <Button variant="secondary" icon={MessageSquareText} to={`/customer/ridemate/messages?with=${bookingId}`} className="!px-3">Chat{booking.unread ? <span className="rounded-full bg-action-700 px-1.5 text-xs text-white">{booking.unread}<span className="sr-only"> new</span></span> : null}</Button>
-                <Button variant="secondary" icon={Share2} onClick={shareTrip} className="!px-3">Share trip</Button>
+                {active ? <Button variant="secondary" icon={Share2} onClick={() => setSheet('share')} className="!px-3">Share trip</Button> : null}
               </div>
             ) : null}
           </Card>
@@ -170,20 +176,22 @@ export default function RideMateBookingPage() {
             <p className="mt-4 text-sm text-slate-700">{booking.seats} seat{booking.seats > 1 ? 's' : ''}. The driver waits up to {booking.waiting_time_minutes ?? 0} minutes at the pickup.</p>
             {timeline.length ? (
               <ol aria-label="What happened" className="mt-4 space-y-2 border-t border-slate-200 pt-4 text-sm">
-                {timeline.map((t) => <li key={`${t.status}${t.at}`} className="flex justify-between gap-4"><span><strong className="font-semibold text-ink">{BOOKING_STATUS[t.status]?.label ?? t.status}</strong> <span className="text-slate-600">by {BY[t.by] ?? 'YatraSetu'}</span></span><span className="shrink-0 text-slate-600">{formatDay(t.at)}, {formatClock(t.at)}</span></li>)}
+                {timeline.map((t) => <li key={`${t.status}${t.at}`} className="flex justify-between gap-4"><span><strong className="font-semibold text-ink">{BOOKING_STEP[t.status] ?? BOOKING_STATUS[t.status]?.label ?? t.status}</strong> <span className="text-slate-600">by {BY[t.by] ?? 'YatraSetu'}</span></span><span className="shrink-0 text-slate-600">{formatDay(t.at)}, {formatClock(t.at)}</span></li>)}
               </ol>
             ) : null}
           </Card>
           <Card title="Safety" text="In danger, call 112 first. YatraSetu does not run an emergency service.">
             <div className="flex flex-wrap gap-3">
               <Button href="tel:112" variant="danger" icon={Phone}>Call 112</Button>
-              <Button variant="secondary" icon={Flag} onClick={() => setReporting(true)}>Report a problem</Button>
+              <Button variant="secondary" icon={Flag} onClick={() => setSheet('report')}>Report a problem</Button>
+              {mayQuestion ? <Button variant="secondary" icon={Scale} onClick={dispute}>This result is wrong</Button> : null}
               {['REQUESTED', 'CONFIRMED', 'DRIVER_ARRIVED'].includes(status) ? <Button variant="quiet" className="!text-rose-700" onClick={cancel}>Cancel this booking</Button> : null}
             </div>
           </Card>
         </div>
       </div>
-      <Sheet open={reporting} title="Report a problem" onClose={() => setReporting(false)}><RideReportForm bookingId={bookingId} canBlock onDone={load} /></Sheet>
+      <Sheet open={sheet === 'report'} title="Report a problem" onClose={() => setSheet('')}><RideReportForm bookingId={bookingId} canBlock onDone={load} /></Sheet>
+      <Sheet open={sheet === 'share'} title="Share your trip" onClose={() => setSheet('')}><RideTripShare booking={booking} /></Sheet>
     </>
   );
 }

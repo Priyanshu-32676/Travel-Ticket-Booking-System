@@ -92,6 +92,7 @@ const RideMateRequestPage = lazy(() => import('../pages/ridemate/RideMateRequest
 const RideMateMyRidesPage = lazy(() => import('../pages/ridemate/RideMateMyRidesPage'));
 const RideMateMessagesPage = lazy(() => import('../pages/ridemate/RideMateMessagesPage'));
 const RideMateBookingPage = lazy(() => import('../pages/ridemate/RideMateBookingPage'));
+const SharedTripPage = lazy(() => import('../pages/public/SharedTripPage'));
 const RideMateRideDetailsPage = lazy(() => import('../pages/ridemate/RideMateRideDetailsPage'));
 
 const AdminRideMatePage = lazy(() => import('../pages/admin/AdminRideMatePage'));
@@ -174,6 +175,7 @@ export default function AppRoutes() {
         <Route element={<RideFeatureGuard landing><RideMateLayout landing /></RideFeatureGuard>}>
           <Route path="/ridemate" element={<RideMateLandingPage />} />
         </Route>
+        <Route path="/trip" element={<RideFeatureGuard landing><SharedTripPage /></RideFeatureGuard>} />
         <Route element={<ProtectedRoute />}>
           <Route element={<RoleRoute allowedRoles={['customer']} />}>
             <Route path="/customer/ridemate" element={<RideFeatureGuard><RideMateLayout /></RideFeatureGuard>}>
