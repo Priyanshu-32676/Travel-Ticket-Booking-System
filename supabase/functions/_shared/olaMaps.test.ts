@@ -12,7 +12,7 @@ Deno.test('uses fixed Ola endpoints and passes waypoints in order', () => {
   equal([reverse.pathname, reverse.searchParams.get('latlng')], ['/places/v1/reverse-geocode', '16.5,80.6']);
   const route = olaUrl(parseGeoRequest({ op: 'route', waypoints: [[16.5, 80.6], [17, 79], [17.3, 78.4]] }), 'test');
   equal([route.pathname, route.searchParams.get('origin'), route.searchParams.get('waypoints'), route.searchParams.get('destination')],
-    ['/routing/v1/directions/basic', '16.5,80.6', '17,79', '17.3,78.4']);
+    ['/routing/v1/directions', '16.5,80.6', '17,79', '17.3,78.4']);
 });
 
 Deno.test('normalizes predictions and reverse addresses and rejects invalid places', () => {
