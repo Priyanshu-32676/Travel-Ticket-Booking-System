@@ -90,11 +90,17 @@ export function RideOverviewPanel() {
 }
 
 // 2. Map usage ---------------------------------------------------------------------------------------------
+// Ola Maps gives this many calls a month free for each type (price page, January 2027). Our own daily limit stays below it.
+const FREE_CALLS = 100000;
+const MAP_TYPES = { autocomplete: 'Address search', reverse: 'Address of a point', route: 'Road routes' };
+const monthName = (m) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
 export function RideGeoPanel() {
   const { loading, data, error, reload } = useLoad(getGeoUsage);
   if (loading) return <Skeleton n={2} />;
   if (!data) return <Failed message={error} onRetry={reload} />;
-  const { limit = 0, days = [], paused = false } = data;
+  const { limit = 0, days = [], months = [], paused = false } = data;
+  const month = new Date().toISOString().slice(0, 7), called = (m, op) => Number(months.find((x) => x.month === m && x.op === op)?.calls ?? 0);
   const used = Number(days.find((d) => d.day === new Date().toISOString().slice(0, 10))?.credits ?? 0); // the quota day is UTC
   const share = limit ? Math.min(100, Math.round((100 * used) / limit)) : 0;
   const high = share >= 80;
@@ -104,6 +110,20 @@ export function RideGeoPanel() {
         <p className="font-display text-3xl font-bold tabular-nums text-ink">{used.toLocaleString('en-IN')} <span className="font-sans text-base font-normal text-slate-600">of {limit.toLocaleString('en-IN')} usage units ({share}%)</span></p>
         <div role="meter" aria-label="Internal usage today" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used} className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-200"><div className={`h-full rounded-full ${high ? 'bg-rose-700' : 'bg-ink'}`} style={{ width: `${share}%` }} /></div>
         <p className="mt-3 text-sm text-slate-700">{high ? 'Address search stops at the limit. ' : ''}The day starts again at 5:30 am IST. This is an internal usage limit. Check Ola Maps billing for provider charges.{paused ? ' The map provider asked us to slow down for a moment.' : ''}</p>
+      </Card>
+      <Card title={`Calls to Ola Maps, ${monthName(month)}`}>
+        <ul className="grid gap-4 sm:grid-cols-3">{Object.entries(MAP_TYPES).map(([op, name]) => {
+          const n = called(month, op), part = Math.min(100, (100 * n) / FREE_CALLS);
+          return (
+            <li key={op}>
+              <p className="text-sm font-semibold text-slate-700">{name}</p>
+              <p className="mt-0.5 font-display text-2xl font-bold tabular-nums text-ink">{n.toLocaleString('en-IN')}</p>
+              <div role="meter" aria-label={`${name}, calls this month`} aria-valuemin={0} aria-valuemax={FREE_CALLS} aria-valuenow={Math.min(n, FREE_CALLS)} className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"><div className={`h-full rounded-full ${part >= 80 ? 'bg-rose-700' : 'bg-ink'}`} style={{ width: `${part}%` }} /></div>
+            </li>
+          );
+        })}</ul>
+        <p className="mt-4 text-sm text-slate-700">Ola Maps lists 1,00,000 free calls a month for each type. Our daily limit keeps every type below that. Compare with your Ola Maps account, because other uses of the same key are not counted here.</p>
+        {months.some((m) => m.month !== month) ? <p className="mt-2 text-sm text-slate-600">Earlier: {[...new Set(months.map((m) => m.month))].filter((m) => m !== month).map((m) => `${monthName(m)} ${Object.keys(MAP_TYPES).reduce((n, op) => n + called(m, op), 0).toLocaleString('en-IN')}`).join(' · ')}</p> : null}
       </Card>
       <Card title="Last 7 days">
         {days.length ? (

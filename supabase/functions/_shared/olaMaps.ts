@@ -10,7 +10,8 @@ export function olaUrl(req: GeoRequest, key: string) {
     url.pathname = '/places/v1/reverse-geocode';
     url.searchParams.set('latlng', req.request.p.join(','));
   } else {
-    url.pathname = '/routing/v1/directions/basic';
+    // Not "directions/basic": it gave Vijayawada to Hyderabad as 307 km and 14 hours. The fare follows this distance.
+    url.pathname = '/routing/v1/directions';
     const w = req.request.w;
     url.searchParams.set('origin', w[0].join(','));
     url.searchParams.set('destination', w[w.length - 1].join(','));

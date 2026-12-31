@@ -24,7 +24,7 @@ export const PROBLEMS = {
   refund_waiting: ['Refunds have been waiting for more than 3 days', 'Make the refund in the Razorpay Dashboard. RideMate finds it by itself within 5 minutes.', payments],
   email_waiting: ['E-mails have been waiting for more than an hour', 'Check in Brevo that the account is active, the sender is verified and credits are left.', communication],
   connections: ['The database connections are filling up', 'Wait some minutes. If it happens often, a larger Supabase plan is needed (see the load document). Nothing is bought by itself.'],
-  geo_paused: ['Geoapify asked us to slow down', 'Address search comes back by itself. Saved places and the cache still work.', maps],
+  geo_paused: ['Ola Maps asked us to slow down', 'Address search comes back by itself. Saved places and the cache still work.', maps],
   geo_quota: ['Many of the map credits of today are used', 'At the limit address search stops until 5:30 am IST. There is no bill.', maps],
   email_quota: ['Many of the e-mails of today are used', 'Brevo stops at 300 a day. Optional ride e-mails already leave room for ticket e-mails.', communication],
   email_failed: ['Some e-mails could not be sent', 'Open the history to see why, and send them again.', communication],

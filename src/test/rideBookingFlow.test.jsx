@@ -206,7 +206,7 @@ it('the clean-up shows what is due, counts on request, and deletes only after a 
 it('admin switches ask once, and keep the reason when there is one', async () => {
     payments.getPaymentTesters.mockResolvedValue({ data: [], error: null });
     payments.getGatewayState.mockResolvedValue({ data: { test: 'ready', live: 'ready' }, error: null });
-  service.getGeoUsage.mockResolvedValue({ data: { limit: 2700, paused: false, days: [{ day: new Date().toISOString().slice(0, 10), credits: 2200, cache_hits: 40, limited: 3, quota_refused: 0, errors: 1 }] }, error: null });
+  service.getGeoUsage.mockResolvedValue({ data: { limit: 2700, paused: false, months: [{ month: new Date().toISOString().slice(0, 7), op: 'route', calls: 340 }, { month: '2026-01', op: 'route', calls: 9 }], days: [{ day: new Date().toISOString().slice(0, 10), credits: 2200, cache_hits: 40, limited: 3, quota_refused: 0, errors: 1 }] }, error: null });
   service.getRideAdminOverview.mockResolvedValue({ data: { is_super_admin: true, flags: { bookings_enabled: false }, metrics: {}, regions: [], phone_pending: [] }, error: null });
   service.setRideFeatureFlag.mockResolvedValue({ data: {}, error: null });
   service.getRideCleanup.mockResolvedValue({ data: { enabled: false, jobs: [], runs: [] }, error: null });
@@ -219,7 +219,9 @@ it('admin switches ask once, and keep the reason when there is one', async () =>
   await answer('Approved by the owner', 'Turn on');
   await waitFor(() => expect(service.setRideFeatureFlag).toHaveBeenCalledWith('bookings_enabled', true, 'Approved by the owner'));
   render(<RideGeoPanel />);
-  expect(await screen.findByRole('meter')).toHaveAttribute('aria-valuenow', '2200');
+  expect(await screen.findByRole('meter', { name: 'Internal usage today' })).toHaveAttribute('aria-valuenow', '2200');
+  expect(screen.getByRole('meter', { name: 'Road routes, calls this month' })).toHaveAttribute('aria-valuenow', '340');
+  expect(screen.getByRole('meter', { name: 'Address search, calls this month' })).toHaveAttribute('aria-valuenow', '0');
   expect(screen.getByText('Close to the limit')).toBeInTheDocument();
   expect(screen.getByText(/Address search stops at the limit/)).toBeInTheDocument();
 });
