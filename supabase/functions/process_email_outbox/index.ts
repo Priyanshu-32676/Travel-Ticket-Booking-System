@@ -172,7 +172,7 @@ Deno.serve(withCors(async (req) => {
     }
 
     const { data: q } = ev.event_type === 'QUOTATION_RECEIVED' && ev.booking_id
-      ? await adminClient.from('quotations').select('amount, service_charge, total_amount, currency, valid_until, offer').eq('booking_id', ev.booking_id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      ? await adminClient.from('quotations').select('amount, service_charge, discount, total_amount, currency, valid_until, offer').eq('booking_id', ev.booking_id).order('created_at', { ascending: false }).limit(1).maybeSingle()
       : { data: null };
 
     const { data: p } = (ev.event_type === 'PAYMENT_RECEIPT_SUBMITTED' || ev.event_type === 'PAYMENT_VERIFIED' || ev.event_type === 'PAYMENT_RECEIPT_READY' || ev.event_type === 'PAYMENT_REJECTED') && ev.booking_id
@@ -210,7 +210,7 @@ Deno.serve(withCors(async (req) => {
         passengerCount: b?.passenger_count ?? 1,
         statusLabel: String(b?.status ?? ev.event_type).replace(/_/g, ' '),
       },
-      quotation: q ? { amount: Number(q.amount), serviceCharge: Number(q.service_charge), totalAmount: Number(q.total_amount), currency: q.currency, validUntil: q.valid_until, offer: q.offer } : null,
+      quotation: q ? { amount: Number(q.amount), serviceCharge: Number(q.service_charge), discount: Number(q.discount), totalAmount: Number(q.total_amount), currency: q.currency, validUntil: q.valid_until, offer: q.offer } : null,
       payment: p ? { amount: Number(p.amount), currency: p.currency, utrNumber: p.utr_number, submittedAt: p.created_at, verifiedAt: p.verified_at, rejectionReason: p.rejection_reason } : null,
       ticket: (ev.event_type === 'TICKET_AVAILABLE' || ev.event_type === 'TICKET_REPLACED') ? { ticketNumber, hasAttachment: attachments.length > 0 } : null,
       refund: r ? { amountDue: Number(r.amount_due), refundAmount: r.refund_amount ? Number(r.refund_amount) : null, currency: r.currency, reason: r.reason, initiatedAt: r.created_at, refundDate: r.refund_date, refundUtr: r.refund_utr, upiLocked: Boolean(r.locked_at) } : null,

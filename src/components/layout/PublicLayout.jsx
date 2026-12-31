@@ -4,9 +4,12 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import LoadingState from '../common/LoadingState';
 import { Menu, TrainFront, X } from 'lucide-react';
 import logo from '../../assets/logo-small.webp';
+import SiteNotice from '../common/SiteNotice';
 import { useAuth } from '../../hooks/useAuth';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { scrollToElement } from '../../utils/scroll';
+
+const SOCIAL = [['app_url', 'Android app'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['x', 'X'], ['youtube', 'YouTube'], ['linkedin', 'LinkedIn']];
 
 function navLinkClass({ isActive }) {
   return `nav-link min-h-[44px] inline-flex items-center px-3 py-2 text-[15px] font-semibold transition-colors ${
@@ -19,6 +22,7 @@ export default function PublicLayout() {
   const [scrolled, setScrolled] = useState(false);
   const { isAuthenticated, role, signOut } = useAuth();
   const { settings } = useAgencySettings();
+  const site = settings?.site ?? {};
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -66,6 +70,7 @@ export default function PublicLayout() {
             <a href="/live-train-status" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 px-3 text-[15px] font-semibold text-slate-700 hover:text-ink">
               <TrainFront className="h-4 w-4" aria-hidden="true" /> Live Train Status
             </a>
+            <NavLink to="/offers" className={navLinkClass}>Offers</NavLink>
             <NavLink to="/about" className={navLinkClass}>About Us</NavLink>
             <NavLink to="/contact" className={navLinkClass}>Contact Us</NavLink>
             {isRideMateEnabled() ? <NavLink to="/ridemate" className={navLinkClass}>RideMate</NavLink> : (<button
@@ -147,6 +152,7 @@ export default function PublicLayout() {
               <a href="/live-train-status" target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="inline-flex min-h-[44px] items-center gap-2 px-3 text-[15px] font-semibold text-slate-700">
                 <TrainFront className="h-4 w-4" aria-hidden="true" /> Live Train Status
               </a>
+              <NavLink to="/offers" className={navLinkClass}>Offers</NavLink>
               <NavLink to="/about" className={navLinkClass}>About Us</NavLink>
               <NavLink to="/contact" className={navLinkClass}>Contact Us</NavLink>
               {isRideMateEnabled() ? <NavLink to="/ridemate" className={navLinkClass}>RideMate</NavLink> : (<button
@@ -196,6 +202,7 @@ export default function PublicLayout() {
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
               Personal help with train and flight tickets, clear quotations before you pay, and shared bike and car rides with RideMate.
             </p>
+            {SOCIAL.some(([k]) => site[k]) ? <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">{SOCIAL.filter(([k]) => site[k]).map(([k, name]) => <li key={k}><a href={site[k]} target="_blank" rel="noopener noreferrer" className="hover:text-white">{name}</a></li>)}</ul> : null}
           </div>
 
           <div>
@@ -215,6 +222,7 @@ export default function PublicLayout() {
               <li><Link to="/" className="hover:text-white">Home</Link></li>
               <li><Link to="/services" className="hover:text-white">Services</Link></li>
               <li><a href="/live-train-status" target="_blank" rel="noopener noreferrer" className="hover:text-white">Live Train Status</a></li>
+              <li><Link to="/offers" className="hover:text-white">Offers</Link></li>
               <li><Link to="/about" className="hover:text-white">About Us</Link></li>
               <li><Link to="/register" className="hover:text-white">Create account</Link></li>
               <li><Link to="/customer/bookings" className="hover:text-white">My Bookings</Link></li>
@@ -228,6 +236,8 @@ export default function PublicLayout() {
             <ul className="mt-4 space-y-3 text-sm">
               {settings?.email?.trim() ? <li><a href={`mailto:${settings.email.trim()}`} className="hover:text-white">{settings.email.trim()}</a></li> : null}
               {settings?.phone?.trim() ? <li><a href={`tel:${settings.phone.trim().replace(/\s+/g, '')}`} className="hover:text-white">{settings.phone.trim()}</a></li> : null}
+              {site.whatsapp ? <li><a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener noreferrer" className="hover:text-white">WhatsApp</a></li> : null}
+              {site.hours ? <li className="text-slate-400">{site.hours}</li> : null}
               {settings?.address?.trim() ? <li className="text-slate-400">{settings.address.trim()}</li> : null}
               <li><Link to="/terms" className="hover:text-white">Terms and Conditions</Link></li>
               <li><Link to="/privacy" className="hover:text-white">Privacy Policy</Link></li>
@@ -239,6 +249,7 @@ export default function PublicLayout() {
           &copy; {new Date().getFullYear()} YatraSetu Travels. All rights reserved. &middot; Built by Kumar Priyanshu &amp; Ashu Kumar
         </div>
       </footer>
+      <SiteNotice low />
     </div>
   );
 }

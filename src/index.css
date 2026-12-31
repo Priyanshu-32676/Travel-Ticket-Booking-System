@@ -572,3 +572,17 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
   .steps > li:not(:last-child)::after { transform: scaleX(0); }
 }
 @media (prefers-reduced-motion: reduce) { .steps-dot, .steps > li::after { transition: none !important; } }
+
+/* A coupon: the offer and a stub with the code, joined by a perforation. */
+.coupon { @apply relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card sm:flex-row; }
+.coupon-stub { @apply relative border-t-2 border-dashed border-slate-300 bg-action-50/60 sm:border-l-2 sm:border-t-0; }
+.coupon-stub::before, .coupon-stub::after { content: ''; position: absolute; width: 18px; height: 18px; border-radius: 9999px; background: #f5f7fb; border: 1px solid #e2e8f0; top: -10px; }
+.coupon-stub::before { left: -10px; }
+.coupon-stub::after { right: -10px; }
+@screen sm { .coupon-stub::after { left: -10px; right: auto; top: auto; bottom: -10px; } }
+@keyframes spark { 50% { opacity: 0.45; } }
+.spark { animation: spark 3.2s ease-in-out infinite; }
+.spark:nth-child(2) { animation-delay: 0.9s; }
+.spark:nth-child(3) { animation-delay: 1.8s; }
+@media (prefers-reduced-motion: reduce) { .spark { animation: none; } }
+.campaign-art { -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.35) 45%, #000 75%); mask-image: linear-gradient(to right, rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.35) 45%, #000 75%); }

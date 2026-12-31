@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import LoadingState from '../components/common/LoadingState';
 import PublicLayout from '../components/layout/PublicLayout';
 import ProtectedRoute from './ProtectedRoute';
-import { AboutPage, BusPage, ContactPage, RideMateLandingPage, RideMateLayout, ServicesPage, preloadPage } from './publicPages';
+import { AboutPage, BusPage, ContactPage, OffersPage, RideMateLandingPage, RideMateLayout, ServicesPage, preloadPage } from './publicPages';
 import RoleRoute from './RoleRoute';
 
 import HomePage from '../pages/public/HomePage';
@@ -56,6 +56,9 @@ const AdminTicketsPage = lazy(() => import('../pages/admin/AdminTicketsPage'));
 const AdminSettingsPage = lazy(
   () => import('../pages/admin/AdminSettingsPage')
 );
+const AdminOffersPage = lazy(() => import('../pages/admin/AdminOffersPage'));
+const AdminCampaignsPage = lazy(() => import('../pages/admin/AdminCampaignsPage'));
+const AdminWebsitePage = lazy(() => import('../pages/admin/AdminWebsitePage'));
 const AdminSecurityPage = lazy(() => import('../pages/admin/AdminSecurityPage'));
 const AdminReportsPage = lazy(() => import('../pages/admin/AdminReportsPage'));
 const AdminFeedbackPage = lazy(() => import('../pages/admin/AdminFeedbackPage'));
@@ -104,6 +107,7 @@ export default function AppRoutes() {
           <Route path="/" element={<HomePage />} />
           <Route path="/services" element={<ServicesPage />} />
           <Route path="/bus" element={<BusPage />} />
+          <Route path="/offers" element={<OffersPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/live-train-status" element={<LiveTrainStatusPage />} />
           <Route path="/verify-receipt" element={<VerifyReceiptPage />} />
@@ -141,6 +145,7 @@ export default function AppRoutes() {
               <Route path="live-train-status" element={<LiveTrainStatusPage customerAccess />} />
               <Route path="history" element={<CustomerHistoryPage />} />
               <Route path="refunds" element={<RefundManagement />} />
+              <Route path="offers" element={<OffersPage inside />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="profile" element={<ProfilePage />} />
             </Route>
@@ -166,6 +171,9 @@ export default function AppRoutes() {
                 element={<AdminPaymentsPage />}
               />
               <Route path="settings" element={<AdminSettingsPage />} />
+              <Route path="coupons" element={<AdminOffersPage />} />
+              <Route path="campaigns" element={<AdminCampaignsPage />} />
+              <Route path="website" element={<AdminWebsitePage />} />
               <Route path="security" element={<AdminSecurityPage />} />
               <Route path="reports" element={<AdminReportsPage />} />
               <Route path="history" element={<AdminHistoryPage />} />

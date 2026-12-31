@@ -77,7 +77,7 @@ async function invoke(body) {
   if (!error && data && !data.error) return { data, error: null, code: null };
   let code = data?.error;
   if (!code) code = (await error?.context?.json?.().catch(() => null))?.error;
-  return { data: null, code, error: MESSAGES[code] || 'Something went wrong. If money was deducted, check the payment status before you pay again.' };
+  return { data: null, code, error: MESSAGES[code] || (code?.startsWith?.('COUPON_NOT_VALID') && code.replace(/^COUPON_NOT_VALID:\s*/, '')) || 'Something went wrong. If money was deducted, check the payment status before you pay again.' };
 }
 
 export const checkRidePayment = (bookingId) => invoke({ action: 'verify', id: bookingId });

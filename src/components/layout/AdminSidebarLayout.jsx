@@ -2,7 +2,10 @@ import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
+  BadgePercent,
   BarChart3,
+  Globe,
+  PartyPopper,
   CreditCard,
   RotateCcw,
   FileSpreadsheet,
@@ -97,6 +100,14 @@ export default function AdminSidebarLayout() {
           icon: Ticket,
           count: counts.ticketsNeeded,
         },
+      ],
+    },
+    {
+      label: 'Promotion',
+      items: [
+        { to: '/admin/coupons', label: 'Coupons', icon: BadgePercent },
+        { to: '/admin/campaigns', label: 'Campaigns', icon: PartyPopper },
+        { to: '/admin/website', label: 'Website and app', icon: Globe },
       ],
     },
     {

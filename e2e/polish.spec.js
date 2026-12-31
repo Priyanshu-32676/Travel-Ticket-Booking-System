@@ -3,7 +3,7 @@ import { signIn, useBackend } from './support/ridemate';
 import { flightBooking, payment, travelSample } from './support/travel';
 
 const FINISHED = ['/', '/services', '/bus', '/about', '/contact', '/ridemate'];
-const PLAIN = ['/ridemate/policies', '/live-train-status', '/terms', '/privacy', '/refund-and-cancellation'];
+const PLAIN = ['/offers', '/ridemate/policies', '/live-train-status', '/terms', '/privacy', '/refund-and-cancellation'];
 // The program has taken over the page the build finished.
 const alive = (page) => page.waitForFunction(() => { const h = document.querySelector('main h1, main h2'); return h && Object.keys(h).some((k) => k.startsWith('__reactFiber')); });
 

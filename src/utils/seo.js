@@ -7,6 +7,7 @@ export const PAGES = {
   '/': { title: `${SITE_NAME} | Train and flight tickets, bike and car pooling`, description: 'Personal help for train and flight tickets in India, and shared bike and car rides. You see the full price before you pay.' },
   '/services': { title: `Services | ${SITE_NAME}`, description: 'Train and flight ticket booking with a clear quotation, digital tickets and refund tracking. Bus tickets are coming soon.' },
   '/bus': { title: `Bus tickets, coming soon | ${SITE_NAME}`, description: 'Bus booking is being prepared at YatraSetu. See what is planned and ask to be told when it opens.' },
+  '/offers': { title: `Offers | ${SITE_NAME}`, description: 'Current offers on the service charge for train and flight tickets and on the RideMate platform fee, with their full terms.' },
   '/about': { title: `About us | ${SITE_NAME}`, description: 'YatraSetu Travels reviews each travel request, sends a quotation and delivers the ticket to your dashboard and e-mail.' },
   '/contact': { title: `Contact and support | ${SITE_NAME}`, description: 'Questions about a booking, a payment or a refund? Reach the YatraSetu support team by phone or e-mail.' },
   '/ridemate': { title: `RideMate, bike and car pooling | ${SITE_NAME}`, description: 'Find or offer a shared ride in India with members whose identity and vehicle papers were checked by our team.' },

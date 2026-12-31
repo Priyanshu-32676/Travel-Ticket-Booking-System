@@ -51,6 +51,8 @@ export function AgencyProvider({ children }) {
         refundText: data.refund_policy || '',
         paymentInstructions: data.payment_instructions || '',
         busEnabled: data.bus_enabled === true,
+        site: data.site || {},
+        campaigns: data.campaigns || [],
         currency: 'INR',
       });
     } catch (err) {

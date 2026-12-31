@@ -251,7 +251,7 @@ export async function getAdminBookingDetail(bookingId) {
       supabase
         .from('quotations')
         .select(
-          'id, amount, service_charge, total_amount, currency, notes, offer, status, valid_until, accepted_at, created_at'
+          'id, amount, service_charge, discount, total_amount, currency, notes, offer, status, valid_until, accepted_at, created_at'
         )
         .eq('booking_id', bookingId)
         .order('created_at', { ascending: false }),
@@ -308,6 +308,7 @@ export async function getAdminBookingDetail(bookingId) {
           id: q.id,
           amount: q.amount,
           serviceCharge: q.service_charge,
+          discount: q.discount,
           totalAmount: q.total_amount,
           currency: q.currency,
           notes: q.notes,
@@ -474,6 +475,7 @@ export async function listAdminQuotations() {
         booking_id,
         amount,
         service_charge,
+        discount,
         total_amount,
         currency,
         notes,
@@ -498,6 +500,7 @@ export async function listAdminQuotations() {
         bookingStatus: q.bookings?.status || '',
         amount: q.amount,
         serviceCharge: q.service_charge,
+        discount: q.discount,
         totalAmount: q.total_amount,
         currency: q.currency,
         notes: q.notes,

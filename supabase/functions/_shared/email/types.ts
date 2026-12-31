@@ -52,6 +52,7 @@ export interface EmailContext {
   quotation?: {
     amount: number;
     serviceCharge: number;
+    discount?: number;
     totalAmount: number;
     currency: string;
     validUntil?: string | null;

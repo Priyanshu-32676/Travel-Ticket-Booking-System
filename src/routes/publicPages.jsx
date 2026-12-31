@@ -12,6 +12,7 @@ function page(path, load) {
 export const AboutPage = page('/about', () => import('../pages/public/AboutPage'));
 export const ServicesPage = page('/services', () => import('../pages/public/ServicesPage'));
 export const BusPage = page('/bus', () => import('../pages/public/BusPage'));
+export const OffersPage = page('/offers', () => import('../pages/public/OffersPage'));
 export const ContactPage = page('/contact', () => import('../pages/public/ContactPage'));
 
 // The public page of RideMate is a frame with the page in it.

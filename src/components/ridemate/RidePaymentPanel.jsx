@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { checkRidePayment, getRideBookingPayment, payRideShare, rupees } from '../../services/ridePaymentService';
 import { FareDetails, Lines, TOLL } from './RideFare';
 import { Button, Card, CheckList, Notice, everyPoint } from './ui';
+import CouponBox from '../offers/CouponBox';
 import { consentPoints } from '../../content/ridemate/consent';
 
 const POINTS = consentPoints('payment');
@@ -83,12 +84,13 @@ export default function RidePaymentPanel({ booking, onPaid }) {
       {payment.test ? <Notice className="mb-3" title="Sandbox: this is a test">No real money moves. Pay with a Razorpay test card or test UPI only.</Notice> : null}
       <p className="text-sm text-slate-700">{text}</p>
       {!driver && payment.share_paise < payment.amount_paise ? (
-        <div className="mt-3"><Lines rows={[['Fuel share, for the driver', payment.share_paise], ['Platform fee', payment.platform_fee_paise], ['Fixed fee', payment.transaction_fee_paise], ['Tax on the fees', payment.tax_paise]].filter(([, paise]) => paise).map(([l, paise]) => [l, rupees(paise)])} /></div>
+        <div className="mt-3"><Lines rows={[['Fuel share, for the driver', payment.share_paise], ['Platform fee', payment.platform_fee_paise], ['Coupon discount', -(payment.discount_paise ?? 0)], ['Fixed fee', payment.transaction_fee_paise], ['Tax on the fees', payment.tax_paise]].filter(([, paise]) => paise).map(([l, paise]) => [l, paise < 0 ? `-${rupees(-paise)}` : rupees(paise)])} /></div>
       ) : null}
       {now ? <p className="mt-3 text-sm text-slate-700">With the people booked now, the fuel share would be <strong className="text-ink">{rupees(now)}</strong> instead of {rupees(payment.share_paise)}. The final amount is worked out after the ride.</p> : null}
       {lower ? <p className="mt-3 text-sm text-slate-700">{rupees(payment.agreed_paise)} was agreed. More people shared the cost, so the final fuel share is <strong className="text-ink">{rupees(payment.share_paise)}</strong>.</p> : null}
       {payment.fare ? <div className="mt-3"><FareDetails fare={payment.fare} share={payment.seat_paise ?? payment.fare.max_paise} /></div> : <p className="mt-3 text-sm text-slate-600">{TOLL}</p>}
       {payment.payout_utr ? <p className="mt-1 text-sm text-slate-700">UTR <strong className="text-ink">{payment.payout_utr}</strong></p> : null}
+      {canPay ? <div className="mt-4"><CouponBox bookingId={id} onChange={load} /></div> : null}
       {notice ? <Notice tone="amber" role="status" className="mt-3">{notice}</Notice> : null}
       {canPay ? <div className="mt-4"><CheckList points={POINTS} ticked={ticked} onChange={setTicked} label="Before you pay" /></div> : null}
       {canPay || canCheck ? (

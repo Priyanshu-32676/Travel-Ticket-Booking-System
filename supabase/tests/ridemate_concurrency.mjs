@@ -220,6 +220,23 @@ try {
   assert.equal(await one(`SELECT attempts FROM private.ride_phone_codes WHERE user_id = '${uid(28)}'`), '5');
   assert.match((await race([[uid(28), "public.confirm_ride_phone_code('123456')"]]))[0].out, /"confirmed": false/);
   console.log('PASS: twelve guesses of a phone code at once count as five, and then even the right code is refused');
+
+  // --- Coupons: the last uses of a code, and the same person twice at the same moment
+  await must(`INSERT INTO public.user_roles (user_id, role) SELECT id, 'customer' FROM auth.users WHERE id <> '${uid(39)}' ON CONFLICT DO NOTHING;
+    INSERT INTO public.coupons (id, code, name, kind, value_paise, ends_at, max_uses, services, is_active) VALUES ('${uid(990)}', 'LASTTHREE', 'Race', 'fixed', 5000, now() + interval '1 day', 3, ARRAY['Train'], true), ('${uid(991)}', 'ONEEACH', 'Race', 'fixed', 5000, now() + interval '1 day', NULL, ARRAY['Train'], true);
+    SET session_replication_role = replica;
+    INSERT INTO public.bookings (id, booking_reference, customer_id, travel_type, source, destination, journey_date, passenger_count, status)
+      SELECT ('00000000-0000-4000-8000-' || lpad((3000 + n)::text, 12, '0'))::uuid, 'RACE' || n, ('00000000-0000-4000-8000-' || lpad((CASE WHEN n > 12 THEN 2 ELSE n + 1 END)::text, 12, '0'))::uuid, 'Train', 'A town', 'B town', current_date + 9, 1, 'quotation_sent' FROM generate_series(1, 14) n;
+    INSERT INTO public.quotations (id, booking_id, amount, service_charge, currency, status, valid_until, created_by)
+      SELECT ('00000000-0000-4000-8000-' || lpad((4000 + n)::text, 12, '0'))::uuid, ('00000000-0000-4000-8000-' || lpad((3000 + n)::text, 12, '0'))::uuid, 1000, 200, 'INR', 'sent', now() + interval '1 day', '${uid(39)}' FROM generate_series(1, 14) n;`);
+  r = await race(Array.from({ length: 12 }, (_, i) => [uid(i + 2), `public.apply_coupon('${uid(3001 + i)}', 'LASTTHREE')`]));
+  assert.ok(r.every((x) => x.ok), r.find((x) => !x.ok)?.err);
+  assert.equal(await one(`SELECT count(*) FROM public.coupon_uses WHERE coupon_id = '${uid(990)}' AND state = 'held'`), '3');
+  assert.equal(await one("SELECT count(*) FROM public.quotations WHERE discount = 50 AND total_amount = 1150"), '3');
+  r = await race([[uid(2), `public.apply_coupon('${uid(3013)}', 'ONEEACH')`], [uid(2), `public.apply_coupon('${uid(3014)}', 'ONEEACH')`], [uid(2), `public.apply_coupon('${uid(3013)}', 'ONEEACH')`]]);
+  assert.ok(r.every((x) => x.ok), r.find((x) => !x.ok)?.err);
+  assert.equal(await one(`SELECT count(*) FROM public.coupon_uses WHERE coupon_id = '${uid(991)}' AND state = 'held'`), '1');
+  console.log('PASS: twelve people take the last three uses of a coupon at once: three get it; one person on two bookings gets it once');
 } finally {
   await psql(`DROP DATABASE ${DB} WITH (FORCE)`, 'postgres');
 }
