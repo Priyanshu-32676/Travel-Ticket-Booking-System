@@ -5,6 +5,10 @@ import { FileSpreadsheet } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
+import FlightOfferFields from '../../components/admin/FlightOfferFields';
+import QuotationActions from '../../components/admin/QuotationActions';
+import FlightDetails from '../../components/booking/FlightDetails';
+import { NEW_OFFER, wishRows } from '../../utils/flight';
 import StatusBadge from '../../components/common/StatusBadge';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
@@ -36,6 +40,7 @@ export default function AdminQuotationsPage() {
     validUntil: '',
     notes: '',
   });
+  const [offer, setOffer] = useState(NEW_OFFER);
   const [submitting, setSubmitting] = useState(false);
 
   async function loadQuotations() {
@@ -97,7 +102,9 @@ export default function AdminQuotationsPage() {
     }
 
     setSubmitting(true);
+    const isFlight = selectedBooking?.travelType === 'Flight';
     const { error: createError } = await createDraftQuotation({
+      ...(isFlight ? { offer } : {}),
       bookingReference: form.bookingReference,
       amount: form.amount,
       serviceCharge: form.serviceCharge,
@@ -112,6 +119,7 @@ export default function AdminQuotationsPage() {
     }
 
     toast.success('Draft quotation created.');
+    setOffer(NEW_OFFER);
     setForm({
       bookingId: '',
       bookingReference: '',
@@ -228,6 +236,12 @@ export default function AdminQuotationsPage() {
             </div>
           ) : null}
         </div>
+        {selectedBooking?.travelType === 'Flight' ? (
+          <>
+            <FlightDetails title={`${selectedBooking.source} to ${selectedBooking.destination}: what the customer wants`} rows={wishRows(selectedBooking.flight)} className="" />
+            <FlightOfferFields values={offer} onChange={setOffer} returnDate={selectedBooking.returnDate} />
+          </>
+        ) : null}
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label htmlFor="q-base" className="field-label">
@@ -351,6 +365,7 @@ export default function AdminQuotationsPage() {
                         Send
                       </button>
                     ) : null}
+                    <QuotationActions quotation={q} bookingStatus={q.bookingStatus} onDone={loadQuotations} />
                   </td>
                 </tr>
               ))}

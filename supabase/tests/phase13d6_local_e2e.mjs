@@ -108,14 +108,13 @@ async function run() {
   assert.ifError(adminLoginErr);
   console.log('PASS: Synthetic Customer B and Admin accounts ready');
 
-  // 2. Normal Train, Tatkal, Flight, Bus bookings
-  console.log('2. Submitting Normal Train, Tatkal, Flight, and Bus bookings...');
+  // 2. Normal Train, Tatkal, Flight bookings
+  console.log('2. Submitting Normal Train, Tatkal and Flight bookings...');
   const futureDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
   const bookingInputs = [
     { travel_type: 'Train', booking_type: 'normal', source: 'Vijayawada', destination: 'Hyderabad', train_class: '3A' },
     { travel_type: 'Train', booking_type: 'tatkal', source: 'Vijayawada', destination: 'Chennai', train_class: 'SL' },
     { travel_type: 'Flight', booking_type: null, source: 'HYD', destination: 'DEL', train_class: null },
-    { travel_type: 'Bus', booking_type: null, source: 'Vijayawada', destination: 'Bangalore', train_class: null },
   ];
 
   const createdBookings = [];
@@ -139,7 +138,7 @@ async function run() {
     assert.ok(bookingId, `Created ${b.travel_type}/${b.booking_type || 'Standard'} booking`);
     createdBookings.push(bookingId);
   }
-  console.log('PASS: Normal Train, Tatkal, Flight, Bus bookings created');
+  console.log('PASS: Normal Train, Tatkal, Flight bookings created');
 
   // Admin booking visibility
   const primaryBookingId = createdBookings[0];

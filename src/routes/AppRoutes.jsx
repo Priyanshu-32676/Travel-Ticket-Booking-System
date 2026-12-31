@@ -64,6 +64,7 @@ import RideFeatureGuard from '../components/ridemate/RideFeatureGuard';
 
 const AboutPage = lazy(() => import('../pages/public/AboutPage'));
 const ServicesPage = lazy(() => import('../pages/public/ServicesPage'));
+const BusPage = lazy(() => import('../pages/public/BusPage'));
 const ContactPage = lazy(() => import('../pages/public/ContactPage'));
 const PolicyPage = lazy(() => import('../pages/public/PolicyPage'));
 const NotFoundPage = lazy(() => import('../pages/public/NotFoundPage'));
@@ -109,6 +110,7 @@ export default function AppRoutes() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/services" element={<ServicesPage />} />
+          <Route path="/bus" element={<BusPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/live-train-status" element={<LiveTrainStatusPage />} />
           <Route path="/verify-receipt" element={<VerifyReceiptPage />} />

@@ -1,11 +1,16 @@
 import { useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
+import BookingSteps from '../../components/booking/BookingSteps';
+import FlightDetails from '../../components/booking/FlightDetails';
+import FlightFields from '../../components/booking/FlightFields';
 import PassengerList from '../../components/booking/PassengerList';
 import TrainFields from '../../components/booking/TrainFields';
+import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { createBookingRequest } from '../../services/bookingService';
+import { NEW_FLIGHT, wishRows } from '../../utils/flight';
 import { formatDate } from '../../utils/formatters';
 import { getTodayIST } from '../../utils/istDate';
 
@@ -33,6 +38,8 @@ export default function NewBookingPage() {
   useDocumentTitle('New booking');
   const location = useLocation();
   const navState = location.state || {};
+  const { settings } = useAgencySettings();
+  const busOpen = settings?.busEnabled === true;
 
   const initialTravelType = navState.serviceType === 'train'
     ? 'Train'
@@ -59,6 +66,7 @@ export default function NewBookingPage() {
     trainNumberOrName: '',
     trainClass: '',
     boardingStation: '',
+    flight: NEW_FLIGHT,
   });
   const [passengers, setPassengers] = useState(() =>
     Array.from({ length: initialCount }, () => ({ ...EMPTY_PASSENGER })),
@@ -69,6 +77,7 @@ export default function NewBookingPage() {
   const [submittedBooking, setSubmittedBooking] = useState(null);
 
   const isTrain = journey.travelType === 'Train';
+  const isFlight = journey.travelType === 'Flight';
   const todayIso = getTodayIST();
 
   function moveStep(nextStep) {
@@ -195,6 +204,9 @@ export default function NewBookingPage() {
     toast.success('Booking request submitted.');
   }
 
+  // Buses are "coming soon" until a Super Admin opens them. The database refuses the request as well.
+  if (initialTravelType === 'Bus' && settings && !busOpen) return <Navigate to="/bus" replace />;
+
   if (submittedBooking) {
     return (
       <div className="max-w-2xl">
@@ -240,29 +252,7 @@ export default function NewBookingPage() {
       </div>
 
       {/* Step Indicator */}
-      <nav aria-label="Booking progress">
-        <ol className="grid gap-2 sm:grid-cols-3">
-          {STEPS.map((item) => {
-            const active = item.id === step;
-            const done = item.id < step;
-            return (
-              <li
-                key={item.id}
-                aria-current={active ? 'step' : undefined}
-                className={`rounded-lg border px-3 py-2 text-xs font-medium ${
-                  active
-                    ? 'border-brand-800 bg-brand-50 text-brand-900'
-                    : done
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                      : 'border-slate-200 bg-white text-slate-500'
-                }`}
-              >
-                Step {item.id}: {item.label}
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
+      <BookingSteps steps={STEPS.map((s) => s.label)} current={step - 1} label="Booking progress" />
 
       <form onSubmit={handleSubmit} noValidate className="card-surface p-6">
         {step === 1 ? (
@@ -285,7 +275,7 @@ export default function NewBookingPage() {
                 onChange={(e) => handleJourneyChange('travelType', e.target.value)}
                 className="field-input"
               >
-                {TRAVEL_TYPES.map((t) => (
+                {TRAVEL_TYPES.filter((t) => t.value !== 'Bus' || busOpen).map((t) => (
                   <option key={t.value} value={t.value}>
                     {t.label}
                   </option>
@@ -300,6 +290,7 @@ export default function NewBookingPage() {
                 onChange={handleJourneyChange}
               />
             ) : null}
+            {isFlight ? <FlightFields values={journey.flight} onChange={handleJourneyChange} /> : null}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -535,6 +526,7 @@ export default function NewBookingPage() {
                 </div>
               ) : null}
             </dl>
+            {isFlight ? <FlightDetails title="Flight details" rows={wishRows(journey.flight)} className="rounded-lg border border-slate-200 bg-slate-50 p-4" /> : null}
 
             <div>
               <h3 className="text-sm font-semibold text-slate-900">

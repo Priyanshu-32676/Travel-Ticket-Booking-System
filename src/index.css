@@ -432,3 +432,109 @@
 @media (prefers-reduced-motion: reduce) { .rm-sheet, .rm-sheet::backdrop { animation: none; } }
 /* The credit line of the map stands inside text: a link there may not differ by colour alone. */
 .leaflet-container .leaflet-control-attribution a { text-decoration: underline; }
+
+/* Motion: three lengths and one curve for the whole website. Only transform and opacity move, so nothing is measured or painted again. */
+:root { --move: cubic-bezier(0.22, 1, 0.36, 1); --quick: 140ms; --calm: 260ms; --slow: 520ms; }
+
+.enter { animation: fadeSlideUp var(--slow) var(--move) both; }
+.enter-1 { animation-delay: 70ms; }
+.enter-2 { animation-delay: 140ms; }
+.enter-3 { animation-delay: 210ms; }
+.reveal { transition: opacity var(--slow) var(--move), transform var(--slow) var(--move); }
+.reveal-wait { opacity: 0; transform: translateY(22px); }
+.pop { animation: pop 320ms var(--move) both; }
+@keyframes pop { from { opacity: 0; transform: scale(0.4); } 60% { transform: scale(1.18); } }
+.card-lift { transition: transform var(--calm) var(--move), box-shadow var(--calm) var(--move), border-color var(--calm); }
+@media (hover: hover) { .card-lift:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -22px rgb(11 23 57 / 0.4); border-color: #cbd5e1; } }
+.card-lift:active { transform: scale(0.99); }
+.live-dot { width: 8px; height: 8px; border-radius: 9999px; background: currentColor; animation: skeletonPulse 1.8s ease-in-out infinite; }
+
+@layer components {
+  .icon-tile { @apply inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-ink text-glow; }
+  .switch { @apply inline-flex h-11 w-16 shrink-0 items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-50; }
+  .switch > span { @apply relative h-7 w-12 rounded-full bg-slate-300; transition: background-color var(--calm); }
+  .switch > span::after { content: ''; @apply absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow; transition: transform var(--calm) var(--move); }
+  .switch[aria-checked='true'] > span { @apply bg-emerald-700; }
+  .switch[aria-checked='true'] > span::after { transform: translateX(20px); }
+}
+
+/* The bus on the road */
+.scene { position: relative; overflow: hidden; height: clamp(200px, 40vw, 380px); border-radius: 1.5rem; background: linear-gradient(#101f49 0%, #223a78 52%, #b3684f 88%, #ff9a5c 100%); isolation: isolate; }
+.scene > * { position: absolute; }
+.scene-sun { right: 16%; bottom: 25%; width: 90px; height: 90px; border-radius: 50%; background: radial-gradient(#ffd9b0 0 40%, rgb(255 154 92 / 0.45) 58%, transparent 72%); }
+.scene-layer { left: 0; width: max(200%, 1400px); }
+.scene-far { bottom: 24%; height: 46%; animation: sceneSlide 60s linear infinite; }
+.scene-near { bottom: 20%; height: 20%; animation: sceneSlide 22s linear infinite; }
+.scene-road { inset: auto 0 0; height: 24%; background: #0a1430; border-top: 3px solid #2a3c6b; overflow: hidden; }
+.scene-dashes { position: absolute; left: 0; top: 58%; width: calc(100% + 120px); height: 5px; background: repeating-linear-gradient(90deg, #ff9a5c 0 60px, transparent 60px 120px); animation: sceneRoad 900ms linear infinite; }
+.scene-bus { left: 50%; bottom: 9%; width: min(68%, 460px); margin-left: calc(min(68%, 460px) / -2); }
+.scene-body { animation: sceneBob 1.1s ease-in-out infinite alternate; }
+.scene-wheel { animation: sceneTurn 700ms linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes sceneSlide { to { transform: translateX(-50%); } }
+@keyframes sceneRoad { to { transform: translateX(-120px); } }
+@keyframes sceneBob { to { transform: translateY(-2.5px); } }
+@keyframes sceneTurn { to { transform: rotate(360deg); } }
+.scene-paused * { animation-play-state: paused !important; }
+
+/* The bridge of the brand at the foot of each dark hero, with a train that crosses it. */
+.bridge { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.bridge-glow { position: absolute; right: -10%; top: -35%; width: 60%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(rgb(255 154 92 / 0.2), transparent 65%); animation: glowDrift 16s ease-in-out infinite alternate; }
+.bridge-train { position: absolute; left: 0; bottom: 13px; width: 110px; animation: bridgeRun 22s linear infinite; }
+@media (min-width: 640px) { .bridge-train { bottom: 18px; width: 150px; } }
+@keyframes glowDrift { to { transform: translate(-18%, 14%) scale(1.15); } }
+@keyframes bridgeRun { from { transform: translateX(-160px); } 70%, to { transform: translateX(100vw); } }
+.scene-stars { inset: 0 0 45%; background: radial-gradient(1.5px 1.5px at 12% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 28% 62%, #cfe0ff, transparent), radial-gradient(2px 2px at 43% 22%, #fff, transparent), radial-gradient(1.5px 1.5px at 61% 48%, #cfe0ff, transparent), radial-gradient(1.5px 1.5px at 78% 20%, #fff, transparent), radial-gradient(1.5px 1.5px at 91% 55%, #fff, transparent); }
+
+/* Services: every icon has its own small move when its card is touched. */
+.service-ink { background: radial-gradient(120% 160% at 100% 0, #2a4a94 0, #142650 45%, #0b1739 100%); }
+.service-glow { background: linear-gradient(135deg, #ffd3b0, #ff9a5c); color: #0b1739; }
+.service svg[class*='go-'] { transition: transform 420ms var(--move); }
+@media (hover: hover) {
+  .service:hover .go-train, .service:hover .go-bus, .service:hover .go-car { transform: translateX(4px); }
+  .service:hover .go-flight { transform: translate(4px, -4px); }
+  .service:hover .go-bike { transform: rotate(-10deg) translateX(2px); }
+}
+.service-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.service-tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: 60px; padding: 8px 2px 10px; font-size: 12.5px; line-height: 1.2; font-weight: 600; transition: color var(--calm); }
+.service-tab::after, .nav-link::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: #c2410c; transform: scaleX(0); transition: transform var(--calm) var(--move); }
+.service-tab[aria-selected='true']::after, .nav-link.active::after { transform: none; }
+.nav-link { position: relative; }
+.nav-link::after { left: 12px; right: 12px; bottom: 4px; height: 2.5px; border-radius: 3px; }
+@media (min-width: 640px) {
+  .service-tabs { grid-auto-columns: max-content; gap: 6px; }
+  .service-tab { flex-direction: row; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 16px; font-size: 16px; }
+}
+.menu-drop { animation: menuDrop var(--calm) var(--move) both; }
+@keyframes menuDrop { from { opacity: 0; transform: translateY(-10px); } }
+
+/* People who ask their device for less motion get none of it, on every page. */
+@media (prefers-reduced-motion: reduce) {
+  .enter, .pop, .live-dot, .menu-drop, .bridge *, .service svg, .service-tab::after, .nav-link::after, .scene *, .reveal, .card-lift, .switch > span, .switch > span::after { animation: none !important; transition: none !important; }
+  .reveal-wait { opacity: 1; transform: none; }
+  .bridge-train { transform: translateX(62vw); }
+  .service:hover svg[class*='go-'] { transform: none; }
+  .card-lift:hover, .card-lift:active { transform: none; }
+}
+
+/* Steps of a booking: many steps stand upright on a phone; a few, and all on wider screens, are side by side. */
+.steps { display: grid; }
+.steps > li { position: relative; display: flex; align-items: center; gap: 12px; padding-bottom: 14px; color: #475569; font-size: 14px; font-weight: 500; }
+.steps > li:last-child { padding-bottom: 0; }
+.steps > li:not(:last-child)::before, .steps > li:not(:last-child)::after { content: ''; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: #dbe3ee; transform-origin: 0 0; }
+.steps > li:not(:last-child)::after { background: #15803d; transform: scaleY(0); transition: transform var(--slow) var(--move); }
+.steps > li[data-state='done']:not(:last-child)::after { transform: none; }
+.steps-dot { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; border: 2px solid #cbd5e1; background: #fff; font-size: 13px; font-weight: 700; transition: background-color var(--calm), border-color var(--calm), color var(--calm); }
+[data-state='done'] > .steps-dot { background: #15803d; border-color: #15803d; color: #fff; }
+[data-state='now'] > .steps-dot { background: #0b1739; border-color: #0b1739; color: #fff; box-shadow: 0 0 0 4px rgb(11 23 57 / 0.12); }
+[data-state='now'] { color: #0b1739; font-weight: 700 !important; }
+.steps-few { grid-auto-flow: column; grid-auto-columns: 1fr; }
+.steps-few > li { flex-direction: column; gap: 8px; padding: 0 4px; text-align: center; font-size: 13px; line-height: 1.3; }
+.steps-few > li:not(:last-child)::before, .steps-few > li:not(:last-child)::after { left: calc(50% + 22px); right: calc(-50% + 22px); top: 15px; bottom: auto; width: auto; height: 2px; }
+.steps-few > li:not(:last-child)::after { transform: scaleX(0); }
+@media (min-width: 640px) {
+  .steps { grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .steps > li { flex-direction: column; gap: 8px; padding: 0 4px; text-align: center; font-size: 13px; line-height: 1.3; }
+  .steps > li:not(:last-child)::before, .steps > li:not(:last-child)::after { left: calc(50% + 22px); right: calc(-50% + 22px); top: 15px; bottom: auto; width: auto; height: 2px; }
+  .steps > li:not(:last-child)::after { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) { .steps-dot, .steps > li::after { transition: none !important; } }

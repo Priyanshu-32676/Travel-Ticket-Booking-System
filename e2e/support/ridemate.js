@@ -264,7 +264,8 @@ export async function useBackend(page, data = sample(), { tiles = 'blank', geoDe
     if (name === 'get_ridemate_doc_signed_url') return send({ signed_url: `data:image/png;base64,${TILE.toString('base64')}` });
     if (url.pathname.includes('/functions/')) return send(data.functions?.[name] ?? { ok: true });
     const tables = { user_roles: [{ role: data.role }], ride_feature_flags: [data.flags], ...data.tables };
-    const rows = tables[name] ?? [];
+    const id = url.searchParams.get('id')?.match(/^eq\.(.+)/)?.[1];
+    const rows = (tables[name] ?? []).filter((r) => !id || !r?.id || String(r.id) === id);
     return (req.headers().accept || '').includes('pgrst.object') ? send(rows[0] ?? null) : send(rows);
   });
   return calls;

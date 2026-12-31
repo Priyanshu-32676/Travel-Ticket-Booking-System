@@ -66,6 +66,25 @@ Deno.test('All 11 HTML and plain-text templates render with booking reference an
   }
 });
 
+const flightMail = (eventType: string): EmailContext => ({
+  eventType, bookingId: '7952cc01-1150-49fe-91b2-d7aab625dcf8', customerName: 'Asha', brand: BRAND,
+  journey: { bookingReference: 'TRV-F', travelType: 'Flight', source: 'Hyderabad', destination: 'Delhi', journeyDate: '12 Mar 2027', passengerCount: 1, statusLabel: 'quotation_sent', flight: { cabin: 'business', baggage: 'checked', airline: '<b>Any</b>' } },
+  quotation: { amount: 9000, serviceCharge: 300, totalAmount: 9300, currency: 'INR', offer: { airline: 'IndiGo', flight_number: '6E 204', departs_at: '2027-03-12T06:05', arrives_at: '2027-03-12T08:20', cabin: 'economy', stops: 'Non-stop', baggage: '15 kg', cancellation: '<i>fee</i>' } },
+});
+
+Deno.test('A flight quotation names the flight with airport times, and escapes free text', () => {
+  const { htmlContent } = renderTransactionalEmail(flightMail('QUOTATION_RECEIVED'));
+  for (const t of ['IndiGo 6E 204', '12 Mar 2027, 06:05', '12 Mar 2027, 08:20', 'Business', '&lt;b&gt;Any&lt;/b&gt;', '&lt;i&gt;fee&lt;/i&gt;', '9,300.00']) assertStringIncludes(htmlContent, t);
+  assertEquals(htmlContent.includes('upload the receipt'), false);
+});
+
+Deno.test('The bus notice has no booking table and leads to the bus page', () => {
+  const out = renderTransactionalEmail({ ...flightMail('BUS_OPEN'), bookingId: null, quotation: null, journey: { bookingReference: '', travelType: 'Travel', source: '', destination: '', journeyDate: '', passengerCount: 1, statusLabel: 'BUS_OPEN' } });
+  assertEquals(out.subject, 'Bus booking is open');
+  assertStringIncludes(out.htmlContent, 'https://yatrasetu-travels.netlify.app/bus');
+  assertEquals(out.htmlContent.includes('Journey Date'), false);
+});
+
 Deno.test('Formatters handle INR, IST, date-only, UTR masking, and invalid URLs', () => {
   assertStringIncludes(formatCurrency(1600, 'INR'), '1,600.00');
   assertStringIncludes(formatIstDateTime('2026-12-29T05:00:00Z'), 'IST');

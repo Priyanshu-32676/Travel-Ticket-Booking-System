@@ -50,6 +50,7 @@ export function AgencyProvider({ children }) {
         privacyText: data.privacy_policy || '',
         refundText: data.refund_policy || '',
         paymentInstructions: data.payment_instructions || '',
+        busEnabled: data.bus_enabled === true,
         currency: 'INR',
       });
     } catch (err) {
