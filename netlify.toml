@@ -2,10 +2,32 @@
   command = "npm run build"
   publish = "dist"
 
+# A file of an earlier version that is gone is "not found", not the home page.
+[[redirects]]
+  from = "/assets/*"
+  to = "/offline.html"
+  status = 404
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
+# The names of these files change with their content, so a browser may keep them.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    # Nobody may show our pages inside theirs, for example under a hidden "Pay" button.
+    Content-Security-Policy = "base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "microphone=(), camera=(self), geolocation=(self)"
 
 [context.production.environment]
   VITE_RIDEMATE_ENABLED = "true"

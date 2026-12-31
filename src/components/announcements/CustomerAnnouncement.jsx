@@ -14,7 +14,7 @@ export default function CustomerAnnouncement() {
       if (active && !result.error) setMessage(result.data?.message || '');
     }
     refresh();
-    const timer = window.setInterval(refresh, 15000);
+    const timer = window.setInterval(refresh, 60000);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       active = false;
