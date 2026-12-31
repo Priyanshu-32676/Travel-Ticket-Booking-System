@@ -26,6 +26,9 @@ GROUP BY j.outcome,j.reason,d.state ORDER BY 1,2,3;
 
 Inspect `signed_receipt_documents.attempts` and `receipt_document_events` for
 issuance retries. Resolve missing gateway evidence manually before any reissue.
+Run `scripts/run-historical-receipts.ps1 -Verify` to compare stored PDF bytes
+with their registered hashes and verify the detached signatures in the backend.
+Only aggregate results are returned.
 The signing key is stored in Edge secrets, and historical public keys remain in
 the registry. The signature is detached and verified by the application.
 

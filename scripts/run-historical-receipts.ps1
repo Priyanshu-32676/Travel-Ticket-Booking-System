@@ -1,10 +1,12 @@
 param(
   [ValidatePattern('^[a-z0-9]{20}$')][string]$ProjectRef = 'fzrmbcinmqgiwwjirnax',
   [switch]$Queue,
+  [switch]$Verify,
   [switch]$Confirm
 )
 $ErrorActionPreference = 'Stop'
 if ($Queue -and !$Confirm) { throw 'Queue mode requires -Confirm.' }
+if ($Queue -and $Verify) { throw 'Choose queue or verify.' }
 
 function Invoke-ReceiptSql([string]$Sql) {
   $result = & npx --yes supabase db query "--remote=$ProjectRef" --yes $Sql 2>$null
@@ -43,5 +45,8 @@ function Invoke-ReceiptScan([string]$Mode) {
   if (@($totals.Keys | Where-Object { $_ -like 'failed:*' }).Count) { throw 'Some receipt checks failed; review counts before queueing.' }
 }
 
-Invoke-ReceiptScan 'dry-run'
-if ($Queue) { Invoke-ReceiptScan 'queue' }
+if ($Verify) { Invoke-ReceiptScan 'verify' }
+else {
+  Invoke-ReceiptScan 'dry-run'
+  if ($Queue) { Invoke-ReceiptScan 'queue' }
+}
