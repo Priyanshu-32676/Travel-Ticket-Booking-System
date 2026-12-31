@@ -418,3 +418,5 @@
   .rm-sheet-wide { width: min(56rem, calc(100vw - 2rem)); }
 }
 @media (prefers-reduced-motion: reduce) { .rm-sheet, .rm-sheet::backdrop { animation: none; } }
+/* The credit line of the map stands inside text: a link there may not differ by colour alone. */
+.leaflet-container .leaflet-control-attribution a { text-decoration: underline; }

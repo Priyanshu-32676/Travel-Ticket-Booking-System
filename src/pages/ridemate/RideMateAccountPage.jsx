@@ -1,8 +1,10 @@
 import { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MapPin, Pencil, Route, Star, Trash2 } from 'lucide-react';
+import { Flag, MapPin, Pencil, Route, Star, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import RideCommunities from '../../components/ridemate/RideCommunities';
 import RideLocationSelector from '../../components/ridemate/RideLocationSelector';
+import RideReportForm from '../../components/ridemate/RideReportForm';
 import { askToRemovePlace, askToSavePlace, useSavedPlaces } from '../../components/ridemate/RideSavedPlaces';
 import { askToRemoveRoute, askToSaveRoute, useSavedRoutes } from '../../components/ridemate/RideSavedRoutes';
 import { Avatar, Badge, Button, Card, Empty, Failed, PageTitle, Sheet, Skeleton, ask, useLoad } from '../../components/ridemate/ui';
@@ -28,6 +30,7 @@ export default function RideMateAccountPage() {
   const places = useSavedPlaces(Boolean(user));
   const routes = useSavedRoutes(Boolean(user));
   const [adding, setAdding] = useState(''); // 'place' | 'route'
+  const [about, setAbout] = useState(null); // the booking of a review that breaks the rules
   const [from, setFrom] = useState(null);
   const [to, setTo] = useState(null);
   useEffect(() => { if (data && hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [data, hash]);
@@ -76,11 +79,13 @@ export default function RideMateAccountPage() {
         </Card>
         <Card title="Reviews about me" id="reviews" className="scroll-mt-20">
           {reviews.length ? (
-            <ul className="divide-y divide-slate-100">{reviews.map((r) => <li key={r.id} className="py-3 text-sm first:pt-0"><p className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-1 font-semibold text-ink"><Star className="h-4 w-4 fill-amber-400 text-amber-500" aria-hidden="true" />{r.rating} of 5</span><span className="text-slate-600">{formatDay(r.created_at)}</span></p>{r.comment ? <p className="mt-1 text-slate-700">{r.comment}</p> : null}<p className="mt-1 text-slate-600">As {r.as}, {r.pickup_name} to {r.drop_name}</p></li>)}</ul>
+            <ul className="divide-y divide-slate-100">{reviews.map((r) => <li key={r.id} className="py-3 text-sm first:pt-0"><p className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-1 font-semibold text-ink"><Star className="h-4 w-4 fill-amber-400 text-amber-500" aria-hidden="true" />{r.rating} of 5</span><span className="text-slate-600">{formatDay(r.created_at)}</span></p>{r.comment ? <p className="mt-1 text-slate-700">{r.comment}</p> : null}<p className="mt-1 text-slate-600">As {r.as}, {r.pickup_name} to {r.drop_name}</p>{r.comment && r.booking_id ? <Button small variant="quiet" icon={Flag} className="-ml-3" onClick={() => setAbout(r.booking_id)}>Report this review</Button> : null}</li>)}</ul>
           ) : <p className="text-sm text-slate-600">No reviews yet. They appear after both people have rated, or after 7 days.</p>}
         </Card>
+        <RideCommunities />
       </div>
       {['deactivated', 'suspended'].includes(profile.membership_status) ? null : <p className="mt-8 text-sm text-slate-600">Do not want to use RideMate any more? <button type="button" onClick={leave} className="min-h-[40px] font-semibold text-rose-700 underline underline-offset-4">Leave RideMate</button></p>}
+      <Sheet open={Boolean(about)} title="Report a review" onClose={() => setAbout(null)}><RideReportForm bookingId={about} only="review" /></Sheet>
       <Sheet open={Boolean(adding)} title={adding === 'route' ? 'Add a route' : 'Add a place'} onClose={close} footer={<Button className="flex-1" disabled={!complete} onClick={save}>Continue</Button>}>
         <div className="min-h-[18rem] space-y-3">
           <RideLocationSelector value={from} onChange={setFrom} placeholder={adding === 'route' ? 'Where from?' : 'Search an address'} ariaLabel={adding === 'route' ? 'Start of the route' : 'Place'} />

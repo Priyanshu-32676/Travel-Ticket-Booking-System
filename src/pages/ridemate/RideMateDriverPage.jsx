@@ -3,6 +3,7 @@ import { CarFront, CirclePlus, Inbox, Star, Wallet } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideBookingCard from '../../components/ridemate/RideBookingCard';
 import RideChecklist from '../../components/ridemate/RideChecklist';
+import { RideNearbyPassengers, RideSentOffers } from '../../components/ridemate/RideDriverRequests';
 import RideOfferedCard from '../../components/ridemate/RideOfferedCard';
 import { useRide } from '../../components/ridemate/rideContext';
 import { Badge, Button, Card, Empty, Failed, Notice, PageTitle, Person, RouteLine, Skeleton, ask, useLoad } from '../../components/ridemate/ui';
@@ -76,6 +77,7 @@ export default function RideMateDriverPage() {
           {offered.length ? (
             <section aria-labelledby="offered"><div className="mb-3 flex items-center justify-between"><h2 id="offered" className="rm-h2">Rides I offer</h2>{offered.length > 3 ? <Button small variant="quiet" to={`${P}/rides?tab=offered`}>All {offered.length}</Button> : null}</div><ul className="space-y-4">{offered.slice(0, 3).map((r) => <li key={r.id}><RideOfferedCard ride={r} onChange={reload} /></li>)}</ul></section>
           ) : ready ? <Empty icon={Inbox} title={open ? 'No rides published' : 'You are ready'} text={open ? 'Publish a journey you are making anyway. Passengers on your route can then ask for a seat.' : 'You can publish your first ride when we open your state.'} action={open ? <Button to={`${P}/offer`}>Offer a ride</Button> : null} /> : null}
+          {ready && open ? <><RideSentOffers /><RideNearbyPassengers /></> : null}
         </div>
         <div className="space-y-6 lg:col-span-4">
           <Card title="My vehicles" action={<Button small variant="quiet" to={`${P}/vehicles`}>Manage</Button>}>

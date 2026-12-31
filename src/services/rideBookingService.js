@@ -45,7 +45,7 @@ export const getMyRideReviews = () => listOf(rideRpc('get_my_ride_reviews'));
 
 // Which RideMate features are switched on. Unknown means off.
 export async function getRideFlags() {
-  const { data } = await table((db) => db.from('ride_feature_flags').select('public_rides_enabled, bookings_enabled, chat_enabled, live_location_enabled').eq('id', 1).maybeSingle());
+  const { data } = await table((db) => db.from('ride_feature_flags').select('public_rides_enabled, bookings_enabled, chat_enabled, live_location_enabled, college_rides_enabled').eq('id', 1).maybeSingle());
   return data ?? {};
 }
 
@@ -79,6 +79,15 @@ export function subscribeToRideBooking({ bookingId, rideId, userId, onMessage, o
 export const submitRideReport = ({ category, details, bookingId = null, block = false }) => rideRpc('submit_ride_report', {
   p_category: category, p_details: details, p_booking_id: bookingId, p_block: block,
 });
+export const openRideDispute = (id, details) => rideRpc('open_ride_dispute', { p_booking_id: id, p_details: details });
+export const resolveRideDispute = (reportId, bookingStatus, note) => rideRpc('resolve_ride_dispute', { p_report_id: reportId, p_booking_status: bookingStatus || null, p_note: note });
+
+// Links a traveller gives to family. The link itself is shown once: the database keeps only a hash of it.
+export const createTripShare = (id) => rideRpc('create_ride_trip_share', { p_booking_id: id });
+export const getTripShares = (id) => listOf(rideRpc('get_ride_trip_shares', { p_booking_id: id }));
+export const revokeTripShare = (shareId) => rideRpc('revoke_ride_trip_share', { p_share_id: shareId });
+export const getSharedTrip = (token) => rideRpc('get_shared_ride_trip', { p_token: token });
+
 export const getRideBlocks = () => listOf(rideRpc('get_my_ride_blocks'));
 export const unblockRideMember = (userId) => rideRpc('unblock_ride_member', { p_user_id: userId });
 export const getMyRideReports = () => listOf(rideRpc('get_my_ride_reports'));

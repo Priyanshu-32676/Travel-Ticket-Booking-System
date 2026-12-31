@@ -97,7 +97,7 @@ export function Person({ person, note, size }) {
 }
 
 export function RouteLine({ from, to, stops = [], fromTime, toTime, fromNote, toNote, className }) {
-  const rows = [{ name: from, time: fromTime, note: fromNote, dot: 'border-action-700 bg-white' }, ...stops.map((s) => ({ name: s, dot: 'border-slate-400 bg-white', small: true })), { name: to, time: toTime, note: toNote, dot: 'border-emerald-600 bg-emerald-600' }];
+  const rows = [{ name: from, time: fromTime, note: fromNote, dot: 'border-action-700 bg-white' }, ...stops.map((s) => ({ ...(typeof s === 'string' ? { name: s } : s), dot: 'border-slate-400 bg-white', small: true })), { name: to, time: toTime, note: toNote, dot: 'border-emerald-600 bg-emerald-600' }];
   return (
     <ol className={cx('relative', className)}>
       {rows.map((r, i) => (

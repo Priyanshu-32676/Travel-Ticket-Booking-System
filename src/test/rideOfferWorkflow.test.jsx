@@ -107,13 +107,16 @@ vi.mock('../services/rideService', async (importOriginal) => {
     publishRide: vi.fn(),
     configureRide: vi.fn(),
     cancelRide: vi.fn(),
+    changeRideDraft: vi.fn(),
+    reopenRide: vi.fn(),
+    getRideForEdit: vi.fn(),
   };
 });
 
-function renderOfferPage() {
+function renderOfferPage(state = null) {
   return render(
     <AuthContext.Provider value={{ user: { id: mockUserId } }}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[{ pathname: '/', state }]}>
         <RideMateOfferPage />
       </MemoryRouter>
     </AuthContext.Provider>,
@@ -143,6 +146,8 @@ describe('RideMateOfferPage behavioral workflow', () => {
     vi.mocked(rideService.publishRide).mockResolvedValue({ data: {}, error: null });
     vi.mocked(rideService.configureRide).mockResolvedValue({ data: {}, error: null });
     vi.mocked(rideService.cancelRide).mockResolvedValue({ data: {}, error: null });
+    vi.mocked(rideService.changeRideDraft).mockResolvedValue({ data: {}, error: null });
+    vi.mocked(rideService.reopenRide).mockResolvedValue({ data: {}, error: null });
   });
 
   it('rejects missing pickup on Step 01', () => {
@@ -344,6 +349,62 @@ describe('RideMateOfferPage behavioral workflow', () => {
     await screen.findByText(/Network timeout/i);
     fireEvent.click(screen.getByRole('button', { name: /Publish Ride/i }));
     await screen.findByText(/Ride Published/i);
+    // The second try changes the ride that was saved first. It never makes a second one.
+    expect(rideService.createRide).toHaveBeenCalledTimes(1);
+    expect(rideService.changeRideDraft).toHaveBeenCalledWith('ride-12345678', expect.objectContaining({ pickup: expect.objectContaining({ lat: PICKUP_KL.latitude }), occupants: 1 }));
+    expect(rideService.cancelRide).not.toHaveBeenCalled();
+  });
+
+  const RIDE = {
+    id: 'r7', ride_reference: 'RM-7', status: 'PUBLISHED', vehicle_id: VERIFIED_VEHICLES.find((v) => v.model === 'Swift').id, has_passengers: false, community_id: null,
+    pickup: { name: PICKUP_KL.displayName, address: 'A', lat: PICKUP_KL.latitude, lon: PICKUP_KL.longitude, state: 'Andhra Pradesh' }, destination: { name: DEST_VJA.displayName, address: 'B', lat: DEST_VJA.latitude, lon: DEST_VJA.longitude, state: 'Andhra Pradesh' }, stops: [],
+    departure_at: new Date(Date.now() + 2 * 86400000).toISOString(), occupants: 1, seats: 2, waiting_minutes: 15, max_detour: 1000, luggage: 'medium', helmet: false, instant: true, ac: true, smoking: false, pets: false, notes: 'Blue car',
+  };
+  const toPublish = async () => {
+    for (const name of [/Continue to Schedule/i, /Continue to Vehicle/i, /Continue to Preferences/i, /Review & Publish/i]) fireEvent.click(await screen.findByRole('button', { name }));
+    fireEvent.click(await screen.findByRole('checkbox'));
+  };
+
+  it('changes a published ride in place: closed first, then changed, then published again', async () => {
+    rideService.getRideForEdit.mockResolvedValue({ data: RIDE, error: null });
+    renderOfferPage({ rideId: 'r7' });
+    await screen.findByRole('heading', { name: 'Change your ride' });
+    expect(screen.queryByRole('button', { name: /Save as Draft/i })).not.toBeInTheDocument();
+    await toPublish();
+    rideService.publishRide.mockResolvedValueOnce({ data: null, error: 'Your papers end before that day.' });
+    fireEvent.click(screen.getByRole('button', { name: 'Save and publish' }));
+    expect(await screen.findByText(/Passengers cannot see this ride until you publish it again/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish Ride' }));
+    await screen.findByText('Changes published');
+    const order = (fn) => vi.mocked(fn).mock.invocationCallOrder[0];
+    expect(order(rideService.reopenRide)).toBeLessThan(order(rideService.changeRideDraft));
+    expect(order(rideService.changeRideDraft)).toBeLessThan(order(rideService.configureRide));
+    expect(rideService.reopenRide).toHaveBeenCalledTimes(1);
+    expect(rideService.createRide).not.toHaveBeenCalled();
+    expect(rideService.configureRide.mock.calls[0][1]).toMatchObject({ luggage_allowance: 'medium', waiting_time_minutes: 15, notes: 'Blue car', instant_booking: true });
+  });
+
+  it('offers an old ride again as a new ride on a day that is still ahead', async () => {
+    rideService.getRideForEdit.mockResolvedValue({ data: { ...RIDE, status: 'COMPLETED', departure_at: new Date(Date.now() - 9 * 86400000).toISOString() }, error: null });
+    renderOfferPage({ rideId: 'r7', copy: true });
+    await screen.findByText(/Copied from an earlier ride/);
+    await toPublish();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish Ride' }));
+    await screen.findByText(/Ride Published/i);
+    expect(new Date(rideService.createRide.mock.calls[0][0].departureAt).getTime()).toBeGreaterThan(Date.now());
+    expect(rideService.reopenRide).not.toHaveBeenCalled();
+    expect(rideService.changeRideDraft).not.toHaveBeenCalled();
+  });
+
+  it('keeps the route and vehicle locked once a passenger has asked', async () => {
+    rideService.getRideForEdit.mockResolvedValue({ data: { ...RIDE, has_passengers: true }, error: null });
+    rideService.updateRide.mockResolvedValue({ data: { told: 2 }, error: null });
+    renderOfferPage({ rideId: 'r7' });
+    await screen.findByText('Someone has asked for a seat');
+    expect(screen.queryByTestId('select-kl-Pickup location')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Waiting time at pickup/), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(rideService.updateRide).toHaveBeenCalledWith('r7', expect.objectContaining({ departureAt: null, seatsOffered: 2, waitingTimeMinutes: 20 })));
   });
 
   it('shows the plate in groups and publishes only through the server', async () => {

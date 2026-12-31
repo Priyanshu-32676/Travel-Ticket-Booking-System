@@ -34,7 +34,7 @@ export default function RideMateRideDetailsPage() {
       <PageTitle back={back} title={`${formatDay(ride.departure_at)}, ${formatClock(ride.departure_at)}`} text={`Ride ${ride.ride_reference}`} action={status !== 'PUBLISHED' ? <RideStatusBadge status={status} /> : null} />
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <Card className="lg:col-span-7">
-          <RouteLine from={ride.pickup_name} to={ride.destination_name} stops={ride.stops} fromTime={formatClock(ride.departure_at)} toTime={formatClock(ride.estimated_arrival_at)} />
+          <RouteLine from={ride.pickup_name} to={ride.destination_name} stops={(ride.stops ?? []).map((name, i) => ({ name, time: ride.stop_times?.[i] ? `about ${formatClock(ride.stop_times[i])}` : '' }))} fromTime={formatClock(ride.departure_at)} toTime={formatClock(ride.estimated_arrival_at)} />
           <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-slate-200 pt-4 text-sm">
             <div><dt className="text-slate-600">Distance</dt><dd className="font-semibold text-ink">{ride.distance_km ? `${ride.distance_km} km` : '—'}</dd></div>
             <div><dt className="text-slate-600">Duration</dt><dd className="font-semibold text-ink">{ride.duration_minutes ? formatDuration(ride.duration_minutes * 60) : '—'}</dd></div>

@@ -10,7 +10,7 @@ import { useRide } from '../../components/ridemate/rideContext';
 import { Button, Card, CheckRow, Empty, Failed, Field, PageTitle, Sheet, Skeleton } from '../../components/ridemate/ui';
 import { getRideContributions } from '../../services/ridePaymentService';
 import { getMatchingRides } from '../../services/rideService';
-import { explainMatch } from '../../utils/rideFormat';
+import { explainMatch, meetingAdvice } from '../../utils/rideFormat';
 import { istIso } from '../../utils/rideOffer';
 import { NO_FILTERS, SORTS, TIME_FILTERS, VEHICLE_FILTERS, addRecentSearch, countFilters, describeSearch, filterRides, sortRides, startingSearch } from '../../utils/rideSearch';
 
@@ -97,7 +97,7 @@ export default function RideMateFindPage() {
   const card = (r) => (
     <li key={r.ride_id}>
       <RideCard ride={r} state={{ pickup: search.pickup, destination: search.destination, requiredSeats: search.requiredSeats }} selected={r.ride_id === selected} onSelect={() => setSelected(r.ride_id)} />
-      {explainMatch(r) ? <p className="px-1 pt-1.5 text-sm text-slate-600">{explainMatch(r)}</p> : null}
+      {explainMatch(r) ? <p className="px-1 pt-1.5 text-sm text-slate-600">{explainMatch(r)} {meetingAdvice(r)}</p> : null}
     </li>
   );
 

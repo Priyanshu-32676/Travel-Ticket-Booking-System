@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, CarFront, CheckCheck, MessageSquareText, ShieldCheck, TicketCheck, UserPlus } from 'lucide-react';
+import { Bell, CarFront, CheckCheck, MessageSquareText, ShieldCheck, TicketCheck, UserPlus, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useRide } from '../../components/ridemate/rideContext';
 import { Button, Empty, Failed, PageTitle, Skeleton } from '../../components/ridemate/ui';
@@ -10,7 +10,7 @@ import { formatAgo } from '../../utils/rideFormat';
 const P = '/customer/ridemate';
 // Where each kind of notice leads. The first match counts.
 const KIND = [
-  [/MESSAGE/, MessageSquareText, `${P}/messages`], [/INVITE_DECLINED/, CarFront, `${P}/rides?tab=offered`], [/INVITE/, UserPlus, `${P}/request`],
+  [/MESSAGE/, MessageSquareText, `${P}/messages`], [/INVITE_DECLINED|INVITE_ACCEPTED|REQUEST_NEARBY/, CarFront, `${P}/rides?tab=offered`], [/INVITE/, UserPlus, `${P}/request`], [/COMMUNITY/, Users, `${P}/account#communities`],
   [/TO_CHECK/, ShieldCheck, '/admin/ridemate'], [/REVIEW|DOCUMENT|EXPIR|MEMBER|COLLEGE|PHONE/, ShieldCheck, `${P}/verification`], [/GEO/, Bell, '/admin/ridemate'],
   [/REPORT|SAFETY/, ShieldCheck, `${P}/safety`], [/BOOKING|RIDE|PAY|REFUND/, TicketCheck, `${P}/rides`],
 ];
