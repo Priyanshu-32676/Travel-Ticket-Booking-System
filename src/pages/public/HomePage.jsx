@@ -20,6 +20,7 @@ import {
   Zap,
 } from 'lucide-react';
 import yatrasetuHero from '../../assets/yatrasetu-hero.webp';
+import yatrasetuHeroSmall from '../../assets/yatrasetu-hero-small.webp';
 import SetuBridge from '../../components/layout/SetuBridge';
 import RideMatePromoBanner from '../../components/ridemate/RideMatePromoBanner';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -148,6 +149,9 @@ export default function HomePage() {
           <div className="lg:col-span-6">
             <img
               src={yatrasetuHero}
+              srcSet={`${yatrasetuHeroSmall} 800w, ${yatrasetuHero} 1200w`}
+              sizes="(min-width: 1024px) 620px, 260px" /* small on purpose: enough for the sharp screen of a phone */
+              {...{ fetchpriority: 'high' }}
               alt="YatraSetu Travels train, flight and bus booking assistance"
               width={1200}
               height={649}

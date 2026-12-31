@@ -3,6 +3,8 @@ import { withCors } from '../_shared/cors.ts';
 import { formatDateOnly, formatTrainClass, sanitizeAppUrl } from '../_shared/email/formatters.ts';
 import { renderTransactionalEmail } from '../_shared/email/templates.ts';
 import { AgencyBrand, EmailContext } from '../_shared/email/types.ts';
+import { isAuthorizedSchedulerRequest, timingSafeEqual } from '../_shared/scheduler.ts';
+export { isAuthorizedSchedulerRequest, timingSafeEqual };
 
 export const MAX_ATTEMPTS = 5;
 export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024; // 5 MB raw (~6.67 MB Base64)
@@ -26,25 +28,6 @@ export function arrayBufferToBase64(buffer: ArrayBuffer): string {
 export function computeNextRetryIso(attemptCount: number, nowMs = Date.now()): string {
   const delaySec = Math.min(3600, Math.pow(2, Math.max(1, attemptCount)) * 60);
   return new Date(nowMs + delaySec * 1000).toISOString();
-}
-
-export function timingSafeEqual(a: string, b: string): boolean {
-  const enc = new TextEncoder();
-  const ab = enc.encode(a);
-  const bb = enc.encode(b);
-  if (ab.length !== bb.length) return false;
-  let diff = 0;
-  for (let i = 0; i < ab.length; i++) {
-    diff |= ab[i] ^ bb[i];
-  }
-  return diff === 0;
-}
-
-export function isAuthorizedSchedulerRequest(req: Request, schedulerSecret: string): boolean {
-  if (!schedulerSecret) return false;
-  const headerSecret = req.headers.get('x-scheduler-secret') ?? '';
-  if (!headerSecret) return false;
-  return timingSafeEqual(headerSecret, schedulerSecret);
 }
 
 export async function updateOutboxRow(

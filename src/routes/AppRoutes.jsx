@@ -58,7 +58,6 @@ const AdminFeedbackPage = lazy(() => import('../pages/admin/AdminFeedbackPage'))
 const AdminHistoryPage = lazy(() => import('../pages/admin/AdminHistoryPage'));
 
 import RideFeatureGuard from '../components/ridemate/RideFeatureGuard';
-import { preloadHero } from '../utils/rideHero';
 
 const AboutPage = lazy(() => import('../pages/public/AboutPage'));
 const ServicesPage = lazy(() => import('../pages/public/ServicesPage'));
@@ -74,7 +73,7 @@ const loadLanding = () => import('../pages/ridemate/RideMateLandingPage');
 const RideMateLandingPage = lazy(loadLanding);
 // On the public page the frame and its content are fetched together, not one after the other.
 const RideMateLayout = lazy(() => {
-  if (window.location.pathname === '/ridemate') { preloadHero(); loadLanding().catch(() => {}); }
+  if (window.location.pathname === '/ridemate') loadLanding().catch(() => {});
   return import('../components/ridemate/RideMateLayout');
 });
 const RideMateHomePage = lazy(() => import('../pages/ridemate/RideMateHomePage'));

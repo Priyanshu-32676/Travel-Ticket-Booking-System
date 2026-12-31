@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CalendarRange, Car, FileCheck2, FileClock, ShieldAlert, UserRoundCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import RideAdminCleanup from './RideAdminCleanup';
 import { REPORT_CATEGORIES } from './RideReportForm';
 import { Badge, Button, Card, CheckRow, Empty, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
 import {
@@ -189,7 +190,7 @@ export function RideSettingsPanel() {
   if (!data) return <Failed message={error} onRetry={reload} />;
   const { flags = {} } = data;
   async function toggle(flag, label, on) {
-    const note = await ask({ title: `${on ? 'Turn on' : 'Turn off'} ${label.toLowerCase()}?`, text: 'This changes the live website for everyone.', input: { label: 'Who approved this, and why?', min: 5 }, confirm: on ? 'Turn on' : 'Turn off', danger: true });
+    const note = await ask({ title: `${on ? 'Turn on' : 'Turn off'} ${label.toLowerCase()}?`, text: 'This changes the live website for everyone.', input: { label: 'Who approved this, and why?', min: 10 }, confirm: on ? 'Turn on' : 'Turn off', danger: true });
     if (note) act(setRideFeatureFlag(flag, on, note), 'Setting saved', reload);
   }
   return (
@@ -210,6 +211,7 @@ export function RideSettingsPanel() {
         <dl className="grid grid-cols-2 gap-3 text-sm"><div><dt className="text-slate-600">Cars</dt><dd className="font-display text-xl font-bold text-ink">{rupees(flags.car_paise_per_km)}</dd></div><div><dt className="text-slate-600">Two-wheelers</dt><dd className="font-display text-xl font-bold text-ink">{rupees(flags.two_wheeler_paise_per_km)}</dd></div></dl>
         <Notice tone="amber" className="mt-4">Get written legal advice before you switch on payments. Private vehicles cannot carry people for hire without a permit.</Notice>
       </Card>
+      <RideAdminCleanup />
       <Sheet open={Boolean(rates)} title="Change the limit" onClose={() => setRates(null)}>
         {rates ? (
           <form onSubmit={async (e) => { e.preventDefault(); const next = rates; setRates(null); act(setContributionRates(Number(next.car), Number(next.bike), next.note), 'Limit saved', reload); }} className="space-y-4">
