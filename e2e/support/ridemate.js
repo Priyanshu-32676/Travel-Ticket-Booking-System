@@ -42,7 +42,7 @@ const match = (id, o) => ({
   luggage_allowance: 'medium', instant_booking: true, ac_available: true, distance_km: 14.2, duration_minutes: 28, driver: person('Arjun'), ...o,
 });
 
-const flagsOff = { id: 1, public_rides_enabled: false, bookings_enabled: false, chat_enabled: false, live_location_enabled: false, payments_enabled: false, membership_enabled: true, vehicle_registration_enabled: true, maintenance_mode: false, car_paise_per_km: 900, two_wheeler_paise_per_km: 350 };
+export const flagsOff = { id: 1, public_rides_enabled: false, bookings_enabled: false, chat_enabled: false, live_location_enabled: false, payments_enabled: false, membership_enabled: true, vehicle_registration_enabled: true, maintenance_mode: false, car_paise_per_km: 900, two_wheeler_paise_per_km: 350 };
 export const flagsOn = { ...flagsOff, public_rides_enabled: true, bookings_enabled: true, chat_enabled: true, live_location_enabled: true };
 
 export function sample() {
@@ -70,6 +70,17 @@ export function sample() {
   const member = { id: 'm1', user_id: ME, display_name: 'Priya Sample', membership_status: 'active', identity_verification_status: 'approved', adult_verified_at: at(-600), phone_verified_at: at(-600), suspended_at: null, suspension_reason: null, created_at: at(-900) };
   const request = (id, o) => ({ id, passenger_id: ME, pickup_name: KLU.name, pickup_address: KLU.address, pickup_lat: KLU.lat, pickup_lon: KLU.lon, destination_name: GNT.name, destination_address: GNT.address, destination_lat: GNT.lat, destination_lon: GNT.lon,
     desired_departure_at: at(30), flex_minutes: 60, required_seats: 1, preferred_vehicle_category: 'any', max_walking_meters: 1000, luggage_allowance: 'small', visibility: 'PUBLIC', notes: null, status: 'OPEN', expires_at: at(32), created_at: at(-5), ...o });
+  const trip = { pickup_name: KLU.name, destination_name: VJA.name };
+  const people = [{ user_id: OTHER, name: 'Ravi Kumar', phone: '9000000002', status: 'pending', identity: 'pending', phone_verified: false, created_at: at(-60), pending_documents: 3, vehicles: 1, driver_ready: false }, { user_id: ME, name: 'Priya Sample', phone: '9000000001', status: 'active', identity: 'approved', phone_verified: true, created_at: at(-900), pending_documents: 0, vehicles: 3, driver_ready: true }];
+  const adminLists = {
+    members: people, drivers: people,
+    vehicles: [{ id: 'veh-9', user_id: OTHER, owner: 'Ravi Kumar', vehicle: 'Silver Maruti Suzuki Swift', vehicle_type: 'hatchback', registration: 'AP39GH7890', capacity: 5, fuel: 'Petrol', status: 'pending', is_active: true, reason: null, created_at: at(-50) }],
+    documents: [{ id: 'doc-10', user_id: OTHER, owner: 'Ravi Kumar', category: 'driving_licence', status: 'pending', expires_at: day(400), reason: null, mime_type: 'image/png', vehicle: null, registration: null, created_at: at(-50) }, { id: 'doc-11', user_id: OTHER, owner: 'Ravi Kumar', category: 'rc', status: 'pending', expires_at: null, reason: null, mime_type: 'image/png', vehicle: 'Maruti Suzuki Swift', registration: 'AP39GH7890', created_at: at(-20) }],
+    rides: [{ id: 'a1', reference: 'RM-A1', status: 'PUBLISHED', driver: 'Arjun', ...trip, departure_at: at(26), seats_offered: 3, reserved_seats: 1 }, { id: 'a9', reference: 'RM-A9', status: 'IN_PROGRESS', driver: 'Kiran', ...trip, departure_at: at(-0.5), seats_offered: 1, reserved_seats: 1 }, { id: 'a3', reference: 'RM-A3', status: 'COMPLETED', driver: 'Arjun', ...trip, departure_at: at(-60), seats_offered: 3, reserved_seats: 2 }],
+    bookings: [{ id: 'b1', reference: 'RB-B1', ride_reference: 'RM-A9', status: 'IN_PROGRESS', reason: null, seats: 1, passenger: 'Priya Sample', driver: 'Arjun', ...trip, departure_at: at(-0.2), created_at: at(-30) }, { id: 'b5', reference: 'RB-B5', ride_reference: 'RM-A4', status: 'CANCELLED_BY_DRIVER', reason: 'Car needs a repair', seats: 1, passenger: 'Priya Sample', driver: 'Sneha', ...trip, departure_at: at(-120), created_at: at(-140) }],
+    requests: [{ id: 'q1', passenger: 'Priya Sample', status: 'OPEN', ...trip, departure_at: at(30), seats: 1, created_at: at(-5), invites: 1 }],
+    audit: [{ id: 'x1', action: 'REVIEW_DOCUMENT_APPROVED', actor: 'Team Reviewer', target: 'Ravi Kumar', reason: null, created_at: at(-2) }, { id: 'x2', action: 'SET_FLAG', actor: 'Team Reviewer', target: 'public_rides_enabled', reason: 'Closed until the legal checks are done', created_at: at(-60) }],
+  };
   const reviewed = (o) => ({ id: 'rv1', rating: 5, comment: 'On time and careful driver.', is_hidden: false, created_at: at(-80), reviewer: 'Meera S', reviewee: 'Arjun R', booking_reference: 'RB-D3', ...o });
   return {
     role: 'customer', flags: flagsOff,
@@ -82,10 +93,10 @@ export function sample() {
         { id: 'n2', event_type: 'REQUEST_INVITE', title: 'A driver is going your way', body: 'Ride RM-C1 leaves tomorrow. Open Request a Ride to see it.', is_read: false, created_at: at(-4) },
         { id: 'n3', event_type: 'MEMBERSHIP_SUBMITTED', title: 'RideMate Registration Received', body: 'Your RideMate membership is pending verification.', is_read: true, created_at: at(-900) },
       ],
-      ride_messages: [
-        { id: 'g1', sender_id: OTHER, body: 'Hello, I am waiting near the main gate.', read_at: at(-0.4), created_at: at(-0.5) },
-        { id: 'g2', sender_id: ME, body: 'I am at the pickup point', read_at: null, created_at: at(-0.4) },
+      ride_messages: [ // newest first, as the site asks for them
         { id: 'g3', sender_id: OTHER, body: 'I can see you. White gate side.', read_at: null, created_at: at(-0.35) },
+        { id: 'g2', sender_id: ME, body: 'I am at the pickup point', read_at: null, created_at: at(-0.4) },
+        { id: 'g1', sender_id: OTHER, body: 'Hello, I am waiting near the main gate.', read_at: at(-0.4), created_at: at(-0.5) },
       ],
       ride_live_locations: [{ lat: 16.47, lon: 80.615, accuracy_meters: 14, updated_at: at(0) }],
       ride_payout_accounts: [],
@@ -104,13 +115,24 @@ export function sample() {
         helmet_available: false, instant_booking: false, ac_available: true, smoking_allowed: false, pets_allowed: false, vehicle_type: 'hatchback', manufacturer: 'Maruti Suzuki', model: 'Swift', vehicle_colour: 'Silver', masked_registration: 'AP 39 •• 7890', driver: person('Arjun') }),
       get_ride_contributions: {}, get_ride_booking_payment: { amount_paise: 0, state: 'unpaid', enabled: false }, get_my_ride_reports: [{ report_reference: 'RS-1001', category: 'no_show', status: 'IN_REVIEW', created_at: at(-20) }],
       request_ride_booking: { booking_id: 'b3', status: 'REQUESTED' }, issue_ride_start_code: { code: '482913' }, send_ride_message: { id: 'g4' }, mark_ride_messages_read: 1,
-      get_pending_ride_verifications: {
-        members: [{ ...member, user_id: OTHER, id: 'm2', display_name: 'Ravi Kumar', membership_status: 'pending', identity_verification_status: 'pending', phone_verified_at: null }],
-        vehicles: [vehicle('veh-9', { owner_id: OTHER, verification_status: 'pending' })],
-        documents: [doc('doc-9', { owner_id: OTHER, status: 'pending', file_name: 'identity.pdf' }), doc('doc-10', { owner_id: OTHER, status: 'pending', doc_category: 'driving_licence', file_name: 'dl.jpg', expires_at: day(400) }), doc('doc-11', { owner_id: OTHER, vehicle_id: 'veh-9', status: 'pending', doc_category: 'rc', file_name: 'rc.pdf' })],
-      },
-      get_ride_admin_overview: { flags: flagsOff, regions: [], metrics: { members: 214, active_members: 131, published_rides: 18, rides_in_progress: 2, completed_rides: 322, cancelled_rides: 27, bookings: 498, open_requests: 9, bookings_30d: 86, accepted_percent_30d: 91, open_reports: 2 }, phone_pending: [{ user_id: OTHER, display_name: 'Ravi Kumar', phone: '9000000002' }] },
-      get_ride_admin_rides: [ride('a1'), ride('a3', { status: 'COMPLETED', departure_at: at(-60) }), ride('a5', { status: 'CANCELLED', departure_at: at(-20) })].map((r) => ({ ...r, driver: 'Arjun R', vehicle_type: 'hatchback' })),
+      get_my_ride_counts: { notifications: 2, messages: 3, booking_requests: 1, invites: 1 },
+      get_my_ride_conversations: [
+        { booking_id: 'b1', booking_reference: 'RB-B1', status: 'IN_PROGRESS', role: 'passenger', pickup_name: KLU.name, drop_name: VJA.name, departure_at: at(-0.2), other: person('Arjun'), last_body: 'I can see you. White gate side.', last_at: at(-0.35), last_mine: false, unread: 2 },
+        { booking_id: 'd2', booking_reference: 'RB-D2', status: 'CONFIRMED', role: 'driver', pickup_name: KLU.name, drop_name: VJA.name, departure_at: at(26), other: person('Rahul', 4.4, 3, 6), last_body: 'Can I bring a small bag?', last_at: at(-3), last_mine: false, unread: 1 },
+        { booking_id: 'b2', booking_reference: 'RB-B2', status: 'CONFIRMED', role: 'passenger', pickup_name: KLU.name, drop_name: VJA.name, departure_at: at(20), other: person('Kiran', 4.6, 8, 15), last_body: null, last_at: null, last_mine: false, unread: 0 },
+      ],
+      get_ride_booking_timeline: [{ status: 'REQUESTED', at: at(-30), by: 'you' }, { status: 'CONFIRMED', at: at(-29), by: 'driver' }, { status: 'DRIVER_ARRIVED', at: at(-0.3), by: 'driver' }, { status: 'IN_PROGRESS', at: at(-0.2), by: 'driver' }],
+      get_my_ride_reviews: [{ id: 'mr1', rating: 5, comment: 'Polite and on time.', created_at: at(-60), as: 'driver', pickup_name: KLU.name, drop_name: VJA.name }, { id: 'mr2', rating: 4, comment: null, created_at: at(-300), as: 'passenger', pickup_name: KLU.name, drop_name: GNT.name }],
+      get_my_ride_blocks: [{ user_id: OTHER, blocked_at: at(-200), name: 'Vikram' }],
+      get_nearby_rides: [{ ride_id: 'c1', pickup_name: KLU.name, destination_name: VJA.name, departure_at: at(20), remaining_seats: 2, pickup_walk_meters: 1500, vehicle_type: 'hatchback', manufacturer: 'Maruti Suzuki', model: 'Swift', driver: person('Arjun') }],
+      get_popular_ride_routes: [{ pickup_name: KLU.name, destination_name: VJA.name, rides: 41, pickup_lat: 16.44, pickup_lon: 80.62, dest_lat: 16.52, dest_lon: 80.62 }],
+      get_ride_admin_metrics: { waiting: { members: 3, vehicles: 1, documents: 5, expiring: 2, reports: 2, urgent: 1, oldest_document_at: at(-52) }, period: { new_members: 38, rides: 64, completed_rides: 41, cancelled_rides: 6, requests: 22, bookings: 86, accepted: 71, reports: 3 } },
+      get_ride_admin_list: (a) => adminLists[a.p_kind].filter((r) => !a.p_status || r.status === a.p_status || a.p_status === 'expiring'),
+      get_ride_admin_member: { user_id: OTHER, name: 'Ravi Kumar', phone: '9000000002', phone_verified_at: null, status: 'pending', identity: 'pending', suspension_reason: null, created_at: at(-60), person: person('Ravi', null, 0, 0, false), reports: 0,
+        documents: [{ id: 'doc-9', category: 'identity_age', status: 'approved', expires_at: null, mime_type: 'image/png', vehicle_id: null, created_at: at(-52) }, { id: 'doc-10', category: 'driving_licence', status: 'pending', expires_at: day(400), mime_type: 'image/png', vehicle_id: null, created_at: at(-50) }, { id: 'doc-11', category: 'rc', status: 'pending', expires_at: null, mime_type: 'image/png', vehicle_id: 'veh-9', created_at: at(-50) }],
+        vehicles: [{ id: 'veh-9', vehicle: 'Silver Maruti Suzuki Swift', vehicle_type: 'hatchback', registration: 'AP39GH7890', status: 'pending', is_active: true, reason: null, ready: false }],
+        history: [{ action: 'REVIEW_DOCUMENT_APPROVED', reason: null, created_at: at(-2) }] },
+      get_ride_admin_overview: { flags: flagsOff, regions: [{ state: 'andhra pradesh', is_enabled: false, motorcycle_enabled: false, scooter_enabled: false, car_enabled: false }], metrics: { members: 214, active_members: 131, published_rides: 18, rides_in_progress: 2, completed_rides: 322, cancelled_rides: 27, bookings: 498, open_requests: 9, bookings_30d: 86, accepted_percent_30d: 91, open_reports: 2 }, phone_pending: [{ user_id: OTHER, display_name: 'Ravi Kumar', phone: '9000000002' }] },
       get_ride_admin_reports: [{ id: 'sr1', report_reference: 'RS-1002', category: 'sos', details: 'The driver took a different road and did not stop.', status: 'OPEN', resolution_note: null, created_at: at(-1), reporter: 'Meera S', reported: 'Arjun R', reported_id: OTHER, booking_reference: 'RB-D3' }, { id: 'sr2', report_reference: 'RS-1001', category: 'no_show', details: 'I was at the pickup point on time.', status: 'IN_REVIEW', resolution_note: null, created_at: at(-20), reporter: 'Priya Sample', reported: null, reported_id: null, booking_reference: null }],
       get_ride_admin_reviews: [reviewed(), reviewed({ id: 'rv2', rating: 2, comment: 'Arrived 20 minutes late.', booking_reference: 'RB-B4' })],
       get_ride_admin_payments: [], get_geo_usage: { limit: 2700, paused: false, days: [0, 1, 2].map((n) => ({ day: day(-n), credits: [412, 1210, 980][n], cache_hits: [230, 700, 512][n], limited: n, quota_refused: 0, errors: n })) },
@@ -154,6 +176,7 @@ export async function useBackend(page, data = sample(), { tiles = 'blank', geoDe
       if (value?.fail) return send({ message: value.fail, code: 'P0001' }, 400);
       return send(value === undefined ? null : value);
     }
+    if (name === 'get_ridemate_doc_signed_url') return send({ signed_url: `data:image/png;base64,${TILE.toString('base64')}` });
     if (url.pathname.includes('/functions/')) return send(data.functions?.[name] ?? { ok: true });
     const tables = { user_roles: [{ role: data.role }], ride_feature_flags: [data.flags], ...data.tables };
     const rows = tables[name] ?? [];

@@ -2,12 +2,10 @@ import { useEffect } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import RideMateOfferPage, {
-  computeEstimatedArrivalIST,
-  formatRegistrationNumber,
-  isDepartureInPastIST,
-} from '../pages/ridemate/RideMateOfferPage';
-import { DEV_PREVIEW_DATA, isDevPreviewActive } from '../services/rideDevPreview';
+import RideMateOfferPage from '../pages/ridemate/RideMateOfferPage';
+import { getMyRideDocuments } from '../services/rideDocumentService';
+import { computeEstimatedArrivalIST, formatRegistrationNumber, isDepartureInPastIST } from '../utils/rideOffer';
+import { DOCUMENTS, VEHICLES } from './support/rideSamples';
 import * as rideVehicleService from '../services/rideVehicleService';
 import * as ridePayments from '../services/ridePaymentService';
 import * as rideService from '../services/rideService';
@@ -91,13 +89,7 @@ vi.mock('../components/ridemate/RideLocationSelector', () => ({
   ),
 }));
 
-vi.mock('../services/rideDevPreview', async (importOriginal) => {
-  const actual = await importOriginal();
-  return {
-    ...actual,
-    isDevPreviewActive: vi.fn(() => false),
-  };
-});
+vi.mock('../services/rideDocumentService', async (importOriginal) => ({ ...(await importOriginal()), getMyRideDocuments: vi.fn() }));
 
 vi.mock('../services/rideVehicleService', async (importOriginal) => {
   const actual = await importOriginal();
@@ -154,9 +146,9 @@ describe('RideMateOfferPage behavioral workflow', () => {
     mockUserId = 'user-1';
     ridePayments.getRidePaymentSettings.mockResolvedValue({ payments_enabled: false });
     ridePayments.getPayoutAccount.mockResolvedValue(null);
-    vi.mocked(isDevPreviewActive).mockReturnValue(false);
+    vi.mocked(getMyRideDocuments).mockResolvedValue({ data: DOCUMENTS, error: null });
     vi.mocked(rideVehicleService.getMyRideVehicles).mockResolvedValue({
-      data: DEV_PREVIEW_DATA.vehicles,
+      data: VEHICLES,
       error: null,
     });
     vi.mocked(rideService.createRide).mockResolvedValue({ data: { ride_id: 'ride-12345678' }, error: null });
@@ -367,20 +359,20 @@ describe('RideMateOfferPage behavioral workflow', () => {
     await screen.findByText(/Ride Published/i);
   });
 
-  it('isolates development preview from backend RPCs while formatting registration numbers', async () => {
+  it('shows the plate in groups and publishes only through the server', async () => {
     expect(formatRegistrationNumber('AP39AB1234')).toBe('AP 39 AB 1234');
-    vi.mocked(isDevPreviewActive).mockReturnValue(true);
     renderOfferPage();
     await completeStep1And2();
+    expect(screen.getByText('AP 39 AB 1234', { exact: false })).toBeInTheDocument();
     fireEvent.click(screen.getByText(/Honda CB350/i));
     fireEvent.click(screen.getByRole('button', { name: /Continue to Preferences/i }));
     fireEvent.click(screen.getByRole('button', { name: /Review & Publish/i }));
+    expect(rideService.createRide).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /Publish Ride/i }));
-
-    await screen.findByText(/RM-PREVIEW1/i);
-    expect(rideService.createRide).not.toHaveBeenCalled();
-    expect(rideService.publishRide).not.toHaveBeenCalled();
+    await screen.findByText(/Ride Published/i);
+    expect(rideService.createRide).toHaveBeenCalledTimes(1);
+    expect(rideService.publishRide).toHaveBeenCalledTimes(1);
   });
 
   it('synchronizes map route distance and duration to Live Summary and Step 05 Review', async () => {

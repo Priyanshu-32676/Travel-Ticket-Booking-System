@@ -5,6 +5,7 @@ import { autocompleteLocation, fetchRoadRoute, reverseGeocodeLocation } from '..
 import { useState } from 'react';
 import RideLocationAutocomplete from '../components/ridemate/RideLocationAutocomplete';
 import RideMapPicker from '../components/ridemate/RideMapPicker';
+import { RideContext } from '../components/ridemate/rideContext';
 import RideMateLandingPage from '../pages/ridemate/RideMateLandingPage';
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: false }) }));
 
@@ -111,7 +112,7 @@ describe('Phase 12C.1 Location Search, GPS & Map', () => {
   it('renders RideMateLandingPage with Use current location, Choose on map, and Swap', () => {
     render(
       <MemoryRouter>
-        <RideMateLandingPage />
+        <RideContext.Provider value={{ flags: { public_rides_enabled: true }, counts: {}, refreshCounts: () => {}, role: 'passenger' }}><RideMateLandingPage /></RideContext.Provider>
       </MemoryRouter>
     );
     expect(screen.getAllByText(/Use current location/i).length).toBe(2);

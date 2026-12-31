@@ -1,319 +1,305 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, CalendarRange, Car, FileCheck2, FileClock, ShieldAlert, UserRoundCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import RideStatusBadge from './RideStatusBadge';
+import { REPORT_CATEGORIES } from './RideReportForm';
+import { Badge, Button, Card, CheckRow, Empty, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
 import {
-  adminCancelRide, confirmRideMemberPhone, getGeoUsage, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, getRideAdminRides, setRideFeatureFlag, setRideRegion,
-  setRideReviewHidden, updateRideReport,
+  getGeoUsage, getRideAdminMetrics, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, setRideFeatureFlag, setRideRegion, setRideReviewHidden, updateRideReport,
 } from '../../services/rideBookingService';
 import { getRideAdminPayments, markRidePayoutDone, resolveRidePayment, rupees, setContributionRates, syncRideRefund } from '../../services/ridePaymentService';
-import { suspendRideMember } from '../../services/rideVerificationService';
-import { formatRideTime } from '../../utils/rideFormat';
-
-const FLAGS = [
-  ['membership_enabled', 'New memberships'],
-  ['vehicle_registration_enabled', 'Vehicle registration'],
-  ['public_rides_enabled', 'Offering and finding rides'],
-  ['bookings_enabled', 'Seat bookings'],
-  ['chat_enabled', 'Chat'],
-  ['live_location_enabled', 'Live location'],
-  ['payments_enabled', 'Petrol and toll payments'],
-  ['maintenance_mode', 'Maintenance mode (pauses RideMate)'],
-];
-const METRICS = [
-  ['active_members', 'Active members'], ['published_rides', 'Upcoming rides'], ['rides_in_progress', 'Rides in progress'], ['completed_rides', 'Completed rides'],
-  ['cancelled_rides', 'Cancelled rides'], ['bookings', 'Bookings'], ['open_reports', 'Open reports'],
-  ['open_requests', 'Passengers waiting for a ride'], ['bookings_30d', 'Bookings, last 30 days'], ['accepted_percent_30d', 'Accepted, last 30 days (%)'],
-];
+import { formatAgo, formatRideTime, istDate } from '../../utils/rideFormat';
 
 async function act(promise, message, reload) {
   const { error } = await promise;
   if (error) toast.error(error);
   else { toast.success(message); reload(); }
 }
-
-function useLoad(fetcher) {
-  const [state, setState] = useState({ loading: true, data: null, error: '' });
-  const load = useCallback(async () => {
-    const { data, error } = await fetcher();
-    setState({ loading: false, data, error: error || '' });
+// Lists that load 30 rows at a time.
+function usePages(fetcher) {
+  const [state, setState] = useState({ loading: true, rows: [], more: false, error: '' });
+  const load = useCallback(async (offset = 0) => {
+    const { data, error } = await fetcher(offset);
+    setState((s) => ({ loading: false, rows: error ? s.rows : offset ? [...s.rows, ...data] : data ?? [], more: data?.length === 30, error: error || '' }));
   }, [fetcher]);
   useEffect(() => { load(); }, [load]);
   return [state, load];
 }
-
-function Shell({ state, children }) {
-  if (state.loading) return <div className="skeleton h-40 rounded-2xl" />;
-  if (state.error) return <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm font-semibold text-rose-800">{state.error}</p>;
-  return children;
+function Pages({ state, load, empty, children }) {
+  if (state.loading) return <Skeleton n={3} className="h-28" />;
+  if (state.error && !state.rows.length) return <Failed message={state.error} onRetry={() => load()} />;
+  if (!state.rows.length) return <Empty title={empty} />;
+  return <><div className="space-y-3">{state.rows.map(children)}</div>{state.more ? <Button variant="secondary" className="mt-4" onClick={() => load(state.rows.length)}>Show 30 more</Button> : null}</>;
 }
 
-function GeoUsage() {
-  const [state] = useLoad(getGeoUsage);
-  const { limit = 0, days = [], paused = false } = state.data ?? {};
-  const today = new Date().toISOString().slice(0, 10);
-  const used = Number(days.find((d) => d.day === today)?.credits ?? 0);
-  const high = limit > 0 && used >= limit * 0.8;
-  return (
-    <section className="card-surface p-5 lg:col-span-2">
-      <h2 className="font-bold text-ink">Address search and maps</h2>
-      <Shell state={state}>
-        <p className={`mt-2 text-sm font-semibold ${high ? 'text-rose-800' : 'text-slate-700'}`}>
-          {used} of {limit} credits used today{high ? '. Address search stops at the limit and starts again at 5:30 am IST.' : ''}{paused ? ' Geoapify asked us to slow down for a moment.' : ''}
-        </p>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[34rem] text-left text-sm">
-            <thead><tr className="border-b border-slate-200 text-xs text-slate-600">{['Day', 'Credits (estimate)', 'From cache', 'Too many requests', 'Refused at limit', 'Errors'].map((h) => <th key={h} className="py-2 pr-3 font-semibold">{h}</th>)}</tr></thead>
-            <tbody>
-              {days.map((d) => <tr key={d.day} className="border-b border-slate-100">{[d.day, d.credits, d.cache_hits, d.limited, d.quota_refused, d.errors].map((v, i) => <td key={['day', 'credits', 'hits', 'limited', 'quota', 'errors'][i]} className="py-2 pr-3">{v}</td>)}</tr>)}
-            </tbody>
-          </table>
-          {days.length === 0 ? <p className="py-3 text-sm text-slate-600">No searches in the last 7 days.</p> : null}
-        </div>
-      </Shell>
-    </section>
-  );
+// 1. Overview -------------------------------------------------------------------------------------------------
+const WAITING = [
+  ['urgent', 'Emergency reports', 'reports', ShieldAlert], ['reports', 'Open safety reports', 'reports', AlertTriangle], ['documents', 'Documents to check', 'check-documents', FileCheck2],
+  ['members', 'Members to approve', 'check-members', UserRoundCheck], ['vehicles', 'Vehicles to approve', 'check-vehicles', Car], ['expiring', 'Papers ending within 30 days', 'check-documents', FileClock],
+];
+const PERIOD = [['new_members', 'New members'], ['rides', 'Rides planned'], ['completed_rides', 'Rides completed'], ['cancelled_rides', 'Rides cancelled'], ['requests', 'Ride requests'], ['bookings', 'Seat requests'], ['accepted', 'Seats accepted'], ['reports', 'Safety reports']];
+const daysAgo = (n) => istDate(Date.now() - n * 86400000);
+
+function Tile({ label, value, note }) {
+  return <div className="rm-card p-4"><dt className="text-sm text-slate-600">{label}</dt><dd className="mt-1 font-display text-2xl font-bold tabular-nums text-ink">{value}{note ? <span className="ml-2 font-sans text-sm font-normal text-slate-600">{note}</span> : null}</dd></div>;
 }
-
-export function RideReviewsPanel() {
-  const [state, load] = useLoad(getRideAdminReviews);
-  function toggle(r) {
-    const reason = window.prompt(r.is_hidden ? 'Why should this review be shown again?' : 'Why should this review be hidden?');
-    if (reason) act(setRideReviewHidden(r.id, !r.is_hidden, reason), r.is_hidden ? 'Review shown' : 'Review hidden', load);
-  }
+export function RideOverviewPanel() {
+  const [range, setRange] = useState(() => ({ from: daysAgo(29), to: daysAgo(0) }));
+  const metrics = useLoad(useCallback(() => getRideAdminMetrics(range.from, range.to), [range]));
+  const now = useLoad(getRideAdminOverview);
+  const { waiting: w, period: p } = metrics.data ?? {};
+  const flags = now.data?.flags ?? {};
+  const total = now.data?.metrics ?? {};
+  const urgent = WAITING.filter(([k]) => w?.[k]);
   return (
-    <Shell state={state}>
-      {(state.data ?? []).length === 0 ? <p className="card-surface p-6 text-sm text-slate-600">No reviews yet.</p> : state.data.map((r) => (
-        <article key={r.id} className="card-surface mb-3 p-4 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2"><strong>{r.rating} of 5{r.is_hidden ? ' (hidden)' : ''}</strong><span className="text-slate-600">{r.booking_reference} &middot; {formatRideTime(r.created_at)}</span></div>
-          <p className="mt-2 whitespace-pre-wrap break-words">{r.comment || 'No comment'}</p>
-          <p className="mt-1 text-slate-600">{r.reviewer} about {r.reviewee}</p>
-          <button type="button" onClick={() => toggle(r)} className="mt-2 text-xs font-bold text-ink underline">{r.is_hidden ? 'Show again' : 'Hide'}</button>
-        </article>
-      ))}
-    </Shell>
-  );
-}
-
-export function RideSettingsPanel() {
-  const [state, load] = useLoad(getRideAdminOverview);
-  const [region, setRegion] = useState({ state: '', enabled: false, motorcycle: false, scooter: false, car: false, note: '' });
-  const d = state.data;
-
-  function toggle(flag, label, on) {
-    const note = window.prompt(`${on ? 'Turn on' : 'Turn off'} "${label}". Who approved this, and why?`);
-    if (note) act(setRideFeatureFlag(flag, on, note), 'Setting saved', load);
-  }
-  function changeRates() {
-    const car = window.prompt('Running cost per km for a car, petrol and toll (₹):', String((d?.flags?.car_paise_per_km ?? 0) / 100));
-    const bike = car && window.prompt('Running cost per km for a two-wheeler (₹):', String((d?.flags?.two_wheeler_paise_per_km ?? 0) / 100));
-    const note = bike && window.prompt('How did you work this out?');
-    if (note) act(setContributionRates(Number(car), Number(bike), note), 'Limit saved', load);
-  }
-  function confirmPhone(m) {
-    const note = window.prompt(`How did you check that ${m.phone || 'the number'} belongs to ${m.display_name}?`);
-    if (note) act(confirmRideMemberPhone(m.user_id, note), 'Phone confirmed', load);
-  }
-  function saveRegion(e) {
-    e.preventDefault();
-    act(setRideRegion(region), 'State saved', load);
-  }
-
-  return (
-    <Shell state={state}>
-      <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {METRICS.map(([k, l]) => <div key={k} className="card-surface p-4"><div className="text-xs font-semibold text-slate-600">{l}</div><div className="mt-1 text-2xl font-bold text-ink">{d?.metrics?.[k] ?? 0}</div></div>)}
-        </div>
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="card-surface p-5">
-            <h2 className="font-bold text-ink">What is switched on</h2>
-            <ul className="mt-3 divide-y divide-slate-100">
-              {FLAGS.map(([f, l]) => {
-                const on = Boolean(d?.flags?.[f]);
-                return (
-                  <li key={f} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                    <span>{l}</span>
-                    <button type="button" role="switch" aria-checked={on} aria-label={l} onClick={() => toggle(f, l, !on)} className={`rounded-full px-3 py-1.5 text-xs font-bold ${on ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}`}>{on ? 'On' : 'Off'}</button>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-950">
-              <p>Get written legal advice before you switch on petrol and toll payments. Private vehicles cannot carry people for hire without a permit.</p>
-              <p className="mt-2">Limit used now: cars {rupees(d?.flags?.car_paise_per_km)} per km, two-wheelers {rupees(d?.flags?.two_wheeler_paise_per_km)} per km, divided by everyone in the vehicle. <button type="button" onClick={changeRates} className="font-bold underline">Change</button></p>
-            </div>
-          </section>
-          <section className="card-surface p-5">
-            <h2 className="font-bold text-ink">Phone numbers to confirm ({d?.phone_pending?.length ?? 0})</h2>
-            <p className="mt-1 text-xs text-slate-600">Call the member and check who they are. Members cannot ride until this is done.</p>
-            <ul className="mt-3 space-y-2 text-sm">
-              {(d?.phone_pending ?? []).map((m) => (
-                <li key={m.user_id} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
-                  <span>{m.display_name}<br /><span className="text-slate-600">{m.phone || 'No number on profile'}</span></span>
-                  {m.phone ? <button type="button" onClick={() => confirmPhone(m)} className="text-xs font-bold text-emerald-800">Confirm</button> : null}
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section className="card-surface p-5 lg:col-span-2">
-            <h2 className="font-bold text-ink">States and vehicle types</h2>
-            <p className="mt-1 text-xs text-slate-600">Rides can be published only where both the start and end state are open. Get legal advice before you open a state.</p>
-            <ul className="mt-3 space-y-2 text-sm">
-              {(d?.regions ?? []).map((r) => (
-                <li key={r.state} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                  <span className="font-semibold capitalize">{r.state}</span>
-                  <span>{r.is_enabled ? ['motorcycle', 'scooter', 'car'].filter((t) => r[`${t}_enabled`]).join(', ') || 'no vehicle types' : 'Closed'}</span>
-                  <button type="button" className="text-xs font-bold text-ink underline" onClick={() => setRegion({ state: r.state, enabled: r.is_enabled, motorcycle: r.motorcycle_enabled, scooter: r.scooter_enabled, car: r.car_enabled, note: '' })}>Edit</button>
-                </li>
-              ))}
-            </ul>
-            <form onSubmit={saveRegion} className="mt-4 flex flex-wrap items-end gap-3 text-sm">
-              <label className="font-semibold">State<input required value={region.state} onChange={(e) => setRegion({ ...region, state: e.target.value })} className="field-input mt-1" /></label>
-              {[['enabled', 'Open'], ['motorcycle', 'Motorcycles'], ['scooter', 'Scooters'], ['car', 'Cars']].map(([k, l]) => (
-                <label key={k} className="flex items-center gap-2 py-2.5"><input type="checkbox" checked={region[k]} onChange={(e) => setRegion({ ...region, [k]: e.target.checked })} />{l}</label>
-              ))}
-              <label className="min-w-[14rem] flex-1 font-semibold">Legal basis or approval<input required minLength={10} value={region.note} onChange={(e) => setRegion({ ...region, note: e.target.value })} className="field-input mt-1" /></label>
-              <button type="submit" className="btn-primary">Save state</button>
-            </form>
-          </section>
-          <GeoUsage />
-        </div>
-      </div>
-    </Shell>
-  );
-}
-
-export function RideOperationsPanel() {
-  const [filter, setFilter] = useState({ status: '', search: '' });
-  const [query, setQuery] = useState(filter);
-  const fetcher = useCallback(() => getRideAdminRides(query), [query]);
-  const [state, load] = useLoad(fetcher);
-
-  function cancel(r) {
-    const reason = window.prompt(`Cancel ${r.ride_reference}? The driver and passengers will be told. Reason:`);
-    if (reason) act(adminCancelRide(r.id, reason), 'Ride cancelled', load);
-  }
-
-  return (
-    <div className="space-y-4">
-      <form onSubmit={(e) => { e.preventDefault(); setQuery({ ...filter }); }} className="flex flex-wrap items-end gap-3 text-sm">
-        <label className="font-semibold">Status
-          <select value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value })} className="field-input mt-1">
-            <option value="">All</option>
-            {['DRAFT', 'PUBLISHED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'EXPIRED'].map((s) => <option key={s} value={s}>{s.replace('_', ' ').toLowerCase()}</option>)}
-          </select>
-        </label>
-        <label className="font-semibold">Ride or booking reference<input value={filter.search} onChange={(e) => setFilter({ ...filter, search: e.target.value })} className="field-input mt-1" /></label>
-        <button type="submit" className="btn-primary">Search</button>
-      </form>
-      <Shell state={state}>
-        {(state.data ?? []).length === 0 ? <p className="card-surface p-6 text-sm text-slate-600">No rides found.</p> : state.data.map((r) => (
-          <div key={r.id} className="card-surface flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
-            <div><span className="font-mono">{r.ride_reference}</span> &middot; <strong>{r.pickup_name} &rarr; {r.destination_name}</strong><br /><span className="text-slate-600">{formatRideTime(r.departure_at)} &middot; {r.driver} &middot; {r.reserved_seats}/{r.seats_offered} seats</span></div>
-            <div className="flex items-center gap-3">
-              <RideStatusBadge status={r.status} />
-              {['PUBLISHED', 'FULL'].includes(r.status) ? <button type="button" onClick={() => cancel(r)} className="text-xs font-bold text-rose-700">Cancel</button> : null}
-            </div>
+    <div className="space-y-8">
+      {now.data ? <Notice tone={flags.maintenance_mode ? 'red' : flags.public_rides_enabled ? 'green' : 'amber'} title={flags.maintenance_mode ? 'RideMate is paused for maintenance' : flags.public_rides_enabled ? 'Rides are open' : 'Rides are closed'}>{flags.public_rides_enabled ? `Bookings ${flags.bookings_enabled ? 'on' : 'off'}, chat ${flags.chat_enabled ? 'on' : 'off'}, live location ${flags.live_location_enabled ? 'on' : 'off'}, payments ${flags.payments_enabled ? 'on' : 'off'}.` : 'Members can register and send documents. They cannot offer, find or book rides.'}</Notice> : null}
+      <section aria-labelledby="waiting"><h2 id="waiting" className="rm-h2 mb-3">Needs you now</h2>
+        {metrics.loading ? <Skeleton n={2} className="h-16" /> : !w ? <Failed message={metrics.error} onRetry={metrics.reload} /> : urgent.length ? (
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {urgent.map(([k, label, to, Icon]) => <li key={k}><Link to={`?section=${to}`} className={`rm-card rm-card-link flex items-center gap-4 p-4 ${k === 'urgent' ? '!border-rose-300 !bg-rose-50' : ''}`}><Icon className={`h-6 w-6 shrink-0 ${k === 'urgent' ? 'text-rose-700' : 'text-slate-600'}`} aria-hidden="true" /><span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{label}</span>{k === 'documents' && w.oldest_document_at ? <span className="text-sm text-slate-600">Oldest: {formatAgo(w.oldest_document_at)}</span> : null}</span><span className="font-display text-2xl font-bold tabular-nums text-ink">{w[k]}</span></Link></li>)}
+          </ul>
+        ) : <p className="rm-card p-5 text-sm text-slate-700">Nothing is waiting. All documents, members, vehicles and reports are done.</p>}
+      </section>
+      <section aria-labelledby="period">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <h2 id="period" className="rm-h2">In this period</h2>
+          <div className="flex flex-wrap items-end gap-2">
+            {[[6, '7 days'], [29, '30 days'], [89, '90 days']].map(([n, l]) => <button key={n} type="button" className="rm-chip" aria-pressed={range.from === daysAgo(n) && range.to === daysAgo(0)} onClick={() => setRange({ from: daysAgo(n), to: daysAgo(0) })}>{l}</button>)}
+            <label className="text-sm font-semibold text-ink"><span className="sr-only">From</span><input type="date" value={range.from} max={range.to} onChange={(e) => e.target.value && setRange({ ...range, from: e.target.value })} className="rm-input !min-h-[40px] !py-1.5 text-sm" /></label>
+            <label className="text-sm font-semibold text-ink"><span className="sr-only">To</span><input type="date" value={range.to} min={range.from} max={daysAgo(0)} onChange={(e) => e.target.value && setRange({ ...range, to: e.target.value })} className="rm-input !min-h-[40px] !py-1.5 text-sm" /></label>
           </div>
-        ))}
-      </Shell>
+        </div>
+        {metrics.error && p ? <Failed message={metrics.error} onRetry={metrics.reload} /> : null}
+        {p ? <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">{PERIOD.map(([k, l]) => <Tile key={k} label={l} value={p[k]} note={k === 'accepted' && p.bookings ? `${Math.round((100 * p.accepted) / p.bookings)}%` : ''} />)}</dl> : null}
+      </section>
+      {now.data ? <section aria-labelledby="total"><h2 id="total" className="rm-h2 mb-3">Right now</h2><dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[['active_members', 'Active members'], ['published_rides', 'Upcoming rides'], ['rides_in_progress', 'Rides in progress'], ['open_requests', 'Passengers waiting for a ride']].map(([k, l]) => <Tile key={k} label={l} value={total[k] ?? 0} />)}</dl></section>
+        : now.error ? <Failed message={now.error} onRetry={now.reload} /> : null}
     </div>
   );
 }
 
+// 2. Geoapify usage ---------------------------------------------------------------------------------------------
+export function RideGeoPanel() {
+  const { loading, data, error, reload } = useLoad(getGeoUsage);
+  if (loading) return <Skeleton n={2} />;
+  if (!data) return <Failed message={error} onRetry={reload} />;
+  const { limit = 0, days = [], paused = false } = data;
+  const used = Number(days.find((d) => d.day === new Date().toISOString().slice(0, 10))?.credits ?? 0); // the quota day is UTC
+  const share = limit ? Math.min(100, Math.round((100 * used) / limit)) : 0;
+  const high = share >= 80;
+  return (
+    <div className="space-y-5">
+      <Card title="Credits used today" action={high ? <Badge tone="red" icon={AlertTriangle}>Close to the limit</Badge> : <Badge tone="green">Normal</Badge>}>
+        <p className="font-display text-3xl font-bold tabular-nums text-ink">{used.toLocaleString('en-IN')} <span className="font-sans text-base font-normal text-slate-600">of {limit.toLocaleString('en-IN')} credits ({share}%)</span></p>
+        <div role="meter" aria-label="Credits used today" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used} className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-200"><div className={`h-full rounded-full ${high ? 'bg-rose-700' : 'bg-ink'}`} style={{ width: `${share}%` }} /></div>
+        <p className="mt-3 text-sm text-slate-700">{high ? 'Address search stops at the limit. ' : ''}The day starts again at 5:30 am IST. The limit is set below the free plan, so there is no bill.{paused ? ' Geoapify asked us to slow down for a moment.' : ''}</p>
+      </Card>
+      <Card title="Last 7 days">
+        {days.length ? (
+          <div role="region" aria-label="Map credits by day" tabIndex={0} className="overflow-x-auto"><table className="w-full min-w-[34rem] text-left text-sm">
+            <thead><tr className="border-b border-slate-200 text-slate-600">{['Day', 'Credits (estimate)', 'Answered from cache', 'Too many requests', 'Refused at limit', 'Errors'].map((h) => <th key={h} scope="col" className="py-2 pr-3 font-semibold">{h}</th>)}</tr></thead>
+            <tbody>{days.map((d) => <tr key={d.day} className="border-b border-slate-100 tabular-nums">{['day', 'credits', 'cache_hits', 'limited', 'quota_refused', 'errors'].map((k) => <td key={k} className="py-2.5 pr-3">{d[k]}</td>)}</tr>)}</tbody>
+          </table></div>
+        ) : <p className="text-sm text-slate-600">No searches in the last 7 days.</p>}
+      </Card>
+    </div>
+  );
+}
+
+// 3. Reviews ------------------------------------------------------------------------------------------------------
+export function RideReviewsPanel() {
+  const [state, load] = usePages(getRideAdminReviews);
+  async function toggle(r) {
+    const reason = await ask({ title: r.is_hidden ? 'Show this review again?' : 'Hide this review?', text: 'Hide a review only when it breaks the rules, not because it is bad.', input: { label: 'Reason', min: 3 }, confirm: r.is_hidden ? 'Show' : 'Hide review', danger: !r.is_hidden });
+    if (reason) act(setRideReviewHidden(r.id, !r.is_hidden, reason), r.is_hidden ? 'Review shown' : 'Review hidden', load);
+  }
+  return (
+    <Pages state={state} load={load} empty="No reviews yet.">
+      {(r) => (
+        <article key={r.id} className="rm-card p-4 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-ink">{r.rating} of 5 stars {r.is_hidden ? <Badge>Hidden</Badge> : r.rating <= 2 ? <Badge tone="amber">Low</Badge> : null}</strong><span className="text-slate-600">{r.booking_reference} &middot; {formatRideTime(r.created_at)}</span></div>
+          <p className="mt-2 whitespace-pre-wrap break-words text-ink">{r.comment || 'No comment'}</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="text-slate-600">{r.reviewer} about {r.reviewee}</span><Button small variant="secondary" onClick={() => toggle(r)}>{r.is_hidden ? 'Show again' : 'Hide'}</Button></div>
+        </article>
+      )}
+    </Pages>
+  );
+}
+
+// 4. States ----------------------------------------------------------------------------------------------------------
+const TYPES = [['motorcycle', 'Motorcycles'], ['scooter', 'Scooters'], ['car', 'Cars']];
+const CLOSED = { state: '', enabled: false, motorcycle: false, scooter: false, car: false, note: '' };
+export function RideStatesPanel() {
+  const { loading, data, error, reload } = useLoad(getRideAdminOverview);
+  const [form, setForm] = useState(null);
+  if (loading) return <Skeleton n={2} />;
+  if (!data) return <Failed message={error} onRetry={reload} />;
+  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+  async function save(e) {
+    e.preventDefault();
+    const { error: failed } = await setRideRegion(form);
+    if (failed) { toast.error(failed); return; }
+    toast.success('State saved'); setForm(null); reload();
+  }
+  return (
+    <div className="space-y-5">
+      <Notice tone="amber" title="Get legal advice before you open a state">A ride can be published only when its start and its end are in open states. Private vehicles may not carry people for hire without a permit.</Notice>
+      <div className="flex justify-end"><Button small variant="secondary" onClick={() => setForm(CLOSED)}>Add a state</Button></div>
+      {data.regions?.length ? (
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {data.regions.map((r) => (
+            <li key={r.state} className="rm-card flex items-start justify-between gap-3 p-4 text-sm"><div><p className="font-semibold capitalize text-ink">{r.state}</p><p className="mt-1 text-slate-700">{r.is_enabled ? TYPES.filter(([t]) => r[`${t}_enabled`]).map(([, l]) => l).join(', ') || 'No vehicle types' : 'No rides start or end here'}</p></div><div className="flex flex-col items-end gap-2"><Badge tone={r.is_enabled ? 'green' : 'grey'}>{r.is_enabled ? 'Open' : 'Closed'}</Badge><Button small variant="quiet" aria-label={`Edit ${r.state}`} onClick={() => setForm({ state: r.state, enabled: r.is_enabled, motorcycle: r.motorcycle_enabled, scooter: r.scooter_enabled, car: r.car_enabled, note: '' })}>Edit</Button></div></li>
+          ))}
+        </ul>
+      ) : <Empty icon={CalendarRange} title="No state is open" text="Rides stay closed everywhere until you open a state here." />}
+      <Sheet open={Boolean(form)} title={form?.state ? 'Edit state' : 'Add a state'} onClose={() => setForm(null)}>
+        {form ? (
+          <form onSubmit={save} className="space-y-4">
+            <Field label="State"><input required value={form.state} onChange={(e) => set('state')(e.target.value)} className="rm-input" /></Field>
+            <CheckRow checked={form.enabled} onChange={set('enabled')} label="Open for rides" />
+            <fieldset className="grid gap-2"><legend className="mb-1.5 text-sm font-semibold text-ink">Vehicle types</legend>{TYPES.map(([t, l]) => <CheckRow key={t} checked={form[t]} onChange={set(t)} label={l} />)}</fieldset>
+            <Field label="Legal basis or approval" hint="Who advised or approved this, and when? It is kept in the audit log."><textarea required minLength={10} rows={3} value={form.note} onChange={(e) => set('note')(e.target.value)} className="rm-input" /></Field>
+            <Button type="submit" className="w-full">Save state</Button>
+          </form>
+        ) : null}
+      </Sheet>
+    </div>
+  );
+}
+
+// 5. Settings ---------------------------------------------------------------------------------------------------------
+const FLAGS = [
+  ['membership_enabled', 'New memberships', 'People can join RideMate.'], ['vehicle_registration_enabled', 'Vehicle registration', 'Members can add vehicles.'],
+  ['public_rides_enabled', 'Offering and finding rides', 'Works only in open states.'], ['bookings_enabled', 'Seat bookings', 'Passengers can ask for a seat.'],
+  ['chat_enabled', 'Chat', 'For confirmed bookings.'], ['live_location_enabled', 'Live location', 'The driver can share the position during a ride.'],
+  ['payments_enabled', 'Petrol and toll payments', 'Needs written legal advice first.'], ['maintenance_mode', 'Maintenance mode', 'Pauses all of RideMate.'],
+];
+export function RideSettingsPanel() {
+  const { loading, data, error, reload } = useLoad(getRideAdminOverview);
+  const [rates, setRates] = useState(null);
+  if (loading) return <Skeleton n={3} />;
+  if (!data) return <Failed message={error} onRetry={reload} />;
+  const { flags = {} } = data;
+  async function toggle(flag, label, on) {
+    const note = await ask({ title: `${on ? 'Turn on' : 'Turn off'} ${label.toLowerCase()}?`, text: 'This changes the live website for everyone.', input: { label: 'Who approved this, and why?', min: 5 }, confirm: on ? 'Turn on' : 'Turn off', danger: true });
+    if (note) act(setRideFeatureFlag(flag, on, note), 'Setting saved', reload);
+  }
+  return (
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+      <Card title="What is switched on">
+        <ul className="divide-y divide-slate-100">
+          {FLAGS.map(([f, l, text]) => {
+            const on = Boolean(flags[f]);
+            return (
+              <li key={f} className="flex items-center justify-between gap-4 py-3 text-sm"><span><span className="block font-semibold text-ink">{l}</span><span className="text-slate-600">{text}</span></span>
+                <button type="button" role="switch" aria-checked={on} aria-label={l} onClick={() => toggle(f, l, !on)} className="flex min-h-[44px] shrink-0 items-center gap-2 font-semibold text-ink"><span className="w-6 text-right">{on ? 'On' : 'Off'}</span><span aria-hidden="true" className={`flex h-7 w-12 items-center rounded-full p-1 transition-colors ${on ? 'justify-end bg-emerald-700' : 'justify-start bg-slate-400'}`}><span className="h-5 w-5 rounded-full bg-white" /></span></button>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+      <Card title="Petrol and toll limit" text="The most a driver may ask per km, divided by everyone in the vehicle." action={<Button small variant="secondary" onClick={() => setRates({ car: (flags.car_paise_per_km ?? 0) / 100, bike: (flags.two_wheeler_paise_per_km ?? 0) / 100, note: '' })}>Change</Button>}>
+        <dl className="grid grid-cols-2 gap-3 text-sm"><div><dt className="text-slate-600">Cars</dt><dd className="font-display text-xl font-bold text-ink">{rupees(flags.car_paise_per_km)}</dd></div><div><dt className="text-slate-600">Two-wheelers</dt><dd className="font-display text-xl font-bold text-ink">{rupees(flags.two_wheeler_paise_per_km)}</dd></div></dl>
+        <Notice tone="amber" className="mt-4">Get written legal advice before you switch on payments. Private vehicles cannot carry people for hire without a permit.</Notice>
+      </Card>
+      <Sheet open={Boolean(rates)} title="Change the limit" onClose={() => setRates(null)}>
+        {rates ? (
+          <form onSubmit={async (e) => { e.preventDefault(); const next = rates; setRates(null); act(setContributionRates(Number(next.car), Number(next.bike), next.note), 'Limit saved', reload); }} className="space-y-4">
+            <Field label="Running cost per km for a car (₹)" hint="Petrol and toll only"><input required type="number" min="0" step="0.01" value={rates.car} onChange={(e) => setRates({ ...rates, car: e.target.value })} className="rm-input" /></Field>
+            <Field label="Running cost per km for a two-wheeler (₹)"><input required type="number" min="0" step="0.01" value={rates.bike} onChange={(e) => setRates({ ...rates, bike: e.target.value })} className="rm-input" /></Field>
+            <Field label="How did you work this out?"><textarea required minLength={5} rows={3} value={rates.note} onChange={(e) => setRates({ ...rates, note: e.target.value })} className="rm-input" /></Field>
+            <Button type="submit" className="w-full">Save limit</Button>
+          </form>
+        ) : null}
+      </Sheet>
+    </div>
+  );
+}
+
+// 6. Payments ---------------------------------------------------------------------------------------------------------
 const PAYMENT_STATES = [
   ['', 'Needs action'], ['payout_due', 'Send to driver'], ['refund_due', 'Refund to passenger'], ['on_hold', 'No-show to decide'],
   ['paid', 'Paid, ride not finished'], ['payout_done', 'Sent to driver'], ['refunded', 'Refunded'],
 ];
-
 export function RidePaymentsPanel() {
   const [filter, setFilter] = useState('');
-  const fetcher = useCallback(() => getRideAdminPayments(filter), [filter]);
-  const [state, load] = useLoad(fetcher);
+  const { loading, data, error, reload } = useLoad(useCallback(() => getRideAdminPayments(filter), [filter]));
 
-  function paidOut(p) {
-    const utr = window.prompt(`Only after you have sent ${rupees(p.payable_paise)} to ${p.payout_upi} (${p.payout_name}): enter the UTR.`);
-    if (utr) act(markRidePayoutDone(p, utr), 'Payout recorded', load);
+  async function paidOut(p) {
+    const utr = await ask({ title: `Record the payout of ${rupees(p.payable_paise)}`, text: `Only after you have sent ${rupees(p.payable_paise)} to ${p.payout_upi} (${p.payout_name}).`, input: { label: 'UTR of the UPI payment', min: 6, max: 40 }, confirm: 'Record payout' });
+    if (utr) act(markRidePayoutDone(p, utr), 'Payout recorded', reload);
   }
-  function resolve(p, to) {
-    const note = window.prompt(to === 'refund_due' ? 'Why should the passenger be refunded?' : 'Why should the driver be paid?');
-    if (note) act(resolveRidePayment(p.id, to, note), 'Payment updated', load);
+  async function resolve(p, to) {
+    const refund = to === 'refund_due';
+    const note = await ask({ title: refund ? 'Refund the passenger?' : 'Pay the driver?', input: { label: refund ? 'Why should the passenger be refunded?' : 'Why should the driver be paid?', min: 5 }, confirm: refund ? 'Refund passenger' : 'Pay driver', danger: refund });
+    if (note) act(resolveRidePayment(p.id, to, note), 'Payment updated', reload);
   }
   async function checkRefund(p) {
-    const { data, error } = await syncRideRefund(p.id);
-    if (error) { toast.error(error); return; }
-    if (data.refunded_paise >= p.amount_paise) toast.success('Refund confirmed by Razorpay');
-    else toast(`Razorpay shows ${rupees(data.refunded_paise)} refunded so far.`);
-    load();
+    const { data: r, error: failed } = await syncRideRefund(p.id);
+    if (failed) { toast.error(failed); return; }
+    if (r.refunded_paise >= p.amount_paise) toast.success('Refund confirmed by Razorpay');
+    else toast(`Razorpay shows ${rupees(r.refunded_paise)} refunded so far.`);
+    reload();
   }
-
   return (
     <div className="space-y-4">
-      <label className="block text-sm font-semibold">Show
-        <select value={filter} onChange={(e) => setFilter(e.target.value)} className="field-input mt-1 max-w-xs">
-          {PAYMENT_STATES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>
-      </label>
-      <p className="text-xs text-slate-600">YatraSetu does not move money from here. Send payouts from your UPI app and make refunds in the Razorpay Dashboard. Oldest 30 are shown.</p>
-      <Shell state={state}>
-        {(state.data ?? []).length === 0 ? <p className="card-surface p-6 text-sm text-slate-600">No payments here.</p> : state.data.map((p) => (
-          <article key={p.id} className="card-surface p-4 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong>{PAYMENT_STATES.find(([k]) => k === p.state)?.[1] ?? p.state}: {rupees(p.payable_paise)}</strong>
-              <span className="font-mono text-slate-600">{p.booking_reference} &middot; {formatRideTime(p.departure_at)}</span>
-            </div>
-            <p className="mt-2 text-slate-700">Passenger {p.passenger} &middot; Driver {p.driver}{p.driver_phone ? ` (${p.driver_phone})` : ''}</p>
-            <p className="text-slate-700">Driver UPI <span className="font-mono">{p.payout_upi || 'not added'}</span>{p.payout_name ? ` · ${p.payout_name}` : ''}</p>
-            <p className="text-slate-600">Razorpay payment <span className="font-mono">{p.gateway_payment_id}</span>{p.refunded_paise ? ` · ${rupees(p.refunded_paise)} refunded` : ''}{p.payout_utr ? ` · UTR ${p.payout_utr}` : ''}</p>
-            {p.status_reason ? <p className="text-slate-600">Reason: {p.status_reason}</p> : null}
-            <div className="mt-3 flex flex-wrap gap-4 text-xs font-bold">
-              {p.state === 'payout_due' && p.payout_upi ? <button type="button" className="text-emerald-800" onClick={() => paidOut(p)}>Record payout</button> : null}
-              {p.state === 'on_hold' ? <button type="button" className="text-emerald-800" onClick={() => resolve(p, 'payout_due')}>Pay driver</button> : null}
-              {['on_hold', 'payout_due'].includes(p.state) ? <button type="button" className="text-rose-700" onClick={() => resolve(p, 'refund_due')}>Refund passenger</button> : null}
-              {p.state === 'refund_due' ? <button type="button" onClick={() => checkRefund(p)}>Check refund in Razorpay</button> : null}
-            </div>
-          </article>
-        ))}
-      </Shell>
+      <Field label="Show" className="max-w-xs"><select value={filter} onChange={(e) => setFilter(e.target.value)} className="rm-input">{PAYMENT_STATES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+      <p className="text-sm text-slate-600">YatraSetu does not move money from here. Send payouts from your UPI app and make refunds in the Razorpay Dashboard. The oldest 30 are shown.</p>
+      {loading ? <Skeleton n={2} /> : error ? <Failed message={error} onRetry={reload} /> : !data.length ? <Empty title="No payments here." /> : data.map((p) => (
+        <article key={p.id} className="rm-card p-4 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-base text-ink">{PAYMENT_STATES.find(([k]) => k === p.state)?.[1] ?? p.state}: {rupees(p.payable_paise)}</strong><span className="text-slate-600">{p.booking_reference} &middot; {formatRideTime(p.departure_at)}</span></div>
+          <p className="mt-2 text-slate-700">Passenger {p.passenger} &middot; Driver {p.driver}{p.driver_phone ? ` (${p.driver_phone})` : ''}</p>
+          <p className="text-slate-700">Driver UPI <strong>{p.payout_upi || 'not added'}</strong>{p.payout_name ? `, ${p.payout_name}` : ''}</p>
+          <p className="break-words text-slate-600">Razorpay payment {p.gateway_payment_id}{p.refunded_paise ? `, ${rupees(p.refunded_paise)} refunded` : ''}{p.payout_utr ? `, UTR ${p.payout_utr}` : ''}</p>
+          {p.status_reason ? <p className="text-slate-600">Reason: {p.status_reason}</p> : null}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {p.state === 'payout_due' && p.payout_upi ? <Button small variant="dark" onClick={() => paidOut(p)}>Record payout</Button> : null}
+            {p.state === 'on_hold' ? <Button small variant="dark" onClick={() => resolve(p, 'payout_due')}>Pay driver</Button> : null}
+            {['on_hold', 'payout_due'].includes(p.state) ? <Button small variant="secondary" className="!text-rose-700" onClick={() => resolve(p, 'refund_due')}>Refund passenger</Button> : null}
+            {p.state === 'refund_due' ? <Button small variant="secondary" onClick={() => checkRefund(p)}>Check refund in Razorpay</Button> : null}
+          </div>
+        </article>
+      ))}
     </div>
   );
 }
 
-export function RideReportsPanel() {
+// 7. Safety reports ------------------------------------------------------------------------------------------------------
+// Emergencies come first (the database sorts them), then threats and driving, then the rest.
+const PRIORITY = { sos: ['Urgent', 'red', 0], harassment: ['High', 'red', 1], unsafe_driving: ['High', 'red', 1], wrong_vehicle: ['High', 'red', 1], fake_profile: ['Medium', 'amber', 2], no_show: ['Normal', 'grey', 3], other: ['Normal', 'grey', 3] };
+const REPORT_STATUS = { OPEN: ['New', 'amber'], IN_REVIEW: ['In review', 'blue'], RESOLVED: ['Resolved', 'green'], DISMISSED: ['No action', 'grey'] };
+const rank = (r) => (PRIORITY[r.category]?.[2] ?? 3) + (['OPEN', 'IN_REVIEW'].includes(r.status) ? 0 : 10);
+export function RideReportsPanel({ onMember }) {
   const [openOnly, setOpenOnly] = useState(true);
-  const fetcher = useCallback(() => getRideAdminReports(openOnly), [openOnly]);
-  const [state, load] = useLoad(fetcher);
+  const [state, load] = usePages(useCallback((offset) => getRideAdminReports(openOnly, offset), [openOnly]));
 
-  function close(r, status) {
-    const note = window.prompt(status === 'RESOLVED' ? 'What was done?' : 'Why is no action needed?');
+  async function close(r, status) {
+    const note = await ask({ title: status === 'RESOLVED' ? 'Close this report?' : 'No action needed?', input: { label: status === 'RESOLVED' ? 'What was done?' : 'Why is no action needed?', min: 5, long: true }, confirm: 'Save' });
     if (note) act(updateRideReport(r.id, status, note), 'Report updated', load);
   }
-  function suspend(r) {
-    const reason = window.prompt(`Suspend ${r.reported}? Reason:`);
-    if (reason) act(suspendRideMember(r.reported_id, reason), 'Member suspended', load);
-  }
-
+  const sorted = { ...state, rows: [...state.rows].sort((a, b) => rank(a) - rank(b)) };
   return (
     <div className="space-y-4">
-      <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} /> Open reports only</label>
-      <Shell state={state}>
-        {(state.data ?? []).length === 0 ? <p className="card-surface p-6 text-sm text-slate-600">No reports.</p> : state.data.map((r) => (
-          <article key={r.id} className={`card-surface p-4 text-sm ${r.category === 'sos' ? 'border-l-4 border-l-rose-700' : ''}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2"><strong className="capitalize">{r.category === 'sos' ? 'Emergency' : r.category.replaceAll('_', ' ')}</strong><span className="font-mono text-slate-600">{r.report_reference} &middot; {formatRideTime(r.created_at)}</span></div>
-            <p className="mt-2 whitespace-pre-wrap break-words">{r.details}</p>
-            <p className="mt-2 text-slate-600">From {r.reporter}{r.reported ? ` about ${r.reported}` : ''}{r.booking_reference ? ` · ${r.booking_reference}` : ''} &middot; {r.status.replace('_', ' ').toLowerCase()}</p>
+      <CheckRow checked={openOnly} onChange={setOpenOnly} label="Open reports only" className="max-w-xs bg-white" />
+      <Pages state={sorted} load={load} empty="No reports.">
+        {(r) => (
+          <article key={r.id} className={`rm-card p-4 text-sm ${r.category === 'sos' ? '!border-rose-300' : ''}`}>
+            <div className="flex flex-wrap items-center gap-2"><Badge tone={PRIORITY[r.category]?.[1]} icon={r.category === 'sos' ? ShieldAlert : null}>{PRIORITY[r.category]?.[0]}</Badge><strong className="text-base text-ink">{REPORT_CATEGORIES[r.category]?.replace(' (call 112 first)', '') ?? r.category}</strong><Badge tone={REPORT_STATUS[r.status]?.[1]}>{REPORT_STATUS[r.status]?.[0]}</Badge><span className="ml-auto text-slate-600">{r.report_reference} &middot; {formatAgo(r.created_at)}</span></div>
+            <p className="mt-3 whitespace-pre-wrap break-words text-ink">{r.details}</p>
+            <p className="mt-2 text-slate-600">From {r.reporter}{r.reported ? ` about ${r.reported}` : ''}{r.booking_reference ? `, booking ${r.booking_reference}` : ''}</p>
             {r.resolution_note ? <p className="mt-1 text-slate-600">Note: {r.resolution_note}</p> : null}
             {['OPEN', 'IN_REVIEW'].includes(r.status) ? (
-              <div className="mt-3 flex flex-wrap gap-4 text-xs font-bold">
-                {r.status === 'OPEN' ? <button type="button" onClick={() => act(updateRideReport(r.id, 'IN_REVIEW', ''), 'Report updated', load)}>Start review</button> : null}
-                <button type="button" className="text-emerald-800" onClick={() => close(r, 'RESOLVED')}>Resolve</button>
-                <button type="button" onClick={() => close(r, 'DISMISSED')}>No action needed</button>
-                {r.reported_id ? <button type="button" className="text-rose-700" onClick={() => suspend(r)}>Suspend member</button> : null}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {r.status === 'OPEN' ? <Button small onClick={() => act(updateRideReport(r.id, 'IN_REVIEW', ''), 'Report updated', load)}>Start review</Button> : null}
+                <Button small variant={r.status === 'OPEN' ? 'secondary' : 'dark'} onClick={() => close(r, 'RESOLVED')}>Resolve</Button>
+                <Button small variant="secondary" onClick={() => close(r, 'DISMISSED')}>No action needed</Button>
+                {r.reported_id ? <Button small variant="quiet" onClick={() => onMember?.(r.reported_id)}>Open {r.reported}</Button> : null}
               </div>
             ) : null}
           </article>
-        ))}
-      </Shell>
+        )}
+      </Pages>
     </div>
   );
 }

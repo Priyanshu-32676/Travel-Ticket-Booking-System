@@ -9,7 +9,7 @@ for (const width of [390, 1366]) {
     await entry.click();
     await expect(page).toHaveURL(/\/ridemate$/);
     await expect(page.getByRole('heading', {level: 1})).toContainText('Better together');
-    if (width < 768) await page.getByRole('button', { name: 'Toggle navigation' }).click();
+    await page.getByRole('button', { name: 'Toggle navigation' }).click();
     await page.getByRole('link', { name: 'Back to YatraSetu' }).click();
     await expect(page).toHaveURL(/\/$/);
     await page.getByRole('link', {name: 'Explore RideMate'}).click();

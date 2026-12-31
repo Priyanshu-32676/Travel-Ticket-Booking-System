@@ -381,3 +381,40 @@
 @media (max-width: 1023px) {
   body:has(#nl-badge-frame), body:has(#nl-badge-frame) .badge-room { padding-bottom: 64px; }
 }
+
+/* RideMate design system: used by src/components/ridemate/ui.jsx and the RideMate pages. */
+@layer components {
+  .rm-page { @apply mx-auto w-full max-w-[1240px] px-4 py-6 sm:px-6 sm:py-8; }
+  .rm-h1 { @apply font-display text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]; }
+  .rm-h2 { @apply font-display text-lg font-semibold tracking-tight text-ink; }
+  .rm-card { @apply rounded-2xl border border-slate-200/80 bg-white shadow-card; }
+  .rm-card-link { @apply block transition duration-150 hover:border-slate-300 hover:shadow-md; }
+  .rm-btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center text-sm font-semibold transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100; }
+  .rm-btn-small { @apply min-h-[40px] px-3.5 py-2; }
+  .rm-btn-primary { @apply bg-action-700 text-white hover:bg-action-800; }
+  .rm-btn-dark { @apply bg-ink text-white hover:bg-ink-soft; }
+  .rm-btn-secondary { @apply border border-slate-300 bg-white text-ink hover:border-ink/50 hover:bg-slate-50; }
+  .rm-btn-quiet { @apply px-2 text-ink hover:bg-slate-100; }
+  .rm-btn-danger { @apply bg-rose-700 text-white hover:bg-rose-800; }
+  /* 16px text on phones: smaller text makes iPhones zoom in when a field is tapped. */
+  .rm-input { @apply block min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-ink transition-colors placeholder:text-slate-500 hover:border-slate-400 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/15 disabled:bg-slate-100 sm:text-sm; }
+  .rm-chip { @apply inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink; }
+  .rm-chip[aria-pressed='true'], .rm-chip[aria-checked='true'] { @apply border-ink bg-ink text-white; }
+  .rm-link { @apply font-semibold text-ink underline decoration-slate-300 underline-offset-4 hover:decoration-ink; }
+}
+.rm-scroll { scrollbar-width: none; }
+.rm-scroll::-webkit-scrollbar { display: none; }
+:where(.rm-safe-bottom) { padding-bottom: env(safe-area-inset-bottom); }
+
+.rm-sheet {
+  width: 100%; max-width: none; max-height: 88dvh; margin: auto 0 0; padding: 0; border: 0; overflow: hidden;
+  border-radius: 1.25rem 1.25rem 0 0; background: #fff; color: #0f172a; animation: rmSheetUp 200ms ease-out both;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.rm-sheet::backdrop { background: rgb(11 23 57 / 0.5); animation: pageFadeIn 160ms ease-out both; }
+@keyframes rmSheetUp { from { transform: translateY(24px); opacity: 0; } }
+@media (min-width: 640px) {
+  .rm-sheet { width: min(32rem, calc(100vw - 2rem)); margin: auto; border-radius: 1.25rem; }
+  .rm-sheet-wide { width: min(56rem, calc(100vw - 2rem)); }
+}
+@media (prefers-reduced-motion: reduce) { .rm-sheet, .rm-sheet::backdrop { animation: none; } }

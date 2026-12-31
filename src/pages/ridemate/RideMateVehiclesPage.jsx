@@ -1,101 +1,73 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Plus, Car } from 'lucide-react';
+import { useCallback, useState } from 'react';
+import { CarFront, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
-import RideMateLayout from '../../components/ridemate/RideMateLayout';
+import RideDocUpload from '../../components/ridemate/RideDocUpload';
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
-import { DEV_PREVIEW_DATA, isDevPreviewActive } from '../../services/rideDevPreview';
-import { deactivateRideVehicle, getMyRideVehicles, TWO_WHEELER_TYPES } from '../../services/rideVehicleService';
+import { Badge, Button, Empty, Failed, Notice, PageTitle, Skeleton, ask, useLoad } from '../../components/ridemate/ui';
+import { VEHICLE_DOCUMENTS, getMyRideDocuments } from '../../services/rideDocumentService';
+import { deactivateRideVehicle, getMyRideVehicles, updateRideVehicle } from '../../services/rideVehicleService';
+import { VEHICLE_LABELS, isTwoWheeler } from '../../utils/rideFormat';
+import { formatRegistrationNumber } from '../../utils/rideOffer';
+import { vehicleReady } from '../../utils/rideOnboarding';
+
+const load = async () => {
+  const [v, d] = await Promise.all([getMyRideVehicles(), getMyRideDocuments()]);
+  return { data: { vehicles: v.data, documents: d.data }, error: v.error || d.error };
+};
 
 export default function RideMateVehiclesPage() {
-  const [vehicles, setVehicles] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  async function load() {
-    setLoading(true);
-    if (isDevPreviewActive()) {
-      setVehicles(DEV_PREVIEW_DATA.vehicles);
-      setLoading(false);
-      return;
-    }
-    const { data } = await getMyRideVehicles();
-    setVehicles(data);
-    setLoading(false);
+  const { loading, data, error, reload } = useLoad(load);
+  const [busy, setBusy] = useState(false);
+  const run = useCallback(async (action, done) => {
+    setBusy(true);
+    const { error: failed } = await action();
+    setBusy(false);
+    if (failed) { toast.error(failed); return; }
+    toast.success(done);
+    reload();
+  }, [reload]);
+  async function recolour(v) {
+    const colour = await ask({ title: 'Change the colour', text: 'Passengers use it to find you.', input: { label: 'Colour', value: v.vehicle_colour, max: 30, min: 3 }, confirm: 'Save' });
+    if (colour) run(() => updateRideVehicle(v.id, colour), 'Colour saved');
+  }
+  async function remove(v) {
+    if (await ask({ title: `Remove ${v.manufacturer} ${v.model}?`, text: 'You cannot offer new rides with it. To use the same number plate again you must contact us.', confirm: 'Remove vehicle', cancel: 'Keep it', danger: true })) run(() => deactivateRideVehicle(v.id), 'Vehicle removed');
   }
 
-  useEffect(() => {
-    load();
-  }, []);
-
-  async function handleDeactivate(id) {
-    if (isDevPreviewActive()) {
-      toast.success('Preview mode: vehicle deactivation simulated.');
-      return;
-    }
-    const { error } = await deactivateRideVehicle(id);
-    if (error) {
-      toast.error(error);
-      return;
-    }
-    toast.success('Vehicle deactivated.');
-    load();
-  }
-
+  const add = <Button to="/customer/ridemate/vehicles/new" icon={Plus}>Add vehicle</Button>;
+  if (loading) return <Skeleton n={2} className="h-64" />;
+  if (!data || (error && !data.vehicles.length)) return <Failed message={error} onRetry={reload} />;
+  const active = data.vehicles.filter((v) => v.is_active);
+  const removed = data.vehicles.length - active.length;
   return (
-    <RideMateLayout previewMode={isDevPreviewActive()}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[#101828]">My Vehicles</h1>
-          <p className="text-sm text-[#667085]">Manage your vehicles and keep their verification documents up to date.</p>
-        </div>
-        <Link to="/customer/ridemate/vehicles/new" className="inline-flex items-center gap-2 rounded-xl bg-action-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-action-800">
-          <Plus className="h-4 w-4" /> Add Vehicle
-        </Link>
-      </div>
-
-      {loading ? (
-        <p className="mt-8 text-center text-sm text-[#667085]">Loading vehicles...</p>
-      ) : vehicles.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-          <Car className="mx-auto h-10 w-10 text-slate-400" aria-hidden="true" />
-          <h2 className="mt-3 text-base font-bold text-[#101828]">No vehicles registered yet.</h2>
-          <p className="mt-1 text-sm text-[#667085]">Add your bike, scooter or car to start preparing for shared journeys.</p>
-          <Link to="/customer/ridemate/vehicles/new" className="mt-5 inline-block rounded-xl bg-action-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-action-800">
-            Register Your First Vehicle
-          </Link>
-        </div>
-      ) : (
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          {vehicles.map((v) => {
-            const maxPassengers = TWO_WHEELER_TYPES.includes(v.vehicle_type) ? 1 : Math.max(0, v.registered_seating_capacity - 1);
+    <>
+      <PageTitle title="My vehicles" text="Keep the papers up to date. A ride cannot be published with an expired one." action={active.length ? add : null} />
+      {!active.length ? <Empty icon={CarFront} title="No vehicles registered yet." text="Add your bike, scooter or car to get ready to offer rides." action={add} /> : (
+        <ul className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+          {active.map((v) => {
+            const ready = vehicleReady(v, data.documents);
+            const state = v.verification_status === 'rejected' ? ['red', 'Not approved'] : ready ? ['green', 'Ready for rides'] : v.verification_status === 'approved' ? ['red', 'Papers needed'] : ['amber', 'In review'];
             return (
-              <div key={v.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h2 className="text-base font-bold text-[#101828]">{v.manufacturer} {v.model}</h2>
-                    <p className="text-xs capitalize text-[#667085]">{v.vehicle_type.replace(/_/g, ' ')} &bull; {v.vehicle_colour} &bull; {v.fuel_type}</p>
+              <li key={v.id} className="rm-card p-4 sm:p-5">
+                <div className="flex items-start gap-4">
+                  <VehicleCardArtwork type={v.vehicle_type} className="h-16 w-auto shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="rm-h2">{v.manufacturer} {v.model}</h2><Badge tone={state[0]}>{state[1]}</Badge></div>
+                    <p className="font-semibold tracking-wide text-ink">{formatRegistrationNumber(v.registration_number)}</p>
+                    <p className="text-sm text-slate-600">{VEHICLE_LABELS[v.vehicle_type]} &middot; {v.vehicle_colour} &middot; {v.fuel_type} &middot; up to {isTwoWheeler(v.vehicle_type) ? 1 : v.registered_seating_capacity - 1} passenger{isTwoWheeler(v.vehicle_type) || v.registered_seating_capacity === 2 ? '' : 's'}</p>
                   </div>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold capitalize text-[#15803D]">{v.verification_status}</span>
                 </div>
-                <div className="my-3 flex justify-center">
-                  <VehicleCardArtwork type={v.vehicle_type} />
+                {v.verification_status === 'rejected' ? <Notice tone="red" className="mt-4" title="Changes needed">{v.rejection_reason || 'Upload a corrected document and we look again.'}</Notice> : null}
+                <div className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
+                  {VEHICLE_DOCUMENTS.map((d) => <RideDocUpload key={d.category} docCategory={d.category} documents={data.documents} vehicleId={v.id} requireExpiry={d.expiry} optional={d.optional} onUploaded={reload} />)}
                 </div>
-                <div className="text-xs text-[#667085]">
-                  Reg: <strong className="text-[#101828]">{v.registration_number.slice(0, 4)}****{v.registration_number.slice(-2)}</strong> &bull;
-                  Max Passengers: <strong className="text-[#101828]">{maxPassengers}</strong> (Capacity: {v.registered_seating_capacity})
-                </div>
-                {v.is_active ? (
-                  <button type="button" onClick={() => handleDeactivate(v.id)} className="mt-4 text-xs font-semibold text-[#DC2626] hover:underline">
-                    Deactivate Vehicle
-                  </button>
-                ) : (
-                  <span className="mt-4 inline-block text-xs font-medium text-slate-400">Inactive</span>
-                )}
-              </div>
+                <div className="mt-2 flex flex-wrap gap-2 border-t border-slate-100 pt-3"><Button small variant="quiet" disabled={busy} onClick={() => recolour(v)}>Change colour</Button><Button small variant="quiet" className="!text-rose-700" disabled={busy} onClick={() => remove(v)}>Remove vehicle</Button></div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </RideMateLayout>
+      {removed ? <p className="mt-5 text-sm text-slate-600">{removed} removed vehicle{removed > 1 ? 's are' : ' is'} not shown.</p> : null}
+    </>
   );
 }

@@ -1,104 +1,76 @@
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Phone, Share2, Star } from 'lucide-react';
+import { useCallback, useContext, useEffect, useState } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
+import { CarFront, Flag, MessageSquareText, Phone, Share2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import RideMateLayout from '../../components/ridemate/RideMateLayout';
-import RideChat from '../../components/ridemate/RideChat';
 import RidePaymentPanel from '../../components/ridemate/RidePaymentPanel';
 import RideReportForm from '../../components/ridemate/RideReportForm';
-import RideRouteMap from '../../components/ridemate/RideRouteMap';
+import RideReviewForm from '../../components/ridemate/RideReviewForm';
 import RideStatusBadge from '../../components/ridemate/RideStatusBadge';
+import RideTracking from '../../components/ridemate/RideTracking';
+import { Button, Card, Empty, Field, Notice, PageTitle, Person, RouteLine, Sheet, Skeleton, ask } from '../../components/ridemate/ui';
 import { AuthContext } from '../../context/AuthContext';
+import { formatRegistrationNumber } from '../../utils/rideOffer';
 import {
-  advanceRideBooking, cancelRideBooking, getRideBooking, getRideFlags, getRideLocation, getRideMessages, issueRideStartCode,
-  markRideMessagesRead, respondRideBooking, stopRideLocation, submitRideReview, subscribeToRideBooking, updateRideLocation, verifyRideStartCode,
+  advanceRideBooking, cancelRideBooking, getRideBooking, getRideFlags, getRideLocation, getRideTimeline, issueRideStartCode,
+  respondRideBooking, submitRideReview, subscribeToRideBooking, verifyRideStartCode,
 } from '../../services/rideBookingService';
-import { ACTIVE_BOOKING, formatRideTime, isLiveBooking } from '../../utils/rideFormat';
+import { ACTIVE_BOOKING, BOOKING_STATUS, VEHICLE_LABELS, formatClock, formatDay, formatRideTime } from '../../utils/rideFormat';
 
-const STALE_AFTER_SECONDS = 60;
+const WHAT_NEXT = {
+  passenger: {
+    REQUESTED: 'The driver has not answered yet. Your seat is not confirmed.', CONFIRMED: 'Your seat is confirmed. Agree on the exact meeting point in the chat.',
+    DRIVER_ARRIVED: 'The driver says they are at the pickup. Check the number plate, then tell them your start code.', IN_PROGRESS: 'You are on the way. Share your trip with someone you trust.',
+  },
+  driver: {
+    REQUESTED: 'This passenger wants a seat. Accept or decline.', CONFIRMED: 'Seat confirmed. Tap I have arrived when you are at the pickup.',
+    DRIVER_ARRIVED: 'Ask the passenger for the start code before you drive.', IN_PROGRESS: 'Drive safely. Tap below after the passenger has got off.',
+  },
+};
+const BY = { you: 'you', driver: 'the driver', passenger: 'the passenger', yatrasetu: 'YatraSetu' };
 
 export default function RideMateBookingPage() {
   const { bookingId } = useParams();
+  const justSent = useLocation().state?.justSent;
   const userId = useContext(AuthContext)?.user?.id;
   const [booking, setBooking] = useState(null);
   const [error, setError] = useState('');
   const [flags, setFlags] = useState({});
-  const [messages, setMessages] = useState([]);
+  const [timeline, setTimeline] = useState([]);
   const [position, setPosition] = useState(null);
+  const [connected, setConnected] = useState(true);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
-  const [startCode, setStartCode] = useState('');
+  const [code, setCode] = useState('');
   const [entered, setEntered] = useState('');
-  const [reason, setReason] = useState('');
-  const [closing, setClosing] = useState('');
-  const [rating, setRating] = useState(0);
-  const [comment, setComment] = useState('');
-  const [sharing, setSharing] = useState(false);
   const [reporting, setReporting] = useState(false);
-  const watchRef = useRef(null);
 
   const load = useCallback(async () => {
-    const { data, error: err } = await getRideBooking(bookingId);
+    const [{ data, error: err }, history] = await Promise.all([getRideBooking(bookingId), getRideTimeline(bookingId)]);
     if (data) { setBooking(data); setError(''); } else setError(err);
+    setTimeline(history?.data ?? []);
   }, [bookingId]);
-  const loadMessages = useCallback(async () => {
-    const { data } = await getRideMessages(bookingId);
-    setMessages(data);
-    if (data.some((m) => m.sender_id !== userId && !m.read_at)) markRideMessagesRead(bookingId);
-  }, [bookingId, userId]);
-
   const rideId = booking?.ride_id;
   const active = ACTIVE_BOOKING.includes(booking?.status);
   const driver = booking?.role === 'driver';
+  const loadPosition = useCallback(async () => { if (rideId) setPosition((await getRideLocation(rideId)).data); }, [rideId]);
 
-  const loadPosition = useCallback(async () => {
-    if (!rideId) return;
-    const { data } = await getRideLocation(rideId);
-    setPosition(data);
-  }, [rideId]);
-
-  useEffect(() => {
-    load();
-    loadMessages();
-    getRideFlags().then(setFlags);
-  }, [load, loadMessages]);
-
+  useEffect(() => { load(); getRideFlags().then(setFlags); }, [load]);
   useEffect(() => {
     if (!rideId || !userId) return undefined;
     loadPosition();
-    return subscribeToRideBooking({ bookingId, rideId, userId, onMessage: loadMessages, onLocation: loadPosition, onUpdate: load });
-  }, [bookingId, rideId, userId, load, loadMessages, loadPosition]);
-
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 10000);
-    return () => clearInterval(t);
-  }, []);
-
-  const stopSharing = useCallback(() => {
-    if (watchRef.current == null) return;
-    navigator.geolocation.clearWatch(watchRef.current);
-    watchRef.current = null;
-    setSharing(false);
-    if (rideId) stopRideLocation(rideId);
-  }, [rideId]);
-
-  // Never keep sharing after the ride ends or the page is closed.
-  useEffect(() => stopSharing, [stopSharing]);
-  useEffect(() => { if (booking && !active) stopSharing(); }, [booking, active, stopSharing]);
-
-  function startSharing() {
-    if (!navigator.geolocation) { toast.error('This device does not support location sharing.'); return; }
-    let last = 0;
-    setSharing(true);
-    watchRef.current = navigator.geolocation.watchPosition(async ({ coords }) => {
-      if (Date.now() - last < 10000) return;
-      last = Date.now();
-      const { error: err } = await updateRideLocation(rideId, coords);
-      if (err) { toast.error(err); stopSharing(); }
-    }, () => { toast.error('Location permission is needed to share your position.'); stopSharing(); }, { enableHighAccuracy: true, maximumAge: 5000 });
-  }
+    return subscribeToRideBooking({ bookingId, rideId, userId, onMessage: load, onLocation: loadPosition, onUpdate: load, onState: setConnected });
+  }, [bookingId, rideId, userId, load, loadPosition]);
+  useEffect(() => { // catch up after a lost connection, and ask by hand while it is down
+    const again = () => { load(); loadPosition(); };
+    const seen = () => { if (document.visibilityState === 'visible') again(); };
+    const t = setInterval(() => { setNow(Date.now()); if (!connected) again(); }, 15000);
+    document.addEventListener('visibilitychange', seen);
+    window.addEventListener('online', again);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', seen); window.removeEventListener('online', again); };
+  }, [connected, load, loadPosition]);
 
   async function run(action, success) {
+    if (busy) return null;
     setBusy(true);
     const { data, error: err } = await action();
     setBusy(false);
@@ -107,12 +79,10 @@ export default function RideMateBookingPage() {
     load();
     return data;
   }
-
   async function getCode() {
     const data = await run(() => issueRideStartCode(bookingId));
-    if (data) setStartCode(data.code);
+    if (data) setCode(data.code);
   }
-
   async function checkCode(e) {
     e.preventDefault();
     const data = await run(() => verifyRideStartCode(bookingId, entered));
@@ -121,7 +91,13 @@ export default function RideMateBookingPage() {
     if (data.verified) toast.success('Code matched. Ride started.');
     else toast.error(data.message);
   }
-
+  async function cancel() {
+    const reason = await ask({ title: 'Cancel this booking?', text: `${booking.other?.name ?? 'The other person'} is told at once and sees your reason.`, input: { label: 'Why are you cancelling?', min: 3 }, confirm: 'Cancel booking', cancel: 'Keep it', danger: true });
+    if (reason) run(() => cancelRideBooking(bookingId, reason), 'Booking cancelled');
+  }
+  async function decline() {
+    if (await ask({ title: 'Decline this passenger?', text: 'They are told that the seat is not available.', confirm: 'Decline', danger: true })) run(() => respondRideBooking(bookingId, false), 'Request declined');
+  }
   async function shareTrip() {
     const text = `I am travelling with YatraSetu RideMate. ${booking.pickup_name} to ${booking.drop_name}, ${formatRideTime(booking.departure_at)}. Vehicle: ${booking.vehicle}, ${booking.registration}. ${driver ? 'Passenger' : 'Driver'}: ${booking.other?.name}. Booking ${booking.booking_reference}.`;
     try {
@@ -130,154 +106,84 @@ export default function RideMateBookingPage() {
     } catch { /* the person closed the share sheet */ }
   }
 
-  if (!booking) {
-    return (
-      <RideMateLayout>
-        {error ? (
-          <div className="card-surface mx-auto max-w-xl p-8 text-center">
-            <h1 className="text-xl font-bold text-ink">Booking unavailable</h1>
-            <p className="mt-2 text-sm text-slate-600">{error}</p>
-            <Link to="/customer/ridemate/rides" className="btn-primary mt-5">My Rides</Link>
-          </div>
-        ) : <div className="skeleton h-64 rounded-3xl" />}
-      </RideMateLayout>
-    );
-  }
+  const back = { to: `/customer/ridemate/rides${driver ? '?tab=requests' : ''}`, label: 'My rides' };
+  if (!booking) return error ? <Empty icon={CarFront} title="Booking unavailable" text={error} action={<><Button to="/customer/ridemate/rides">My rides</Button><Button variant="secondary" onClick={load}>Try again</Button></>} /> : <Skeleton n={3} className="h-40" />;
 
-  const age = position ? Math.max(0, Math.round((now - new Date(position.updated_at).getTime()) / 1000)) : null;
-  const live = age != null && age <= STALE_AFTER_SECONDS;
-  const cancellable = ['REQUESTED', 'CONFIRMED', 'DRIVER_ARRIVED'].includes(booking.status);
-  const noShowFrom = booking.arrived_at
-    ? Math.max(new Date(booking.arrived_at).getTime(), new Date(booking.departure_at).getTime()) + (booking.waiting_time_minutes ?? 0) * 60000 : Infinity;
-
+  const { status } = booking;
+  const noShowFrom = booking.arrived_at ? Math.max(new Date(booking.arrived_at).getTime(), new Date(booking.departure_at).getTime()) + (booking.waiting_time_minutes ?? 0) * 60000 : Infinity;
+  const next = WHAT_NEXT[booking.role]?.[status];
   return (
-    <RideMateLayout>
-      <Link to="/customer/ridemate/rides" className="text-sm font-bold text-ink hover:underline">&larr; My Rides</Link>
-      <div className="mt-4 grid gap-6 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-7">
-          <section className="card-surface p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-sm text-slate-600">{booking.booking_reference}</span>
-              <RideStatusBadge status={booking.status} />
-            </div>
-            <h1 className="mt-3 text-xl font-bold text-ink">{booking.pickup_name} &rarr; {booking.drop_name}</h1>
-            <p className="mt-1 text-sm text-slate-600">{formatRideTime(booking.departure_at)} &middot; {booking.seats} seat{booking.seats > 1 ? 's' : ''}</p>
-            <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-              <div><dt className="text-slate-600">{driver ? 'Passenger' : 'Driver'}</dt><dd className="font-bold text-ink">{booking.other?.name}{booking.other?.rating ? ` · ${booking.other.rating} ★ (${booking.other.review_count})` : ''}</dd></div>
-              <div><dt className="text-slate-600">Vehicle</dt><dd className="font-bold text-ink">{booking.vehicle}</dd><dd className="font-mono text-ink">{booking.registration}</dd></div>
+    <>
+      <PageTitle back={back} title={`${formatDay(booking.departure_at)}, ${formatClock(booking.departure_at)}`} text={`Booking ${booking.booking_reference}`} action={<RideStatusBadge status={status} />} />
+      {justSent && ['REQUESTED', 'CONFIRMED'].includes(status) ? <Notice className="mb-5" tone={status === 'CONFIRMED' ? 'green' : 'blue'} role="status" title={status === 'CONFIRMED' ? 'Your seat is confirmed' : 'Your request was sent'}>{status === 'CONFIRMED' ? 'You will find it under My rides.' : 'It is not a confirmed seat yet. We tell you here when the driver answers.'}</Notice> : null}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-5">
+          <Card>
+            {next ? <p className="mb-4 font-semibold text-ink">{next}</p> : null}
+            {booking.status_reason ? <Notice className="mb-4" title="Reason">{booking.status_reason}</Notice> : null}
+
+            {driver && status === 'REQUESTED' ? <div className="flex gap-3"><Button className="flex-1" busy={busy} onClick={() => run(() => respondRideBooking(bookingId, true), 'Passenger accepted')}>Accept</Button><Button variant="secondary" className="flex-1" disabled={busy} onClick={decline}>Decline</Button></div> : null}
+            {driver && status === 'CONFIRMED' ? <Button className="w-full" busy={busy} onClick={() => run(() => advanceRideBooking(bookingId, 'DRIVER_ARRIVED'), 'Passenger told')}>I have arrived</Button> : null}
+            {driver && status === 'DRIVER_ARRIVED' ? (
+              <form onSubmit={checkCode} className="space-y-3">
+                <Field label="6-digit start code"><input value={entered} onChange={(e) => setEntered(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="off" enterKeyHint="go" className="rm-input text-center !text-2xl font-bold tracking-[0.4em]" /></Field>
+                <Button type="submit" className="w-full" busy={busy} disabled={entered.length !== 6}>Start ride</Button>
+                {now >= noShowFrom ? <Button variant="secondary" className="w-full" disabled={busy} onClick={async () => { if (await ask({ title: 'Mark as not present?', text: 'Use this only when you waited the full time and the passenger did not come. They can report a wrong mark.', confirm: 'Passenger did not come', danger: true })) run(() => advanceRideBooking(bookingId, 'NO_SHOW'), 'Marked as no-show'); }}>Passenger did not come</Button>
+                  : <p className="text-sm text-slate-600">If the passenger does not come, you can say so from {formatClock(noShowFrom)}.</p>}
+              </form>
+            ) : null}
+            {driver && status === 'IN_PROGRESS' ? <Button className="w-full" busy={busy} onClick={async () => { if (await ask({ title: 'Has the passenger got off?', text: 'This ends the ride. It cannot be undone.', confirm: 'Yes, complete the ride', cancel: 'Not yet' })) run(() => advanceRideBooking(bookingId, 'COMPLETED'), 'Ride completed'); }}>Complete ride</Button> : null}
+
+            {!driver && ['CONFIRMED', 'DRIVER_ARRIVED'].includes(status) ? (
+              <div className="rounded-2xl bg-slate-50 p-4 text-center">
+                {code ? <><p className="text-sm text-slate-700">Your start code</p><p className="font-display text-4xl font-bold tabular-nums tracking-[0.2em] text-ink">{code}</p><p className="mt-1 text-sm text-slate-600">Valid for 30 minutes. Say it to the driver only after you check the number plate.</p></>
+                  : <p className="text-sm text-slate-700">The driver needs your start code to begin. You can get it from 2 hours before departure.</p>}
+                <Button variant={code ? 'secondary' : 'dark'} busy={busy} onClick={getCode} className="mt-3">{code ? 'Get a new code' : 'Show start code'}</Button>
+              </div>
+            ) : null}
+
+            {active || flags.chat_enabled ? (
+              <div className="mt-4 grid grid-cols-2 gap-3 first:mt-0">
+                <Button variant="secondary" icon={MessageSquareText} to={`/customer/ridemate/messages?with=${bookingId}`} className="!px-3">Chat{booking.unread ? <span className="rounded-full bg-action-700 px-1.5 text-xs text-white">{booking.unread}<span className="sr-only"> new</span></span> : null}</Button>
+                <Button variant="secondary" icon={Share2} onClick={shareTrip} className="!px-3">Share trip</Button>
+              </div>
+            ) : null}
+          </Card>
+
+          <Card title={driver ? 'Passenger' : 'Driver'}>
+            <Person person={booking.other} />
+            {booking.note ? <blockquote className="mt-3 rounded-2xl bg-slate-50 p-3.5 text-sm text-slate-700">{booking.note}</blockquote> : null}
+            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-sm">
+              <div><dt className="text-slate-600">{VEHICLE_LABELS[booking.vehicle_type] ?? 'Vehicle'}</dt><dd className="font-semibold text-ink">{booking.vehicle}</dd></div>
+              <div><dt className="text-slate-600">Number plate</dt><dd className="font-bold tracking-wide text-ink">{formatRegistrationNumber(booking.registration)}</dd></div>
             </dl>
-            {booking.note ? <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">Note: {booking.note}</p> : null}
-            {booking.status_reason ? <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">Reason: {booking.status_reason}</p> : null}
-
-            {driver && booking.status === 'REQUESTED' ? (
-              <div className="mt-5 flex gap-3">
-                <button type="button" disabled={busy} onClick={() => run(() => respondRideBooking(bookingId, true), 'Passenger accepted')} className="btn-primary flex-1 justify-center">Accept</button>
-                <button type="button" disabled={busy} onClick={() => run(() => respondRideBooking(bookingId, false), 'Request declined')} className="btn-secondary flex-1 justify-center">Decline</button>
-              </div>
-            ) : null}
-            {driver && booking.status === 'CONFIRMED' ? (
-              <button type="button" disabled={busy} onClick={() => run(() => advanceRideBooking(bookingId, 'DRIVER_ARRIVED'), 'Passenger told')} className="btn-primary mt-5 w-full justify-center">I have arrived</button>
-            ) : null}
-            {driver && booking.status === 'DRIVER_ARRIVED' ? (
-              <form onSubmit={checkCode} className="mt-5 space-y-3">
-                <label className="block text-sm font-semibold text-ink">
-                  Ask the passenger for the 6-digit start code
-                  <input value={entered} onChange={(e) => setEntered(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="off" className="field-input mt-1 font-mono text-lg tracking-widest" />
-                </label>
-                <button type="submit" disabled={busy || entered.length !== 6} className="btn-primary w-full justify-center">Start ride</button>
-                {now >= noShowFrom ? <button type="button" disabled={busy} onClick={() => run(() => advanceRideBooking(bookingId, 'NO_SHOW'), 'Marked as no-show')} className="btn-secondary w-full justify-center">Passenger did not come</button> : null}
-              </form>
-            ) : null}
-            {driver && booking.status === 'IN_PROGRESS' ? (
-              <button type="button" disabled={busy} onClick={() => run(() => advanceRideBooking(bookingId, 'COMPLETED'), 'Ride completed')} className="btn-primary mt-5 w-full justify-center">Passenger dropped safely</button>
-            ) : null}
-
-            {!driver && ['CONFIRMED', 'DRIVER_ARRIVED'].includes(booking.status) ? (
-              <div className="mt-5 rounded-2xl bg-slate-50 p-4 text-center">
-                {startCode ? (
-                  <>
-                    <p className="text-sm text-slate-700">Your start code</p>
-                    <p className="font-mono text-3xl font-bold tracking-[0.3em] text-ink">{startCode}</p>
-                    <p className="mt-1 text-xs text-slate-600">Valid for 30 minutes. Tell it to the driver only after you check the number plate.</p>
-                  </>
-                ) : <p className="text-sm text-slate-700">You need a start code when the driver arrives. It is available from 2 hours before departure.</p>}
-                <button type="button" disabled={busy} onClick={getCode} className="btn-secondary mt-3">{startCode ? 'Get a new code' : 'Show start code'}</button>
-              </div>
-            ) : null}
-
-            {cancellable ? (closing ? (
-              <form onSubmit={(e) => { e.preventDefault(); run(() => cancelRideBooking(bookingId, reason), 'Booking cancelled'); setClosing(''); }} className="mt-5 space-y-3 rounded-2xl border border-rose-200 p-4">
-                <label className="block text-sm font-semibold text-ink">Why are you cancelling?
-                  <input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className="field-input mt-1" />
-                </label>
-                <div className="flex gap-3">
-                  <button type="submit" disabled={busy || reason.trim().length < 3} className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">Cancel booking</button>
-                  <button type="button" onClick={() => setClosing('')} className="btn-secondary">Keep it</button>
-                </div>
-              </form>
-            ) : <button type="button" onClick={() => setClosing('cancel')} className="mt-5 text-sm font-bold text-rose-700 hover:underline">Cancel this booking</button>) : null}
-          </section>
+          </Card>
 
           <RidePaymentPanel booking={booking} onPaid={load} />
-
-          {booking.status === 'COMPLETED' ? (
-            <section className="card-surface p-5">
-              <h2 className="text-base font-bold text-ink">Rate {booking.other?.name}</h2>
-              {booking.reviewed ? <p className="mt-2 text-sm text-slate-600">Thank you. Reviews appear when both people have rated, or after 7 days.</p> : (
-                <form onSubmit={(e) => { e.preventDefault(); run(() => submitRideReview(bookingId, rating, comment), 'Review saved'); }} className="mt-3 space-y-3">
-                  <div className="flex gap-1" role="radiogroup" aria-label="Rating">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} onClick={() => setRating(n)} className="p-1">
-                        <Star className={`h-7 w-7 ${n <= rating ? 'fill-amber-400 text-amber-500' : 'text-slate-400'}`} />
-                      </button>
-                    ))}
-                  </div>
-                  <textarea aria-label="Comment" rows={2} maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Anything to add? (optional)" className="field-input" />
-                  <button type="submit" disabled={busy || !rating} className="btn-primary">Save review</button>
-                </form>
-              )}
-            </section>
-          ) : null}
-
-          {flags.chat_enabled || messages.length ? (
-            <RideChat bookingId={bookingId} messages={messages} userId={userId} enabled={Boolean(flags.chat_enabled) && isLiveBooking(booking.status)} onSent={loadMessages} />
-          ) : null}
+          {status === 'COMPLETED' ? <RideReviewForm booking={booking} busy={busy} onSave={(rating, comment) => run(() => submitRideReview(bookingId, rating, comment), 'Review saved')} /> : null}
         </div>
 
-        <div className="space-y-6 lg:col-span-5">
-          {active ? (
-            <RideRouteMap
-              pickup={{ latitude: booking.pickup_lat, longitude: booking.pickup_lon, displayName: booking.pickup_name }}
-              destination={{ latitude: booking.drop_lat, longitude: booking.drop_lon, displayName: booking.drop_name }}
-              vehiclePosition={position ? { latitude: position.lat, longitude: position.lon } : null}
-            />
-          ) : null}
-          {active && flags.live_location_enabled ? (
-            <section className="card-surface p-5">
-              <h2 className="text-base font-bold text-ink">Vehicle location</h2>
-              <p role="status" className={`mt-1 text-sm font-semibold ${live ? 'text-emerald-800' : 'text-slate-700'}`}>
-                {position ? (live ? `Live · updated ${age} s ago` : `Not live · last seen ${formatRideTime(position.updated_at)}`) : 'The driver is not sharing a location.'}
-              </p>
-              {driver ? (
-                <>
-                  <button type="button" onClick={sharing ? stopSharing : startSharing} className="btn-secondary mt-3">{sharing ? 'Stop sharing' : 'Share my location'}</button>
-                  <p className="mt-2 text-xs text-slate-600">Only confirmed passengers on this ride can see it. Keep this page open: sharing stops when you close it or lock the phone.</p>
-                </>
-              ) : null}
-            </section>
-          ) : null}
-          <section className="card-surface p-5">
-            <h2 className="text-base font-bold text-ink">Safety</h2>
-            <div className="mt-3 flex flex-wrap gap-3">
-              <a href="tel:112" className="inline-flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-bold text-white"><Phone className="h-4 w-4" /> Call 112</a>
-              <button type="button" onClick={shareTrip} className="btn-secondary"><Share2 className="h-4 w-4" /> Share trip</button>
+        <div className="space-y-5 lg:col-span-7">
+          {active ? <RideTracking booking={booking} position={position} enabled={Boolean(flags.live_location_enabled)} connected={connected} /> : null}
+          <Card title="Trip">
+            <RouteLine from={booking.pickup_name} to={booking.drop_name} fromTime={formatClock(booking.departure_at)} toTime={formatClock(booking.estimated_arrival_at)} fromNote="Ride leaves its start at this time" />
+            <p className="mt-4 text-sm text-slate-700">{booking.seats} seat{booking.seats > 1 ? 's' : ''}. The driver waits up to {booking.waiting_time_minutes ?? 0} minutes at the pickup.</p>
+            {timeline.length ? (
+              <ol aria-label="What happened" className="mt-4 space-y-2 border-t border-slate-200 pt-4 text-sm">
+                {timeline.map((t) => <li key={`${t.status}${t.at}`} className="flex justify-between gap-4"><span><strong className="font-semibold text-ink">{BOOKING_STATUS[t.status]?.label ?? t.status}</strong> <span className="text-slate-600">by {BY[t.by] ?? 'YatraSetu'}</span></span><span className="shrink-0 text-slate-600">{formatDay(t.at)}, {formatClock(t.at)}</span></li>)}
+              </ol>
+            ) : null}
+          </Card>
+          <Card title="Safety" text="In danger, call 112 first. YatraSetu does not run an emergency service.">
+            <div className="flex flex-wrap gap-3">
+              <Button href="tel:112" variant="danger" icon={Phone}>Call 112</Button>
+              <Button variant="secondary" icon={Flag} onClick={() => setReporting(true)}>Report a problem</Button>
+              {['REQUESTED', 'CONFIRMED', 'DRIVER_ARRIVED'].includes(status) ? <Button variant="quiet" className="!text-rose-700" onClick={cancel}>Cancel this booking</Button> : null}
             </div>
-            <p className="mt-2 text-xs text-slate-600">In danger, call 112 first. YatraSetu does not run an emergency service.</p>
-            {reporting ? <div className="mt-4"><RideReportForm bookingId={bookingId} canBlock onDone={load} /></div>
-              : <button type="button" onClick={() => setReporting(true)} className="mt-3 text-sm font-bold text-rose-700 hover:underline">Report a problem</button>}
-          </section>
+          </Card>
         </div>
       </div>
-    </RideMateLayout>
+      <Sheet open={reporting} title="Report a problem" onClose={() => setReporting(false)}><RideReportForm bookingId={bookingId} canBlock onDone={load} /></Sheet>
+    </>
   );
 }

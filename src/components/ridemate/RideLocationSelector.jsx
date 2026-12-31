@@ -1,10 +1,12 @@
-import { useContext, useState } from 'react';
+import { Suspense, lazy, useContext, useState } from 'react';
 import { LocateFixed, Map, RotateCw } from 'lucide-react';
 import RideLocationAutocomplete from './RideLocationAutocomplete';
-import RideMapPicker from './RideMapPicker';
-import RideSavedPlaces from './RideSavedPlaces';
+import { SavePlaceButton, useSavedPlaces } from './RideSavedPlaces';
 import { AuthContext } from '../../context/AuthContext';
 import { reverseGeocodeLocation } from '../../services/geoapifyService';
+
+// The map library is large: load it only when a map is opened.
+const RideMapPicker = lazy(() => import('./RideMapPicker'));
 
 function getGpsErrorMessage(code) {
   if (code === 1) return 'Location permission denied. Please allow location access or search manually.';
@@ -18,9 +20,10 @@ export default function RideLocationSelector({
   onChange,
   placeholder,
   ariaLabel,
-  iconColor = '#FF6B2C',
+  kind = 'pickup',
 }) {
   const signedIn = Boolean(useContext(AuthContext)?.user);
+  const places = useSavedPlaces(signedIn);
   const [mapOpen, setMapOpen] = useState(false);
   const [gpsError, setGpsError] = useState('');
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -55,51 +58,20 @@ export default function RideLocationSelector({
     requestPosition(true);
   }
 
+  const quick = 'inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-1.5 text-sm font-semibold text-ink hover:text-action-700 disabled:opacity-50';
   return (
-    <div className="space-y-1.5">
-      <RideLocationAutocomplete
-        value={value}
-        onSelect={onChange}
-        onClear={() => onChange(null)}
-        placeholder={placeholder}
-        ariaLabel={ariaLabel}
-        iconColor={iconColor}
-      />
-      <div className="flex flex-wrap items-center gap-3 px-1 text-xs">
-        <button
-          type="button"
-          onClick={handleUseGps}
-          disabled={gpsLoading}
-          className="inline-flex items-center gap-1 font-semibold text-ink hover:text-action-700 disabled:opacity-50"
-        >
-          <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
-          {gpsLoading ? 'Locating...' : 'Use current location'}
-        </button>
-        <button
-          type="button"
-          onClick={() => setMapOpen(true)}
-          className="inline-flex items-center gap-1 font-semibold text-ink hover:text-action-700"
-        >
-          <Map className="h-3.5 w-3.5" aria-hidden="true" />
-          Choose on map
-        </button>
-        <RideSavedPlaces value={value} onPick={onChange} signedIn={signedIn} />
-        {gpsError ? (
-          <span className="inline-flex items-center gap-1.5 text-red-600">
-            {gpsError}
-            <button type="button" onClick={handleUseGps} className="inline-flex items-center gap-0.5 font-semibold underline">
-              <RotateCw className="h-3 w-3" /> Retry Location
-            </button>
-          </span>
-        ) : null}
+    <div>
+      <RideLocationAutocomplete value={value} onSelect={onChange} onClear={() => onChange(null)} placeholder={placeholder} ariaLabel={ariaLabel} kind={kind} places={places ?? []} />
+      <div className="flex flex-wrap items-center gap-x-3">
+        <button type="button" onClick={handleUseGps} disabled={gpsLoading} className={quick}><LocateFixed className="h-4 w-4" aria-hidden="true" />{gpsLoading ? 'Locating…' : 'Use current location'}</button>
+        <button type="button" onClick={() => setMapOpen(true)} className={quick}><Map className="h-4 w-4" aria-hidden="true" />Choose on map</button>
+        <SavePlaceButton value={value} places={places} className={quick} />
       </div>
-
+      {gpsError ? <p role="alert" className="flex flex-wrap items-center gap-x-2 text-sm text-rose-700">{gpsError}<button type="button" onClick={handleUseGps} className={quick}><RotateCw className="h-4 w-4" aria-hidden="true" />Retry Location</button></p> : null}
       {mapOpen ? (
-        <RideMapPicker
-          initialLocation={value}
-          onCancel={() => setMapOpen(false)}
-          onConfirm={(loc) => { onChange(loc); setMapOpen(false); }}
-        />
+        <Suspense fallback={null}>
+          <RideMapPicker initialLocation={value} onCancel={() => setMapOpen(false)} onConfirm={(loc) => { onChange(loc); setMapOpen(false); }} />
+        </Suspense>
       ) : null}
     </div>
   );

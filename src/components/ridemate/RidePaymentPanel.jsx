@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { checkRidePayment, getRideBookingPayment, payRideShare, rupees } from '../../services/ridePaymentService';
+import { Button, Card, Notice } from './ui';
 
 const PASSENGER = {
   paid: 'Paid. You can now get your start code.',
@@ -60,20 +61,16 @@ export default function RidePaymentPanel({ booking, onPaid }) {
   }
 
   return (
-    <section className="card-surface p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-base font-bold text-ink">Petrol and toll share</h2>
-        <strong className="text-lg text-ink">{rupees(payment.amount_paise)}</strong>
-      </div>
-      <p className="mt-2 text-sm text-slate-700">{text}</p>
-      {payment.payout_utr ? <p className="mt-1 text-sm text-slate-700">UTR <span className="font-mono">{payment.payout_utr}</span></p> : null}
-      {notice ? <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{notice}</p> : null}
+    <Card title="Petrol and toll share" action={<strong className="font-display text-xl text-ink">{rupees(payment.amount_paise)}</strong>}>
+      <p className="text-sm text-slate-700">{text}</p>
+      {payment.payout_utr ? <p className="mt-1 text-sm text-slate-700">UTR <strong className="text-ink">{payment.payout_utr}</strong></p> : null}
+      {notice ? <Notice tone="amber" role="status" className="mt-3">{notice}</Notice> : null}
       {canPay || canCheck ? (
         <div className="mt-4 flex flex-wrap gap-3">
-          {canPay ? <button type="button" disabled={busy} onClick={pay} className="btn-primary">{busy ? 'Please wait…' : `Pay ${rupees(payment.amount_paise)} with Razorpay`}</button> : null}
-          {canCheck ? <button type="button" disabled={busy} onClick={check} className="btn-secondary">Check payment status</button> : null}
+          {canPay ? <Button busy={busy} onClick={pay}>{busy ? 'Please wait…' : `Pay ${rupees(payment.amount_paise)} with Razorpay`}</Button> : null}
+          {canCheck ? <Button variant="secondary" disabled={busy} onClick={check}>Check payment status</Button> : null}
         </div>
       ) : null}
-    </section>
+    </Card>
   );
 }
