@@ -376,3 +376,8 @@
 @media (prefers-reduced-motion: reduce) {
   .rail-train-marker, .rail-stop { transition: none !important; }
 }
+
+/* Netlify's free plan adds a badge in the bottom-right corner. On small screens keep our buttons clear of it. */
+@media (max-width: 1023px) {
+  body:has(#nl-badge-frame), body:has(#nl-badge-frame) .badge-room { padding-bottom: 64px; }
+}

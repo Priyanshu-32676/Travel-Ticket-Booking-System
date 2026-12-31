@@ -1,19 +1,10 @@
 import { useEffect, useState } from 'react';
 import { MapContainer, Marker, Polyline, useMap } from 'react-leaflet';
-import L from 'leaflet';
 import { Maximize2, Minimize2, RotateCw, Crosshair } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import RideMapTiles from './RideMapTiles';
+import { createPinIcon } from '../../utils/mapPin';
 import { fetchRoadRoute } from '../../services/geoapifyService';
-
-function createPinIcon(color) {
-  return L.divIcon({
-    className: '',
-    html: `<span style="display:block;width:16px;height:16px;border-radius:9999px;background:${color};border:3px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.35);"></span>`,
-    iconSize: [16, 16],
-    iconAnchor: [8, 8],
-  });
-}
 
 const pickupIcon = createPinIcon('#FF6B2C');
 const destinationIcon = createPinIcon('#12B76A');
@@ -148,7 +139,7 @@ export default function RideRouteMap({ pickup, destination, stops = [], onRouteL
   ];
 
   return (
-    <div className={expanded ? 'fixed inset-0 z-50 flex flex-col bg-white' : 'overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm'}>
+    <div className={expanded ? 'badge-room fixed inset-0 z-50 flex flex-col bg-white' : 'overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm'}>
       <div className={expanded ? 'relative flex-1' : 'relative h-64 w-full sm:h-72'}>
         <MapContainer center={center} zoom={11} className="h-full w-full">
           <RideMapTiles />

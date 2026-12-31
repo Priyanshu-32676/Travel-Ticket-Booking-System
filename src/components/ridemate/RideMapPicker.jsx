@@ -3,7 +3,10 @@ import { MapContainer, Marker, useMapEvents } from 'react-leaflet';
 import { LocateFixed, X } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import RideMapTiles from './RideMapTiles';
+import { createPinIcon } from '../../utils/mapPin';
 import { reverseGeocodeLocation } from '../../services/geoapifyService';
+
+const pin = createPinIcon('#C2410C', 26);
 
 function MapClickHandler({ onPickCoords }) {
   useMapEvents({
@@ -53,7 +56,7 @@ export default function RideMapPicker({ initialLocation, onConfirm, onCancel }) 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-0 sm:p-4">
-      <div className="flex h-full w-full flex-col overflow-hidden bg-white sm:h-[85vh] sm:max-w-3xl sm:rounded-3xl">
+      <div className="badge-room flex h-full w-full flex-col overflow-hidden bg-white sm:h-[85vh] sm:max-w-3xl sm:rounded-3xl">
         <div className="flex items-center justify-between border-b px-5 py-3.5">
           <h2 className="text-base font-bold text-[#101828]">Choose Location on Map</h2>
           <button type="button" onClick={onCancel} aria-label="Close map" className="rounded-lg p-1 text-[#667085] hover:bg-slate-100">
@@ -67,6 +70,8 @@ export default function RideMapPicker({ initialLocation, onConfirm, onCancel }) 
             <MapClickHandler onPickCoords={resolveCoords} />
             <Marker
               position={coords}
+              icon={pin}
+              title="Chosen place"
               draggable
               eventHandlers={{
                 dragend(e) {

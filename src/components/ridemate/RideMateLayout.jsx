@@ -96,7 +96,7 @@ export default function RideMateLayout({ children, previewMode = false }) {
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-slate-200 bg-white py-2 md:hidden" aria-label="Mobile RideMate navigation">
+      <nav className="badge-room fixed bottom-0 left-0 right-0 z-40 flex border-t border-slate-200 bg-white py-2 md:hidden" aria-label="Mobile RideMate navigation">
         {bottomItems.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.to;
