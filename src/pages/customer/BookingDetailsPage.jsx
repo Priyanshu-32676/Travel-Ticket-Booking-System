@@ -121,7 +121,6 @@ export default function BookingDetailsPage() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelRemarks, setCancelRemarks] = useState('');
   const [cancelling, setCancelling] = useState(false);
-  const [refundUpiInput, setRefundUpiInput] = useState('');
   const [savingRefundUpi, setSavingRefundUpi] = useState(false);
 
   async function fetchDetails() {
@@ -133,7 +132,6 @@ export default function BookingDetailsPage() {
       setBooking(null);
     } else {
       setBooking(result.data);
-      setRefundUpiInput(result.data?.refund?.refundUpiId || '');
     }
     setLoading(false);
   }
@@ -174,7 +172,7 @@ export default function BookingDetailsPage() {
     setSavingRefundUpi(true);
     const { error: upiError } = await submitRefundUpi(
       id,
-      useOriginalMethod ? null : refundUpiInput
+      null
     );
     setSavingRefundUpi(false);
     if (upiError) {
@@ -241,6 +239,7 @@ export default function BookingDetailsPage() {
           <span>Back to My bookings</span>
         </Link>
         <h1 className="mt-2 text-3xl font-bold text-ink">Booking details</h1>
+        <Link className="btn-secondary mt-3 inline-flex" to={`/customer/refunds?booking=${id}`}>Request refund or payment review</Link>
       </div>
 
       {loading ? <LoadingState label="Loading booking details..." /> : null}
@@ -624,29 +623,8 @@ export default function BookingDetailsPage() {
                   <p className="text-sm text-slate-700">Your refund will be sent to the original Razorpay payment method.</p>
                 ) : (
                   <div className="space-y-3 border-t border-slate-200 pt-4">
-                    <div className="max-w-md">
-                      <label htmlFor="refund-upi" className="field-label">
-                        Your UPI ID for refund
-                      </label>
-                      <input
-                        id="refund-upi"
-                        type="text"
-                        value={refundUpiInput}
-                        disabled={savingRefundUpi}
-                        onChange={(e) => setRefundUpiInput(e.target.value)}
-                        placeholder="yourname@bank"
-                        className="field-input"
-                      />
-                    </div>
+                    <p>Use the original payment method. Alternative destinations require authorization through Refund history.</p>
                     <div className="flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        disabled={savingRefundUpi || !refundUpiInput.trim()}
-                        onClick={() => handleSaveRefundUpi(false)}
-                        className="btn-primary"
-                      >
-                        {savingRefundUpi ? 'Saving...' : 'Save refund UPI'}
-                      </button>
                       <button
                         type="button"
                         disabled={savingRefundUpi}

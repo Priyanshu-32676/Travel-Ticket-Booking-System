@@ -17,11 +17,11 @@ import {
 import {
   completeRefund,
   getRefundProofSignedUrl,
-  initiateRefund,
   lockRefundDestination,
   uploadRefundProof,
 } from '../../services/refundService';
 import { CANCELLABLE_BOOKING_STATUSES } from '../../services/bookingService';
+import { refundCaseAction } from '../../services/refundCaseService';
 import {
   formatCurrency,
   formatDate,
@@ -50,6 +50,7 @@ export default function AdminBookingDetailPage() {
     )
   );
   const [proofFile, setProofFile] = useState(null);
+  const [legacyDestination, setLegacyDestination] = useState('');
 
   async function loadDetail() {
     setLoading(true);
@@ -65,6 +66,7 @@ export default function AdminBookingDetailPage() {
   }
 
   useEffect(() => {
+    setLegacyDestination('');
     loadDetail();
   }, [id]);
 
@@ -116,10 +118,12 @@ export default function AdminBookingDetailPage() {
       return;
     }
     setConfirmAction(null);
-    await runAction(
-      () => initiateRefund(booking.id, unavailableReason),
-      'Refund initiated.'
-    );
+    await runAction(async () => {
+      try {
+        await refundCaseAction('admin_request', { booking_id: booking.id, reason: 'booking_failed', detail: unavailableReason.trim() });
+        return { error: null };
+      } catch (error) { return { error: error.message }; }
+    }, 'Refund review requested. Open Refund Management to continue.');
     setUnavailableOpen(false);
     setUnavailableReason('');
   }
@@ -299,6 +303,12 @@ export default function AdminBookingDetailPage() {
                   {rf.refundUpiId || 'Original payment method'}
                 </span>
               </p>
+              {rf.refundUpiId && <button type="button" className="underline text-brand-800" onClick={async () => {
+                if (legacyDestination) { setLegacyDestination(''); return; }
+                try { const result = await refundCaseAction('legacy_destination', { booking_id: booking.id }); setLegacyDestination(result.upi); }
+                catch { toast.error('Restricted destination access is unavailable.'); }
+              }}>{legacyDestination ? 'Hide restricted destination' : 'View restricted destination'}</button>}
+              {legacyDestination && <p className="text-xs">{legacyDestination}</p>}
             </div>
 
             {!rf.lockedAt ? (
@@ -689,7 +699,7 @@ export default function AdminBookingDetailPage() {
                     onClick={() => setConfirmAction('initiate_refund')}
                     className="btn-primary w-full"
                   >
-                    Initiate full refund
+                    Request refund review
                   </button>
                 </div>
               ) : null}
@@ -764,9 +774,9 @@ export default function AdminBookingDetailPage() {
 
       <ConfirmDialog
         open={confirmAction === 'initiate_refund'}
-        title="Mark ticket unavailable & initiate refund?"
-        message={`Initiate a full refund for booking ${booking?.reference}?`}
-        confirmLabel="Initiate refund"
+        title="Request refund review?"
+        message={`Submit booking ${booking?.reference} for manual refund review?`}
+        confirmLabel="Request review"
         onConfirm={handleInitiateRefund}
         onCancel={() => setConfirmAction(null)}
         busy={busy}

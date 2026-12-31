@@ -7,6 +7,9 @@ import BookingDetailsPage from '../pages/customer/BookingDetailsPage';
 import * as adminService from '../services/adminService';
 import * as bookingService from '../services/bookingService';
 import * as refundService from '../services/refundService';
+import { refundCaseAction } from '../services/refundCaseService';
+
+vi.mock('../services/refundCaseService', () => ({ refundCaseAction: vi.fn() }));
 
 vi.mock('../services/bookingService', () => ({
   CANCELLABLE_BOOKING_STATUSES: ['request_submitted', 'under_review'],
@@ -66,7 +69,7 @@ describe('Refund workflow', () => {
     }
   });
 
-  it('shows refund processing state, timeline, and UPI submission on customer BookingDetailsPage', async () => {
+  it('shows refund progress and lets customers select the original method for legacy refunds', async () => {
     bookingService.getMyBookingDetails.mockResolvedValue({
       data: {
         id: 'bk-1',
@@ -115,14 +118,13 @@ describe('Refund workflow', () => {
     expect(screen.getByText('Payment verified')).toBeInTheDocument();
     expect(screen.getByText('Refunded')).toBeInTheDocument();
 
-    const upiInput = screen.getByLabelText('Your UPI ID for refund');
-    fireEvent.change(upiInput, { target: { value: 'asha@okaxis' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save refund UPI' }));
+    expect(screen.queryByLabelText('Your UPI ID for refund')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Use original payment method' }));
 
     await waitFor(() =>
       expect(refundService.submitRefundUpi).toHaveBeenCalledWith(
         'bk-1',
-        'asha@okaxis'
+        null
       )
     );
   });
@@ -207,7 +209,7 @@ describe('Refund workflow', () => {
       },
       error: null,
     });
-    refundService.initiateRefund.mockResolvedValue({ data: {}, error: null });
+    refundCaseAction.mockResolvedValue({});
 
     render(
       <MemoryRouter initialEntries={['/admin/bookings/bk-3']}>
@@ -228,17 +230,16 @@ describe('Refund workflow', () => {
       { target: { value: 'No Tatkal seats available' } }
     );
     fireEvent.click(
-      screen.getByRole('button', { name: 'Initiate full refund' })
+      screen.getByRole('button', { name: 'Request refund review' })
     );
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Initiate refund' })
+      await screen.findByRole('button', { name: 'Request review' })
     );
 
     await waitFor(() =>
-      expect(refundService.initiateRefund).toHaveBeenCalledWith(
-        'bk-3',
-        'No Tatkal seats available'
-      )
+      expect(refundCaseAction).toHaveBeenCalledWith('admin_request', {
+        booking_id: 'bk-3', reason: 'booking_failed', detail: 'No Tatkal seats available'
+      })
     );
   });
 });

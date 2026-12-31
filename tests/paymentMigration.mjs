@@ -51,7 +51,33 @@ if (!process.exitCode) {
   await query(`SELECT public.retry_payment_receipt('${lease.id}','${lease.lease_token}')`);
   await db.exec("UPDATE public.payment_receipts SET next_retry_at=now() WHERE generation_state='pending';");
   const retry = await query('SELECT id,lease_token FROM public.claim_payment_receipts(1)');
-  assert.equal((await query(`SELECT public.finish_payment_receipt('${retry.id}','${retry.lease_token}','test/receipt.pdf',100) AS done`)).done, true);
+  await assert.rejects(() => query(`SELECT public.finish_payment_receipt('${retry.id}','${retry.lease_token}','test/receipt.pdf',100)`));
+  await query(`SELECT public.retry_payment_receipt('${retry.id}','${retry.lease_token}')`);
+  await query("SELECT public.register_receipt_key('yst-test-key','test-public-key')");
+  const signed = await query('SELECT id,lease_token,receipt_number FROM public.claim_signed_documents(1)');
+  assert.ok(signed.lease_token);
+  assert.equal((await query(`SELECT public.stage_signed_document('${signed.id}','${signed.lease_token}',
+    '${'a'.repeat(64)}','test-signature','yst-test-key',now()) AS done`)).done,true);
+  const signedPath = 'signed/' + signed.id + '/' + signed.receipt_number + '.pdf';
+  assert.equal((await query(`SELECT public.finish_signed_document('${signed.id}','${signed.lease_token}','${signedPath}',100) AS done`)).done,true);
+  await assert.rejects(() => db.exec(`UPDATE public.signed_receipt_documents SET amount_paise=1 WHERE id='${signed.id}'`));
+  await assert.rejects(() => query(`SELECT public.manage_signed_document('${customer}','revoke','${signed.id}','test')`));
+  await db.exec(`UPDATE public.user_roles SET role='admin' WHERE user_id='${other}'`);
+  const reissue = await query(`SELECT public.manage_signed_document('${other}','reissue','${signed.id}','test reissue') AS result`);
+  assert.ok(reissue.result.id);
+  await assert.rejects(() => query(`SELECT public.manage_signed_document('${other}','reissue','${signed.id}','duplicate')`));
+  await query(`SELECT public.manage_signed_document('${other}','revoke','${signed.id}','test revocation')`);
+  const replacement = await query('SELECT id,lease_token,receipt_number FROM public.claim_signed_documents(1)');
+  assert.equal(replacement.id,reissue.result.id);
+  await query(`SELECT public.retry_signed_document('${replacement.id}','${replacement.lease_token}')`);
+  await db.exec(`UPDATE public.signed_receipt_documents SET next_retry_at=now() WHERE id='${replacement.id}'`);
+  const replacementRetry = await query('SELECT id,lease_token,receipt_number FROM public.claim_signed_documents(1)');
+  assert.equal(replacementRetry.id,replacement.id);
+  await query(`SELECT public.stage_signed_document('${replacementRetry.id}','${replacementRetry.lease_token}',
+    '${'b'.repeat(64)}','test-signature','yst-test-key',now())`);
+  assert.equal((await query(`SELECT public.finish_signed_document('${replacementRetry.id}','${replacementRetry.lease_token}',
+    'signed/${replacementRetry.id}/${replacementRetry.receipt_number}.pdf',100) AS done`)).done,true);
+  await db.exec(`UPDATE public.user_roles SET role='customer' WHERE user_id='${other}'`);
   await assert.rejects(() => db.exec("UPDATE public.payment_receipts SET snapshot='{}' WHERE generation_state='ready'"));
   await db.exec(`INSERT INTO public.refunds(booking_id,payment_id,customer_id,initiated_by,reason,amount_due,currency)
     VALUES ('${booking}','${first.result.payment_id}','${customer}','${customer}','Test authorized workflow',110,'INR');
@@ -78,6 +104,8 @@ if (!process.exitCode) {
   assert.equal((await query("SELECT count(*)::int AS n FROM public.payment_receipts")).n, 0);
   assert.equal((await query("SELECT count(*)::int AS n FROM public.razorpay_payment_attempts")).n, 0);
   await assert.rejects(() => query("SELECT public.claim_payment_receipts(1)"));
+  await assert.rejects(() => query("SELECT public.claim_signed_documents(1)"));
+  await assert.rejects(() => query("SELECT * FROM public.signed_receipt_documents"));
   await assert.rejects(() => query(`SELECT public.check_receipt_worker_secret('${secret}')`), /permission denied/);
   await db.exec(`RESET ROLE; SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub','${customer}',false);`);
   assert.equal((await query("SELECT count(*)::int AS n FROM public.payment_receipts")).n, 1);

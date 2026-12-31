@@ -119,7 +119,7 @@ export function sample() {
     rpc: {
       get_my_ride_profile: verification.profile, get_ride_eligibility: { passenger_eligible: true, college_verified: false, membership_status: 'active' },
       get_my_ride_verification: verification, start_ride_photo_code: { code: 'YS4821', expires_at: at(0.5) },
-      get_my_ride_vehicles: vehicles, get_my_ride_documents: documents, get_my_rides: rides, 
+      get_my_ride_vehicles: vehicles, get_my_ride_documents: documents, get_my_rides: rides,
       get_ride_for_edit: (a) => ({ id: a.p_ride_id, ride_reference: `RM-${a.p_ride_id.toUpperCase()}`, status: a.p_ride_id === 'a4' ? 'DRAFT' : 'PUBLISHED', vehicle_id: 'veh-1', pickup: { ...KLU, state: 'Andhra Pradesh' }, destination: { ...VJA, state: 'Andhra Pradesh' }, stops: [], departure_at: at(50), occupants: 1, seats: 2,
         waiting_minutes: 10, max_detour: 1000, luggage: 'medium', helmet: false, instant: false, ac: true, smoking: false, pets: false, notes: 'Two bags fit in the boot.', community_id: null, has_passengers: a.p_ride_id === 'a1' }),
       reopen_ride: { status: 'DRAFT' }, change_ride_draft: { status: 'DRAFT' }, configure_ride: {}, update_ride: { told: 1 }, publish_ride: { ride_reference: 'RM-A2' },

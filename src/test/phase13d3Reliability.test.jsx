@@ -9,6 +9,7 @@ vi.mock('../lib/supabase', () => ({
       getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'u-1' } }, error: null }),
     },
     from: vi.fn(),
+    rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
     functions: {
       invoke: vi.fn(),
     },

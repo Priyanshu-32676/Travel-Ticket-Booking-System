@@ -1,9 +1,10 @@
 import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   BarChart3,
   CreditCard,
+  RotateCcw,
   FileSpreadsheet,
   FileText,
   Inbox,
@@ -22,6 +23,7 @@ import { useAuth } from '../../hooks/useAuth';
 import logoImg from '../../assets/logo.png';
 import InactivityWarningBanner from '../common/InactivityWarningBanner';
 import { getAdminActionCounts } from '../../services/adminService';
+import { refundCaseAction } from '../../services/refundCaseService';
 
 function sidebarLinkClass({ isActive }) {
   return `flex items-center justify-between gap-2 min-h-[42px] rounded-lg px-3 py-2 text-[15px] font-medium transition-colors ${
@@ -33,6 +35,8 @@ function sidebarLinkClass({ isActive }) {
 
 export default function AdminSidebarLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [refundCount, setRefundCount] = useState(0);
+  const location = useLocation();
   const [counts, setCounts] = useState({
     newRequests: 0,
     paymentsToVerify: 0,
@@ -51,6 +55,12 @@ export default function AdminSidebarLayout() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    refundCaseAction('count').then(result => { if (active) setRefundCount(Number(result.pending) || 0); }).catch(() => {});
+    return () => { active = false; };
+  }, [location.pathname]);
 
   const adminName =
     user?.user_metadata?.full_name || user?.email || 'Administrator';
@@ -79,6 +89,7 @@ export default function AdminSidebarLayout() {
           label: 'Payment history',
           icon: CreditCard,
         },
+        { to: '/admin/refunds', label: 'Refund Management', icon: RotateCcw, count: refundCount },
         {
           to: '/admin/tickets',
           label: 'Tickets',

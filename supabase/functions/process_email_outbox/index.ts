@@ -176,7 +176,15 @@ Deno.serve(withCors(async (req) => {
       ? await adminClient.from('refunds').select('amount_due, refund_amount, currency, reason, created_at, refund_date, refund_utr, locked_at').eq('booking_id', ev.booking_id).limit(1).maybeSingle()
       : { data: null };
 
+    const { data: refundCase } = ev.event_type === 'REFUND_CASE_UPDATE'
+      ? await adminClient.from('refund_cases').select('id,status,customer_id,requested_paise,currency,reason,payment_id').eq('id', ev.event_reference).maybeSingle()
+      : { data: null };
+    const { data: refundPayment } = refundCase?.payment_id && refundCase.customer_id !== ev.recipient_user_id
+      ? await adminClient.from('payments').select('utr_number').eq('id', refundCase.payment_id).maybeSingle() : { data: null };
     const ctx: EmailContext = {
+      refundCase: refundCase ? { id: refundCase.id, status: refundCase.status, admin: refundCase.customer_id !== ev.recipient_user_id,
+        amount: Number(refundCase.requested_paise) / 100, currency: refundCase.currency, reason: refundCase.reason,
+        paymentReference: refundPayment?.utr_number } : null,
       eventType: ev.event_type,
       bookingId: ev.booking_id,
       customerName: profile?.full_name ?? null,
