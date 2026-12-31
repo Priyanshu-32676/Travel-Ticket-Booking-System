@@ -64,6 +64,7 @@ export default function RideMateHomePage() {
       <h1 className="rm-h1 mb-5">{name ? `Hello, ${name}` : 'Welcome to RideMate'}</h1>
       {error ? <div className="mb-5"><Failed message={error} onRetry={reload} /></div> : null}
       {profile?.membership_status === 'suspended' ? <Notice tone="red" className="mb-5" title="Your membership is suspended">{profile.suspension_reason || 'Please contact us.'}</Notice> : null}
+      {counts.unpaid ? <Notice tone="amber" className="mb-5" title={counts.unpaid === 1 ? 'One ride is not paid yet' : `${counts.unpaid} rides are not paid yet`} action={<Button small to={`${P}/payments`}>Open payments</Button>}>{counts.booking_paused ? 'You can book a paid seat again as soon as you have paid. Is an amount wrong? Question that booking on its page.' : 'Please pay your share, so that the driver gets the fuel cost back.'}</Notice> : null}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="min-w-0 space-y-6 lg:col-span-8">
           {live.length ? (

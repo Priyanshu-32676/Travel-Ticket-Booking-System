@@ -118,5 +118,7 @@ export async function reconcileRideOrder(orderId: string, mode: RideMode) {
   const mine = result.items.filter((p: { order_id: string }) => p.order_id === orderId);
   const captured = mine.find((p: { status: string }) => ['captured', 'refunded'].includes(p.status));
   if (captured) return await recordRidePayment(captured.id, orderId, mode);
+  // The passenger is told once that a try has failed. Trying again stays possible.
+  if (mine.length && mine.every((p: { status: string }) => p.status === 'failed')) await adminClient().rpc('note_ride_payment_failed', { p_order_id: orderId });
   return { status: mine.some((p: { status: string }) => p.status === 'authorized') ? 'pending' : 'unpaid' };
 }

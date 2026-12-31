@@ -208,3 +208,56 @@ test('nearby rides ask for the position once and can look in a wider circle', as
   await expect(near.getByRole('link', { name: /Arjun/ })).toBeVisible();
   expect(sent('get_nearby_rides').map((b) => b.p_radius_meters)).toEqual([10000, 25000]);
 });
+
+test('notices: all are marked as read at once, and a member chooses what to receive', async ({ page }) => {
+  const data = sample();
+  data.rpc.set_my_ride_notice_setting = (a) => ({ ...data.rpc.get_my_ride_notice_settings, [a.p_name]: a.p_on });
+  const sent = await start(page, { data });
+  await page.goto(`${P}/notifications`);
+  await page.getByRole('button', { name: 'Mark all as read' }).click();
+  await expect.poll(() => sent('mark_all_ride_notices_read').length).toBe(1);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Notification settings' });
+  await sheet.getByRole('switch', { name: 'Offers and news' }).click();
+  await expect(sheet.getByRole('switch', { name: 'Offers and news' })).toBeChecked();
+  expect(sent('set_my_ride_notice_setting')).toEqual([{ p_name: 'promotions', p_on: true }]);
+  expect(sent('save_ride_push_device')).toHaveLength(0); // a device is saved only after its own button
+});
+
+test('a passenger says that the driver did not come, only after the waiting time', async ({ page }) => {
+  const data = sample();
+  const all = data.rpc.get_my_ride_bookings;
+  let late = 0.1;
+  data.rpc.get_my_ride_bookings = (a) => all(a).map((b) => (b.id === 'b2' ? { ...b, departure_at: new Date(Date.now() - late * 3600000).toISOString() } : b));
+  const sent = await start(page, { data });
+  await page.goto(`${P}/bookings/b2`);
+  await expect(page.getByRole('button', { name: 'Share trip' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'The driver did not come' })).toHaveCount(0);
+  late = 0.5;
+  await page.reload();
+  await page.getByRole('button', { name: 'The driver did not come' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'The driver did not come' }).click();
+  await expect.poll(() => sent('report_driver_absent')).toEqual([{ p_booking_id: 'b2' }]);
+});
+
+test('a trip goes to a trusted contact through WhatsApp, by the hand of the member', async ({ page }) => {
+  await start(page);
+  await page.goto(`${P}/bookings/b2`);
+  await page.getByRole('button', { name: 'Share trip' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Share your trip' });
+  await sheet.getByRole('button', { name: 'Make a trip link' }).click();
+  await expect(sheet.getByLabel('Your new link')).toBeVisible();
+  const link = new URL(await sheet.getByRole('link', { name: 'Amma' }).getAttribute('href'));
+  expect(link.origin + link.pathname).toBe('https://wa.me/919000000009');
+  expect(link.searchParams.get('text')).toContain(`/trip#${TOKEN}`);
+});
+
+test('an administrator tests the delivery and reads the history', async ({ page }) => {
+  const sent = await start(page, { data: adminSample(), size: { width: 1280, height: 900 } });
+  await page.goto('/admin/ridemate?section=communication');
+  await page.getByRole('button', { name: 'Send a test to me' }).click();
+  await expect.poll(() => sent('send_ride_test_notice').length).toBe(1);
+  await page.getByLabel('Result').selectOption('failed');
+  await expect(page.getByText('The provider did not answer in time')).toBeVisible();
+  await expect(page.getByText('In the mailbox', { exact: true })).toHaveCount(1); // the total stays, the delivered row is filtered out
+});

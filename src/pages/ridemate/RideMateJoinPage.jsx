@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import RideDetailsForm from '../../components/ridemate/RideDetailsForm';
 import { Skeleton, useLoad } from '../../components/ridemate/ui';
 import { getMyRideProfile, registerRideMember } from '../../services/rideMemberService';
+import { invitedBy, spendInvite } from '../../services/rideNoticeService';
 
 const NEXT = '/customer/ridemate/verification';
 const AFTER = [
@@ -20,6 +21,7 @@ export default function RideMateJoinPage() {
   async function join({ displayName, details }) {
     const { error } = await registerRideMember({ displayName, details, acceptTerms: true, acceptPrivacy: true });
     if (error && !/duplicate key/i.test(error)) return error;
+    spendInvite(); // counts for the member who sent the link, nothing else
     toast.success('You have joined. Send your ID next.');
     navigate(NEXT);
     return '';
@@ -30,6 +32,7 @@ export default function RideMateJoinPage() {
     <div className="rm-card mx-auto grid grid-cols-1 max-w-5xl overflow-hidden lg:grid-cols-[1fr_1.4fr]">
       <aside className="bg-ink p-6 text-white sm:p-8">
         <h1 className="font-display text-2xl font-bold sm:text-3xl">Join RideMate</h1>
+        {invitedBy() ? <p className="mt-2 font-semibold text-glow">A member has invited you.</p> : null}
         <p className="mt-2 text-slate-200">One account for finding rides and offering rides. A person checks every member before the first ride.</p>
         <h2 className="mt-8 font-semibold">What happens next</h2>
         <ol className="mt-4 space-y-4">{AFTER.map(([Icon, title, text]) => <li key={title} className="flex gap-3"><Icon className="mt-0.5 h-5 w-5 shrink-0 text-glow" aria-hidden="true" /><span><span className="block font-semibold">{title}</span><span className="text-sm text-slate-300">{text}</span></span></li>)}</ol>

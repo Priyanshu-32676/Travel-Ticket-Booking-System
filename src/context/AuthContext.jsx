@@ -1,5 +1,6 @@
 import { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { switchPushOff } from '../utils/pushDevice';
 import { toFriendlyError } from '../utils/errorMessages';
 
 export const AuthContext = createContext(null);
@@ -128,6 +129,7 @@ export function AuthProvider({ children }) {
   const signOut = useCallback(async () => {
     if (!supabase) return { error: null };
     try {
+      await switchPushOff();
       const { error } = await supabase.auth.signOut();
       if (error) {
         return { error: toFriendlyError(error) };

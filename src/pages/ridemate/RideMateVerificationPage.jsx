@@ -4,6 +4,7 @@ import { BadgeCheck, CarFront, GraduationCap, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideChecklist from '../../components/ridemate/RideChecklist';
 import RideDetailsForm, { MEMBER_CATEGORY } from '../../components/ridemate/RideDetailsForm';
+import RidePhoneCode from '../../components/ridemate/RidePhoneCode';
 import RideDocUpload from '../../components/ridemate/RideDocUpload';
 import { Badge, Button, Card, Empty, Failed, Notice, PageTitle, Sheet, Skeleton, ask, useLoad } from '../../components/ridemate/ui';
 import { acceptRideDriverRules, getMyRideVerification, updateRideProfile } from '../../services/rideMemberService';
@@ -76,7 +77,7 @@ export default function RideMateVerificationPage() {
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-5">
           <Card title="Your progress"><RideChecklist steps={steps} links={false} /></Card>
-          <Notice tone="blue" title="How we confirm your phone">We call the number in your YatraSetu profile. We never ask for an OTP, a password or money.</Notice>
+          <Notice tone="blue" title="How we confirm your phone">We call the number in your YatraSetu profile. We never ask for a code, a password or money on the phone.</Notice>
           {v.history.length ? (
             <details className="rm-card group p-4 text-sm sm:p-5"><summary className="cursor-pointer font-semibold text-ink">History</summary>
               <ol className="mt-3 space-y-3">{v.history.map((h, i) => <li key={`${h.created_at}${i}`}><p className="flex justify-between gap-3"><span className="font-semibold text-ink">{NAMES[h.item]?.label ?? 'Vehicle'}: {EVENT[h.action] ?? 'Updated'}</span><span className="shrink-0 text-slate-600">{formatRideTime(h.created_at)}</span></p>{h.reason && /REJECTED|SUSPEND|RESUBMISSION|REQUEST/.test(h.action) ? <p className="text-slate-600">{h.reason}</p> : null}</li>)}</ol>
@@ -91,6 +92,7 @@ export default function RideMateVerificationPage() {
                 {upload(v.member, 'profile_photo')}
                 {upload(v.member, 'identity')}
                 <Row check={phone} text={v.phone ? `${v.phone}. ${phone.status === 'approved' ? 'Confirmed.' : 'We will call this number.'}` : ITEMS.phone.need} action={<Button small variant={v.phone ? 'secondary' : 'primary'} to="/customer/profile">{v.phone ? 'Change' : 'Add number'}</Button>} />
+                {v.phone && phone.status !== 'approved' ? <RidePhoneCode onDone={reload} /> : null}
                 {extra.map((r) => <RideDocUpload key={r.id} check={{ item: 'additional', status: 'not_submitted' }} request={r} onUploaded={reload} />)}
               </div>
             </Card>
