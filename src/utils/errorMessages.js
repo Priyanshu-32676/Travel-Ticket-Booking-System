@@ -13,6 +13,7 @@ const FRIENDLY_ERROR_MAP = {
   QUOTATION_EXPIRED: 'This quotation has expired and can no longer be accepted.',
   DUPLICATE_UTR: 'This UTR number has already been submitted.',
   VALIDATION_ERROR: 'Please check your input and try again.',
+  TOO_MANY_REQUESTS: 'You have sent many requests today. Please try again tomorrow, or contact us.',
 };
 
 const CONTRACT_ERROR_CODES = [
@@ -23,6 +24,7 @@ const CONTRACT_ERROR_CODES = [
   'QUOTATION_EXPIRED',
   'DUPLICATE_UTR',
   'VALIDATION_ERROR',
+  'TOO_MANY_REQUESTS',
 ];
 
 export function toFriendlyError(error, fallback = 'Something went wrong. Please try again.') {

@@ -1,0 +1,15 @@
+# Proposes updates as pull requests. Nothing is merged without the checks and a person.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 3
+    groups:
+      small-updates: { update-types: [minor, patch] }
+    ignore:
+      - { dependency-name: '*', update-types: ['version-update:semver-major'] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 2

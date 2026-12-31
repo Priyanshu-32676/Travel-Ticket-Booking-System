@@ -24,7 +24,8 @@ Deno.serve(withCors(async req => {
   if (!/^(?:[a-f0-9]{64}|YST-RCP-[0-9]{4}(?:[0-9]{4})?-[0-9]{6,})$/.test(token) || (hash !== null && !/^[a-f0-9]{64}$/.test(hash)))
     return json({error:'INVALID_INPUT'},400);
   const admin = createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const ip = (req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'unknown').split(',')[0].trim();
+  // The last entry is written by Supabase's own gateway. Earlier ones can be invented to get around the limit.
+  const ip = (req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for')?.split(',').pop() || 'unknown').trim();
   const rateKey = await crypto.subtle.importKey('raw',new TextEncoder().encode(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!),
     {name:'HMAC',hash:'SHA-256'},false,['sign']);
   const digest = new Uint8Array(await crypto.subtle.sign('HMAC',rateKey,new TextEncoder().encode(ip)));

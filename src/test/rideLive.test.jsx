@@ -7,6 +7,7 @@ const { channel, supabase } = vi.hoisted(() => {
 });
 vi.mock('../lib/supabase', () => ({ supabase }));
 import useRideSharing from '../components/ridemate/useRideSharing';
+import { LAST_ACTIVITY_STORAGE_KEY } from '../utils/sessionActivity';
 import { subscribeToRideBooking } from '../services/rideBookingService';
 
 const sent = () => supabase.rpc.mock.calls.filter(([name]) => name === 'update_ride_location').length;
@@ -30,6 +31,17 @@ it('asks a phone that stands still again, so that a waiting driver stays live, a
   await act(async () => { result.current.stop(); await vi.advanceTimersByTimeAsync(120000); });
   expect(sent()).toBe(before);
   expect(result.current.sharing).toBe(false);
+});
+
+it('keeps the driver signed in while the position is sent, although nobody touches the phone', async () => {
+  localStorage.setItem(LAST_ACTIVITY_STORAGE_KEY, '1');
+  const { result } = renderHook(() => useRideSharing('r1', true));
+  await act(async () => { result.current.start(); await vi.advanceTimersByTimeAsync(16 * 60000); });
+  expect(Date.now() - Number(localStorage.getItem(LAST_ACTIVITY_STORAGE_KEY))).toBeLessThan(60000);
+  await act(async () => { result.current.stop(); });
+  localStorage.setItem(LAST_ACTIVITY_STORAGE_KEY, '1');
+  await act(async () => { await vi.advanceTimersByTimeAsync(16 * 60000); });
+  expect(localStorage.getItem(LAST_ACTIVITY_STORAGE_KEY)).toBe('1');
 });
 
 it('never disturbs a phone that is still looking for its first position', async () => {

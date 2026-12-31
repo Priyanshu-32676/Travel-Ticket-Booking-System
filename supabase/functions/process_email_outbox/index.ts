@@ -101,7 +101,7 @@ Deno.serve(withCors(async (req) => {
   });
 
   if (error) {
-    return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ error: 'QUEUE_UNAVAILABLE' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
   }
 
   let sent = 0;
