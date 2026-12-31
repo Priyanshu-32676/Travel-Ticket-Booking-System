@@ -75,6 +75,18 @@ export function providerUrl(req: GeoRequest, key: string) {
 }
 
 // deno-lint-ignore no-explicit-any
+// Rides open state by state, so the name has to be today's. Some places still carry an old one.
+const OLD_STATES: Record<string, string> = {
+  'dadra and nagar haveli': 'Dadra and Nagar Haveli and Daman and Diu', 'daman and diu': 'Dadra and Nagar Haveli and Daman and Diu',
+  'orissa': 'Odisha', 'pondicherry': 'Puducherry', 'uttaranchal': 'Uttarakhand', 'national capital territory of delhi': 'Delhi',
+};
+function stateToday(p: { state?: string; postcode?: string; city?: string }) {
+  if (!p.state) return null;
+  // Telangana left Andhra Pradesh in 2014. Its PIN codes are 500 to 509.
+  if (p.state === 'Andhra Pradesh' && (/^50\d/.test(p.postcode ?? '') || (!p.postcode && p.city === 'Hyderabad'))) return 'Telangana';
+  return OLD_STATES[p.state.toLowerCase()] ?? p.state;
+}
+
 export function normalizePlace(feature: any) {
   const p = feature?.properties ?? {};
   const coords = feature?.geometry?.coordinates ?? [];
@@ -87,7 +99,7 @@ export function normalizePlace(feature: any) {
     longitude: Number.isFinite(lon) ? lon : null,
     city: p.city || p.town || p.village || null,
     district: p.county || p.state_district || null,
-    state: p.state || null,
+    state: stateToday(p),
     postcode: p.postcode || null,
     countryCode: p.country_code || 'in',
     placeId: p.place_id || null,

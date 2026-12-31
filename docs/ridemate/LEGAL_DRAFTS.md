@@ -44,7 +44,7 @@
 
 | Data | Who sees it | Kept for |
 | --- | --- | --- |
-| Identity and vehicle documents | Reviewers only | [to be decided] |
+| Identity and vehicle documents | Reviewers only | [to be decided. Proposed: pictures that were refused, replaced or ended go after 90 days. The clean-up job is ready and only counts until the owner agrees] |
 | Phone number | Reviewers only | While you are a member |
 | First name, rating, vehicle | Members viewing a ride | While the ride is listed |
 | Full number plate and exact pickup | The other person, once confirmed | Until the ride ends |
