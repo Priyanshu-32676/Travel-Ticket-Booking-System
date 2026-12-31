@@ -83,7 +83,7 @@ export default function RideMateFindPage() {
   const rides = useMemo(() => sortRides(filterRides(result.rides, filters, search.requiredSeats), sort), [result.rides, filters, search.requiredSeats, sort]);
   const active = countFilters(filters);
   const request = () => navigate('/customer/ridemate/request', { state: search });
-  if (flags && !flags.public_rides_enabled) return <RideClosed />;
+  if (flags && !flags.public_rides_enabled) return <RideClosed paused={flags.maintenance_mode ? 'maintenance' : ''} />;
 
   const mapPanel = (
     <Suspense fallback={<Skeleton n={1} className="h-80" />}>

@@ -8,7 +8,8 @@ import RideAdminList from '../../components/ridemate/RideAdminList';
 import { RideAppealsPanel } from '../../components/ridemate/RideAdminConduct';
 import { RideFraudPanel, RideLegalPanel } from '../../components/ridemate/RideAdminLegal';
 import RideAdminMember from '../../components/ridemate/RideAdminMember';
-import { RideGeoPanel, RideOverviewPanel, RidePaymentsPanel, RideReportsPanel, RideReviewsPanel, RideSettingsPanel, RideStatesPanel } from '../../components/ridemate/RideAdminPanels';
+import { RideGeoPanel, RideOverviewPanel, RidePaymentsPanel, RideReportsPanel, RideReviewsPanel, RideStatesPanel } from '../../components/ridemate/RideAdminPanels';
+import RideSettingsPanel from '../../components/ridemate/RideAdminSettings';
 import { AskHost, Sheet } from '../../components/ridemate/ui';
 import { getRideReviewCounts } from '../../services/rideVerificationService';
 
@@ -65,7 +66,7 @@ export default function AdminRideMatePage() {
     ...Object.fromEntries(['corrected', 'identity', 'student', 'driver', 'photos', 'papers', 'insurance', 'expired', 'resubmission', 'suspended'].map((q) => [q, () => list('queue', { queue: q })])),
     conflicts: () => list('conflicts', { queue: 'conflicts' }), flagged: () => list('flagged', { queue: 'rides' }), 'suspended-members': () => list('members', { fixed: 'suspended' }), 'suspended-vehicles': () => list('vehicles', { fixed: 'suspended' }), documents: () => list('documents'),
     members: () => list('members'), drivers: () => list('drivers'), vehicles: () => list('vehicles'), active: () => list('rides', { fixed: 'IN_PROGRESS' }), rides: () => list('rides'), requests: () => list('requests'), bookings: () => list('bookings'), audit: () => list('audit'),
-    reports: () => <RideReportsPanel onMember={openMember} />, communities: () => <RideAdminCommunities onMember={openMember} />, reviews: () => <RideReviewsPanel />, appeals: () => <RideAppealsPanel />, claims: () => <RideFraudPanel />, legal: () => <RideLegalPanel />, payments: () => <RidePaymentsPanel />, maps: () => <RideGeoPanel />, states: () => <RideStatesPanel />, settings: () => <RideSettingsPanel />,
+    reports: () => <RideReportsPanel onMember={openMember} />, communities: () => <RideAdminCommunities onMember={openMember} />, reviews: () => <RideReviewsPanel />, appeals: () => <RideAppealsPanel />, claims: () => <RideFraudPanel />, legal: () => <RideLegalPanel />, payments: () => <RidePaymentsPanel key={params.get('show') ?? ''} show={params.get('show') ?? ''} />, maps: () => <RideGeoPanel />, states: () => <RideStatesPanel />, settings: () => <RideSettingsPanel />,
   }[id];
 
   return (

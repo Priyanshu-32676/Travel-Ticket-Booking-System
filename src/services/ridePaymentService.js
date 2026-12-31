@@ -111,6 +111,7 @@ export const markRidePayoutDone = (p, utr) => rideRpc('mark_ride_payout_done', {
 export const setPlatformFee = (car, twoWheeler, transactionRupees, note) => rideRpc('set_ride_platform_fee', {
   p_car: car, p_two_wheeler: twoWheeler, p_transaction_paise: Math.round(transactionRupees * 100), p_note: note,
 });
+export const setPaymentTiming = (timing, note) => rideRpc('set_ride_payment_timing', { p_timing: timing, p_note: note });
 export const setContributionRates = (car, twoWheeler, note) => rideRpc('set_ride_contribution_rates', {
   p_car: Math.round(car * 100), p_two_wheeler: Math.round(twoWheeler * 100), p_note: note,
 });

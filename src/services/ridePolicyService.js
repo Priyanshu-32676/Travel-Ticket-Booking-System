@@ -24,4 +24,5 @@ export const getInsuranceStatus = (userId) => list('get_ride_admin_insurance', {
 export const confirmInsurance = (documentId, confirmed, passengers, source) => rideRpc('confirm_ride_insurance', { p_document_id: documentId, p_confirmed: confirmed, p_passengers: passengers, p_source: source });
 export const getFraudClaims = (status = '', offset = 0) => list('get_ride_fraud_claims', { p_status: status || null, p_offset: offset });
 export const decideFraudClaim = ({ id, approve, verified, recovered, approved, code, reason }) => rideRpc('decide_ride_fraud_claim', { p_claim_id: id, p_approve: approve, p_verified_paise: verified, p_recovered_paise: recovered, p_approved_paise: approved, p_reason_code: code || null, p_reason: reason });
+export const setFraudMaximum = (amountRupees, note) => rideRpc('set_ride_fraud_maximum', { p_paise: Math.round(amountRupees * 100), p_note: note });
 export const markFraudClaimPaid = (id, reference) => rideRpc('mark_ride_fraud_claim_paid', { p_claim_id: id, p_payment_reference: reference });

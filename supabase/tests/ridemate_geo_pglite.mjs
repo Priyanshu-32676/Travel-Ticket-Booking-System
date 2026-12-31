@@ -19,7 +19,7 @@ for (const u of [USER, ADMIN]) {
   await root(`INSERT INTO public.profiles (id, full_name) VALUES ($1, 'Test') ON CONFLICT DO NOTHING`, [u]);
 }
 await root(`INSERT INTO public.user_roles (user_id, role) VALUES ($1, 'admin') ON CONFLICT (user_id) DO UPDATE SET role = 'admin'`, [ADMIN]);
-await root('INSERT INTO public.ride_reviewers (user_id) VALUES ($1)', [ADMIN]);
+await root('INSERT INTO public.ride_reviewers (user_id, is_super_admin) VALUES ($1, true)', [ADMIN]);
 
 const begin = async (t, { user = null, visitor = 'net1', credits = 1 } = {}) =>
   (await role('service_role', `SELECT public.geo_begin('autocomplete', $1, $2, $3, $4) r`, [{ t }, user, visitor, credits]))[0].r;

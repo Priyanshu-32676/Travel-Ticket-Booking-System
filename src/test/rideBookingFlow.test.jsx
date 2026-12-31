@@ -9,7 +9,8 @@ import RideAdminCleanup from '../components/ridemate/RideAdminCleanup';
 import { AskHost } from '../components/ridemate/ui';
 import RideMateBookingPage from '../pages/ridemate/RideMateBookingPage';
 import RideMateMyRidesPage from '../pages/ridemate/RideMateMyRidesPage';
-import { RideGeoPanel, RideReportsPanel, RideReviewsPanel, RideSettingsPanel } from '../components/ridemate/RideAdminPanels';
+import { RideGeoPanel, RideReportsPanel, RideReviewsPanel } from '../components/ridemate/RideAdminPanels';
+import RideSettingsPanel from '../components/ridemate/RideAdminSettings';
 import * as service from '../services/rideBookingService';
 import * as payments from '../services/ridePaymentService';
 import * as rideService from '../services/rideService';
@@ -204,10 +205,10 @@ it('the clean-up shows what is due, counts on request, and deletes only after a 
 
 it('admin switches need a written reason', async () => {
   service.getGeoUsage.mockResolvedValue({ data: { limit: 2700, paused: false, days: [{ day: new Date().toISOString().slice(0, 10), credits: 2200, cache_hits: 40, limited: 3, quota_refused: 0, errors: 1 }] }, error: null });
-  service.getRideAdminOverview.mockResolvedValue({ data: { flags: { bookings_enabled: false }, metrics: {}, regions: [], phone_pending: [] }, error: null });
+  service.getRideAdminOverview.mockResolvedValue({ data: { is_super_admin: true, flags: { bookings_enabled: false }, metrics: {}, regions: [], phone_pending: [] }, error: null });
   service.setRideFeatureFlag.mockResolvedValue({ data: {}, error: null });
   service.getRideCleanup.mockResolvedValue({ data: { enabled: false, jobs: [], runs: [] }, error: null });
-  render(<><RideSettingsPanel /><AskHost /></>);
+  render(<MemoryRouter><RideSettingsPanel /><AskHost /></MemoryRouter>);
   const toggle = await screen.findByRole('switch', { name: 'Seat bookings' });
   fireEvent.click(toggle);
   await answer('', 'Back');

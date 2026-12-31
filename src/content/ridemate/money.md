@@ -15,18 +15,19 @@ The payment provider takes its own charge from what RideMate receives. You do no
 The fee is returned together with the travel share when a booking ends before the ride takes place. The Refund Policy lists the cases.
 
 # payment-settlement | Payment and Settlement Policy | How money moves when payment through the website is open.
-## Payment is not open yet
-At this time you cannot pay for a RideMate ride through the website. Payment opens only after our payment provider has approved this use in writing and the legal questions are settled. Until then a ride is free of charge in the app, and nobody may ask you to pay through us.
+## When payment is open
+Payment for RideMate rides through the website can be open or closed. It opens only after our payment provider has approved this use in writing and the question of a State licence is settled. While it is closed, a ride is free of charge in the app, and nobody may ask you to pay through us.
 The rest of this policy describes how it works when it is open. Payment for train, bus and flight tickets is separate and is not affected.
 ## Paying
 - You pay only after the driver has accepted you, on your booking page.
-- You see the travel share, the service fee, the transaction fee and the total before you pay.
+- You see the travel share, the service fee, the transaction fee, the total and the time of payment before you ask for a seat. The time of payment does not change for your booking.
+- Payment after the ride: nothing is taken when you book. When the ride is completed, your booking page shows the button to pay. If something was wrong, question the booking first. By booking you agree to pay the total for a ride that took place.
+- Payment before the ride: you receive your ride start code after the payment has arrived.
 - Payment runs through Razorpay. We never see or store your card number, UPI PIN or bank password.
-- You receive your ride start code after the payment has arrived.
 ## If a payment is unclear
 If money left your account but your booking does not show it, do not pay again. Use "Check payment status" on the booking. Our system also asks the payment provider regularly about open payments. A payment that did not succeed is normally returned by your bank or the provider.
 ## Settlement to the driver
-- After the ride is completed, the driver's share becomes due. A person at RideMate checks it and sends it to the UPI ID the driver has saved.
+- When the ride is completed and the passenger has paid, the driver's share becomes due. A person at RideMate checks it and sends it to the UPI ID the driver has saved.
 - We record the bank reference and show it to the driver.
 - We cannot promise a day or an hour, because banks and the provider take part in it.
 - We may hold a payment while a no-show, a dispute, a refund or a suspected fraud is being checked. We say so on the booking.
@@ -42,9 +43,10 @@ If we send you money by mistake, tell us and return it. We may take the amount f
 - You can take back a request at any time before the driver accepts it.
 - After the driver accepts, you can cancel until the ride starts.
 - We charge no cancellation fee.
+- If you pay after the ride, a booking that is cancelled before the start costs you nothing.
 - If you paid through the website and the ride has not started, you get back everything you paid, including our fee.
-- If you do not come and the driver marks a no-show, the money is held while a person checks what happened.
-- A driver can cancel too. Then you get back everything you paid.
+- If you do not come and the driver marks a no-show, money that you have paid is held while a person checks what happened.
+- A driver can cancel too. Then you pay nothing, and you get back everything you paid.
 ## Cancelling as a passenger
 Open the booking, choose cancel and write a short reason. The driver sees it. Cancel early, so that someone else can take the seat.
 ## Cancelling as a driver
@@ -83,8 +85,8 @@ This is a gift from RideMate in some proven cases of fraud, up to ₹1,000, and 
 Refunds for train, bus and flight tickets follow the refund policy of YatraSetu Travels and the rules of the railway, bus operator or airline.
 
 # fraud-assistance | RideMate Fraud Assistance Policy | A voluntary gift of up to ₹1,000 in some proven cases of fraud.
-## The programme is not open yet
-RideMate has not started this programme. It opens only after its budget, this policy and the working steps have been approved. Until then nobody can receive assistance under it. You can still send a complaint, and your refunds and legal rights are not affected.
+## When the programme is open
+RideMate can open and close this programme. The Safety Centre shows it when it is open. While it is closed, nobody can receive assistance under it. You can still send a complaint, and your refunds and legal rights are not affected.
 ## What it is
 If a member loses money through a fraud that is connected with a RideMate booking, RideMate may help with a payment from its own money. We decide this case by case. It is a gesture of goodwill.
 ## What it is not

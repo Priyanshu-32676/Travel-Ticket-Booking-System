@@ -2,14 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Car, FileCheck2, FileClock, ShieldAlert, UserRoundCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import RideAdminCleanup from './RideAdminCleanup';
 import { REPORT_CATEGORIES } from './RideReportForm';
 import { Badge, Button, Card, CheckRow, Empty, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
 import {
-  getGeoUsage, getRideAdminMetrics, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, setRideFeatureFlag, setRideRegions, setRideReviewHidden, resolveRideDispute, openRideEvidence, updateRideReport,
+  getGeoUsage, getRideAdminMetrics, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, setRideRegions, setRideReviewHidden, resolveRideDispute, openRideEvidence, updateRideReport,
 } from '../../services/rideBookingService';
 import { getRideReviewCounts } from '../../services/rideVerificationService';
-import { getRideAdminPayments, markRidePayoutDone, resolveRidePayment, rupees, setContributionRates, setPlatformFee, syncRideRefund, upiPayLink } from '../../services/ridePaymentService';
+import { getRideAdminPayments, markRidePayoutDone, resolveRidePayment, rupees, syncRideRefund, upiPayLink } from '../../services/ridePaymentService';
 import { INDIAN_STATES } from '../../utils/indianStates';
 import { BOOKING_STATUS, formatAgo, formatRideTime, istDate } from '../../utils/rideFormat';
 
@@ -198,82 +197,13 @@ export function RideStatesPanel() {
   );
 }
 
-// 5. Settings ---------------------------------------------------------------------------------------------------------
-const FLAGS = [
-  ['membership_enabled', 'New memberships', 'People can join RideMate.'], ['vehicle_registration_enabled', 'Vehicle registration', 'Members can add vehicles.'],
-  ['public_rides_enabled', 'Offering and finding rides', 'Works only in open states.'], ['bookings_enabled', 'Seat bookings', 'Passengers can ask for a seat.'],
-  ['chat_enabled', 'Chat', 'For confirmed bookings.'], ['live_location_enabled', 'Live location', 'The driver can share the position during a ride.'],
-  ['college_rides_enabled', 'Communities', 'Rides only for one college or workplace.'], ['payments_enabled', 'Petrol and toll payments', 'Needs written legal advice first.'], ['maintenance_mode', 'Maintenance mode', 'Pauses all of RideMate.'],
-  ['fraud_assistance_enabled', 'Fraud assistance', 'Members can ask for a voluntary payment of at most ₹1,000. Needs a budget and a procedure on record.'],
-];
-export function RideSettingsPanel() {
-  const { loading, data, error, reload } = useLoad(getRideAdminOverview);
-  const [rates, setRates] = useState(null);
-  const [fee, setFee] = useState(null);
-  if (loading) return <Skeleton n={3} />;
-  if (!data) return <Failed message={error} onRetry={reload} />;
-  const { flags = {} } = data;
-  async function toggle(flag, label, on) {
-    const note = await ask({ title: `${on ? 'Turn on' : 'Turn off'} ${label.toLowerCase()}?`, text: 'This changes the live website for everyone.', input: { label: 'Who approved this, and why?', min: 10 }, confirm: on ? 'Turn on' : 'Turn off', danger: true });
-    if (note) act(setRideFeatureFlag(flag, on, note), 'Setting saved', reload);
-  }
-  return (
-    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
-      <Card title="What is switched on">
-        <ul className="divide-y divide-slate-100">
-          {FLAGS.map(([f, l, text]) => {
-            const on = Boolean(flags[f]);
-            return (
-              <li key={f} className="flex items-center justify-between gap-4 py-3 text-sm"><span><span className="block font-semibold text-ink">{l}</span><span className="text-slate-600">{text}</span></span>
-                <button type="button" role="switch" aria-checked={on} aria-label={l} onClick={() => toggle(f, l, !on)} className="flex min-h-[44px] shrink-0 items-center gap-2 font-semibold text-ink"><span className="w-6 text-right">{on ? 'On' : 'Off'}</span><span aria-hidden="true" className={`flex h-7 w-12 items-center rounded-full p-1 transition-colors ${on ? 'justify-end bg-emerald-700' : 'justify-start bg-slate-400'}`}><span className="h-5 w-5 rounded-full bg-white" /></span></button>
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
-      <div className="grid gap-5">
-      <Card title="Petrol and toll limit" text="The most a driver may ask per km, divided by everyone in the vehicle." action={<Button small variant="secondary" onClick={() => setRates({ car: (flags.car_paise_per_km ?? 0) / 100, bike: (flags.two_wheeler_paise_per_km ?? 0) / 100, note: '' })}>Change</Button>}>
-        <dl className="grid grid-cols-2 gap-3 text-sm"><div><dt className="text-slate-600">Cars</dt><dd className="font-display text-xl font-bold text-ink">{rupees(flags.car_paise_per_km)}</dd></div><div><dt className="text-slate-600">Two-wheelers</dt><dd className="font-display text-xl font-bold text-ink">{rupees(flags.two_wheeler_paise_per_km)}</dd></div></dl>
-        <Notice tone="amber" className="mt-4">Get written legal advice before you switch on payments. Private vehicles cannot carry people for hire without a permit.</Notice>
-      </Card>
-      <Card title="Platform fee" text="Passengers pay this to YatraSetu on top of the driver's share. A change applies to rides published afterwards." action={<Button small variant="secondary" onClick={() => setFee({ car: Number(flags.car_fee_percent ?? 0), bike: Number(flags.two_wheeler_fee_percent ?? 0), transaction: (flags.transaction_fee_paise ?? 0) / 100, note: '' })}>Change fee</Button>}>
-        <dl className="grid grid-cols-3 gap-3 text-sm">{[['Cars', `${Number(flags.car_fee_percent ?? 0)}%`], ['Two-wheelers', `${Number(flags.two_wheeler_fee_percent ?? 0)}%`], ['Transaction fee', rupees(flags.transaction_fee_paise)]].map(([l, v]) => <div key={l}><dt className="text-slate-600">{l}</dt><dd className="font-display text-xl font-bold text-ink">{v}</dd></div>)}</dl>
-        <p className="mt-3 text-sm text-slate-600">{flags.payments_enabled ? 'The transaction fee is charged once per booking. Razorpay takes its own charge out of what you receive.' : 'Nothing is charged while petrol and toll payments are off.'}</p>
-      </Card>
-      </div>
-      <RideAdminCleanup />
-      <Sheet open={Boolean(fee)} title="Change the platform fee" onClose={() => setFee(null)}>
-        {fee ? (
-          <form onSubmit={async (e) => { e.preventDefault(); const next = fee; setFee(null); act(setPlatformFee(Number(next.car), Number(next.bike), Number(next.transaction), next.note), 'Fee saved', reload); }} className="space-y-4">
-            <Field label="Cars (% of the share)"><input required type="number" min="0" max="30" step="0.1" value={fee.car} onChange={(e) => setFee({ ...fee, car: e.target.value })} className="rm-input" /></Field>
-            <Field label="Two-wheelers (% of the share)"><input required type="number" min="0" max="30" step="0.1" value={fee.bike} onChange={(e) => setFee({ ...fee, bike: e.target.value })} className="rm-input" /></Field>
-            <Field label="Transaction fee per booking (₹)"><input required type="number" min="0" max="20" step="0.5" value={fee.transaction} onChange={(e) => setFee({ ...fee, transaction: e.target.value })} className="rm-input" /></Field>
-            <Field label="Who approved this, and why?"><textarea required minLength={10} rows={3} value={fee.note} onChange={(e) => setFee({ ...fee, note: e.target.value })} className="rm-input" /></Field>
-            <Button type="submit" className="w-full">Save fee</Button>
-          </form>
-        ) : null}
-      </Sheet>
-      <Sheet open={Boolean(rates)} title="Change the limit" onClose={() => setRates(null)}>
-        {rates ? (
-          <form onSubmit={async (e) => { e.preventDefault(); const next = rates; setRates(null); act(setContributionRates(Number(next.car), Number(next.bike), next.note), 'Limit saved', reload); }} className="space-y-4">
-            <Field label="Running cost per km for a car (₹)" hint="Petrol and toll only"><input required type="number" min="0" step="0.01" value={rates.car} onChange={(e) => setRates({ ...rates, car: e.target.value })} className="rm-input" /></Field>
-            <Field label="Running cost per km for a two-wheeler (₹)"><input required type="number" min="0" step="0.01" value={rates.bike} onChange={(e) => setRates({ ...rates, bike: e.target.value })} className="rm-input" /></Field>
-            <Field label="How did you work this out?"><textarea required minLength={5} rows={3} value={rates.note} onChange={(e) => setRates({ ...rates, note: e.target.value })} className="rm-input" /></Field>
-            <Button type="submit" className="w-full">Save limit</Button>
-          </form>
-        ) : null}
-      </Sheet>
-    </div>
-  );
-}
-
-// 6. Payments ---------------------------------------------------------------------------------------------------------
+// 5. Payments ---------------------------------------------------------------------------------------------------------
 const PAYMENT_STATES = [
-  ['', 'Needs action'], ['payout_due', 'Send to driver'], ['refund_due', 'Refund to passenger'], ['on_hold', 'No-show to decide'],
+  ['', 'Needs action'], ['payout_due', 'Send to driver'], ['refund_due', 'Refund to passenger'], ['on_hold', 'On hold, to decide'],
   ['paid', 'Paid, ride not finished'], ['payout_done', 'Sent to driver'], ['refunded', 'Refunded'],
 ];
-export function RidePaymentsPanel() {
-  const [filter, setFilter] = useState('');
+export function RidePaymentsPanel({ show = '' }) {
+  const [filter, setFilter] = useState(() => (PAYMENT_STATES.some(([k]) => k === show) ? show : ''));
   const { loading, data, error, reload } = useLoad(useCallback(() => getRideAdminPayments(filter), [filter]));
 
   async function paidOut(p) {
@@ -322,7 +252,7 @@ export function RidePaymentsPanel() {
   );
 }
 
-// 7. Safety reports ------------------------------------------------------------------------------------------------------
+// 6. Safety reports ------------------------------------------------------------------------------------------------------
 // Emergencies come first (the database sorts them), then threats and driving, then the rest.
 const HIGH = ['accident', 'threats', 'harassment', 'theft', 'unsafe_driving', 'wrong_vehicle', 'fraud', 'fake_documents', 'fake_profile'];
 const priority = (c) => (c === 'sos' ? ['Urgent', 'red', 0] : HIGH.includes(c) ? ['High', 'red', 1] : ['review', 'other', 'lost_belongings'].includes(c) ? ['Low', 'grey', 3] : ['Normal', 'amber', 2]);

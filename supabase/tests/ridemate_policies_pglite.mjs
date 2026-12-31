@@ -30,17 +30,21 @@ for (const u of [DRIVER, ANITA, BALA, ADMIN, ADMIN2]) {
 }
 for (const a of [ADMIN, ADMIN2]) {
   await root(`INSERT INTO public.user_roles (user_id, role) VALUES ($1, 'admin') ON CONFLICT (user_id) DO UPDATE SET role = 'admin'`, [a]);
-  await root('INSERT INTO public.ride_reviewers (user_id) VALUES ($1)', [a]);
+  await root('INSERT INTO public.ride_reviewers (user_id, is_super_admin) VALUES ($1, true)', [a]);
 }
 
 // --- Nothing that needs a legal basis opens without one
 await flag('membership_enabled'); await flag('vehicle_registration_enabled');
-for (const f of ['public_rides_enabled', 'bookings_enabled', 'payments_enabled', 'fraud_assistance_enabled']) await fails(flag(f), /COMPLIANCE_REQUIRED/);
-await fails(flag('payments_enabled'), /State licence or written legal opinion.*Payment provider approval, Tax position/);
+for (const f of ['public_rides_enabled', 'bookings_enabled', 'payments_enabled']) await fails(flag(f), /COMPLIANCE_REQUIRED/);
+await fails(flag('payments_enabled'), /requirements: State licence or written legal opinion, Payment provider approval$/); // two locks, not six
+await flag('fraud_assistance_enabled'); await flag('fraud_assistance_enabled', false); // the owner's own decision
 await fails(call(ANITA, 'public.get_ride_compliance()'), /FORBIDDEN|UNAUTHORIZED/);
 await fails(call(ADMIN, `public.set_ride_compliance_item('aggregator_position', true, '', 'The advocate wrote to us on 5 January')`), /VALIDATION_ERROR/);
 await fails(as(ADMIN, `UPDATE public.ride_compliance_items SET status = 'documented'`), /permission denied/);
 assert.deepEqual((await call(ADMIN, 'public.get_ride_compliance()')).items.map((i) => i.status), Array(10).fill('open'));
+const { items } = await call(ADMIN, 'public.get_ride_compliance()');
+assert.deepEqual(items.filter((i) => i.needed_for.length).map((i) => [i.key, i.basis]), [['aggregator_position', 'law'], ['payment_provider', 'provider']]);
+assert.ok(items.every((i) => i.detail && i.evidence && i.steps), 'every entry says why, what is needed and how to get it');
 await root(LEGAL_BASIS);
 for (const f of ['public_rides_enabled', 'bookings_enabled', 'payments_enabled', 'fraud_assistance_enabled']) await flag(f);
 const back = await call(ADMIN, `public.set_ride_compliance_item('payment_provider', false, NULL, 'The provider has taken its approval back')`);
@@ -48,18 +52,17 @@ assert.deepEqual(back.switched_off, ['payments_enabled']);
 assert.equal((await root('SELECT payments_enabled FROM public.ride_feature_flags'))[0].payments_enabled, false);
 await call(ADMIN, `public.set_ride_compliance_item('payment_provider', true, 'Letter 12/2027', 'Written approval of the provider of 5 January')`);
 await flag('payments_enabled');
-ok('rides, bookings, payments and fraud assistance open only with every legal requirement on record, and close when one is taken back');
+ok('rides, bookings and payments open only with what the law and the payment provider ask for, and close when it is taken back');
 
 // --- Maharashtra: cars only
 await fails(call(ADMIN, `public.set_ride_region('Maharashtra', true, true, false, true, 'Approved for this test')`), /CARS_ONLY/);
 await call(ADMIN, `public.set_ride_region('Maharashtra', true, false, false, true, 'Approved for this test')`);
 await call(ADMIN, `public.set_ride_region('Andhra Pradesh', true, true, true, true, 'Approved for this test')`);
 await call(ADMIN, `public.set_ride_region('Telangana', true, true, true, true, 'Approved for this test')`);
-await call(ADMIN, `public.set_ride_compliance_item('two_wheeler_position', false, NULL, 'Checked again with the transport office')`);
-assert.equal((await root('SELECT public_rides_enabled FROM public.ride_feature_flags'))[0].public_rides_enabled, false);
+const advice = await call(ADMIN, `public.set_ride_compliance_item('two_wheeler_position', false, NULL, 'Checked again with the transport office')`);
+assert.deepEqual(advice.switched_off, []); // a duty to remember, not a lock
 await call(ADMIN, `public.set_ride_compliance_item('two_wheeler_position', true, 'Letter 7/2027', 'Answer of the transport office of 7 January')`);
-await flag('public_rides_enabled'); await flag('bookings_enabled');
-ok('a State that allows cars only refuses bikes, and open two-wheelers need their own basis');
+ok('a State that allows cars only refuses bikes');
 
 // --- Joining
 const join = (who) => call(who, `public.register_ride_member('Test Person', '${POLICY_VERSION}', true, true)`);
@@ -199,6 +202,10 @@ const [c1] = await list(ADMIN, 'public.get_ride_fraud_claims()');
 const decide = (approve, verified, recovered, amount, code = null, reason = 'Compared the payment proof') => call(ADMIN, 'public.decide_ride_fraud_claim($1, $2, $3, $4, $5, $6, $7)', [c1.id, approve, verified, recovered, amount, code, reason]);
 const max = async (verified, recovered, limit) => { await fails(decide(true, verified, recovered, limit + 1), new RegExp(`At most ₹${(limit / 100).toFixed(2).replace('.', '\\.')} can`)); };
 await max(250000, 0, 100000); await max(30000, 0, 30000); await max(80000, 0, 80000); await max(250000, 220000, 30000); await max(50000, 50000, 0);
+const limit = (paise) => call(ADMIN, `public.set_ride_fraud_maximum(${paise}, 'Decided by the owner')`);
+await fails(limit(100001), /published Fraud Assistance Policy/);
+await limit(40000); await max(250000, 0, 40000); await max(30000, 0, 30000);
+await limit(100000);
 await fails(decide(false, null, null, null, 'unsupported', 'no'), /VALIDATION_ERROR/);
 await fails(decide(false, null, null, null, null), /VALIDATION_ERROR/);
 await fails(call(ADMIN, `public.mark_ride_fraud_claim_paid('${c1.id}', 'UTR123456789')`), /INVALID_STATUS/);
@@ -210,15 +217,19 @@ await fails(call(ADMIN, `public.mark_ride_fraud_claim_paid('${c1.id}', 'UTR99999
 const [paid] = await list(ADMIN, 'public.get_ride_fraud_claims()');
 assert.deepEqual([paid.status, paid.approved_paise, paid.maximum_paise, paid.remaining_paise, paid.payment_reference, paid.history.map((h) => h.action), paid.evidence.length], ['PAID', 100000, 100000, 250000, 'UTR123456789', ['DECIDE_FRAUD_CLAIM', 'PAY_FRAUD_CLAIM'], 5]);
 assert.equal((await root('SELECT count(*)::int AS n FROM public.ride_payments'))[0].n, 0); // never mixed with refunds and settlements
-ok('fraud assistance: off without approval, one claim per incident, at most the smaller of ₹1,000 and the open loss, reasons and audit for all');
+ok('fraud assistance: off until switched on, one claim per incident, at most the smaller of ₹1,000 and the open loss, reasons and audit for all');
 
 // --- Payment
 await root(`UPDATE public.ride_bookings SET contribution_paise = 20000, platform_fee_paise = 4000, transaction_fee_paise = 200 WHERE id = $1`, [booking]);
 const reserve = () => as(ANITA, `SELECT public.reserve_ride_payment('${ANITA}', '${booking}') AS r`, [], 'service_role').then((r) => r[0].r);
+const [{ status: before }] = await root('SELECT status FROM public.ride_bookings WHERE id = $1', [booking]);
+const setStatus = (s) => root('UPDATE public.ride_bookings SET status = $2 WHERE id = $1', [booking, s]);
+await setStatus('COMPLETED'); // paying is possible only after the ride
 await fails(reserve(), /POLICY_REQUIRED/);
 await accept(ANITA, 'payment', booking);
 assert.equal((await reserve()).amount_paise, 24200);
 assert.equal((await reserve()).fresh, false);
+await setStatus(before);
 ok('the payment rules are confirmed before an order is made');
 
 // --- Account decisions

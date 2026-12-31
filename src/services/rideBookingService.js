@@ -47,8 +47,9 @@ export const getMyRideReviews = () => listOf(rideRpc('get_my_ride_reviews'));
 
 // Which RideMate features are switched on. Unknown means off.
 export async function getRideFlags() {
-  const { data } = await table((db) => db.from('ride_feature_flags').select('public_rides_enabled, bookings_enabled, chat_enabled, live_location_enabled, college_rides_enabled, fraud_assistance_enabled').eq('id', 1).maybeSingle());
-  return data ?? {};
+  const { data } = await table((db) => db.from('ride_feature_flags').select('public_rides_enabled, bookings_enabled, chat_enabled, live_location_enabled, college_rides_enabled, fraud_assistance_enabled, fraud_assistance_max_paise, ride_publishing_enabled, passenger_requests_enabled, maintenance_mode').eq('id', 1).maybeSingle());
+  // During maintenance the database refuses everything, so the pages say so instead of failing one by one.
+  return data?.maintenance_mode ? { ...data, public_rides_enabled: false, bookings_enabled: false, chat_enabled: false, live_location_enabled: false } : data ?? {};
 }
 
 export async function getRideMessages(bookingId) {
