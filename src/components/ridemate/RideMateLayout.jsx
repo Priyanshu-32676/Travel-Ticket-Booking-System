@@ -1,98 +1,172 @@
-import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Car, Home, Menu, ShieldCheck, UserCheck, X } from 'lucide-react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { ArrowLeftRight, Bell, Car, CircleUserRound, Gauge, Home, LifeBuoy, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, PlusCircle, Search, ShieldCheck, WifiOff } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
+import { getRideCounts, getRideFlags } from '../../services/rideBookingService';
+import { RideContext } from './rideContext';
+import { AskHost, Button, Sheet, Skeleton } from './ui';
 
-const NAV_ITEMS = [
-  { to: '/ridemate', label: 'RideMate Home', icon: Home },
-  { to: '/customer/ridemate/verification', label: 'Verification', icon: ShieldCheck },
-  { to: '/customer/ridemate/vehicles', label: 'My Vehicles', icon: Car },
-  { to: '/customer/ridemate/join', label: 'Onboarding', icon: UserCheck },
+const P = '/customer/ridemate';
+const NAV = {
+  passenger: [
+    { to: P, end: true, label: 'Home', icon: Home }, { to: `${P}/find`, label: 'Find', long: 'Find a ride', icon: Search, ride: true },
+    { to: `${P}/request`, long: 'Request a ride', label: 'Request', icon: Megaphone, ride: true, desktop: true },
+    { to: `${P}/rides`, end: true, label: 'My rides', icon: ListChecks, ride: true }, { to: `${P}/messages`, label: 'Messages', icon: MessageSquareText, count: 'messages', ride: true },
+  ],
+  driver: [
+    { to: `${P}/drive`, label: 'Dashboard', icon: Gauge }, { to: `${P}/offer`, label: 'Offer', long: 'Offer a ride', icon: PlusCircle, ride: true },
+    { to: `${P}/rides`, end: true, label: 'My rides', icon: ListChecks, count: 'booking_requests', ride: true }, { to: `${P}/vehicles`, label: 'Vehicles', icon: Car, desktop: true },
+    { to: `${P}/messages`, label: 'Messages', icon: MessageSquareText, count: 'messages', ride: true },
+  ],
+};
+const ACCOUNT = { to: `${P}/account`, label: 'Account', icon: CircleUserRound };
+const MORE = [
+  ACCOUNT, { to: `${P}/verification`, label: 'Verification', icon: ShieldCheck }, { to: `${P}/vehicles`, label: 'My vehicles', icon: Car }, { to: `${P}/safety`, label: 'Safety Centre', icon: LifeBuoy },
 ];
+const ROLE_KEY = 'ridemate_role';
+const OPEN_KEY = 'ridemate_open'; // the last known answer, so the page does not jump while asking again
+const roleFor = (path) => (/ridemate\/(drive|offer|vehicles)/.test(path) ? 'driver' : /ridemate(\/(find|request))?\/?$/.test(path) && path.startsWith(P) ? 'passenger' : null);
 
-export default function RideMateLayout({ children, previewMode = false }) {
+function Count({ n, className = '' }) {
+  if (!n) return null;
+  return <span className={`grid h-5 min-w-5 place-items-center rounded-full bg-action-700 px-1 text-[11px] font-bold leading-none text-white ${className}`}>{n > 9 ? '9+' : n}<span className="sr-only"> new</span></span>;
+}
+
+function RoleSwitch({ role, onPick }) {
+  return (
+    <div role="group" aria-label="Use RideMate as" className="flex rounded-full bg-white/10 p-1 text-sm font-semibold">
+      {[['passenger', 'Passenger', P], ['driver', 'Driver', `${P}/drive`]].map(([id, label, to]) => (
+        <Link key={id} to={to} onClick={onPick} aria-current={role === id ? 'true' : undefined} className={`flex min-h-[36px] flex-1 items-center justify-center rounded-full px-4 transition-colors ${role === id ? 'bg-white text-ink' : 'text-slate-200 hover:text-white'}`}>{label}</Link>
+      ))}
+    </div>
+  );
+}
+
+function OfflineBar() {
+  const [state, setState] = useState(() => (navigator.onLine === false ? 'offline' : ''));
+  useEffect(() => {
+    let timer;
+    const off = () => { clearTimeout(timer); setState('offline'); };
+    const on = () => { setState('back'); timer = setTimeout(() => setState(''), 3000); };
+    window.addEventListener('offline', off); window.addEventListener('online', on);
+    return () => { clearTimeout(timer); window.removeEventListener('offline', off); window.removeEventListener('online', on); };
+  }, []);
+  if (!state) return null;
+  return (
+    <p role="status" className={`flex items-center justify-center gap-2 px-4 py-2 text-center text-sm font-semibold ${state === 'offline' ? 'bg-rose-800 text-white' : 'bg-emerald-800 text-white'}`}>
+      {state === 'offline' ? <><WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />You are offline. What you see may be old, and changes cannot be saved.</> : 'You are back online.'}
+    </p>
+  );
+}
+
+// Used once around all RideMate pages (AppRoutes), so the header stays in place while pages change.
+export default function RideMateLayout({ landing = false, children }) {
+  const { isAuthenticated, role: account, signOut } = useAuth();
   const { pathname } = useLocation();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [flags, setFlags] = useState();
+  const [counts, setCounts] = useState({});
+  const [menu, setMenu] = useState(false);
+  const [role, setRole] = useState(() => roleFor(pathname) ?? (localStorage.getItem(ROLE_KEY) === 'driver' ? 'driver' : 'passenger'));
+  const menuRef = useRef(null);
+  const member = isAuthenticated && account === 'customer';
+  // While only registration is open, ride pages are paused and are not offered.
+  const ridesOffered = import.meta.env.VITE_RIDEMATE_ENROLLMENT_ONLY !== 'true';
+  const items = NAV[role].filter((i) => ridesOffered || !i.ride);
+
+  useEffect(() => { let live = true; getRideFlags().then((f) => { if (!live) return; setFlags(f); localStorage.setItem(OPEN_KEY, f.public_rides_enabled ? '1' : ''); }).catch(() => { if (live) setFlags({}); }); return () => { live = false; }; }, []);
+  const refreshCounts = useCallback(async () => {
+    if (!member || document.visibilityState === 'hidden') return;
+    const { data } = await getRideCounts();
+    if (data) setCounts(data);
+  }, [member]);
+  useEffect(() => { // the numbers refresh on every page change, and every minute while the page is in view
+    refreshCounts();
+    const timer = setInterval(refreshCounts, 60000);
+    return () => clearInterval(timer);
+  }, [refreshCounts, pathname]);
+  useEffect(() => {
+    setMenu(false);
+    const next = roleFor(pathname);
+    if (next) { setRole(next); localStorage.setItem(ROLE_KEY, next); }
+  }, [pathname]);
+  useEffect(() => {
+    if (!menu) return undefined;
+    const close = (e) => { if (e.key === 'Escape' || (e.type === 'pointerdown' && window.innerWidth >= 1024 && !menuRef.current?.contains(e.target))) setMenu(false); };
+    window.addEventListener('keydown', close); window.addEventListener('pointerdown', close);
+    return () => { window.removeEventListener('keydown', close); window.removeEventListener('pointerdown', close); };
+  }, [menu]);
+  const value = useMemo(() => ({ flags, counts, refreshCounts, role }), [flags, counts, refreshCounts, role]);
+
+  const row = 'flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ink hover:bg-slate-100';
+  const links = (
+    <>
+      {member ? <div className="mb-2 rounded-2xl bg-ink p-2 lg:hidden"><RoleSwitch role={role} /></div> : null}
+      <ul className="space-y-0.5">
+        {member ? [...items.filter((i) => i.desktop).map((i) => ({ ...i, label: i.long ?? i.label, phone: true })), ...MORE.filter((m) => !items.some((i) => i.to === m.to))].map((i) => (
+          <li key={i.to} className={i.phone ? 'lg:hidden' : ''}><Link to={i.to} className={row}><i.icon className="h-5 w-5 text-slate-600" aria-hidden="true" />{i.label}</Link></li>
+        )) : null}
+        {landing ? null : <li><Link to="/ridemate" className={row}><ArrowLeftRight className="h-5 w-5 text-slate-600" aria-hidden="true" />About RideMate</Link></li>}
+        <li><Link to={member ? '/customer' : '/'} className={row}><Home className="h-5 w-5 text-slate-600" aria-hidden="true" />Back to YatraSetu</Link></li>
+        {member ? <li><button type="button" onClick={() => signOut()} className={row}><LogOut className="h-5 w-5 text-slate-600" aria-hidden="true" />Log out</button></li> : null}
+      </ul>
+      {!isAuthenticated ? <div className="mt-3 grid grid-cols-2 gap-3"><Button to="/login" state={{ from: { pathname: P } }} variant="secondary">Log in</Button><Button to={`${P}/join`}>Join RideMate</Button></div> : null}
+    </>
+  );
+  const page = <Suspense fallback={<div className="rm-page"><Skeleton n={3} /></div>}>{children ?? <Outlet />}</Suspense>;
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] pb-20 text-[#101828] md:pb-8">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B1739] text-white">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between px-4 py-3 sm:px-6">
-          <Link to="/ridemate" className="flex items-center gap-2.5">
-            <img src="/favicon.png" alt="YatraSetu" className="h-8 w-8 rounded-lg bg-white p-0.5" />
-            <span className="text-base font-extrabold tracking-tight sm:text-lg">
-              YatraSetu <span className="text-[#FF6B2C]">RideMate</span>
-            </span>
-          </Link>
-
-          <nav className="hidden items-center gap-6 text-sm font-medium text-slate-200 md:flex">
-            {NAV_ITEMS.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`transition hover:text-white ${pathname === item.to ? 'font-bold text-[#FF9158]' : ''}`}
-              >
-                {item.label}
-              </Link>
-            ))}
-            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-slate-300">My Rides (Coming Soon)</span>
-          </nav>
-
-          <div className="hidden items-center gap-3 md:flex">
-            {previewMode ? (
-              <span className="rounded-full bg-amber-500/20 px-2.5 py-1 text-xs font-semibold text-amber-300">
-                Dev Preview
-              </span>
-            ) : null}
-            <Link to="/" className="text-xs font-semibold text-slate-300 hover:text-white">
-              Back to YatraSetu
+    <RideContext.Provider value={value}>
+      <div className={`flex min-h-screen flex-col bg-slate-50 text-slate-900 ${member ? 'pb-20 md:pb-0' : ''}`}>
+        <a href="#main" className="sr-only z-[60] rounded-lg bg-white px-4 py-3 font-semibold text-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
+        <header className="on-dark sticky top-0 z-40 bg-ink text-white">
+          <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-3 px-4 sm:px-6">
+            <Link to={member ? NAV[role][0].to : '/ridemate'} className="flex shrink-0 items-center gap-2.5" aria-label="YatraSetu RideMate">
+              <img src="/icon-192.png" alt="" width="36" height="36" className="h-9 w-9 rounded-lg bg-white p-0.5" />
+              <span className="font-display text-lg font-bold tracking-tight">{member ? <span className="max-[380px]:sr-only">YatraSetu </span> : 'YatraSetu '}<span className="text-glow">RideMate</span></span>
             </Link>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(!drawerOpen)}
-            className="rounded-lg p-2 text-slate-200 hover:bg-white/10 md:hidden"
-            aria-label="Toggle menu"
-          >
-            {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        </div>
-
-        {drawerOpen ? (
-          <div className="border-t border-white/10 bg-[#142653] px-4 py-3 md:hidden">
-            <div className="flex flex-col gap-2 text-sm">
-              {NAV_ITEMS.map((item) => (
-                <Link key={item.to} to={item.to} onClick={() => setDrawerOpen(false)} className="py-1.5 text-slate-200">
-                  {item.label}
-                </Link>
-              ))}
-              <Link to="/" onClick={() => setDrawerOpen(false)} className="py-1.5 text-slate-300">
-                Back to YatraSetu
-              </Link>
+            {member ? (
+              <nav aria-label="RideMate" className="ml-4 hidden items-center gap-1 md:flex">
+                {items.map((i) => (
+                  <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => `flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${i.desktop ? 'max-lg:hidden' : ''} ${isActive ? 'bg-white/10 text-glow' : 'text-slate-200 hover:bg-white/5 hover:text-white'}`}>
+                    <span className="max-xl:hidden">{i.long ?? i.label}</span><span className="xl:hidden">{i.label}</span><Count n={counts[i.count]} />
+                  </NavLink>
+                ))}
+              </nav>
+            ) : landing ? (
+              <nav aria-label="On this page" className="ml-6 hidden gap-6 text-sm font-semibold text-slate-200 lg:flex"><a href="#how-it-works" className="hover:text-white">How it works</a><a href="#safety" className="hover:text-white">Safety</a><a href="#questions" className="hover:text-white">Questions</a></nav>
+            ) : null}
+            <div className="ml-auto flex items-center gap-1.5" ref={menuRef}>
+              {member ? <div className="mr-1 hidden lg:block"><RoleSwitch role={role} /></div> : null}
+              {!isAuthenticated ? <><Link to="/login" state={{ from: { pathname: P } }} className="hidden min-h-[40px] items-center rounded-lg px-3 text-sm font-semibold text-slate-200 hover:text-white md:flex">Log in</Link><Button to={`${P}/join`} small className="max-md:hidden">Join RideMate</Button></> : null}
+              {member ? <Link to={`${P}/notifications`} aria-label={`Notifications${counts.notifications ? `, ${counts.notifications} new` : ''}`} className="relative grid h-11 w-11 place-items-center rounded-full hover:bg-white/10"><Bell className="h-5 w-5" aria-hidden="true" />{counts.notifications ? <span aria-hidden="true" className="absolute right-1.5 top-1.5"><Count n={counts.notifications} /></span> : null}</Link> : null}
+              <button type="button" onClick={() => setMenu((m) => !m)} aria-label="Toggle navigation" aria-expanded={menu} className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10">{member ? <><CircleUserRound className="hidden h-6 w-6 lg:block" aria-hidden="true" /><Menu className="h-6 w-6 lg:hidden" aria-hidden="true" /></> : <Menu className="h-6 w-6" aria-hidden="true" />}</button>
+              {menu ? <div className="absolute right-4 top-[60px] hidden w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-lift motion-enter sm:right-6 lg:block">{links}</div> : null}
             </div>
           </div>
+        </header>
+        <div className="lg:hidden"><Sheet open={menu && window.innerWidth < 1024} title="Menu" onClose={() => setMenu(false)}>{links}</Sheet></div>
+        <OfflineBar />
+        {(flags ? flags.public_rides_enabled === false : !localStorage.getItem(OPEN_KEY)) && ridesOffered ? (
+          <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-950">
+            <p className={flags ? '' : 'invisible'}>Registration is open. <span className="font-semibold">Rides are not open yet</span>: they start after our safety and legal checks.</p>
+          </div>
         ) : null}
-      </header>
-
-      <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-8">{children}</main>
-
-      {/* Mobile Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-slate-200 bg-white py-2 md:hidden" aria-label="Mobile RideMate navigation">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active = pathname === item.to;
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              className={`flex flex-1 flex-col items-center gap-0.5 text-[11px] font-semibold ${active ? 'text-[#FF6B2C]' : 'text-[#667085]'}`}
-            >
-              <Icon className="h-5 w-5" aria-hidden="true" />
-              <span>{item.label.replace('RideMate ', '')}</span>
-            </Link>
-          );
-        })}
-      </nav>
-    </div>
+        <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{landing ? page : <div className="rm-page">{page}</div>}</main>
+        {member ? (
+          <nav aria-label="Mobile RideMate navigation" className="badge-room rm-safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white md:hidden">
+            <ul className="flex">
+              {[...items.filter((i) => !i.desktop), ACCOUNT].map((i) => (
+                <li key={i.to} className="flex-1">
+                  <NavLink to={i.to} end={i.end} className={({ isActive }) => `relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-semibold ${isActive ? 'text-action-700' : 'text-slate-600'}`}>
+                    <i.icon className="h-5 w-5" aria-hidden="true" />{i.label}{counts[i.count] ? <span className="absolute left-1/2 top-1 ml-1.5"><Count n={counts[i.count]} /></span> : null}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
+        <AskHost />
+      </div>
+    </RideContext.Provider>
   );
 }

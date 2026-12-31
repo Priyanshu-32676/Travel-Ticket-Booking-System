@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase';
+import { rideRpc } from './rideRpc';
 
 export const TWO_WHEELER_TYPES = ['motorcycle', 'scooter', 'electric_motorcycle', 'electric_scooter'];
 export const FOUR_WHEELER_TYPES = ['hatchback', 'sedan', 'suv', 'muv', 'electric_car', 'other_passenger_car'];
@@ -17,7 +17,7 @@ export const VEHICLE_CATEGORIES = [
 ];
 
 export async function registerRideVehicle(payload) {
-  const { data, error } = await supabase.rpc('register_ride_vehicle', {
+  return rideRpc('register_ride_vehicle', {
     p_vehicle_type: payload.vehicleType,
     p_manufacturer: payload.manufacturer,
     p_model: payload.model,
@@ -25,26 +25,15 @@ export async function registerRideVehicle(payload) {
     p_vehicle_colour: payload.vehicleColour,
     p_fuel_type: payload.fuelType,
     p_registered_seating_capacity: Number(payload.registeredSeatingCapacity),
+    p_details: { manufacturing_year: Number(payload.manufacturingYear), has_ac: Boolean(payload.hasAc), boot_space: payload.bootSpace },
   });
-  return { data, error: error?.message ?? null };
 }
 
 export async function getMyRideVehicles() {
-  const { data, error } = await supabase.rpc('get_my_ride_vehicles');
-  return { data: data ?? [], error: error?.message ?? null };
+  const { data, error } = await rideRpc('get_my_ride_vehicles');
+  return { data: data ?? [], error };
 }
-
-export async function updateRideVehicle(vehicleId, vehicleColour) {
-  const { data, error } = await supabase.rpc('update_ride_vehicle', {
-    p_vehicle_id: vehicleId,
-    p_vehicle_colour: vehicleColour,
-  });
-  return { data, error: error?.message ?? null };
-}
-
-export async function deactivateRideVehicle(vehicleId) {
-  const { data, error } = await supabase.rpc('deactivate_ride_vehicle', {
-    p_vehicle_id: vehicleId,
-  });
-  return { data, error: error?.message ?? null };
-}
+export const updateRideVehicle = (vehicleId, details) => rideRpc('update_ride_vehicle', { p_vehicle_id: vehicleId, p_details: details });
+// A short code to write on paper and place next to the vehicle, so the photo is known to be new.
+export const startRidePhotoCode = (vehicleId) => rideRpc('start_ride_photo_code', { p_vehicle_id: vehicleId });
+export const deactivateRideVehicle = (vehicleId) => rideRpc('deactivate_ride_vehicle', { p_vehicle_id: vehicleId });

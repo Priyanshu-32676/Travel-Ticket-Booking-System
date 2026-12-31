@@ -1,145 +1,120 @@
-import { useEffect, useState } from 'react';
-import { ShieldCheck, PhoneOff, GraduationCap } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { BadgeCheck, CarFront, GraduationCap, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
-import RideMateLayout from '../../components/ridemate/RideMateLayout';
+import RideChecklist from '../../components/ridemate/RideChecklist';
+import RideDetailsForm, { MEMBER_CATEGORY } from '../../components/ridemate/RideDetailsForm';
 import RideDocUpload from '../../components/ridemate/RideDocUpload';
-import { DEV_PREVIEW_DATA, isDevPreviewActive } from '../../services/rideDevPreview';
-import { getMyRideProfile, getRideEligibility } from '../../services/rideMemberService';
-import { formatDocCategory, getMyRideDocuments } from '../../services/rideDocumentService';
-import { getAvailableRideColleges, submitCollegeVerification } from '../../services/rideCollegeService';
+import { Badge, Button, Card, Empty, Failed, Notice, PageTitle, Sheet, Skeleton, ask, useLoad } from '../../components/ridemate/ui';
+import { acceptRideDriverRules, getMyRideVerification, updateRideProfile } from '../../services/rideMemberService';
+import { formatRideTime } from '../../utils/rideFormat';
+import { CHECK_STATUS, ITEMS, driverSteps, memberSteps, vehicleSteps } from '../../utils/rideOnboarding';
+
+const RULES = 'I carry my licence, RC, insurance and pollution certificate. I never drive tired or after alcohol, never use the phone while driving, keep to the speed limit, and never take more people than the vehicle allows. Everyone wears a helmet or seat belt. I ask for the ride code before we start, and I only share the running cost.';
+const BADGES = [['member', BadgeCheck, 'Verified member'], ['student', GraduationCap, 'Verified student'], ['driver', CarFront, 'Verified driver']];
+const EVENT = { SEND_DOCUMENT: 'You sent it', RESUBMIT_DOCUMENT: 'You sent a corrected copy', REVIEW_DOCUMENT_APPROVED: 'Approved', REVIEW_DOCUMENT_REJECTED: 'Not approved', REVIEW_DOCUMENT_RESUBMISSION_REQUIRED: 'New copy needed', REVIEW_DOCUMENT_SUSPENDED: 'Suspended', RESTORE_DOCUMENT: 'Approved again',
+  EXPIRED: 'Ended', CONFIRM_PHONE: 'Confirmed', REVIEW_MEMBERSHIP_ACTIVE: 'Approved', REVIEW_MEMBERSHIP_REJECTED: 'Not approved', SUSPEND_MEMBER: 'Suspended', REINSTATE_MEMBER: 'Brought back', ADD_VEHICLE: 'Vehicle added', CORRECT_VEHICLE: 'You corrected it', REVIEW_VEHICLE_APPROVED: 'Approved',
+  REVIEW_VEHICLE_REJECTED: 'Not approved', REVIEW_VEHICLE_RESUBMISSION_REQUIRED: 'Changes needed', REVIEW_VEHICLE_SUSPENDED: 'Suspended', RESTORE_VEHICLE: 'Approved again', REQUEST_DOCUMENT: 'Our team asked for it', REQUEST_FRESH_PHOTO: 'Our team asked for a new photo', CANCEL_REQUEST: 'No longer needed',
+  CHANGE_IDENTITY: 'You changed your name or birth date', CHANGE_COLLEGE: 'You changed your college details' };
+const NAMES = { ...ITEMS, identity_age: ITEMS.identity };
+
+function Row({ check, text, action }) {
+  const s = CHECK_STATUS[check.status];
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5 text-sm">
+      <div className="min-w-[9rem] flex-1"><p className="font-semibold text-ink">{ITEMS[check.item].label}</p><p className="text-slate-600">{text}</p></div>
+      <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between"><Badge tone={s.tone}>{s.label}</Badge>{action}</div>
+    </div>
+  );
+}
 
 export default function RideMateVerificationPage() {
-  const [profile, setProfile] = useState(null);
-  const [eligibility, setEligibility] = useState(null);
-  const [docs, setDocs] = useState([]);
-  const [colleges, setColleges] = useState([]);
-  const [selectedCollege, setSelectedCollege] = useState('');
-  const [studentId, setStudentId] = useState('');
-  const [collegeEmail, setCollegeEmail] = useState('');
-  const [loading, setLoading] = useState(true);
+  const { loading, data: v, error, reload } = useLoad(useCallback(() => getMyRideVerification(), []));
+  const { hash } = useLocation();
+  const [editing, setEditing] = useState(false);
+  const ready = Boolean(v);
+  useEffect(() => { if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'center' }); }, [ready, hash]);
 
-  async function loadAll() {
-    setLoading(true);
-    if (isDevPreviewActive()) {
-      setProfile(DEV_PREVIEW_DATA.profile);
-      setEligibility(DEV_PREVIEW_DATA.eligibility);
-      setDocs(DEV_PREVIEW_DATA.documents);
-      setColleges([]);
-      setLoading(false);
-      return;
-    }
-    const [p, e, d, c] = await Promise.all([
-      getMyRideProfile(),
-      getRideEligibility(),
-      getMyRideDocuments(),
-      getAvailableRideColleges(),
-    ]);
-    setProfile(p.data);
-    setEligibility(e.data);
-    setDocs(d.data || []);
-    setColleges(c.data || []);
-    setLoading(false);
+  async function save({ displayName, details }) {
+    const { error: failed } = await updateRideProfile({ displayName, details });
+    if (failed) return failed;
+    toast.success('Details saved');
+    setEditing(false);
+    reload();
+    return '';
+  }
+  async function rules() {
+    if (!await ask({ title: 'Driver safety rules', text: RULES, confirm: 'I accept these rules' })) return;
+    const { error: failed } = await acceptRideDriverRules();
+    if (failed) toast.error(failed); else { toast.success('Thank you'); reload(); }
   }
 
-  useEffect(() => {
-    loadAll();
-  }, []);
-
-  async function handleCollegeSubmit(e) {
-    e.preventDefault();
-    if (!selectedCollege || !studentId) return;
-    const { error } = await submitCollegeVerification({
-      collegeId: selectedCollege,
-      studentIdNumber: studentId,
-      collegeEmail: collegeEmail || null,
-    });
-    if (error) {
-      toast.error(error);
-      return;
-    }
-    toast.success('College verification submitted!');
-    setStudentId('');
-    setCollegeEmail('');
-    loadAll();
-  }
-
-  if (loading) return <div className="p-8 text-center text-sm text-slate-600">Loading verification centre...</div>;
-
+  if (loading) return <Skeleton n={3} className="h-40" />;
+  if (!v) return <Failed message={error} onRetry={reload} />;
+  const { profile } = v;
+  if (!profile?.membership_status) return <Empty icon={ShieldCheck} title="You have not joined RideMate yet" text="Join first, then send your documents here." action={<Button to="/customer/ridemate/join">Join RideMate</Button>} />;
+  const find = (list, item) => list.find((c) => c.item === item);
+  const wanted = (category) => v.requests.find((r) => !r.vehicle_id && r.category === category);
+  const closed = ['suspended', 'deactivated'].includes(profile.membership_status);
+  const wantsToDrive = v.vehicles.length > 0 || find(v.driver, 'driving_licence').status !== 'not_submitted';
+  const steps = wantsToDrive ? driverSteps(v) : memberSteps(v);
+  const upload = (list, item) => { const c = find(list, item); return c ? <RideDocUpload key={item} check={c} request={wanted(ITEMS[item].category)} onUploaded={reload} /> : null; };
+  const details = find(v.member, 'profile');
+  const phone = find(v.member, 'phone');
+  const extra = v.requests.filter((r) => !r.vehicle_id && r.category === 'additional');
+  const earned = BADGES.filter(([k]) => v.badges[k]);
+  const student = profile.member_category === 'college_student';
   return (
-    <RideMateLayout previewMode={isDevPreviewActive()}>
-      <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">RideMate Verification Centre</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Membership: <strong className="capitalize">{profile?.membership_status ?? 'Not registered'}</strong> &bull;
-          Passenger Eligible: <strong>{eligibility?.passenger_eligible ? 'Yes' : 'Pending'}</strong>
-        </p>
-      </div>
-
-      {/* Mobile OTP Unavailable State */}
-      <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
-        <div className="flex items-start gap-3">
-          <PhoneOff className="mt-0.5 h-5 w-5 text-amber-700" aria-hidden="true" />
-          <div>
-            <h2 className="text-sm font-bold text-amber-900">Mobile OTP Verification Unavailable</h2>
-            <p className="mt-1 text-xs text-amber-800">
-              Phone verification is required before you can participate in rides. Your application will remain pending until verification is available.
-            </p>
-          </div>
+    <>
+      <PageTitle title="Verification" text="A person from our team checks every member before the first ride." action={earned.length ? <div className="flex flex-wrap gap-2">{earned.map(([k, Icon, l]) => <Badge key={k} tone="green" icon={Icon}>{l}</Badge>)}</div> : null} />
+      {error ? <div className="mb-5"><Failed message={error} onRetry={reload} /></div> : null}
+      {profile.membership_status === 'suspended' ? <Notice tone="red" className="mb-5" title="Your membership is suspended">{profile.suspension_reason || 'Please contact us.'}</Notice> : null}
+      {profile.membership_status === 'deactivated' ? <Notice className="mb-5" title="You left RideMate">Contact us if you want to use it again.</Notice> : null}
+      {v.rides_to_fix ? <Notice tone="red" className="mb-5" title={`${v.rides_to_fix} of your rides cannot start`}>Your papers no longer cover the date. Send the new ones, and the ride is free again after we approve them.</Notice> : null}
+      {closed ? null : v.requests.length ? <Notice tone="amber" className="mb-5" title="Our team needs something from you"><ul className="list-disc space-y-1 pl-4">{v.requests.map((r) => <li key={r.id}>{r.instructions}{r.vehicle_id ? <> <Button variant="quiet" small className="!min-h-0 !p-0 underline" to={`/customer/ridemate/vehicles#v${r.vehicle_id}`}>Open vehicle</Button></> : null}</li>)}</ul></Notice> : null}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-5">
+          <Card title="Your progress"><RideChecklist steps={steps} links={false} /></Card>
+          <Notice tone="blue" title="How we confirm your phone">We call the number in your YatraSetu profile. We never ask for an OTP, a password or money.</Notice>
+          {v.history.length ? (
+            <details className="rm-card group p-4 text-sm sm:p-5"><summary className="cursor-pointer font-semibold text-ink">History</summary>
+              <ol className="mt-3 space-y-3">{v.history.map((h, i) => <li key={`${h.created_at}${i}`}><p className="flex justify-between gap-3"><span className="font-semibold text-ink">{NAMES[h.item]?.label ?? 'Vehicle'}: {EVENT[h.action] ?? 'Updated'}</span><span className="shrink-0 text-slate-600">{formatRideTime(h.created_at)}</span></p>{h.reason && /REJECTED|SUSPEND|RESUBMISSION|REQUEST/.test(h.action) ? <p className="text-slate-600">{h.reason}</p> : null}</li>)}</ol>
+            </details>
+          ) : null}
         </div>
-      </section>
-
-      {/* Identity & Driving Licence Uploads */}
-      <section className="grid gap-4 sm:grid-cols-2">
-        <RideDocUpload docCategory="identity_age" label="Identity & Age Proof (18+)" onUploaded={loadAll} />
-        <RideDocUpload docCategory="driving_licence" label="Driving Licence (Vehicle Owners)" requireExpiry onUploaded={loadAll} />
-      </section>
-
-      {/* Optional College Verification */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex items-center gap-2">
-          <GraduationCap className="h-5 w-5 text-brand-800" aria-hidden="true" />
-          <h2 className="text-base font-bold text-slate-900">Optional College Verification</h2>
-        </div>
-        <p className="mt-1 text-xs text-slate-600">
-          Optional for public rides. Required only if you want to join or offer college-restricted rides.
-        </p>
-        <form onSubmit={handleCollegeSubmit} className="mt-4 grid gap-3 sm:grid-cols-3">
-          <select value={selectedCollege} onChange={(e) => setSelectedCollege(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            <option value="">Select Institution (Optional)</option>
-            {colleges.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.city})</option>)}
-          </select>
-          <input type="text" placeholder="Student ID" value={studentId} onChange={(e) => setStudentId(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <button type="submit" disabled={!selectedCollege || !studentId} className="rounded-lg bg-brand-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-            Submit College ID
-          </button>
-        </form>
-      </section>
-
-      {/* Submitted Documents */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-emerald-700" aria-hidden="true" />
-          <h2 className="text-base font-bold text-slate-900">Submitted Documents ({docs.length})</h2>
-        </div>
-        {docs.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-500">No documents uploaded yet.</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-slate-200 text-sm">
-            {docs.map((d) => (
-              <li key={d.id} className="flex items-center justify-between py-2.5">
-                <div>
-                  <span className="font-semibold text-slate-900">{formatDocCategory(d.doc_category)}</span>
-                  <span className="ml-2 text-xs text-slate-500">{d.file_name}</span>
-                  {d.rejection_reason ? <p className="text-xs text-red-600">Reason: {d.rejection_reason}</p> : null}
+        {closed ? null : (
+          <div className="space-y-5 lg:col-span-7">
+            <Card title="Everyone">
+              <div className="divide-y divide-slate-100">
+                <Row check={details} text={details.status === 'approved' ? `${profile.legal_name}, ${profile.city}. ${MEMBER_CATEGORY[profile.member_category]}.` : ITEMS.profile.need} action={<Button small variant={details.status === 'approved' ? 'secondary' : 'primary'} onClick={() => setEditing(true)}>{details.status === 'approved' ? 'Change' : 'Fill in'}</Button>} />
+                {upload(v.member, 'profile_photo')}
+                {upload(v.member, 'identity')}
+                <Row check={phone} text={v.phone ? `${v.phone}. ${phone.status === 'approved' ? 'Confirmed.' : 'We will call this number.'}` : ITEMS.phone.need} action={<Button small variant={v.phone ? 'secondary' : 'primary'} to="/customer/profile">{v.phone ? 'Change' : 'Add number'}</Button>} />
+                {extra.map((r) => <RideDocUpload key={r.id} check={{ item: 'additional', status: 'not_submitted' }} request={r} onUploaded={reload} />)}
+              </div>
+            </Card>
+            {student ? (
+              <Card title="Student" text="For the student badge. You can use RideMate without it." action={v.badges.student ? <Badge tone="green">Verified</Badge> : null}>
+                <div className="divide-y divide-slate-100">
+                  <Row check={find(v.student_checks, 'student_details')} text={v.student ? `${v.student.college_name}, ${v.student.course}, year ${v.student.academic_year}` : ITEMS.student_details.need} action={<Button small variant="secondary" onClick={() => setEditing(true)}>Change</Button>} />
+                  {upload(v.student_checks, 'college_id')}
                 </div>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold capitalize text-slate-800">{d.status}</span>
-              </li>
-            ))}
-          </ul>
+              </Card>
+            ) : null}
+            <Card title="Drivers" text="Only needed when you offer rides.">
+              <div className="divide-y divide-slate-100">
+                {upload(v.driver, 'driving_licence')}
+                <Row check={find(v.driver, 'driver_guidelines')} text={find(v.driver, 'driver_guidelines').status === 'approved' ? 'You accepted them.' : ITEMS.driver_guidelines.need} action={<Button small variant={find(v.driver, 'driver_guidelines').status === 'approved' ? 'secondary' : 'primary'} onClick={rules}>Read</Button>} />
+                {v.vehicles.map((x) => { const l = vehicleSteps(x); const done = l.filter((s) => s.state === 'done').length; return <div key={x.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-sm"><div><p className="font-semibold text-ink">{x.manufacturer} {x.model}</p><p className="text-slate-600">{done} of {l.length} approved</p></div><Button small variant="secondary" to={`/customer/ridemate/vehicles#v${x.id}`}>Open vehicle</Button></div>; })}
+                {v.vehicles.length ? null : <div className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-sm"><p className="text-slate-700">Then add your vehicle, its papers and photos.</p><Button small variant="secondary" to="/customer/ridemate/vehicles/new">Add vehicle</Button></div>}
+              </div>
+            </Card>
+          </div>
         )}
-      </section>
       </div>
-    </RideMateLayout>
+      <Sheet open={editing} title="Personal details" onClose={() => setEditing(false)}>
+        <RideDetailsForm profile={profile} student={v.student} submitLabel="Save" onSubmit={save} note={profile.identity_verification_status === 'approved' ? 'If you change your full name or date of birth, we check your ID again before the next ride.' : null} />
+      </Sheet>
+    </>
   );
 }

@@ -6,19 +6,9 @@ import ProtectedRoute from './ProtectedRoute';
 import RoleRoute from './RoleRoute';
 
 import HomePage from '../pages/public/HomePage';
-import AboutPage from '../pages/public/AboutPage';
 const LiveTrainStatusPage = lazy(() => import('../pages/public/LiveTrainStatusPage'));
 const VerifyReceiptPage = lazy(() => import('../pages/public/VerifyReceiptPage'));
-import ServicesPage from '../pages/public/ServicesPage';
-import ContactPage from '../pages/public/ContactPage';
-import PolicyPage from '../pages/public/PolicyPage';
-import NotFoundPage from '../pages/public/NotFoundPage';
 
-import LoginPage from '../pages/auth/LoginPage';
-import RegisterPage from '../pages/auth/RegisterPage';
-import VerifyEmailPage from '../pages/auth/VerifyEmailPage';
-import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
-import ResetPasswordPage from '../pages/auth/ResetPasswordPage';
 
 const CustomerLayout = lazy(() => import('../components/layout/CustomerLayout'));
 const AdminSidebarLayout = lazy(
@@ -71,15 +61,41 @@ const AdminHistoryPage = lazy(() => import('../pages/admin/AdminHistoryPage'));
 
 import RideFeatureGuard from '../components/ridemate/RideFeatureGuard';
 
-const RideMateLandingPage = lazy(() => import('../pages/ridemate/RideMateLandingPage'));
+const AboutPage = lazy(() => import('../pages/public/AboutPage'));
+const ServicesPage = lazy(() => import('../pages/public/ServicesPage'));
+const ContactPage = lazy(() => import('../pages/public/ContactPage'));
+const PolicyPage = lazy(() => import('../pages/public/PolicyPage'));
+const NotFoundPage = lazy(() => import('../pages/public/NotFoundPage'));
+const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('../pages/auth/RegisterPage'));
+const VerifyEmailPage = lazy(() => import('../pages/auth/VerifyEmailPage'));
+const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage'));
+const loadLanding = () => import('../pages/ridemate/RideMateLandingPage');
+const RideMateLandingPage = lazy(loadLanding);
+// On the public page the frame and its content are fetched together, not one after the other.
+const RideMateLayout = lazy(() => {
+  if (window.location.pathname === '/ridemate') loadLanding().catch(() => {});
+  return import('../components/ridemate/RideMateLayout');
+});
+const RideMateHomePage = lazy(() => import('../pages/ridemate/RideMateHomePage'));
 const RideMateJoinPage = lazy(() => import('../pages/ridemate/RideMateJoinPage'));
 const RideMateVerificationPage = lazy(() => import('../pages/ridemate/RideMateVerificationPage'));
 const RideMateVehiclesPage = lazy(() => import('../pages/ridemate/RideMateVehiclesPage'));
 const RideMateAddVehiclePage = lazy(() => import('../pages/ridemate/RideMateAddVehiclePage'));
+const RideMateDriverPage = lazy(() => import('../pages/ridemate/RideMateDriverPage'));
+const RideMateAccountPage = lazy(() => import('../pages/ridemate/RideMateAccountPage'));
+const RideMateNotificationsPage = lazy(() => import('../pages/ridemate/RideMateNotificationsPage'));
+const RideMateSafetyPage = lazy(() => import('../pages/ridemate/RideMateSafetyPage'));
 const RideMateOfferPage = lazy(() => import('../pages/ridemate/RideMateOfferPage'));
 const RideMateFindPage = lazy(() => import('../pages/ridemate/RideMateFindPage'));
 const RideMateRequestPage = lazy(() => import('../pages/ridemate/RideMateRequestPage'));
+const RideMateMyRidesPage = lazy(() => import('../pages/ridemate/RideMateMyRidesPage'));
+const RideMateMessagesPage = lazy(() => import('../pages/ridemate/RideMateMessagesPage'));
+const RideMateBookingPage = lazy(() => import('../pages/ridemate/RideMateBookingPage'));
+const SharedTripPage = lazy(() => import('../pages/public/SharedTripPage'));
 const RideMateRideDetailsPage = lazy(() => import('../pages/ridemate/RideMateRideDetailsPage'));
+
 const AdminRideMatePage = lazy(() => import('../pages/admin/AdminRideMatePage'));
 
 export default function AppRoutes() {
@@ -160,17 +176,30 @@ export default function AppRoutes() {
         </Route>
 
         {/* RideMate Routes (Feature-flagged) */}
-        <Route path="/ridemate" element={<RideFeatureGuard landing><RideMateLandingPage /></RideFeatureGuard>} />
+        <Route element={<RideFeatureGuard landing><RideMateLayout landing /></RideFeatureGuard>}>
+          <Route path="/ridemate" element={<RideMateLandingPage />} />
+        </Route>
+        <Route path="/trip" element={<RideFeatureGuard landing><SharedTripPage /></RideFeatureGuard>} />
         <Route element={<ProtectedRoute />}>
           <Route element={<RoleRoute allowedRoles={['customer']} />}>
-            <Route path="/customer/ridemate/join" element={<RideFeatureGuard><RideMateJoinPage /></RideFeatureGuard>} />
-            <Route path="/customer/ridemate/verification" element={<RideFeatureGuard><RideMateVerificationPage /></RideFeatureGuard>} />
-            <Route path="/customer/ridemate/vehicles" element={<RideFeatureGuard><RideMateVehiclesPage /></RideFeatureGuard>} />
-            <Route path="/customer/ridemate/vehicles/new" element={<RideFeatureGuard><RideMateAddVehiclePage /></RideFeatureGuard>} />
-            <Route path="/customer/ridemate/offer" element={<RideFeatureGuard rideOperation><RideMateOfferPage /></RideFeatureGuard>} />
-            <Route path="/customer/ridemate/find" element={<RideFeatureGuard rideOperation><RideMateFindPage /></RideFeatureGuard>} />
-            <Route path="/customer/ridemate/request" element={<RideFeatureGuard rideOperation><RideMateRequestPage /></RideFeatureGuard>} />
-            <Route path="/customer/ridemate/rides/:rideId" element={<RideFeatureGuard rideOperation><RideMateRideDetailsPage /></RideFeatureGuard>} />
+            <Route path="/customer/ridemate" element={<RideFeatureGuard><RideMateLayout /></RideFeatureGuard>}>
+              <Route index element={<RideMateHomePage />} />
+              <Route path="join" element={<RideMateJoinPage />} />
+              <Route path="verification" element={<RideMateVerificationPage />} />
+              <Route path="vehicles" element={<RideMateVehiclesPage />} />
+              <Route path="vehicles/new" element={<RideMateAddVehiclePage />} />
+              <Route path="drive" element={<RideMateDriverPage />} />
+              <Route path="account" element={<RideMateAccountPage />} />
+              <Route path="notifications" element={<RideMateNotificationsPage />} />
+              <Route path="safety" element={<RideMateSafetyPage />} />
+              <Route path="offer" element={<RideFeatureGuard rideOperation><RideMateOfferPage /></RideFeatureGuard>} />
+              <Route path="find" element={<RideFeatureGuard rideOperation><RideMateFindPage /></RideFeatureGuard>} />
+              <Route path="request" element={<RideFeatureGuard rideOperation><RideMateRequestPage /></RideFeatureGuard>} />
+              <Route path="rides" element={<RideFeatureGuard rideOperation><RideMateMyRidesPage /></RideFeatureGuard>} />
+              <Route path="messages" element={<RideFeatureGuard rideOperation><RideMateMessagesPage /></RideFeatureGuard>} />
+              <Route path="bookings/:bookingId" element={<RideFeatureGuard rideOperation><RideMateBookingPage /></RideFeatureGuard>} />
+              <Route path="rides/:rideId" element={<RideFeatureGuard rideOperation><RideMateRideDetailsPage /></RideFeatureGuard>} />
+            </Route>
           </Route>
         </Route>
         <Route element={<ProtectedRoute />}>

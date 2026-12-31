@@ -1,0 +1,48 @@
+import { createRequire } from 'node:module';
+import { test, expect } from '@playwright/test';
+import { TOKEN, adminSample, flagsOn, sample, signIn, useBackend } from './support/ridemate';
+
+const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+const P = '/customer/ridemate';
+const MEMBER = ['/ridemate', `/trip#${TOKEN}`, P, `${P}/drive`, `${P}/verification`, `${P}/vehicles`, `${P}/vehicles/new`, `${P}/offer`, `${P}/find`, `${P}/request`, `${P}/rides`, `${P}/rides?tab=offered`, `${P}/rides/c1`, `${P}/bookings/b1`, `${P}/bookings/d1`,
+  `${P}/messages`, `${P}/messages?with=b1`, `${P}/notifications`, `${P}/safety`, `${P}/account`];
+const ADMIN = ['overview', 'corrected', 'driver', 'photos', 'papers', 'insurance', 'check-members', 'check-vehicles', 'conflicts', 'flagged', 'expired', 'documents', 'reports', 'members', 'drivers', 'vehicles', 'communities', 'reviews', 'active', 'rides', 'requests', 'bookings', 'payments', 'maps', 'states', 'settings', 'audit'].map((s) => `/admin/ridemate?section=${s}`)
+  .concat('/admin/ridemate?section=check-documents&member=x&document=doc-10');
+
+async function visit(page, url) {
+  await page.goto(url);
+  await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('Loading...')).toHaveCount(0);
+  await expect(page.locator('main [aria-label="Loading"], dialog [aria-label="Loading"]')).toHaveCount(0);
+}
+
+for (const [who, screens, data] of [['member', MEMBER, sample], ['admin', ADMIN, adminSample]]) {
+  for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+    test(`every ${who} screen fits ${width}px, without errors or accessibility faults`, async ({ page }) => {
+      test.setTimeout(120000);
+      const faults = [];
+      page.on('pageerror', (e) => faults.push(`${page.url()} ${e.message}`));
+      page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|ERR_/.test(m.text())) faults.push(`${page.url()} ${m.text().slice(0, 200)}`); });
+      await page.setViewportSize({ width, height: width < 768 ? 780 : 900 });
+      const answers = data();
+      answers.flags = flagsOn;
+      await useBackend(page, answers);
+      await signIn(page);
+      for (const url of screens) {
+        await visit(page, url);
+        const wide = await page.evaluate(() => {
+          const limit = document.documentElement.clientWidth + 1;
+          const scrolls = (e) => { for (let n = e; n && n !== document.body; n = n.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(n).overflowX)) return true; return false; };
+          return [...document.querySelectorAll('main *, header *, nav *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > limit && !scrolls(e); }).slice(0, 3).map((e) => `${e.tagName} ${e.textContent.slice(0, 40)}`);
+        });
+        if (wide.length) faults.push(`${url} is wider than ${width}px: ${wide.join(' | ')}`);
+        if ([390, 1440].includes(width)) {
+          await page.addScriptTag({ path: AXE });
+          const found = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }));
+          for (const v of found.violations) faults.push(`${url} ${v.id} (${v.impact}): ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 160)).join(' || ')}`);
+        }
+      }
+      expect(faults).toEqual([]);
+    });
+  }
+}

@@ -89,12 +89,12 @@ export default function RegisterPage() {
       description="Create your YatraSetu account to request bookings, receive quotations, and download digital tickets."
     >
       <div className="mx-auto w-full max-w-md">
-        <h1 className="text-2xl font-extrabold text-[#0B1739] sm:text-3xl">Create your account</h1>
-        <p className="mt-1 text-sm text-[#64748B]">Join YatraSetu and make travel planning easier.</p>
+        <h1 className="text-2xl font-bold text-ink sm:text-3xl">Create your account</h1>
+        <p className="mt-1 text-sm text-slate-600">Join YatraSetu and make travel planning easier.</p>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-3.5" noValidate>
           <div>
-            <label htmlFor="reg-name" className="block text-xs font-bold text-[#0B1739]">Full Name</label>
+            <label htmlFor="reg-name" className="block text-sm font-semibold text-ink">Full Name</label>
             <div className="relative mt-1">
               <User className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
               <input
@@ -105,13 +105,13 @@ export default function RegisterPage() {
                 value={form.fullName}
                 onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))}
                 placeholder="Your full name"
-                className="h-12 w-full rounded-xl border border-slate-300 pl-11 pr-4 text-sm focus:border-[#0B1739] focus:outline-none"
+                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-sm focus:border-ink focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="reg-email" className="block text-xs font-bold text-[#0B1739]">Email Address</label>
+            <label htmlFor="reg-email" className="block text-sm font-semibold text-ink">Email Address</label>
             <div className="relative mt-1">
               <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
               <input
@@ -122,19 +122,19 @@ export default function RegisterPage() {
                 value={form.email}
                 onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                 placeholder="you@example.com"
-                className="h-12 w-full rounded-xl border border-slate-300 pl-11 pr-4 text-sm focus:border-[#0B1739] focus:outline-none"
+                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-sm focus:border-ink focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="reg-phone" className="block text-xs font-bold text-[#0B1739]">Mobile Number</label>
+            <label htmlFor="reg-phone" className="block text-sm font-semibold text-ink">Mobile Number</label>
             <div className="mt-1 flex gap-2">
               <select
                 aria-label="Country code"
                 value={countryCode}
                 onChange={(e) => setCountryCode(e.target.value)}
-                className="h-12 rounded-xl border border-slate-300 bg-slate-50 px-2.5 text-sm font-semibold text-[#0B1739]"
+                className="h-12 rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-sm font-semibold text-ink"
               >
                 <option value="+91">+91 (IN)</option>
                 <option value="+1">+1 (US)</option>
@@ -151,14 +151,14 @@ export default function RegisterPage() {
                   value={form.phone}
                   onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
                   placeholder="9876543210"
-                  className="h-12 w-full rounded-xl border border-slate-300 pl-11 pr-4 text-sm focus:border-[#0B1739] focus:outline-none"
+                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-sm focus:border-ink focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
           <div>
-            <label htmlFor="reg-password" className="block text-xs font-bold text-[#0B1739]">Password</label>
+            <label htmlFor="reg-password" className="block text-sm font-semibold text-ink">Password</label>
             <div className="relative mt-1">
               <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
               <input
@@ -169,7 +169,7 @@ export default function RegisterPage() {
                 value={form.password}
                 onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                 placeholder="Minimum 8 characters"
-                className="h-12 w-full rounded-xl border border-slate-300 pl-11 pr-11 text-sm focus:border-[#0B1739] focus:outline-none"
+                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-sm focus:border-ink focus:outline-none"
               />
               <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-3 rounded-lg p-1 text-slate-500">
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -186,7 +186,7 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label htmlFor="reg-confirm" className="block text-xs font-bold text-[#0B1739]">Confirm Password</label>
+            <label htmlFor="reg-confirm" className="block text-sm font-semibold text-ink">Confirm Password</label>
             <div className="relative mt-1">
               <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
               <input
@@ -197,7 +197,7 @@ export default function RegisterPage() {
                 value={form.confirmPassword}
                 onChange={(e) => setForm((f) => ({ ...f, confirmPassword: e.target.value }))}
                 placeholder="Re-enter your password"
-                className="h-12 w-full rounded-xl border border-slate-300 pl-11 pr-11 text-sm focus:border-[#0B1739] focus:outline-none"
+                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-sm focus:border-ink focus:outline-none"
               />
               <button type="button" aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'} onClick={() => setShowConfirm((v) => !v)} className="absolute right-3 top-3 rounded-lg p-1 text-slate-500">
                 {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -210,7 +210,7 @@ export default function RegisterPage() {
             ) : null}
           </div>
 
-          <label className="flex items-start gap-2 text-xs text-[#64748B]">
+          <label className="flex items-start gap-2 text-xs text-slate-600">
             <input
               type="checkbox"
               checked={form.acceptedTerms}
@@ -219,14 +219,14 @@ export default function RegisterPage() {
             />
             <span>
               I agree to the{' '}
-              <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0B1739] underline">Terms and Conditions</Link>
+              <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-ink underline">Terms and Conditions</Link>
               {' '}and{' '}
-              <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0B1739] underline">Privacy Policy</Link>.
+              <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold text-ink underline">Privacy Policy</Link>.
             </span>
           </label>
 
           {error ? (
-            <div role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-[#DC2626]">
+            <div role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-[#DC2626]">
               {error}
             </div>
           ) : null}
@@ -234,15 +234,15 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] text-sm font-bold text-white shadow-sm transition hover:bg-[#C2410C] disabled:opacity-60"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-action-700 text-base font-semibold text-white shadow-sm transition hover:bg-action-800 disabled:opacity-60"
           >
             {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating Account...</> : 'Create Account'}
           </button>
         </form>
 
-        <p className="mt-5 text-center text-xs text-[#64748B]">
+        <p className="mt-5 text-center text-sm text-slate-600">
           Already have an account?{' '}
-          <Link to="/login" state={location.state} className="font-bold text-[#F97316] hover:underline">
+          <Link to="/login" state={location.state} className="font-bold text-action-700 hover:underline">
             Log in
           </Link>
         </p>

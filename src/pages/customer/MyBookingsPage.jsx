@@ -78,7 +78,7 @@ export default function MyBookingsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">My bookings</h1>
+          <h1 className="text-3xl font-bold text-ink">My bookings</h1>
           <p className="mt-1 text-sm text-slate-600">
             Search, filter, and track your submitted booking requests.
           </p>

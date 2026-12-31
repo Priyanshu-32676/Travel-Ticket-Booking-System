@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
+import { memberPapers, vehiclePapers } from './ridemate_bootstrap.mjs';
 
 const db = new PGlite({ extensions: { postgis } });
 await db.exec(`
@@ -14,7 +15,7 @@ await db.exec(`
   CREATE OR REPLACE FUNCTION auth.uid() RETURNS UUID LANGUAGE sql STABLE AS $$ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid; $$;
   CREATE SCHEMA IF NOT EXISTS storage;
   CREATE TABLE storage.buckets (id TEXT PRIMARY KEY, name TEXT, public BOOLEAN, file_size_limit INTEGER, allowed_mime_types TEXT[]);
-  CREATE TABLE storage.objects (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id TEXT NOT NULL, name TEXT NOT NULL);
+  CREATE TABLE storage.objects (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id TEXT NOT NULL, name TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT now());
   CREATE PUBLICATION supabase_realtime;
 `);
 
@@ -38,7 +39,7 @@ await db.exec(`
   INSERT INTO public.profiles (id, full_name, phone) VALUES
     ('${custId}', 'Student One', '9999999991'),
     ('${unverifiedId}', 'Unverified', '9999999992'),
-    ('${adminId}', 'Admin One', '9999999993') ON CONFLICT (id) DO NOTHING;
+    ('${adminId}', 'Admin One', '9999999993') ON CONFLICT (id) DO UPDATE SET phone = EXCLUDED.phone;
   UPDATE public.user_roles SET role = 'admin' WHERE user_id = '${adminId}';
   INSERT INTO public.ride_reviewers (user_id, is_active) VALUES ('${adminId}', true);
 `);
@@ -74,12 +75,17 @@ await db.exec(`SET request.jwt.claim.sub = '${custId}';`);
 await assert.rejects(() => db.exec(`SELECT public.review_ride_document('${docId}', 'approved', NULL);`), /FORBIDDEN_ROLE/);
 
 await db.exec(`SET request.jwt.claim.sub = '${adminId}'; SET request.jwt.claim.role = 'authenticated';`);
+// One approved document is not enough any more: details, photo, phone and every vehicle paper count (Phase 3).
+await assert.rejects(() => db.exec(`SELECT public.review_ride_document('${docId}', 'approved', NULL);`), /PROFILE_REQUIRED/);
+await db.exec(memberPapers(custId));
 await db.exec(`SELECT public.review_ride_document('${docId}', 'approved', NULL);`);
+await assert.rejects(() => db.exec(`SELECT public.review_ride_vehicle('${v1.rows[0].res.vehicle_id}', 'approved', 'Verified');`), /ITEMS_REQUIRED/);
+await db.exec(vehiclePapers(custId, v1.rows[0].res.vehicle_id));
 await db.exec(`SELECT public.review_ride_membership('${custId}', 'active', 'Verified');`);
 await db.exec(`SELECT public.review_ride_vehicle('${v1.rows[0].res.vehicle_id}', 'approved', 'Verified');`);
 await db.exec(`SELECT public.suspend_ride_member('${custId}', 'Safety review');`);
 await db.exec(`SELECT public.reinstate_ride_member('${custId}', 'Cleared');`);
-const auditCount = await db.query(`SELECT count(*)::int AS c FROM public.ride_verification_audit`);
+const auditCount = await db.query(`SELECT count(*)::int AS c FROM public.ride_verification_audit WHERE actor_id = '${adminId}'`);
 assert.equal(auditCount.rows[0].c, 5);
 console.log('PASS: Designated reviewer approvals, suspension, reinstatement, and audit logging verified');
 

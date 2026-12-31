@@ -238,7 +238,7 @@ export default function BookingDetailsPage() {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Back to My bookings</span>
         </Link>
-        <h1 className="mt-2 text-2xl font-bold text-slate-900">Booking details</h1>
+        <h1 className="mt-2 text-3xl font-bold text-ink">Booking details</h1>
         <Link className="btn-secondary mt-3 inline-flex" to={`/customer/refunds?booking=${id}`}>Request refund or payment review</Link>
       </div>
 
@@ -285,7 +285,7 @@ export default function BookingDetailsPage() {
                       <li
                         key={stepItem.id}
                         aria-current={current ? 'step' : undefined}
-                        className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium ${
+                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium ${
                           current
                             ? 'border-action-500 bg-action-50 text-action-700'
                             : done
@@ -317,7 +317,7 @@ export default function BookingDetailsPage() {
                       <li
                         key={stepItem.id}
                         aria-current={current ? 'step' : undefined}
-                        className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium ${
+                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium ${
                           current
                             ? 'border-action-500 bg-action-50 text-action-700'
                             : done
@@ -339,7 +339,7 @@ export default function BookingDetailsPage() {
             ) : null}
 
             {whatToDoNow ? (
-              <div className="rounded-md border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">
+              <div className="rounded-lg border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">
                 <p className="text-xs font-semibold uppercase tracking-wide text-brand-800">
                   What to do now
                 </p>
@@ -434,7 +434,7 @@ export default function BookingDetailsPage() {
           {booking.passengers?.length ? (
             <section className="card-surface p-6">
               <h2 className="text-lg font-semibold text-slate-900">Passengers</h2>
-              <ul className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200">
+              <ul className="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200">
                 {booking.passengers.map((p, idx) => (
                   <li
                     key={p.id || idx}
@@ -465,7 +465,7 @@ export default function BookingDetailsPage() {
             <section className="card-surface p-6">
               <div
                 role="alert"
-                className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+                className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
               >
                 This quotation has expired. Please contact our support team to request an updated quotation before making a payment.
               </div>
@@ -485,12 +485,12 @@ export default function BookingDetailsPage() {
           {booking.payment && booking.payment.gatewayProvider !== 'razorpay' && !showPaymentSection ? (
             <section className="card-surface p-6">
               <h2 className="text-lg font-semibold text-slate-900">Payment</h2>
-              {booking.payment.status === 'verified' && <div role="status" className="motion-enter mt-3 rounded-md border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+              {booking.payment.status === 'verified' && <div role="status" className="motion-enter mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
                 <p className="font-semibold">Payment verified</p>
                 <p>Your payment for {booking.reference} has been verified.</p>
                 <p className="mt-1">{formatCurrency(booking.payment.amount, booking.payment.currency)} · {formatIndiaDateTime(booking.payment.verifiedAt || booking.payment.createdAt)} IST</p>
               </div>}
-              <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm">
+              <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
                 <p className="font-medium text-slate-900">
                   {booking.payment.gatewayProvider === 'razorpay' ? 'Razorpay payment ID' : 'UTR'}: {booking.payment.utrNumber}
                 </p>
@@ -613,7 +613,7 @@ export default function BookingDetailsPage() {
 
               {booking.status === 'refund_processing' ? (
                 booking.refund.lockedAt ? (
-                  <p className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+                  <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
                     Refund destination locked:{' '}
                     <span className="font-semibold text-slate-900">
                       {booking.refund.refundUpiId || 'Original payment method'}

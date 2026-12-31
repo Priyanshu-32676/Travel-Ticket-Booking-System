@@ -111,9 +111,9 @@ export default function AdminSettingsPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Agency settings</h1>
+        <h1 className="text-3xl font-bold text-ink">Agency settings</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Manage agency contact details, logo, and Tatkal settings.
+          Manage agency contact details, logo, and currency.
         </p>
       </div>
 
@@ -171,7 +171,7 @@ export default function AdminSettingsPage() {
                 type="file"
                 accept=".jpg,.jpeg,.png,.webp"
                 onChange={handleLogoChange}
-                className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
+                className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
               />
               {form.logoPath && !logoFile ? (
                 <p className="mt-1 text-xs text-emerald-700">
@@ -201,7 +201,7 @@ export default function AdminSettingsPage() {
 
         <section className="card-surface space-y-4 p-6">
           <h2 className="text-base font-semibold text-slate-900">
-            Currency &amp; Tatkal settings
+            Currency
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -213,32 +213,6 @@ export default function AdminSettingsPage() {
                 type="text"
                 value={form.currency}
                 onChange={updateField('currency')}
-                className="field-input"
-              />
-            </div>
-            <div>
-              <label htmlFor="set-tatkal-cutoff" className="field-label">
-                Tatkal customer cut-off label
-              </label>
-              <input
-                id="set-tatkal-cutoff"
-                type="text"
-                value={form.tatkalCustomerCutOffLabel}
-                onChange={updateField('tatkalCustomerCutOffLabel')}
-                className="field-input"
-              />
-            </div>
-            <div>
-              <label htmlFor="set-tatkal-max" className="field-label">
-                Max passengers per Tatkal request
-              </label>
-              <input
-                id="set-tatkal-max"
-                type="number"
-                min="1"
-                max="6"
-                value={form.tatkalMaxPassengers}
-                onChange={updateField('tatkalMaxPassengers')}
                 className="field-input"
               />
             </div>

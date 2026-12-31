@@ -98,8 +98,8 @@ export default function AdminPolicyManager() {
     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
         <div className="flex items-center gap-2">
-          <FileText className="h-5 w-5 text-[#F97316]" />
-          <h2 className="text-lg font-extrabold text-[#0B1739]">Policy Management</h2>
+          <FileText className="h-5 w-5 text-action-700" />
+          <h2 className="text-lg font-bold text-ink">Policy Management</h2>
         </div>
         <div className="flex flex-wrap gap-2">
           {POLICIES.map((p) => (
@@ -107,7 +107,7 @@ export default function AdminPolicyManager() {
               key={p.key}
               type="button"
               onClick={() => { setActiveKey(p.key); setPreviewing(false); setConfirming(false); }}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold ${activeKey === p.key ? 'bg-[#0B1739] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+              className={`rounded-xl px-3 py-1.5 text-xs font-bold ${activeKey === p.key ? 'bg-ink text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
             >
               {p.label}
             </button>
@@ -140,7 +140,7 @@ export default function AdminPolicyManager() {
               value={currentDraft}
               onChange={(e) => setDrafts((prev) => ({ ...prev, [activeKey]: e.target.value }))}
               placeholder={`Enter ${currentPolicy.label} text...`}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-[#0B1739] focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-ink focus:outline-none"
             />
           )}
 
@@ -149,7 +149,7 @@ export default function AdminPolicyManager() {
               <span className="font-semibold text-amber-900">Publish {currentPolicy.label} to the public website?</span>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setConfirming(false)} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold">Cancel</button>
-                <button type="button" disabled={saving} onClick={handlePublish} className="inline-flex items-center gap-1 rounded-lg bg-[#F97316] px-3 py-1.5 font-bold text-white disabled:opacity-50">
+                <button type="button" disabled={saving} onClick={handlePublish} className="inline-flex items-center gap-1 rounded-lg bg-action-700 px-3 py-1.5 font-bold text-white disabled:opacity-50">
                   <CheckCircle2 className="h-3.5 w-3.5" /> {saving ? 'Publishing...' : 'Confirm Publish'}
                 </button>
               </div>
@@ -160,10 +160,10 @@ export default function AdminPolicyManager() {
             <button type="button" onClick={() => setPreviewing((v) => !v)} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700">
               <Eye className="h-3.5 w-3.5" /> {previewing ? 'Edit' : 'Preview'}
             </button>
-            <button type="button" onClick={handleSaveDraft} className="inline-flex items-center gap-1.5 rounded-xl border border-[#0B1739] px-4 py-2 text-xs font-bold text-[#0B1739]">
+            <button type="button" onClick={handleSaveDraft} className="inline-flex items-center gap-1.5 rounded-xl border border-ink px-4 py-2 text-xs font-bold text-ink">
               <Save className="h-3.5 w-3.5" /> Save as Draft
             </button>
-            <button type="button" disabled={saving} onClick={() => setConfirming(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#F97316] px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+            <button type="button" disabled={saving} onClick={() => setConfirming(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-action-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
               <UploadCloud className="h-3.5 w-3.5" /> Publish / Update
             </button>
           </div>

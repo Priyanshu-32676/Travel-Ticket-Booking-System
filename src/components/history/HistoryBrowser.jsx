@@ -85,7 +85,7 @@ export default function HistoryBrowser({ admin = false }) {
   if (category === 'receipts') return <ReceiptHistory admin={admin} onBack={() => selectCategory('bookings')} />;
   if (category === 'payments' || category === 'failed') return <div className="space-y-4"><button className="btn-secondary" onClick={() => selectCategory('bookings')}>Back to history</button><PaymentHistory admin={admin} initialStatus={category === 'failed' ? 'failed' : ''} /></div>;
   return <div className="animate-page-fade space-y-5">
-    <header><h1 className="text-2xl font-bold text-slate-900">{admin ? 'Admin history' : 'Travel history'}</h1>
+    <header><h1 className="text-3xl font-bold text-ink">{admin ? 'Admin history' : 'Travel history'}</h1>
       <p className="mt-1 text-sm text-slate-600">{admin ? 'Review records within your assigned booking access.' : 'Find your bookings, payments and issued tickets.'}</p></header>
     <nav aria-label="History categories" className="flex flex-wrap gap-2">
       {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={category === key}

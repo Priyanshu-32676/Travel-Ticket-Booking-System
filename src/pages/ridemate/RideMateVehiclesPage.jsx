@@ -1,101 +1,101 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Plus, Car } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { CarFront, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
-import RideMateLayout from '../../components/ridemate/RideMateLayout';
+import RideDocUpload from '../../components/ridemate/RideDocUpload';
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
-import { DEV_PREVIEW_DATA, isDevPreviewActive } from '../../services/rideDevPreview';
-import { deactivateRideVehicle, getMyRideVehicles, TWO_WHEELER_TYPES } from '../../services/rideVehicleService';
+import RideVehicleFields, { cleanPlate, vehicleProblem } from '../../components/ridemate/RideVehicleFields';
+import { Badge, Button, Empty, Failed, Notice, PageTitle, Sheet, Skeleton, ask, useLoad } from '../../components/ridemate/ui';
+import { getMyRideVerification } from '../../services/rideMemberService';
+import { deactivateRideVehicle, updateRideVehicle } from '../../services/rideVehicleService';
+import { VEHICLE_LABELS, isTwoWheeler } from '../../utils/rideFormat';
+import { formatRegistrationNumber } from '../../utils/rideOffer';
+import { CHECK_STATUS, ITEMS } from '../../utils/rideOnboarding';
+
+const toForm = (v) => ({ vehicleType: v.vehicle_type, manufacturer: v.manufacturer, model: v.model, registrationNumber: v.registration_number, vehicleColour: v.vehicle_colour, fuelType: v.fuel_type, registeredSeatingCapacity: v.registered_seating_capacity, manufacturingYear: v.manufacturing_year ?? '', hasAc: v.has_ac, bootSpace: v.boot_space });
+
+function EditVehicle({ vehicle, onClose, onSaved }) {
+  const [form, setForm] = useState(() => toForm(vehicle));
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    const wrong = vehicleProblem(form);
+    setError(wrong);
+    if (wrong) return;
+    setBusy(true);
+    const { error: failed } = await updateRideVehicle(vehicle.id, { manufacturer: form.manufacturer, model: form.model, registration_number: cleanPlate(form.registrationNumber), vehicle_colour: form.vehicleColour, fuel_type: form.fuelType,
+      registered_seating_capacity: Number(form.registeredSeatingCapacity), manufacturing_year: Number(form.manufacturingYear), has_ac: form.hasAc, boot_space: form.bootSpace });
+    setBusy(false);
+    if (failed) { setError(failed); return; }
+    toast.success('Vehicle saved');
+    onSaved();
+  }
+  return (
+    <Sheet open title="Vehicle details" onClose={onClose} footer={<Button className="flex-1" busy={busy} onClick={save}>Save</Button>}>
+      <div className="space-y-4">
+        {vehicle.verification_status === 'approved' ? <Notice tone="amber">If you change anything except air conditioning or bag space, we check the vehicle again before the next ride.</Notice> : null}
+        <RideVehicleFields form={form} setForm={setForm} />
+        {error ? <Notice tone="red" role="alert">{error}</Notice> : null}
+      </div>
+    </Sheet>
+  );
+}
 
 export default function RideMateVehiclesPage() {
-  const [vehicles, setVehicles] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  async function load() {
-    setLoading(true);
-    if (isDevPreviewActive()) {
-      setVehicles(DEV_PREVIEW_DATA.vehicles);
-      setLoading(false);
-      return;
-    }
-    const { data } = await getMyRideVehicles();
-    setVehicles(data);
-    setLoading(false);
+  const { loading, data: v, error, reload } = useLoad(useCallback(() => getMyRideVerification(), []));
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const { hash } = useLocation();
+  const ready = Boolean(v);
+  useEffect(() => { if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [ready, hash]);
+  async function remove(x) {
+    if (!await ask({ title: `Remove ${x.manufacturer} ${x.model}?`, text: 'You cannot offer rides with it any more, and its papers are deleted later. You can add it again as a new vehicle.', confirm: 'Remove vehicle', cancel: 'Keep it', danger: true })) return;
+    setBusy(true);
+    const { error: failed } = await deactivateRideVehicle(x.id);
+    setBusy(false);
+    if (failed) toast.error(failed); else { toast.success('Vehicle removed'); reload(); }
   }
 
-  useEffect(() => {
-    load();
-  }, []);
-
-  async function handleDeactivate(id) {
-    if (isDevPreviewActive()) {
-      toast.success('Preview mode: vehicle deactivation simulated.');
-      return;
-    }
-    const { error } = await deactivateRideVehicle(id);
-    if (error) {
-      toast.error(error);
-      return;
-    }
-    toast.success('Vehicle deactivated.');
-    load();
-  }
-
+  const add = <Button to="/customer/ridemate/vehicles/new" icon={Plus}>Add vehicle</Button>;
+  if (loading) return <Skeleton n={2} className="h-64" />;
+  if (error && !v) return <Failed message={error} onRetry={reload} />;
+  const vehicles = v?.vehicles ?? [];
   return (
-    <RideMateLayout previewMode={isDevPreviewActive()}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[#101828]">My Vehicles</h1>
-          <p className="text-sm text-[#667085]">Manage your vehicles and keep their verification documents up to date.</p>
-        </div>
-        <Link to="/customer/ridemate/vehicles/new" className="inline-flex items-center gap-2 rounded-xl bg-[#FF6B2C] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#FF9158]">
-          <Plus className="h-4 w-4" /> Add Vehicle
-        </Link>
-      </div>
-
-      {loading ? (
-        <p className="mt-8 text-center text-sm text-[#667085]">Loading vehicles...</p>
-      ) : vehicles.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-          <Car className="mx-auto h-10 w-10 text-slate-400" aria-hidden="true" />
-          <h2 className="mt-3 text-base font-bold text-[#101828]">No vehicles registered yet.</h2>
-          <p className="mt-1 text-sm text-[#667085]">Add your bike, scooter or car to start preparing for shared journeys.</p>
-          <Link to="/customer/ridemate/vehicles/new" className="mt-5 inline-block rounded-xl bg-[#FF6B2C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#FF9158]">
-            Register Your First Vehicle
-          </Link>
-        </div>
-      ) : (
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          {vehicles.map((v) => {
-            const maxPassengers = TWO_WHEELER_TYPES.includes(v.vehicle_type) ? 1 : Math.max(0, v.registered_seating_capacity - 1);
+    <>
+      <PageTitle title="My vehicles" text="Keep the papers up to date. A ride cannot be published with an expired one." action={vehicles.length ? add : null} />
+      {error ? <div className="mb-5"><Failed message={error} onRetry={reload} /></div> : null}
+      {v?.conflicts ? <Notice tone="amber" className="mb-5" title="We are checking a number plate">You entered a number plate that another member already uses. We tell you when it is decided.</Notice> : null}
+      {!vehicles.length ? <Empty icon={CarFront} title="No vehicles registered yet." text="Add your bike, scooter or car to get ready to offer rides." action={v?.profile ? add : <Button to="/customer/ridemate/join">Join RideMate</Button>} /> : (
+        <ul className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+          {vehicles.map((x) => {
+            const status = x.verification_status;
+            const approved = x.checks.every((c) => !c.required || c.status === 'approved');
+            const state = approved ? ['green', 'Verified'] : status === 'approved' ? ['red', 'Papers needed'] : [CHECK_STATUS[status].tone, status === 'pending' ? 'Not verified yet' : CHECK_STATUS[status].label];
+            const seats = isTwoWheeler(x.vehicle_type) ? 1 : x.registered_seating_capacity - 1;
             return (
-              <div key={v.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h2 className="text-base font-bold text-[#101828]">{v.manufacturer} {v.model}</h2>
-                    <p className="text-xs capitalize text-[#667085]">{v.vehicle_type.replace(/_/g, ' ')} &bull; {v.vehicle_colour} &bull; {v.fuel_type}</p>
+              <li key={x.id} id={`v${x.id}`} className="rm-card scroll-mt-20 p-4 sm:p-5">
+                <div className="flex items-start gap-4">
+                  <VehicleCardArtwork type={x.vehicle_type} className="h-16 w-auto shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="rm-h2">{x.manufacturer} {x.model}</h2><Badge tone={state[0]}>{state[1]}</Badge></div>
+                    <p className="font-semibold tracking-wide text-ink">{formatRegistrationNumber(x.registration_number)}</p>
+                    <p className="text-sm text-slate-600">{[VEHICLE_LABELS[x.vehicle_type], x.manufacturing_year, x.vehicle_colour, x.fuel_type, `up to ${seats} passenger${seats === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}</p>
                   </div>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold capitalize text-[#15803D]">{v.verification_status}</span>
                 </div>
-                <div className="my-3 flex justify-center">
-                  <VehicleCardArtwork type={v.vehicle_type} />
+                {['rejected', 'resubmission_required', 'suspended'].includes(status) ? <Notice tone="red" className="mt-4" title={status === 'suspended' ? 'This vehicle is suspended' : 'Changes needed'}>{x.rejection_reason || 'Send a corrected document and we look again.'}</Notice> : null}
+                {x.licence_fits === false ? <Notice tone="amber" className="mt-4" title="Your licence does not cover this vehicle" action={<Button small to="/customer/ridemate/verification#driving_licence">Open my licence</Button>}>You cannot offer rides with it until we approve a licence with the right class.</Notice> : null}
+                {x.manufacturing_year ? null : <Notice tone="amber" className="mt-4" title="The year is missing" action={<Button small onClick={() => setEditing(x)}>Add the year</Button>}>We need it before we can approve the vehicle.</Notice>}
+                <div className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
+                  {x.checks.filter((c) => c.item !== 'details').map((c) => <RideDocUpload key={c.item} check={c} vehicleId={x.id} request={v.requests.find((r) => r.vehicle_id === x.id && r.category === ITEMS[c.item].category && (!r.side || r.side === ITEMS[c.item].side))} onUploaded={reload} />)}
+                  {v.requests.filter((r) => r.vehicle_id === x.id && r.category === 'additional').map((r) => <RideDocUpload key={r.id} check={{ item: 'additional', status: 'not_submitted' }} vehicleId={x.id} request={r} onUploaded={reload} />)}
                 </div>
-                <div className="text-xs text-[#667085]">
-                  Reg: <strong className="text-[#101828]">{v.registration_number.slice(0, 4)}****{v.registration_number.slice(-2)}</strong> &bull;
-                  Max Passengers: <strong className="text-[#101828]">{maxPassengers}</strong> (Capacity: {v.registered_seating_capacity})
-                </div>
-                {v.is_active ? (
-                  <button type="button" onClick={() => handleDeactivate(v.id)} className="mt-4 text-xs font-semibold text-[#DC2626] hover:underline">
-                    Deactivate Vehicle
-                  </button>
-                ) : (
-                  <span className="mt-4 inline-block text-xs font-medium text-slate-400">Inactive</span>
-                )}
-              </div>
+                <div className="mt-2 flex flex-wrap gap-2 border-t border-slate-100 pt-3">{status === 'suspended' ? null : <Button small variant="quiet" disabled={busy} onClick={() => setEditing(x)}>Change details</Button>}<Button small variant="quiet" className="!text-rose-700" disabled={busy} onClick={() => remove(x)}>Remove vehicle</Button></div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </RideMateLayout>
+      {editing ? <EditVehicle vehicle={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} /> : null}
+    </>
   );
 }

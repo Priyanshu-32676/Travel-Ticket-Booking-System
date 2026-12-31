@@ -1,0 +1,59 @@
+import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
+
+// Runs the real function against a stand-in for Razorpay and Supabase.
+for (const [k, v] of Object.entries({
+  SUPABASE_URL: 'http://db.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service',
+  RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: 'key-secret', EMAIL_SCHEDULER_SECRET: 'clock',
+})) Deno.env.set(k, v);
+
+let handler: (req: Request) => Promise<Response>;
+const realServe = Deno.serve;
+// deno-lint-ignore no-explicit-any
+(Deno as any).serve = (h: typeof handler) => { handler = h; };
+await import('./index.ts');
+// deno-lint-ignore no-explicit-any
+(Deno as any).serve = realServe;
+
+async function run(routes: Record<string, unknown>, body: unknown = {}, secret = 'clock') {
+  const calls: Array<{ url: string; body: string }> = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const req = new Request(input, init);
+    const url = `${req.method} ${decodeURIComponent(req.url)}`;
+    calls.push({ url, body: await req.text() });
+    const key = Object.keys(routes).find((r) => url.includes(r));
+    return key ? Response.json(routes[key]) : Response.json({ message: 'no route' }, { status: 404 });
+  };
+  try {
+    const res = await handler(new Request('http://fn.test', { method: 'POST', headers: { 'x-scheduler-secret': secret }, body: JSON.stringify(body) }));
+    return { status: res.status, data: await res.json(), calls };
+  } finally { globalThis.fetch = realFetch; }
+}
+const OPEN = 'state=in.(creating,ready)', DUE = 'state=eq.refund_due', RECORD = 'rpc/record_ride_payment';
+const row = (n: string) => ({ id: n, amount_paise: 24200, currency: 'INR', state: 'ready', gateway_order_id: `order_${n}` });
+const paid = { id: 'pay_A', order_id: 'order_A', status: 'captured', captured: true, amount: 24200, currency: 'INR', method: 'upi', created_at: 1700000000, amount_refunded: 0 };
+
+Deno.test('records a payment whose passenger closed the browser, and leaves an unpaid one open', async () => {
+  const { status, data, calls } = await run({
+    [OPEN]: [row('A'), row('B')], [DUE]: [], 'orders/order_A/payments': { items: [paid] }, 'orders/order_B/payments': { items: [] }, 'payments/pay_A': paid, [RECORD]: { status: 'paid' },
+  });
+  assertEquals([status, data], [200, { checked: 2, paid: 1, refunds: 0, failed: 0 }]);
+  const recorded = calls.filter((c) => c.url.includes(RECORD));
+  assertEquals(recorded.length, 1);
+  assertEquals([JSON.parse(recorded[0].body).p_order_id, JSON.parse(recorded[0].body).p_amount_paise], ['order_A', 24200]);
+});
+Deno.test('records a refund that was made in Razorpay', async () => {
+  const { data, calls } = await run({ [OPEN]: [], [DUE]: [{ gateway_payment_id: 'pay_A' }], 'payments/pay_A/refunds': { items: [{ status: 'processed', amount: 24200 }] }, 'rpc/record_ride_refund': null });
+  assertEquals(data.refunds, 1);
+  assertEquals(JSON.parse(calls.at(-1)!.body), { p_payment_id: 'pay_A', p_refunded_paise: 24200 });
+});
+Deno.test('one failing payment does not stop the others, and is reported', async () => {
+  const { status, data } = await run({ [OPEN]: [row('X'), row('A')], [DUE]: [], 'orders/order_A/payments': { items: [paid] }, 'payments/pay_A': paid, [RECORD]: { status: 'paid' } });
+  assertEquals([status, data], [503, { checked: 2, paid: 1, refunds: 0, failed: 1 }]);
+});
+Deno.test('answers only to our own schedule, and the key check creates nothing', async () => {
+  const stranger = await run({}, {}, 'guess');
+  assertEquals([stranger.status, stranger.calls.length], [401, 0]);
+  const check = await run({ 'GET https://api.razorpay.com/v1/orders?count=1': { items: [] } }, { check: true });
+  assertEquals([check.data, check.calls.length], [{ gateway: true }, 1]);
+});
