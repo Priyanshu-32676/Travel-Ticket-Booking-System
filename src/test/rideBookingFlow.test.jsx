@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import RideBookingForm from '../components/ridemate/RideBookingForm';
 import RideConversation from '../components/ridemate/RideConversation';
+import RideAdminCleanup from '../components/ridemate/RideAdminCleanup';
 import { AskHost } from '../components/ridemate/ui';
 import RideMateBookingPage from '../pages/ridemate/RideMateBookingPage';
 import RideMateMyRidesPage from '../pages/ridemate/RideMateMyRidesPage';
@@ -176,10 +177,28 @@ it('My Rides separates open requests from history', async () => {
   expect(screen.getByText('Completed')).toBeInTheDocument();
 });
 
+it('the clean-up shows what is due, counts on request, and deletes only after a reason', async () => {
+  const run = { id: 2, ran_at: new Date().toISOString(), dry_run: true, by_hand: false, counts: { files: 3, drafts: 1 } };
+  service.getRideCleanup.mockResolvedValue({ data: { enabled: false, runs: [run], jobs: [{ name: 'ridemate-clean-up-nightly', last_at: run.ran_at, last_status: 'failed', failed: 2 }] }, error: null });
+  service.previewRideCleanup.mockResolvedValue({ data: { dry_run: true, counts: { files: 9 } }, error: null });
+  service.setRideFeatureFlag.mockResolvedValue({ data: {}, error: null });
+  render(<><RideAdminCleanup /><AskHost /></>);
+  expect(await screen.findByText('Only counts')).toBeInTheDocument();
+  expect(screen.getByText('4 due, nothing deleted')).toBeInTheDocument();
+  expect(screen.getByText('2 failed in 7 days')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Count now' }));
+  expect(await screen.findByRole('cell', { name: '9' })).toBeInTheDocument();
+  expect(service.setRideFeatureFlag).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Delete every night' }));
+  await answer('Agreed with the owner', 'Delete every night');
+  await waitFor(() => expect(service.setRideFeatureFlag).toHaveBeenCalledWith('cleanup_enabled', true, 'Agreed with the owner'));
+});
+
 it('admin switches need a written reason', async () => {
   service.getGeoUsage.mockResolvedValue({ data: { limit: 2700, paused: false, days: [{ day: new Date().toISOString().slice(0, 10), credits: 2200, cache_hits: 40, limited: 3, quota_refused: 0, errors: 1 }] }, error: null });
   service.getRideAdminOverview.mockResolvedValue({ data: { flags: { bookings_enabled: false }, metrics: {}, regions: [], phone_pending: [] }, error: null });
   service.setRideFeatureFlag.mockResolvedValue({ data: {}, error: null });
+  service.getRideCleanup.mockResolvedValue({ data: { enabled: false, jobs: [], runs: [] }, error: null });
   render(<><RideSettingsPanel /><AskHost /></>);
   const toggle = await screen.findByRole('switch', { name: 'Seat bookings' });
   fireEvent.click(toggle);
