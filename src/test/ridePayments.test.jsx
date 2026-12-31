@@ -107,6 +107,7 @@ it('admin records a payout with the amount and UPI ID shown on screen', async ()
   rpc({ get_ride_admin_payments: [{ id: 'p1', state: 'payout_due', amount_paise: 30200, fee_paise: 5200, payable_paise: 25000, refunded_paise: 0, payout_upi: 'dev@okbank', payout_name: 'Dev', booking_reference: 'RB-1', driver: 'Dev', passenger: 'Anita' }] });
   render(<><RidePaymentsPanel /><AskHost /></>);
   expect(await screen.findByText('Passenger paid ₹302, including ₹52 fees for YatraSetu')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Pay ₹250 by UPI' })).toHaveAttribute('href', 'upi://pay?pa=dev%40okbank&pn=Dev&am=250.00&cu=INR&tn=RideMate%20RB-1');
   fireEvent.click(screen.getByRole('button', { name: 'Record payout' }));
   const box = await screen.findByRole('dialog');
   expect(box).toHaveTextContent('₹250 to dev@okbank');

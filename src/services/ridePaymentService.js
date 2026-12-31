@@ -101,6 +101,8 @@ export async function getRideAdminPayments(state) {
   const { data, error } = await rideRpc('get_ride_admin_payments', { p_state: state || null });
   return { data: data ?? [], error };
 }
+// Opens the reviewer's own UPI app with everything filled in. The app itself moves no money.
+export const upiPayLink = (p) => `upi://pay?${new URLSearchParams({ pa: p.payout_upi, pn: p.payout_name || p.driver || 'Driver', am: (p.payable_paise / 100).toFixed(2), cu: 'INR', tn: `RideMate ${p.booking_reference}` }).toString().replace(/\+/g, '%20')}`;
 export const resolveRidePayment = (id, state, note) => rideRpc('resolve_ride_payment', { p_payment_id: id, p_state: state, p_note: note });
 export const markRidePayoutDone = (p, utr) => rideRpc('mark_ride_payout_done', { p_payment_id: p.id, p_utr: utr, p_paise: p.payable_paise, p_upi: p.payout_upi });
 export const setPlatformFee = (car, twoWheeler, transactionRupees, note) => rideRpc('set_ride_platform_fee', {

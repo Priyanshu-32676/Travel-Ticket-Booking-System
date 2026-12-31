@@ -10,7 +10,7 @@ const RULES = [
 ];
 const JOBS = {
   'ridemate-expire-outdated-rides-every-15-minutes': 'Close old rides, requests and chat', 'ridemate-document-expiry-daily': 'Check when documents end',
-  'ridemate-clean-geo-hourly': 'Empty the map cache', 'ridemate-clean-up-nightly': 'Count or delete old records', 'ridemate-clean-files-nightly': 'Delete old pictures',
+  'ridemate-payment-sync-every-5-minutes': 'Check payments with Razorpay', 'ridemate-clean-geo-hourly': 'Empty the map cache', 'ridemate-clean-up-nightly': 'Count or delete old records', 'ridemate-clean-files-nightly': 'Delete old pictures',
 };
 const total = (c) => Object.values(c ?? {}).reduce((a, n) => a + Number(n), 0);
 

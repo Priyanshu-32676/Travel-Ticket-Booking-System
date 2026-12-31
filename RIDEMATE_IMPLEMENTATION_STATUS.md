@@ -11,7 +11,7 @@ On 31 December 2026 the owner switched on **rides and seat bookings in all 36 st
 | Joining, vehicles, documents | On |
 | Offering, finding and requesting rides | On |
 | Seat bookings | On |
-| Petrol and toll payments, with the platform fee | **Off.** Rides are free. |
+| Petrol and toll payments, with the platform fee | On, through the same Razorpay account as tickets. A driver may still offer a ride for free. |
 | Chat | Off |
 | Live location | Off |
 | Communities (colleges and workplaces) | Off |
@@ -34,11 +34,11 @@ A driver can publish only with an active membership, an approved vehicle, and an
 - Clean-up job with a dry run, run history and job status for reviewers.
 - Platform fee and all-India state list.
 
-**Implemented but switched off or not tested on real phones**
+**Implemented, not yet proven in real use**
 
 - Chat with Realtime, live location, camera upload: need two real phones.
 - Communities: need a real community that agrees.
-- Payments with platform fee: need the steps in `docs/ridemate/CONTRIBUTION_PAYMENTS.md`. No Razorpay payment has been made with this code.
+- Payments with platform fee: switched on, but no real passenger has paid with this code yet. Watch the first payment, refund and payout closely. See `docs/ridemate/CONTRIBUTION_PAYMENTS.md`.
 
 **Partially implemented**
 
@@ -110,10 +110,11 @@ All RideMate screens share one design system, `src/components/ridemate/ui.jsx`: 
 | `20270110100000_ridemate_visitor_flag.sql` | Visitors can read one more switch (repair) |
 | `20270111090000_ridemate_cleanup.sql` | Nightly clean-up, run history, automatic closing |
 | `20270112090000_ridemate_platform_fee.sql` | Platform fee, many states at once |
+| `20270113090000_ridemate_payment_sync.sql` | Asks Razorpay about open payments every 5 minutes |
 
 All are applied to production. After each one the fingerprint of every ride function in production was equal to the tested private database.
 
-Scheduled jobs: close and expire rides (every 15 minutes), document expiry (twice a day), map cache (hourly), clean-up (02:40 IST), picture clean-up (02:50 IST, only when deleting is on).
+Scheduled jobs: close and expire rides (every 15 minutes), document expiry (twice a day), map cache (hourly), payment check with Razorpay (every 5 minutes, only when something is open), clean-up (02:40 IST), picture clean-up (02:50 IST, only when deleting is on).
 
 **Speed on the live website** (phone size, processor slowed 4 times, middle of 3 runs)
 
@@ -148,7 +149,7 @@ To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_
 | --- | --- | --- |
 | Stand-in backend | Unit tests (`npm test`) | 174 of 174 |
 | Stand-in backend, real browser | Browser tests (`npm run test:e2e`) | 39 of 39: every screen at 320 to 1440 px, accessibility, journeys |
-| Stand-in services | Edge Functions (Deno) | 43 of 43 |
+| Stand-in services | Edge Functions (Deno) | 47 of 47 |
 | Real SQL, in memory | Database tests (`npm run test:db`) | All suites passed, 86 groups of checks for RideMate |
 | Real PostgreSQL | Parallel booking (`npm run test:db:ridemate:parallel`) | 7 of 7 |
 | Private backend with real sign-in, database and storage | `supabase/tests/private/`: upload of fictional documents (20 steps), a full ride (12 steps), clean-up | Passed. Address service and GPS are simulated, and there is no Realtime. |
@@ -185,7 +186,7 @@ To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_
 3. The two-phone test, then chat and live location can be switched on.
 4. A map tile provider.
 5. How long documents are kept. After that, switch the nightly deleting on.
-6. Payments: webhook in Razorpay, one test payment, one refund and one payout, then the terms.
+6. Payments: check the first real payment, refund and payout, and add RideMate payments to the terms and the refund policy.
 
 ## Phase 4
 

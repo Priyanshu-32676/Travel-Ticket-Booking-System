@@ -32,7 +32,7 @@ const SAFETY = [
 ];
 const FAQS = [
   ['Who can join?', 'Anyone who is 18 or older and has a YatraSetu account with a confirmed email. We confirm your phone number with a call and check one ID.'],
-  ['What does it cost?', 'Nothing today. If a driver asks for a share of petrol and toll once payments open, you see that share, the platform fee and the transaction fee before you book.'],
+  ['What does it cost?', 'A ride can be free. If the driver asks for a share of petrol and toll, you see that share, the platform fee and the transaction fee before you book. You pay after the driver accepts, and get everything back if the ride is cancelled.'],
   ['Is this a taxi service?', 'No. Drivers are members who are making the journey anyway. They are not employees of YatraSetu and may not drive for profit.'],
   ['Do I need a college ID?', 'No. A college ID is only needed for rides that a college limits to its own students.'],
   ['What happens to my documents?', 'They are stored privately. Only our reviewers can open them, and each time is recorded.'],
