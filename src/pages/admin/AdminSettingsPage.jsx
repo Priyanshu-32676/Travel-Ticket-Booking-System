@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
+import BusSwitch from '../../components/admin/BusSwitch';
 import AdminPolicyManager from '../../components/admin/AdminPolicyManager';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
@@ -224,6 +225,7 @@ export default function AdminSettingsPage() {
         </button>
       </form>
 
+      <BusSwitch />
       <AdminPolicyManager />
     </div>
   );

@@ -2,8 +2,9 @@ import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Check, Download, Mail, Phone } from 'lucide-react';
+import { ArrowLeft, Download, Mail, Phone } from 'lucide-react';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import BookingSteps from '../../components/booking/BookingSteps';
 import BookingFeedbackCard from '../../components/booking/BookingFeedbackCard';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
@@ -11,6 +12,8 @@ import StatusBadge from '../../components/common/StatusBadge';
 import PaymentSuccess from '../../components/payment/PaymentSuccess';
 import RazorpayCheckout from '../../components/payment/RazorpayCheckout';
 import QuotationCard from '../../components/payment/QuotationCard';
+import FlightDetails from '../../components/booking/FlightDetails';
+import { wishRows } from '../../utils/flight';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   CANCELLABLE_BOOKING_STATUSES,
@@ -76,7 +79,9 @@ function getWhatToDoNow(booking) {
     case 'request_submitted':
       return 'Your request has been submitted. The agency will review it and send a quotation.';
     case 'under_review':
-      return 'The agency is reviewing your request and preparing a quotation.';
+      return booking.quotation?.status === 'expired'
+        ? 'The last quotation is no longer valid. We are checking the fare again and will send you a new one. Nothing was charged.'
+        : 'The agency is reviewing your request and preparing a quotation.';
     case 'quotation_sent':
       return 'Review the quotation below and accept or reject it before it expires.';
     case 'quotation_rejected':
@@ -274,68 +279,9 @@ export default function BookingDetailsPage() {
 
             {booking.status === 'refund_processing' ||
             booking.status === 'refunded' ? (
-              <nav aria-label="Refund progress">
-                <ol className="grid gap-2 sm:grid-cols-3">
-                  {REFUND_PROGRESS_STEPS.map((stepItem, idx) => {
-                    const currentRefundIdx =
-                      booking.status === 'refunded' ? 2 : 1;
-                    const done = idx < currentRefundIdx;
-                    const current = idx === currentRefundIdx;
-                    return (
-                      <li
-                        key={stepItem.id}
-                        aria-current={current ? 'step' : undefined}
-                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium ${
-                          current
-                            ? 'border-action-500 bg-action-50 text-action-700'
-                            : done
-                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                              : 'border-slate-200 bg-slate-50 text-slate-500'
-                        }`}
-                      >
-                        {done ? (
-                          <Check
-                            className="h-3.5 w-3.5 shrink-0"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-current" />
-                        )}
-                        <span>{stepItem.label}</span>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </nav>
+              <BookingSteps steps={REFUND_PROGRESS_STEPS.map((s) => s.label)} current={booking.status === 'refunded' ? 3 : 1} label="Refund progress" />
             ) : !['cancelled', 'quotation_rejected', 'payment_rejected'].includes(booking.status) ? (
-              <nav aria-label="Booking progress">
-                <ol className="grid gap-2 sm:grid-cols-6">
-                  {PROGRESS_STEPS.map((stepItem, idx) => {
-                    const done = idx < progressIdx;
-                    const current = idx === progressIdx;
-                    return (
-                      <li
-                        key={stepItem.id}
-                        aria-current={current ? 'step' : undefined}
-                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium ${
-                          current
-                            ? 'border-action-500 bg-action-50 text-action-700'
-                            : done
-                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                              : 'border-slate-200 bg-slate-50 text-slate-500'
-                        }`}
-                      >
-                        {done ? (
-                          <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        ) : (
-                          <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-current" />
-                        )}
-                        <span>{stepItem.label}</span>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </nav>
+              <BookingSteps steps={PROGRESS_STEPS.map((s) => s.label)} current={booking.status === 'confirmed' ? PROGRESS_STEPS.length : progressIdx} label="Booking progress" />
             ) : null}
 
             {whatToDoNow ? (
@@ -428,6 +374,7 @@ export default function BookingDetailsPage() {
                 </dl>
               </div>
             ) : null}
+            <FlightDetails title="What you asked for" rows={wishRows(booking.flight)} className="mt-4 border-t border-slate-200 pt-4" />
             </details>
           </section>
 
@@ -461,7 +408,7 @@ export default function BookingDetailsPage() {
             />
           ) : null}
 
-          {booking.status === 'quotation_sent' && isQuotationExpired ? (
+          {['quotation_sent', 'payment_pending'].includes(booking.status) && isQuotationExpired ? (
             <section className="card-surface p-6">
               <div
                 role="alert"
@@ -513,7 +460,7 @@ export default function BookingDetailsPage() {
               <div className="mt-3 flex flex-wrap items-center justify-between gap-4 text-sm">
                 <div>
                   <p className="font-medium text-slate-900">
-                    Ticket number: {booking.ticket.ticketNumber || 'Issued'}
+                    {booking.travelType === 'Flight' ? 'Airline PNR' : 'Ticket number'}: {booking.ticket.ticketNumber || 'Issued'}
                   </p>
                   {booking.ticket.uploadedAt ? (
                     <p className="text-xs text-slate-500">

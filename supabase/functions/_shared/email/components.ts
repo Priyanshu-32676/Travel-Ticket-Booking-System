@@ -1,4 +1,5 @@
 import { escapeHtml, formatStatusLabel } from './formatters.ts';
+import { wishRows } from './flight.ts';
 import { JourneyDetails } from './types.ts';
 
 export function renderBadge(label: string, tone: 'blue' | 'amber' | 'green' | 'red' = 'blue'): string {
@@ -57,6 +58,7 @@ export function renderJourneyCard(j: JourneyDetails): string {
   if (j.boardingStation) rows.push(['Boarding Station', j.boardingStation]);
   rows.push(['Journey Date', j.journeyDate]);
   if (j.trainClass) rows.push(['Travel Class', j.trainClass]);
+  rows.push(...wishRows(j.flight));
   rows.push(['Passengers', String(j.passengerCount)]);
   rows.push(['Status', formatStatusLabel(j.statusLabel)]);
   return renderKeyValueTable(rows);

@@ -9,7 +9,7 @@ import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { scrollToElement } from '../../utils/scroll';
 
 function navLinkClass({ isActive }) {
-  return `min-h-[44px] inline-flex items-center px-3 py-2 text-[15px] font-semibold transition-colors ${
+  return `nav-link min-h-[44px] inline-flex items-center px-3 py-2 text-[15px] font-semibold transition-colors ${
     isActive ? 'text-action-700' : 'text-slate-700 hover:text-ink'
   }`;
 }
@@ -135,12 +135,12 @@ export default function PublicLayout() {
             onClick={() => setMenuOpen((o) => !o)}
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#E2E8F0] text-ink xl:hidden"
           >
-            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {menuOpen ? <X className="pop h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
 
         {menuOpen ? (
-          <div className="border-t border-[#E2E8F0] bg-white px-4 py-4 xl:hidden">
+          <div className="menu-drop border-t border-[#E2E8F0] bg-white px-4 py-4 xl:hidden">
             <div className="flex flex-col gap-1">
               <NavLink to="/" end className={navLinkClass}>Home</NavLink>
               <NavLink to="/services" className={navLinkClass}>Services</NavLink>
@@ -203,7 +203,7 @@ export default function PublicLayout() {
             <ul className="mt-4 space-y-3 text-sm">
               <li><Link to="/services" className="hover:text-white">Train Tickets</Link></li>
               <li><Link to="/services" className="hover:text-white">Flight Tickets</Link></li>
-              <li><Link to="/services" className="hover:text-white">Bus Tickets</Link></li>
+              <li><Link to="/bus" className="hover:text-white">Bus Tickets</Link></li>
               <li>{isRideMateEnabled() ? <Link to="/ridemate" className="hover:text-white">RideMate</Link> : (<button type="button" onClick={() => scrollToSection('ridemate-promo')} className="hover:text-white">RideMate (Coming Soon)</button>)}</li>
               <li><button type="button" onClick={() => scrollToSection('how-it-works')} className="hover:text-white">How It Works</button></li>
             </ul>

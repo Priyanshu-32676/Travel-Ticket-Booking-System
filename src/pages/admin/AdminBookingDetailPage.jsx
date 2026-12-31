@@ -6,6 +6,9 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
+import FlightDetails from '../../components/booking/FlightDetails';
+import QuotationActions from '../../components/admin/QuotationActions';
+import { offerRows, wishRows } from '../../utils/flight';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   cancelAdminBooking,
@@ -606,6 +609,7 @@ export default function AdminBookingDetailPage() {
                   </dl>
                 </div>
               ) : null}
+              <FlightDetails title="Flight the customer wants" rows={wishRows(booking.flight)} className="mt-5 border-t border-slate-200 pt-4" />
             </section>
 
             <section className="card-surface p-6">
@@ -647,13 +651,17 @@ export default function AdminBookingDetailPage() {
                   {booking.quotations.map((q) => (
                     <li
                       key={q.id}
-                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+                      className="space-y-3 px-4 py-3"
                     >
-                      <span>
-                        {formatCurrency(q.totalAmount, q.currency)} · Valid until{' '}
-                        {formatDateTime(q.validUntil)}
-                      </span>
-                      <StatusBadge label={q.status} />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          {formatCurrency(q.totalAmount, q.currency)} · Valid until{' '}
+                          {formatDateTime(q.validUntil)}
+                        </span>
+                        <StatusBadge label={q.status} />
+                      </div>
+                      <FlightDetails title="Offered flight" rows={offerRows(q.offer)} note={q.offer?.cancellation} className="" />
+                      <QuotationActions quotation={q} bookingStatus={booking.status} onDone={loadDetail} />
                     </li>
                   ))}
                 </ul>

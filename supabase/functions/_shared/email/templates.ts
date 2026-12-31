@@ -1,5 +1,6 @@
 import { escapeHtml, formatCurrency, formatIstDateTime, maskUtr, sanitizeAppUrl } from './formatters.ts';
 import { renderAlertBox, renderButton, renderJourneyCard, renderKeyValueTable } from './components.ts';
+import { offerRows } from './flight.ts';
 import { renderEmailLayout } from './layout.ts';
 import { EmailContext, RenderedEmail } from './types.ts';
 
@@ -10,7 +11,7 @@ function buildSubject(prefix: string, ref: string): string {
 export function renderTransactionalEmail(ctx: EmailContext): RenderedEmail {
   const ref = ctx.journey.bookingReference?.trim() || '';
   const bookingPath = ctx.bookingId ? `/customer/bookings/${ctx.bookingId}` : '/customer/bookings';
-  const actionUrl = sanitizeAppUrl(ctx.brand.websiteUrl, bookingPath);
+  const actionUrl = sanitizeAppUrl(ctx.brand.websiteUrl, ctx.eventType === 'BUS_OPEN' ? '/bus' : bookingPath);
   const journeyHtml = renderJourneyCard(ctx.journey);
   const safeName = ctx.customerName?.trim() || 'Customer';
 
@@ -78,8 +79,9 @@ export function renderTransactionalEmail(ctx: EmailContext): RenderedEmail {
           </table>`
         : '';
       bodyHtml = `
-        <p style="margin:0 0 12px 0;font-size:15px;line-height:1.6;">If you agree with this quotation, complete your payment and upload the receipt before the quotation expires.</p>
+        <p style="margin:0 0 12px 0;font-size:15px;line-height:1.6;">If you agree with this quotation, accept it and pay in your booking dashboard before it expires.</p>
         ${fareHtml}
+        ${q?.offer ? renderKeyValueTable(offerRows(q.offer)) : ''}
         ${journeyHtml}
         ${renderAlertBox('Pay only through the official booking dashboard. Payment does not guarantee ticket availability. Never share your UPI PIN or OTP.', 'warning')}
         ${renderButton('View Quotation & Pay', actionUrl, 'accent')}
@@ -318,6 +320,20 @@ export function renderTransactionalEmail(ctx: EmailContext): RenderedEmail {
       break;
     }
 
+    case 'BUS_OPEN': {
+      subject = 'Bus booking is open';
+      preheader = 'You asked us to tell you when bus booking starts.';
+      heading = 'Bus booking is open';
+      badgeLabel = 'Now open';
+      badgeTone = 'green';
+      textSummary = 'You asked us to tell you when bus booking starts. You can now request a bus ticket. This is the only e-mail about it.';
+      bodyHtml = `
+        <p style="margin:0 0 12px 0;font-size:15px;line-height:1.6;">${escapeHtml(textSummary)}</p>
+        ${renderButton('See bus tickets', actionUrl, 'primary')}
+      `;
+      break;
+    }
+
     default: {
       bodyHtml = `${journeyHtml}${renderButton('View Booking Details', actionUrl, 'primary')}`;
       textSummary = `Booking update (${ref || 'N/A'}).`;
@@ -341,7 +357,7 @@ export function renderTransactionalEmail(ctx: EmailContext): RenderedEmail {
     '',
     textSummary,
     '',
-    `View Booking: ${actionUrl}`,
+    `${ctx.eventType === 'BUS_OPEN' ? 'Bus tickets' : 'View Booking'}: ${actionUrl}`,
     `Support: ${ctx.brand.email} | ${ctx.brand.phone}`,
   ].join('\n');
 

@@ -49,6 +49,7 @@ export async function createBookingRequest({ journey, passengers }) {
         : null,
       p_train_class: isTrain ? journey.trainClass : null,
       p_boarding_station: isTrain ? journey.boardingStation.trim() : null,
+      ...(journey.travelType === 'Flight' && journey.flight ? { p_flight: { ...journey.flight, airline: journey.flight.airline.trim() } } : {}),
     };
 
     const { data, error } = await supabase.rpc('create_booking', payload);
@@ -228,7 +229,7 @@ export async function getMyBookingDetails(bookingId) {
     const { data: booking, error: bookingError } = await supabase
       .from('bookings')
       .select(
-        'id, booking_reference, travel_type, booking_type, train_number_or_name, train_class, boarding_station, source, destination, journey_date, return_date, passenger_count, special_requirements, status, created_at, updated_at'
+        'id, booking_reference, travel_type, booking_type, train_number_or_name, train_class, boarding_station, flight, source, destination, journey_date, return_date, passenger_count, special_requirements, status, created_at, updated_at'
       )
       .eq('id', bookingId)
       .maybeSingle();
@@ -257,7 +258,7 @@ export async function getMyBookingDetails(bookingId) {
       supabase
         .from('quotations')
         .select(
-          'id, amount, service_charge, total_amount, currency, notes, status, valid_until, accepted_at, collector_account_name, collector_upi_id, collector_qr_path, created_at'
+          'id, amount, service_charge, total_amount, currency, notes, offer, status, valid_until, accepted_at, collector_account_name, collector_upi_id, collector_qr_path, created_at'
         )
         .eq('booking_id', bookingId)
         .neq('status', 'draft')
@@ -298,6 +299,7 @@ export async function getMyBookingDetails(bookingId) {
         trainNumberOrName: booking.train_number_or_name,
         trainClass: booking.train_class,
         boardingStation: booking.boarding_station,
+        flight: booking.flight || null,
         source: booking.source,
         destination: booking.destination,
         journeyDate: booking.journey_date,
@@ -323,6 +325,7 @@ export async function getMyBookingDetails(bookingId) {
               totalAmount: latestQuotation.total_amount,
               currency: latestQuotation.currency,
               notes: latestQuotation.notes,
+              offer: latestQuotation.offer || null,
               status: latestQuotation.status,
               validUntil: latestQuotation.valid_until,
               acceptedAt: latestQuotation.accepted_at,

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import ConfirmDialog from '../common/ConfirmDialog';
 import StatusBadge from '../common/StatusBadge';
+import FlightDetails from '../booking/FlightDetails';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
+import { offerRows } from '../../utils/flight';
 
 export default function QuotationCard({ quotation, onAccept, onReject, hideAccept = false }) {
   const [confirmAction, setConfirmAction] = useState(null);
@@ -52,7 +54,7 @@ export default function QuotationCard({ quotation, onAccept, onReject, hideAccep
         />
       </div>
 
-      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+      <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
         <div>
           <dt className="text-xs font-medium text-slate-500">Base price</dt>
           <dd className="mt-0.5 font-medium text-slate-900">
@@ -72,6 +74,8 @@ export default function QuotationCard({ quotation, onAccept, onReject, hideAccep
           </dd>
         </div>
       </dl>
+
+      <FlightDetails title="Your flight" rows={offerRows(quotation.offer)} note={quotation.offer?.cancellation} className="mt-5 border-t border-slate-200 pt-4" />
 
       {quotation.validUntil ? (
         <p className="mt-3 text-xs text-slate-600">

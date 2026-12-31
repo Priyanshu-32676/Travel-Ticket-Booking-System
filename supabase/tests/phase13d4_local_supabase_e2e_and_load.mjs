@@ -30,12 +30,11 @@ const custA = await createSyntheticUser(`custa.${runId}@example.com`, 'Pass1234!
 const custB = await createSyntheticUser(`custb.${runId}@example.com`, 'Pass1234!');
 const admin = await createSyntheticUser(`admin.${runId}@example.com`, 'Pass1234!', 'admin');
 
-// 1. E2E: Normal Train, Tatkal Train, Flight, Bus + RLS isolation
+// 1. E2E: Normal Train, Tatkal Train, Flight + RLS isolation
 const modes = [
   { travel_type: 'Train', booking_type: 'normal' },
   { travel_type: 'Train', booking_type: 'tatkal' },
   { travel_type: 'Flight', booking_type: 'normal' },
-  { travel_type: 'Bus', booking_type: 'normal' },
 ];
 
 const createdIds = [];
@@ -56,7 +55,7 @@ for (const m of modes) {
   assert.equal(error, null, `Failed ${m.travel_type} ${m.booking_type}: ${error?.message}`);
   createdIds.push(data.booking_id);
 }
-console.log(`PASS: E2E created 4 booking types (Normal Train, Tatkal Train, Flight, Bus)`);
+console.log(`PASS: E2E created 3 booking types (Normal Train, Tatkal Train, Flight); buses are closed until a Super Admin opens them`);
 
 // Customer B cannot read Customer A's bookings
 const { data: bRows } = await custB.client.from('bookings').select('id').in('id', createdIds);

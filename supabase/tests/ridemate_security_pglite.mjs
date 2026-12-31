@@ -122,7 +122,7 @@ ok('UPI IDs and licence numbers cannot be stored in plain text; a change needs a
 
 // 7. Limits
 await root(`UPDATE public.usage_limits SET per_day = 2 WHERE name = 'travel_requests'`);
-const book = () => call(ANITA, `public.create_booking('Bus', 'A', 'B', CURRENT_DATE + 5, NULL, NULL, '[{"full_name": "T", "age": 30, "gender": "female", "passenger_type": "adult"}]')`);
+const book = () => call(ANITA, `public.create_booking('Flight', 'A', 'B', CURRENT_DATE + 5, NULL, NULL, '[{"full_name": "T", "age": 30, "gender": "female", "passenger_type": "adult"}]')`);
 await book(); await book(); await fails(book(), /TOO_MANY_REQUESTS/);
 ok('limits are numbers in one table and can be changed');
 await db.close();
