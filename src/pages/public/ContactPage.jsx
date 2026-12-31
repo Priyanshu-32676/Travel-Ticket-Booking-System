@@ -7,6 +7,7 @@ import { useAgencySettings } from '../../hooks/useAgencySettings';
 import PageHero from '../../components/layout/PageHero';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { scrollToElement } from '../../utils/scroll';
+import { COMPANY } from '../../config/brand';
 
 const SUPPORT_FAQS = [
   {
@@ -26,7 +27,7 @@ export default function ContactPage() {
   const phone = settings?.phone?.trim() || '';
   const email = settings?.email?.trim() || '';
   const address = settings?.address?.trim() || '';
-  const agencyName = settings?.agencyName?.trim() || 'YatraSetu Travels';
+  const agencyName = settings?.agencyName?.trim() || COMPANY;
   const { whatsapp, hours } = settings?.site ?? {};
   const hasContactDetails = Boolean(phone || email || address);
 
@@ -37,7 +38,7 @@ export default function ContactPage() {
         highlight=" help you?"
         intro={`Reach out to ${agencyName} for booking assistance, quotation queries, or refund support.`}
         image={CONTACT_HERO}
-        imageAlt="YatraSetu Travels customer support representative"
+        imageAlt={`${COMPANY} customer support representative`}
         action={
           <button type="button" onClick={() => scrollToElement(document.getElementById('contact-details'))} className="btn-glow">
             Contact Support

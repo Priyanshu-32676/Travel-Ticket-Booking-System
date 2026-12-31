@@ -6,6 +6,7 @@ import { getRideCounts, getRideFlags } from '../../services/rideBookingService';
 import { rememberInvite } from '../../services/rideNoticeService';
 import { RideContext } from './rideContext';
 import { AskHost, Button, Sheet, Skeleton } from './ui';
+import { BRAND } from '../../config/brand';
 
 const P = '/customer/ridemate';
 const NAV = {
@@ -109,7 +110,7 @@ export default function RideMateLayout({ landing = false, children }) {
         )) : null}
         <li><Link to="/ridemate/policies" className={row}><FileText className="h-5 w-5 text-slate-600" aria-hidden="true" />Policies</Link></li>
         {landing ? null : <li><Link to="/ridemate" className={row}><ArrowLeftRight className="h-5 w-5 text-slate-600" aria-hidden="true" />About RideMate</Link></li>}
-        <li><Link to={member ? '/customer' : '/'} className={row}><Home className="h-5 w-5 text-slate-600" aria-hidden="true" />Back to YatraSetu</Link></li>
+        <li><Link to={member ? '/customer' : '/'} className={row}><Home className="h-5 w-5 text-slate-600" aria-hidden="true" />Back to {BRAND}</Link></li>
         {member ? <li><button type="button" onClick={() => signOut()} className={row}><LogOut className="h-5 w-5 text-slate-600" aria-hidden="true" />Log out</button></li> : null}
       </ul>
       {!isAuthenticated ? <div className="mt-3 grid grid-cols-2 gap-3"><Button to="/login" state={{ from: { pathname: P } }} variant="secondary">Log in</Button><Button to={`${P}/join`}>Join RideMate</Button></div> : null}
@@ -123,9 +124,9 @@ export default function RideMateLayout({ landing = false, children }) {
         <a href="#main" className="sr-only z-[60] rounded-lg bg-white px-4 py-3 font-semibold text-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
         <header className="on-dark sticky top-0 z-40 bg-ink text-white">
           <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-3 px-4 sm:px-6">
-            <Link to={member ? NAV[role][0].to : '/ridemate'} className="flex shrink-0 items-center gap-2.5" aria-label="YatraSetu RideMate">
+            <Link to={member ? NAV[role][0].to : '/ridemate'} className="flex shrink-0 items-center gap-2.5" aria-label={`${BRAND} RideMate`}>
               <img src="/icon-192.png" alt="" width="36" height="36" className="h-9 w-9 rounded-lg bg-white p-0.5" />
-              <span className="font-display text-lg font-bold tracking-tight">{member ? <span className="max-[380px]:sr-only">YatraSetu </span> : 'YatraSetu '}<span className="text-glow">RideMate</span></span>
+              <span className="font-display text-lg font-bold tracking-tight">{member ? <span className="max-[380px]:sr-only">{BRAND} </span> : `${BRAND} `}<span className="text-glow">RideMate</span></span>
             </Link>
             {member ? (
               <nav aria-label="RideMate" className="ml-4 hidden items-center gap-1 md:flex">

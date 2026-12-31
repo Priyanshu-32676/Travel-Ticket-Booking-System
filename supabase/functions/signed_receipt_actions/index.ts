@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { withCors } from '../_shared/cors.ts';
 import { requireStaff } from '../_shared/staff.ts';
 import { json } from '../_shared/razorpay.ts';
+import { BRAND } from '../_shared/brand.ts';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 Deno.serve(withCors(async req => {
@@ -59,7 +60,7 @@ Deno.serve(withCors(async req => {
   if (role?.role !== 'admin' && doc.customer_id !== auth.user.id) return json({error:'FORBIDDEN'},403);
   if (!doc.file_path || !['issued','revoked','superseded'].includes(doc.state)) return json({error:'NOT_READY'},409);
   if (role?.role !== 'admin' && doc.state !== 'issued') return json({error:'DOCUMENT_INACTIVE'},403);
-  const filename = 'YatraSetu-' + (doc.document_type === 'refund' ? 'Refund-' : 'Receipt-') + doc.receipt_number + '.pdf';
+  const filename = `${BRAND}-` + (doc.document_type === 'refund' ? 'Refund-' : 'Receipt-') + doc.receipt_number + '.pdf';
   const {data:url,error:signError} = await admin.storage.from('payment-receipts').createSignedUrl(doc.file_path,60,
     body.download === true ? {download:filename} : undefined);
   if (signError || !url) return json({error:'UNAVAILABLE'},503);

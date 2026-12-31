@@ -7,6 +7,7 @@ import PageHero from '../../components/layout/PageHero';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { scrollToElement } from '../../utils/scroll';
+import { COMPANY } from '../../config/brand';
 
 const SERVICE_SECTIONS = [
   {
@@ -67,7 +68,7 @@ export default function ServicesPage() {
         highlight=" every journey."
         intro="Submit your travel request, receive a transparent quotation, and get personal assistance from request to digital ticket delivery."
         image={SERVICES_HERO}
-        imageAlt="YatraSetu Travels train, flight, bus and luggage illustration"
+        imageAlt={`${COMPANY} train, flight, bus and luggage illustration`}
         action={
           <button type="button" onClick={() => scrollToElement(document.getElementById('services-list'))} className="btn-glow">
             Explore Services

@@ -5,6 +5,7 @@ import AuthLayout from '../../components/auth/AuthLayout';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { updatePassword } from '../../services/authService';
 import { validatePassword } from '../../utils/validators';
+import { BRAND } from '../../config/brand';
 
 export default function ResetPasswordPage() {
   useDocumentTitle('Reset Password');
@@ -43,7 +44,7 @@ export default function ResetPasswordPage() {
     <AuthLayout
       headlineStart="Secure your"
       headlineHighlight="account."
-      description="Choose a strong new password to protect your YatraSetu bookings."
+      description={`Choose a strong new password to protect your ${BRAND} bookings.`}
     >
       <div className="mx-auto w-full max-w-md">
         <h1 className="text-2xl font-bold text-ink sm:text-3xl">Create a new password</h1>

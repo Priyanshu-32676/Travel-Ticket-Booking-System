@@ -1,4 +1,5 @@
 import { isRideMateEnabled } from '../../services/rideFeatureFlag';
+import { BRAND } from '../../config/brand';
 
 // Also told to search engines (src/prerender.jsx).
 export const FAQS = [
@@ -10,5 +11,5 @@ export const FAQS = [
   { q: 'How can I track my refund?', a: 'You can view real-time refund status, UTR details, and proof directly on your booking details page.' },
   { q: 'How long does refund processing take?', a: 'We target refund initiation within 1 hour of approval; actual bank credit time depends on your bank or payment provider.' },
   { q: 'How can I contact customer support?', a: 'Visit the Contact page or use the agency email and phone number listed in the footer.' },
-  { q: 'What is YatraSetu RideMate?', a: isRideMateEnabled() ? 'Explore community ride sharing for two-wheelers and four-wheelers in the RideMate preview.' : 'YatraSetu RideMate is our upcoming community ride-sharing service for two-wheelers and four-wheelers, currently under development.' },
+  { q: `What is ${BRAND} RideMate?`, a: isRideMateEnabled() ? 'Explore community ride sharing for two-wheelers and four-wheelers in the RideMate preview.' : `${BRAND} RideMate is our upcoming community ride-sharing service for two-wheelers and four-wheelers, currently under development.` },
 ];

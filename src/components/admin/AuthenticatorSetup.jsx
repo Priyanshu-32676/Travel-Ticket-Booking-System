@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { supabase } from '../../lib/supabase';
 import { toFriendlyError } from '../../utils/errorMessages';
 import { CodeInput } from '../common/ConfirmIdentity';
+import { COMPANY } from '../../config/brand';
 
 // Adds an authenticator app (Google Authenticator, Microsoft Authenticator, Aegis...): scan, enter one code, done.
 export default function AuthenticatorSetup({ onDone, onCancel }) {
@@ -17,7 +18,7 @@ export default function AuthenticatorSetup({ onDone, onCancel }) {
     (async () => {
       const { data: old } = await supabase.auth.mfa.listFactors();
       for (const f of (old?.all ?? []).filter((x) => x.status === 'unverified')) await supabase.auth.mfa.unenroll({ factorId: f.id }); // started earlier and never finished
-      const { data, error: failed } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `App added ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`, issuer: 'YatraSetu Travels' });
+      const { data, error: failed } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `App added ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`, issuer: COMPANY });
       if (!active) return;
       if (failed) setError(toFriendlyError(failed, 'The setup could not be started. Please try again later.'));
       else setApp(data);

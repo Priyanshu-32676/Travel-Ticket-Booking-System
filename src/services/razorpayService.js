@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { COMPANY } from '../config/brand';
 
 export const razorpayEnabled = import.meta.env.VITE_RAZORPAY_ENABLED === 'true';
 
@@ -58,7 +59,7 @@ export async function openRazorpayCheckout({ bookingId, quotationId, onResult, o
   let verifying = false;
   const checkout = new window.Razorpay({
     key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
-    name: 'YatraSetu Travels', description: 'Travel booking payment',
+    name: COMPANY, description: 'Travel booking payment',
     handler: async (response) => {
       if (verifying) return;
       verifying = true;

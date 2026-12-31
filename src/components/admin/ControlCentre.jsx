@@ -7,6 +7,7 @@ import { Text } from './fields';
 import { getControlNumbers } from '../../services/controlService';
 import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { downloadCsv } from '../../utils/csv';
+import { BRAND } from '../../config/brand';
 
 const DAY = 86400000;
 const ist = (t) => new Date(t + 5.5 * 3600000).toISOString().slice(0, 10);
@@ -91,7 +92,7 @@ export default function ControlCentre() {
               <h3 className="font-semibold text-ink">Where the money goes</h3>
               <dl className="mt-3 space-y-2 text-sm">
                 {steps.filter(([, n], i) => i === 0 || n).map(([label, n]) => <div key={label} className="flex justify-between gap-4"><dt className="text-slate-700">{label}</dt><dd className="font-semibold tabular-nums text-ink">{money(n)}</dd></div>)}
-                <div className="flex items-baseline justify-between gap-4 border-t border-slate-200 pt-3"><dt className="font-semibold text-ink">Left for YatraSetu, estimate</dt><dd className="font-display text-xl font-bold tabular-nums text-ink">{money(total.net)}</dd></div>
+                <div className="flex items-baseline justify-between gap-4 border-t border-slate-200 pt-3"><dt className="font-semibold text-ink">Left for {BRAND}, estimate</dt><dd className="font-display text-xl font-bold tabular-nums text-ink">{money(total.net)}</dd></div>
               </dl>
               {notes.length ? <ul className="mt-3 space-y-1 text-sm text-slate-600">{notes.map((n) => <li key={n}>{n}</li>)}</ul> : null}
             </div>

@@ -8,6 +8,7 @@ import SiteNotice from '../common/SiteNotice';
 import { useAuth } from '../../hooks/useAuth';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { scrollToElement } from '../../utils/scroll';
+import { BRAND, COMPANY } from '../../config/brand';
 
 const SOCIAL = [['app_url', 'Android app'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['x', 'X'], ['youtube', 'YouTube'], ['linkedin', 'LinkedIn']];
 
@@ -55,10 +56,10 @@ export default function PublicLayout() {
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5">
-            <img src={logo} alt="YatraSetu Travels" width="36" height="36" className="h-9 w-9 rounded-lg object-contain" />
+            <img src={logo} alt={COMPANY} width="36" height="36" className="h-9 w-9 rounded-lg object-contain" />
             <div className="leading-tight">
               <span className="block font-display text-lg font-bold tracking-tight text-ink">
-                YatraSetu <span className="text-action-700">Travels</span>
+                {BRAND} <span className="text-action-700">{COMPANY.replace(BRAND, '').trim()}</span>
               </span>
               <span className="block text-xs text-slate-600">Personal Travel Assistance</span>
             </div>
@@ -196,8 +197,8 @@ export default function PublicLayout() {
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-14 sm:px-6 lg:grid-cols-4">
           <div className="col-span-2 lg:col-span-1">
             <div className="flex items-center gap-2.5">
-              <img src={logo} alt="YatraSetu Travels" className="h-9 w-9 rounded-lg bg-white p-0.5 object-contain" />
-              <span className="font-display text-lg font-bold text-white">YatraSetu Travels</span>
+              <img src={logo} alt={COMPANY} className="h-9 w-9 rounded-lg bg-white p-0.5 object-contain" />
+              <span className="font-display text-lg font-bold text-white">{COMPANY}</span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
               Personal help with train and flight tickets, clear quotations before you pay, and shared bike and car rides with RideMate.
@@ -242,11 +243,12 @@ export default function PublicLayout() {
               <li><Link to="/terms" className="hover:text-white">Terms and Conditions</Link></li>
               <li><Link to="/privacy" className="hover:text-white">Privacy Policy</Link></li>
               <li><Link to="/refund-policy" className="hover:text-white">Refund and Cancellation Policy</Link></li>
+              <li><Link to="/delete-account" className="hover:text-white">Delete your account</Link></li>
             </ul>
           </div>
         </div>
         <div className="border-t border-white/10 px-4 py-4 text-center text-sm text-slate-400">
-          &copy; {new Date().getFullYear()} YatraSetu Travels. All rights reserved. &middot; Built by Kumar Priyanshu &amp; Ashu Kumar
+          &copy; {new Date().getFullYear()} {COMPANY}. All rights reserved. &middot; Built by Kumar Priyanshu &amp; Ashu Kumar
         </div>
       </footer>
       <SiteNotice low />

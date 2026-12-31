@@ -4,6 +4,7 @@ import qrcode from 'npm:qrcode-generator@1.4.4';
 import { defaultReceiptLogo } from './receiptLogo.ts';
 import { receiptFonts } from './receiptFonts.ts';
 import { siteUrl } from './site.ts';
+import { COMPANY } from './brand.ts';
 
 export const VERIFY_ORIGIN = siteUrl();
 export const verificationUrl = (token: string) => VERIFY_ORIGIN + '/verify-receipt?token=' + encodeURIComponent(token);
@@ -24,7 +25,7 @@ export async function renderSignedReceipt(kind: string, s: Record<string, any>, 
 }) {
   const doc = await PDFDocument.create();
   doc.setCreationDate(new Date(meta.signedAt)); doc.setModificationDate(new Date(meta.signedAt));
-  doc.setCreator('YatraSetu Travels'); doc.setProducer('YatraSetu Travels');
+  doc.setCreator(COMPANY); doc.setProducer(COMPANY);
   doc.setTitle((kind === 'refund' ? 'Refund Acknowledgement ' : 'Payment Receipt ') + meta.receiptNumber);
   doc.registerFontkit(fontkit);
   const fonts = await Promise.all(receiptFonts.map(async f => {
@@ -69,7 +70,7 @@ export async function renderSignedReceipt(kind: string, s: Record<string, any>, 
   const logo = await doc.embedPng(decode(defaultReceiptLogo));
   const scale = 52 / Math.max(logo.width,logo.height);
   page.drawImage(logo,{x:42,y:766,width:logo.width*scale,height:logo.height*scale});
-  draw('YatraSetu Travels',106,797,19); draw(VERIFY_ORIGIN,106,779,9,muted);
+  draw(COMPANY,106,797,19); draw(VERIFY_ORIGIN,106,779,9,muted);
   line(752);
   const refund = kind === 'refund';
   draw(refund ? 'Refund Acknowledgement' : 'Payment Receipt',42,720,20);
@@ -103,7 +104,7 @@ export async function renderSignedReceipt(kind: string, s: Record<string, any>, 
   draw(money(s.amount,s.currency),42,258,22,ink);
   line(240);
   draw('Digital authentication',42,217,13);
-  draw('Digitally signed by YatraSetu Travels',42,197,10);
+  draw(`Digitally signed by ${COMPANY}`,42,197,10);
   draw('Authorized Automated Signing System',42,181,9,muted);
   draw('Signed ' + ist(meta.signedAt),42,165,9,muted);
   draw('Verification code',42,145,9,muted);
@@ -126,7 +127,7 @@ export async function renderSignedReceipt(kind: string, s: Record<string, any>, 
     let y = 720;
     const add = () => {
       page = doc.addPage([595.28,841.89]); extraPages.push({page,number:extraPages.length+2});
-      draw('YatraSetu Travels',42,797,19); draw(meta.receiptNumber,42,774,10,muted);
+      draw(COMPANY,42,797,19); draw(meta.receiptNumber,42,774,10,muted);
       line(752); draw('Continued details',42,723,15); y = 690;
     };
     add();

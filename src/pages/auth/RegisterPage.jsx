@@ -5,6 +5,7 @@ import AuthLayout from '../../components/auth/AuthLayout';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { registerCustomer } from '../../services/authService';
 import { normalizePhoneE164 } from '../../utils/formatters';
+import { BRAND } from '../../config/brand';
 
 function getPasswordStrength(pw) {
   if (!pw) return null;
@@ -86,11 +87,11 @@ export default function RegisterPage() {
     <AuthLayout
       headlineStart="Every great journey"
       headlineHighlight="begins with a step."
-      description="Create your YatraSetu account to request bookings, receive quotations, and download digital tickets."
+      description={`Create your ${BRAND} account to request bookings, receive quotations, and download digital tickets.`}
     >
       <div className="mx-auto w-full max-w-md">
         <h1 className="text-2xl font-bold text-ink sm:text-3xl">Create your account</h1>
-        <p className="mt-1 text-sm text-slate-600">Join YatraSetu and make travel planning easier.</p>
+        <p className="mt-1 text-sm text-slate-600">Join {BRAND} and make travel planning easier.</p>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-3.5" noValidate>
           <div>

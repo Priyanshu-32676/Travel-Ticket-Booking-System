@@ -6,6 +6,7 @@ import AuthLayout from '../../components/auth/AuthLayout';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { signInWithEmail } from '../../services/authService';
+import { BRAND } from '../../config/brand';
 
 export default function LoginPage() {
   useDocumentTitle('Log In');
@@ -60,7 +61,7 @@ export default function LoginPage() {
     <AuthLayout>
       <div className="mx-auto w-full max-w-md">
         <h1 className="text-2xl font-bold text-ink sm:text-3xl">Welcome back!</h1>
-        <p className="mt-1.5 text-sm text-slate-600">Log in to manage your journeys with YatraSetu.</p>
+        <p className="mt-1.5 text-sm text-slate-600">Log in to manage your journeys with {BRAND}.</p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
           <div>

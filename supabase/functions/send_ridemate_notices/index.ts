@@ -3,6 +3,7 @@ import { siteUrl } from '../_shared/site.ts';
 import { hasRideEmail, renderRideEmail } from '../_shared/email/ride.ts';
 import { isAuthorizedSchedulerRequest } from '../_shared/scheduler.ts';
 import { newPushKeys, sendPush } from '../_shared/webPush.ts';
+import { BRAND, COMPANY } from '../_shared/brand.ts';
 
 // Sends what private.queue_ride_notice has put in ride_deliveries: e-mails with the Brevo account of the ticket e-mails, and browser
 // notices. The database wakes this function after a new notice, and every minute while something is still due.
@@ -26,7 +27,7 @@ async function handler(req: Request): Promise<Response> {
     if (await call('save_ride_push_key', { p_public: made.public, p_private: made.private })) keys = made;
   }
   const { data: agency } = await admin.from('agency_settings').select('agency_name, email, phone, address').limit(1).maybeSingle();
-  const brand = { name: agency?.agency_name || 'YatraSetu Travels', tagline: '', email: agency?.email || '', phone: agency?.phone || '', address: agency?.address || '', websiteUrl: site, logoUrl: `${site}/favicon.png` };
+  const brand = { name: agency?.agency_name || COMPANY, tagline: '', email: agency?.email || '', phone: agency?.phone || '', address: agency?.address || '', websiteUrl: site, logoUrl: `${site}/favicon.png` };
 
   // deno-lint-ignore no-explicit-any
   async function mail(job: any): Promise<Outcome> {
@@ -37,7 +38,7 @@ async function handler(req: Request): Promise<Response> {
     if (!data?.user?.email) return { result: 'failed', error: 'NO_RECIPIENT_EMAIL' };
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'api-key': brevo, 'Content-Type': 'application/json', 'X-Idempotency-Key': job.id },
-      body: JSON.stringify({ sender: { name: 'YatraSetu RideMate', email: from }, to: [{ email: data.user.email }], tags: ['ridemate'], ...renderRideEmail({ ...job, brand }) }),
+      body: JSON.stringify({ sender: { name: `${BRAND} RideMate`, email: from }, to: [{ email: data.user.email }], tags: ['ridemate'], ...renderRideEmail({ ...job, brand }) }),
     });
     if (res.ok) return { result: 'sent', id: (await res.json().catch(() => ({}))).messageId };
     await res.body?.cancel();

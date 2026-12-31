@@ -11,6 +11,7 @@ import { acceptRideDriverRules, getMyRideVerification, updateRideProfile } from 
 import { consentPoints } from '../../content/ridemate/consent';
 import { formatRideTime } from '../../utils/rideFormat';
 import { CHECK_STATUS, ITEMS, driverSteps, memberSteps, vehicleSteps } from '../../utils/rideOnboarding';
+import { BRAND } from '../../config/brand';
 
 const RULES = 'I carry my licence, RC, insurance and pollution certificate. I never drive tired or after alcohol, never use the phone while driving, keep to the speed limit, and never take more people than the vehicle allows. Everyone wears a helmet or seat belt. I ask for the ride code before we start, and I only share the running cost.';
 const BADGES = [['member', BadgeCheck, 'Verified member'], ['student', GraduationCap, 'Verified student'], ['driver', CarFront, 'Verified driver']];
@@ -77,7 +78,7 @@ export default function RideMateVerificationPage() {
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-5">
           <Card title="Your progress"><RideChecklist steps={steps} links={false} /></Card>
-          <Notice tone="blue" title="How we confirm your phone">We call the number in your YatraSetu profile. We never ask for a code, a password or money on the phone.</Notice>
+          <Notice tone="blue" title="How we confirm your phone">We call the number in your {BRAND} profile. We never ask for a code, a password or money on the phone.</Notice>
           {v.history.length ? (
             <details className="rm-card group p-4 text-sm sm:p-5"><summary className="cursor-pointer font-semibold text-ink">History</summary>
               <ol className="mt-3 space-y-3">{v.history.map((h, i) => <li key={`${h.created_at}${i}`}><p className="flex justify-between gap-3"><span className="font-semibold text-ink">{NAMES[h.item]?.label ?? 'Vehicle'}: {EVENT[h.action] ?? 'Updated'}</span><span className="shrink-0 text-slate-600">{formatRideTime(h.created_at)}</span></p>{h.reason && /REJECTED|SUSPEND|RESUBMISSION|REQUEST/.test(h.action) ? <p className="text-slate-600">{h.reason}</p> : null}</li>)}</ol>

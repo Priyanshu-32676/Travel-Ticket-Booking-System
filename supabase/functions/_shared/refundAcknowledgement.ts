@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from 'npm:pdf-lib@1.17.1';
 import { defaultReceiptLogo } from './receiptLogo.ts';
+import { COMPANY } from './brand.ts';
 
 export async function renderRefundAcknowledgement(row: Record<string, any>) {
   const doc = await PDFDocument.create(), font = await doc.embedFont(StandardFonts.Helvetica);
@@ -12,7 +13,7 @@ export async function renderRefundAcknowledgement(row: Record<string, any>) {
     const scale = Math.min(44 / logo.width, 44 / logo.height);
     page.drawImage(logo, { x, y: 748, width: logo.width * scale, height: logo.height * scale }); x += 54;
   } catch { /* The brand name remains visible if the logo cannot be embedded. */ }
-  page.drawText('YatraSetu Travels', { x, y: 762, size: 19, font: bold, color: navy });
+  page.drawText(COMPANY, { x, y: 762, size: 19, font: bold, color: navy });
   page.drawText('REFUND ACKNOWLEDGEMENT', { x: 42, y: 705, size: 18, font: bold, color: navy });
   const date = row.processed_at ? new Date(row.processed_at).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }) : 'Unavailable';
   const fields = [

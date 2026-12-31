@@ -24,6 +24,7 @@ import { useAuth } from '../../hooks/useAuth';
 import logoImg from '../../assets/logo.png';
 import InactivityWarningBanner from '../common/InactivityWarningBanner';
 import { listNotifications } from '../../services/notificationService';
+import { BRAND, COMPANY } from '../../config/brand';
 
 function sidebarLinkClass({ isActive }) {
   return `flex items-center justify-between gap-2 min-h-[44px] rounded-lg px-3 py-2 text-[15px] font-medium transition-colors ${
@@ -112,12 +113,12 @@ export default function CustomerLayout() {
           <Link to="/customer" className="flex items-center gap-2.5 font-display text-base font-bold text-ink">
             <img
               src={logoImg}
-              alt="YatraSetu Travels"
+              alt={COMPANY}
               width={32}
               height={32}
               className="h-8 w-8 shrink-0 object-contain"
             />
-            <span className="truncate">YatraSetu Travels</span>
+            <span className="truncate">{COMPANY}</span>
           </Link>
           <button
             type="button"
@@ -178,7 +179,7 @@ export default function CustomerLayout() {
             <Link to={above} aria-label="Back" className="top-button"><ArrowLeft className="h-5 w-5" aria-hidden="true" /></Link>
           ) : null}
           <Link to="/customer" className={`flex min-w-0 items-center gap-2 font-display text-base font-bold text-ink ${above ? '' : 'pl-2'}`}>
-            <img src={logoImg} alt="" width={28} height={28} className="h-7 w-7 shrink-0 object-contain" /><span className="truncate">YatraSetu</span>
+            <img src={logoImg} alt="" width={28} height={28} className="h-7 w-7 shrink-0 object-contain" /><span className="truncate">{BRAND}</span>
           </Link>
           <span className="ml-auto flex">
             <Link to="/customer/notifications" aria-label={unreadCount ? `Notifications, ${unreadCount} new` : 'Notifications'} className="top-button relative">

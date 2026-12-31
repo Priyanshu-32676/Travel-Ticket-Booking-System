@@ -1,3 +1,5 @@
+import { BRAND } from '../config/brand';
+
 // Turns the server's list of checks (get_my_ride_verification) into steps a member can read.
 // The server decides what is approved; nothing here is a rule.
 const P = '/customer/ridemate';
@@ -7,7 +9,7 @@ export const ITEMS = {
   profile: { label: 'Personal details', need: 'Your full name, date of birth and city.' },
   identity: { label: 'Identity and age proof', category: 'identity_age', need: 'One government ID with your name, photo and date of birth.' },
   profile_photo: { label: 'Photo of you', category: 'profile_photo', photo: true, need: 'A clear photo of your face.' },
-  phone: { label: 'Phone number', need: 'Add your phone number to your YatraSetu profile.' },
+  phone: { label: 'Phone number', need: `Add your phone number to your ${BRAND} profile.` },
   membership: { label: 'Membership', need: 'We approve it when everything above is approved.' },
   student_details: { label: 'College details', need: 'Your college, roll number and course.' },
   college_id: { label: 'College ID', category: 'college_id', need: 'The front of your current college ID card.' },
@@ -40,7 +42,7 @@ export function checkText(c) {
   if (c.status === 'approved') return { phone: 'Confirmed', membership: 'Active' }[c.item] ?? 'Approved';
   if (c.status === 'expired') return `Ended on ${showDate(c.expires_at)}. Send the current one.`;
   if (['rejected', 'resubmission_required', 'suspended'].includes(c.status)) return c.reason ? `${CHECK_STATUS[c.status].label}: ${c.reason}` : { membership: 'Not approved yet. Send a corrected document and we look again.' }[c.item] ?? 'Please send a new copy.';
-  if (c.item === 'phone' && c.status === 'pending') return 'We call the number in your YatraSetu profile.';
+  if (c.item === 'phone' && c.status === 'pending') return `We call the number in your ${BRAND} profile.`;
   if (c.item === 'membership') return ITEMS.membership.need;
   if (c.status === 'under_review') return 'A person from our team is checking it now.';
   if (c.status === 'pending') return 'Received. Our team will check it.';

@@ -5,6 +5,7 @@ import { createTripShare, getEmergencyContacts, getTripShares, revokeTripShare }
 import { ago, formatRideTime } from '../../utils/rideFormat';
 import { tripText, whatsAppLink } from '../../utils/rideShare';
 import { Button, Failed, Notice, Skeleton, ask, useLoad } from './ui';
+import { BRAND } from '../../config/brand';
 
 // The secret part stands after "#", which browsers do not send to any server.
 export const tripLink = (token) => `${window.location.origin}/trip#${token}`;
@@ -17,7 +18,7 @@ export default function RideTripShare({ booking }) {
 
   async function send(link) {
     try {
-      if (navigator.share) await navigator.share({ title: 'My trip', text: 'Follow my trip with YatraSetu RideMate.', url: link });
+      if (navigator.share) await navigator.share({ title: 'My trip', text: `Follow my trip with ${BRAND} RideMate.`, url: link });
       else { await navigator.clipboard.writeText(link); toast.success('Link copied'); }
     } catch { /* the person closed the share sheet: the link stays on the screen */ }
   }
@@ -61,7 +62,7 @@ export default function RideTripShare({ booking }) {
         </ul>
       ) : null}
       {fresh && data?.length < 5 ? <Button small variant="quiet" busy={busy} onClick={create}>Make another link</Button> : null}
-      <Notice>A link ends an hour after your trip. YatraSetu does not watch trips. In danger, call 112.</Notice>
+      <Notice>A link ends an hour after your trip. {BRAND} does not watch trips. In danger, call 112.</Notice>
     </div>
   );
 }

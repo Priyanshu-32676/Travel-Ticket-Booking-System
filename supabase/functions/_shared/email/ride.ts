@@ -4,6 +4,7 @@ import { renderAlertBox, renderButton, renderKeyValueTable } from './components.
 import { escapeHtml, formatCurrency, maskUtr, sanitizeAppUrl } from './formatters.ts';
 import { renderEmailLayout } from './layout.ts';
 import type { AgencyBrand, RenderedEmail } from './types.ts';
+import { BRAND } from '../brand.ts';
 
 export interface RideFacts {
   booking?: string; ride?: string; seats?: number; driver?: boolean; departure?: string; test?: boolean; share_paise?: number; fees_paise?: number; tax_paise?: number; total_paise?: number;
@@ -15,11 +16,11 @@ type Row = [string, string];
 
 const money = (paise?: number | null) => (paise ? formatCurrency(paise / 100, 'INR') : '');
 const trip = (f: RideFacts): Row[] => [['Booking', f.booking ?? ''], ['Ride', f.ride ?? ''], ['Leaves', f.departure ?? ''], ['Seats', f.seats ? String(f.seats) : '']];
-const bill = (f: RideFacts): Row[] => [['Fuel share', money(f.share_paise)], ['YatraSetu fees', money(f.fees_paise)], ['Tax on the fees', money(f.tax_paise)], ['Total', money(f.total_paise)]];
+const bill = (f: RideFacts): Row[] => [['Fuel share', money(f.share_paise)], [`${BRAND} fees`, money(f.fees_paise)], ['Tax on the fees', money(f.tax_paise)], ['Total', money(f.total_paise)]];
 
 // title and text replace those of the notice where the notice names a document or gives a private reason.
 const KINDS: Record<string, { title?: string; badge: string; tone: Tone; button: string; text?: string; rows?: (f: RideFacts) => Row[]; note?: string }> = {
-  MEMBERSHIP_SUBMITTED: { badge: 'Welcome', tone: 'blue', button: 'Send your documents', text: 'Welcome to RideMate, the ride-sharing community of YatraSetu. Your details are saved. Next, upload your photo and an identity proof on the website. A person checks them before you can book or offer a ride.', note: 'Upload documents only on the website. Never send them by e-mail.' },
+  MEMBERSHIP_SUBMITTED: { badge: 'Welcome', tone: 'blue', button: 'Send your documents', text: `Welcome to RideMate, the ride-sharing community of ${BRAND}. Your details are saved. Next, upload your photo and an identity proof on the website. A person checks them before you can book or offer a ride.`, note: 'Upload documents only on the website. Never send them by e-mail.' },
   REVIEW_APPROVED: { badge: 'Approved', tone: 'green', button: 'Open RideMate' },
   REVIEW_NEEDS_ACTION: { title: 'Your verification needs attention', badge: 'Action needed', tone: 'amber', button: 'See what is needed', text: 'Something in your verification needs your attention. For your privacy we do not write the details in an e-mail. Sign in to read them.', note: 'Upload documents only on the website. Never send them by e-mail.' },
   DOCUMENT_EXPIRING: { title: 'A document ends soon', badge: 'Ends soon', tone: 'amber', button: 'Send the new document', text: 'One of the documents in your RideMate account ends soon. Sign in to see which one, and send the new one before then.' },
@@ -47,8 +48,8 @@ const KINDS: Record<string, { title?: string; badge: string; tone: Tone; button:
   BOOKING_DISPUTE_CLOSED: { badge: 'Checked', tone: 'blue', button: 'Read the result', rows: trip },
   RIDE_TOMORROW: { badge: 'Coming up', tone: 'blue', button: 'Open your ride', rows: trip },
   RESPONSE_WAITING: { badge: 'Please answer', tone: 'amber', button: 'Answer the request', rows: trip },
-  PAYMENT_DUE: { badge: 'Payment due', tone: 'amber', button: 'Pay now', rows: (f) => [...trip(f), ...bill(f)], note: 'Pay only on the YatraSetu website. We never ask for your UPI PIN or an OTP.' },
-  PAYMENT_FAILED: { badge: 'Not paid', tone: 'red', button: 'Try again', rows: (f) => [['Booking', f.booking ?? ''], ['Total', money(f.total_paise)]], note: 'Pay only on the YatraSetu website. We never ask for your UPI PIN or an OTP.' },
+  PAYMENT_DUE: { badge: 'Payment due', tone: 'amber', button: 'Pay now', rows: (f) => [...trip(f), ...bill(f)], note: `Pay only on the ${BRAND} website. We never ask for your UPI PIN or an OTP.` },
+  PAYMENT_FAILED: { badge: 'Not paid', tone: 'red', button: 'Try again', rows: (f) => [['Booking', f.booking ?? ''], ['Total', money(f.total_paise)]], note: `Pay only on the ${BRAND} website. We never ask for your UPI PIN or an OTP.` },
   RIDE_PAID: { badge: 'Paid', tone: 'green', button: 'Open your receipt', rows: (f) => [...trip(f), ...bill(f), ['Paid', money(f.paid_paise)], ['Payment ID', f.payment_id ?? '']], note: 'This is a receipt for a shared ride, not a tax invoice.' },
   PAYOUT_SENT: { badge: 'Sent to you', tone: 'green', button: 'See your payments', rows: (f) => [['Booking', f.booking ?? ''], ['Ride', f.ride ?? ''], ['Amount', money(f.payout_paise)]], note: 'This is your share of the fuel cost coming back, not income.' },
   REFUND_DUE: { badge: 'Refund started', tone: 'blue', button: 'Open the booking', rows: (f) => [['Booking', f.booking ?? ''], ['Paid', money(f.paid_paise)]] },
@@ -72,7 +73,7 @@ export function renderRideEmail(mail: RideMail): RenderedEmail {
   const htmlContent = renderEmailLayout({
     preheader: text.slice(0, 140), heading: title, badgeLabel: kind.badge, badgeTone: kind.tone, customerName: mail.name || 'RideMate member',
     brand: { ...mail.brand, name: `${mail.brand.name.replace(/ Travels$/, '')} RideMate`, tagline: 'Share the journey. Share the cost.' },
-    footerNote: 'You get this e-mail because you are a member of YatraSetu RideMate.', footerLink: { label: 'Choose which e-mails you get', url: settings },
+    footerNote: `You get this e-mail because you are a member of ${BRAND} RideMate.`, footerLink: { label: 'Choose which e-mails you get', url: settings },
     bodyHtml: `<p style="margin:0 0 12px 0;font-size:15px;line-height:1.6;">${escapeHtml(text)}</p>${test ? renderAlertBox(test, 'warning') : ''}${rows.length ? renderKeyValueTable(rows) : ''}${kind.note ? renderAlertBox(kind.note, 'info') : ''}${renderButton(kind.button, url, 'accent')}`,
   });
   const textContent = [`Dear ${mail.name || 'RideMate member'},`, '', text, ...(test ? ['', test] : []), ...(rows.length ? ['', ...rows.map(([k, v]) => `${k}: ${v}`)] : []), ...(kind.note ? ['', kind.note] : []), '', `${kind.button}: ${url}`, `Choose which e-mails you get: ${settings}`].join('\n');

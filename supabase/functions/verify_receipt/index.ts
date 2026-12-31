@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { withCors } from '../_shared/cors.ts';
 import { json } from '../_shared/razorpay.ts';
 import { verifyRecord } from '../_shared/receiptCrypto.ts';
+import { COMPANY } from '../_shared/brand.ts';
 
 Deno.serve(withCors(async req => {
   if (req.method !== 'POST') return json({error:'METHOD_NOT_ALLOWED'},405);
@@ -60,7 +61,7 @@ Deno.serve(withCors(async req => {
   if (keyError) return json({error:'VERIFICATION_UNAVAILABLE'},503);
   const valid = Boolean(key && row.schema_version === 1 && await verifyRecord(row,row.signature,key.public_spki));
   return json({state:valid ? row.state : 'invalid_signature', signature_valid:valid,
-    receipt_number:row.receipt_number, issuer:'YatraSetu Travels', document_type:row.document_type,
+    receipt_number:row.receipt_number, issuer:COMPANY, document_type:row.document_type,
     amount_paise:row.amount_paise,currency:row.currency,issued_at:row.signed_at,
     integrity:hash === null ? 'not_checked' : valid && hash === row.pdf_hash ? 'matched' : 'mismatch'});
 }));

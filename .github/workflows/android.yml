@@ -1,0 +1,100 @@
+name: Android app
+
+# Builds the Android app from brand.json and android/. The test app and the unsigned bundle are kept for download for 14 days.
+# A signed bundle for Google Play is made only by hand on main, with the owner's key in the protected environment "play-store" (docs/ANDROID_APP.md).
+on:
+  pull_request:
+    branches: [main]
+    paths: ['android/**', 'brand.json', '.github/workflows/android.yml']
+  push:
+    branches: [main]
+    paths: ['android/**', 'brand.json', '.github/workflows/android.yml']
+  workflow_dispatch:
+    inputs:
+      signed: { description: 'Make the signed bundle for Google Play', type: boolean, default: false }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - name: Build and check
+        working-directory: android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          ./gradlew --no-daemon --console=plain :app:assembleDebug :app:bundleRelease :app:lintRelease
+      - name: Facts of the app
+        run: |
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          aapt=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          "$aapt" dump badging "$apk" | grep -E "^package|targetSdk|minSdk|sdkVersion|application-label:|uses-permission" | tee facts.txt
+          grep -q "targetSdkVersion:'36'" facts.txt
+          ! grep -qE "BACKGROUND_LOCATION|CAMERA|READ_|WRITE_|CONTACTS|SMS|AD_ID" facts.txt
+          mkdir out && cp "$apk" out/test-app.apk && cp android/app/build/outputs/bundle/release/app-release.aab out/unsigned.aab && cp facts.txt out/
+          ls -l out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: android-app, path: out, retention-days: 14 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with: { name: android-reports, path: android/app/build/reports, retention-days: 5 }
+
+  # Opens the test app on a virtual phone and takes a picture. It shows that the app starts and finds the website; it is no replacement for real phones.
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - name: Start the virtual phone and build the app
+        env: { ANDROID_AVD_HOME: /tmp/avd } # avdmanager and the emulator look in different folders without it
+        run: |
+          mkdir -p /tmp/avd
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$tools/sdkmanager" --licenses > /dev/null || true
+          "$tools/sdkmanager" emulator platform-tools 'system-images;android-34;google_apis;x86_64' > /dev/null
+          echo no | "$tools/avdmanager" create avd -n phone -k 'system-images;android-34;google_apis;x86_64' -d pixel_6 --force
+          test -w /dev/kvm || sudo chmod 666 /dev/kvm
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+          (cd android && JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon --console=plain :app:assembleDebug)
+      - name: Open the app
+        env: { ANDROID_AVD_HOME: /tmp/avd }
+        run: bash android/try-on-emulator.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: virtual-phone, path: shots, if-no-files-found: ignore, retention-days: 14 }
+
+  signed:
+    if: github.event_name == 'workflow_dispatch' && inputs.signed && github.ref == 'refs/heads/main'
+    needs: build
+    environment: play-store
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - name: Signed bundle
+        working-directory: android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          [ -n "$KEYSTORE" ] || { echo '::error::The upload key is not saved in the environment play-store.'; exit 1; }
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks" JAVA_HOME="$JAVA_HOME_21_X64"
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
+          printf %s "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          ./gradlew --no-daemon --no-configuration-cache --console=plain :app:bundleRelease
+          "$JAVA_HOME/bin/jarsigner" -verify app/build/outputs/bundle/release/app-release.aab | grep -q 'jar verified'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: signed-bundle, path: android/app/build/outputs/bundle/release/app-release.aab, retention-days: 7 }

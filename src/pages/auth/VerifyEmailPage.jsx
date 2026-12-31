@@ -4,6 +4,7 @@ import { Loader2, MailCheck, RefreshCw } from 'lucide-react';
 import AuthLayout from '../../components/auth/AuthLayout';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { resendVerificationEmail } from '../../services/authService';
+import { COMPANY } from '../../config/brand';
 
 function maskEmail(email) {
   if (!email || !email.includes('@')) return '';
@@ -48,7 +49,7 @@ export default function VerifyEmailPage() {
     <AuthLayout
       headlineStart="Almost"
       headlineHighlight="there."
-      description="Verify your email address to activate your YatraSetu Travels account."
+      description={`Verify your email address to activate your ${COMPANY} account.`}
     >
       <div className="mx-auto w-full max-w-md text-center">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-action-700">

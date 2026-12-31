@@ -1,4 +1,5 @@
 import { useOnScreen } from '../../hooks/useInView';
+import { BRAND } from '../../config/brand';
 
 const HOUSES = [[10, 60, 44], [60, 92, 36], [104, 48, 52], [164, 110, 40], [214, 70, 48], [272, 128, 34], [316, 56, 58], [384, 96, 42], [436, 66, 50], [496, 118, 38], [544, 52, 46]];
 const TREES = [40, 150, 230, 340, 470, 560];
@@ -32,7 +33,7 @@ function Wheel({ x }) {
 export default function BusScene({ className = '' }) {
   const [ref, on] = useOnScreen();
   return (
-    <div ref={ref} className={`scene ${on ? '' : 'scene-paused'} ${className}`} role="img" aria-label="A YatraSetu bus on the road in the evening">
+    <div ref={ref} className={`scene ${on ? '' : 'scene-paused'} ${className}`} role="img" aria-label={`A ${BRAND} bus on the road in the evening`}>
       <span className="scene-stars" /><span className="scene-sun" />
       <svg className="scene-layer scene-far" viewBox="0 0 1200 140" preserveAspectRatio="none" aria-hidden="true"><Town /><g transform="translate(600 0)"><Town /></g></svg>
       <svg className="scene-layer scene-near" viewBox="0 0 1200 64" preserveAspectRatio="none" aria-hidden="true"><Trees /><g transform="translate(600 0)"><Trees /></g></svg>
@@ -53,7 +54,7 @@ export default function BusScene({ className = '' }) {
           <path d="M44 36 66 36 50 74 44 74Z" fill="#fff" opacity=".28" />
           <path d="M276 30H304C313 30 317 35 319 43L327 84H276Z" fill="url(#bus-glass)" /><path d="M276 30V138" stroke="#CBD5E1" strokeWidth="2.5" />
           <rect x="328" y="100" width="12" height="12" rx="4" fill="#FFF2D8" /><rect x="18" y="100" width="7" height="14" rx="3" fill="#DC2626" />
-          <text x="40" y="113" fontSize="15" fontWeight="800" fill="#0B1739" fontFamily="'Bricolage Grotesque Variable', sans-serif">YatraSetu</text>
+          <text x="40" y="113" fontSize="15" fontWeight="800" fill="#0B1739" fontFamily="'Bricolage Grotesque Variable', sans-serif">{BRAND}</text>
           <path d="M60 4H240V12H60Z" fill="#CBD5E1" />
         </g>
         <Wheel x={86} /><Wheel x={270} />

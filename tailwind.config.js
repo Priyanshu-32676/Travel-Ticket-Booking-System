@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+
+const { colours } = JSON.parse(readFileSync(new URL('./brand.json', import.meta.url), 'utf8'));
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
@@ -6,12 +10,12 @@ export default {
       colors: {
         // Brand navy surfaces and the lighter orange used on top of them.
         ink: {
-          DEFAULT: '#0B1739',
+          DEFAULT: colours.ink,
           soft: '#142650',
           line: '#2A3C6B',
         },
         glow: {
-          DEFAULT: '#FF9A5C',
+          DEFAULT: colours.glow,
           strong: '#FF8438',
         },
         brand: {
@@ -29,7 +33,7 @@ export default {
           400: '#fb923c',
           500: '#f97316',
           600: '#ea580c',
-          700: '#c2410c',
+          700: colours.accent,
           800: '#9a3412',
         },
       },

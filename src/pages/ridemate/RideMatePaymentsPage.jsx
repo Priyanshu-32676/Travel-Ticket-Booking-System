@@ -5,6 +5,7 @@ import { Lines, TOLL } from '../../components/ridemate/RideFare';
 import { Badge, Button, Card, Empty, Failed, Notice, PageTitle, Sheet, Skeleton, Tabs, useLoad } from '../../components/ridemate/ui';
 import { OPEN_PAYMENT, driverTotals, getMyRidePayments, rupees, sumOf } from '../../services/ridePaymentService';
 import { formatDate } from '../../utils/rideFormat';
+import { BRAND } from '../../config/brand';
 
 const OPEN = OPEN_PAYMENT;
 const PAID = ['paid', 'payout_due', 'payout_done', 'on_hold'];
@@ -12,13 +13,13 @@ const sum = sumOf;
 const passengerState = (r) => (r.disputed && OPEN.includes(r.state) ? ['Being checked', 'amber'] : OPEN.includes(r.state) ? (r.state === 'unpaid' ? ['To pay', 'amber'] : ['Not completed', 'amber'])
   : { refund_due: ['Refund on its way', 'blue'], refunded: ['Refunded', 'grey'] }[r.state] ?? ['Paid', 'green']);
 const driverState = (r) => (r.disputed && r.state !== 'payout_done' ? ['Being checked', 'amber'] : OPEN.includes(r.state) ? ['Passenger has not paid yet', 'grey']
-  : { payout_due: ['YatraSetu sends it to you', 'blue'], payout_done: ['Sent to you', 'green'], on_hold: ['Being checked', 'amber'], refund_due: ['Goes back to the passenger', 'grey'], refunded: ['Went back to the passenger', 'grey'] }[r.state] ?? ['Paid by the passenger', 'blue']);
+  : { payout_due: [`${BRAND} sends it to you`, 'blue'], payout_done: ['Sent to you', 'green'], on_hold: ['Being checked', 'amber'], refund_due: ['Goes back to the passenger', 'grey'], refunded: ['Went back to the passenger', 'grey'] }[r.state] ?? ['Paid by the passenger', 'blue']);
 
 function Receipt({ r, onClose }) {
   return (
     <Sheet open title="Payment receipt" onClose={onClose} footer={<Button className="flex-1" icon={Printer} onClick={() => window.print()}>Print or save as PDF</Button>}>
       <div className="rm-receipt space-y-4 text-sm">
-        <div><p className="font-display text-lg font-bold text-ink">YatraSetu RideMate</p><p className="text-slate-600">Receipt for a shared ride. This is not a tax invoice.</p></div>
+        <div><p className="font-display text-lg font-bold text-ink">{BRAND} RideMate</p><p className="text-slate-600">Receipt for a shared ride. This is not a tax invoice.</p></div>
         {r.test ? <Notice title="Sandbox: this was a test">No real money moved.</Notice> : null}
         <Lines rows={[['Booking', r.booking_reference], ['Ride', r.ride_reference], ['Date of the ride', formatDate(r.departure_at)], ['Route', `${r.from} to ${r.to}`], ['Seats', r.seats], ['Driver', r.driver], ['Paid on', r.paid_at ? formatDate(r.paid_at) : ''], ['Paid with', r.method ? `Razorpay, ${r.method}` : 'Razorpay'], ['Payment ID', <span key="id" className="break-all">{r.payment_id}</span>]]} />
         <Lines rows={[['Fuel share, passed on to the driver', rupees(r.share_paise)], ['Platform fee', rupees(r.platform_fee_paise)], ['Fixed fee', rupees(r.transaction_fee_paise)], r.tax_paise ? ['Tax on the fees', rupees(r.tax_paise)] : null]} total={['Total paid', rupees(r.amount_paise)]} />
@@ -46,7 +47,7 @@ export default function RideMatePaymentsPage() {
     : [['To pay', sum(real.filter((r) => OPEN.includes(r.state) && !r.disputed), 'amount_paise')], ['Paid', sum(real.filter((r) => PAID.includes(r.state)), 'amount_paise')], ['Refunded', sum(real, 'refunded_paise')]];
   return (
     <>
-      <PageTitle title="Payments" text={driver ? 'What your passengers paid towards the fuel, and when YatraSetu sent it to you.' : 'What you owe and paid for your shared rides.'} />
+      <PageTitle title="Payments" text={driver ? `What your passengers paid towards the fuel, and when ${BRAND} sent it to you.` : 'What you owe and paid for your shared rides.'} />
       <Tabs label="Show payments as" value={role} onChange={(id) => setParams(id === 'driver' ? { as: 'driver' } : {}, { replace: true })} items={[{ id: 'passenger', label: 'As a passenger' }, { id: 'driver', label: 'As a driver' }]} />
       {loading ? <Skeleton n={3} /> : error ? <Failed message={error} onRetry={reload} /> : !list.length ? (
         <Empty icon={Wallet} title={driver ? 'No shares yet' : 'Nothing to pay'} text={driver ? 'When a ride with a fuel share is completed, you see here what comes back to you.' : 'You pay for a ride only after it is completed. It then appears here.'} />

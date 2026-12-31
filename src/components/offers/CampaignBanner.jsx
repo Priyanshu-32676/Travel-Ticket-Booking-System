@@ -37,7 +37,7 @@ export function CampaignCard({ campaign: c, preview = false, className = '' }) {
     <article className={`on-dark relative isolate flex min-h-[190px] flex-col justify-end overflow-hidden rounded-2xl bg-gradient-to-br p-5 text-white shadow-card sm:min-h-[210px] sm:p-8 ${LOOK[c.theme] ?? LOOK.custom} ${className}`}>
       {wide || phone ? (
         <picture className="absolute inset-0 -z-10"><source media="(max-width: 639px)" srcSet={phone} /><img src={wide ?? phone} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /><span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/10" /></picture>
-      ) : <svg viewBox="0 0 280 210" aria-hidden="true" className="campaign-art absolute -right-8 top-0 -z-10 h-full max-h-[210px] w-auto sm:right-6">{ART[c.theme] ?? ART.custom}</svg>}
+      ) : <svg viewBox="0 0 280 210" aria-hidden="true" className="campaign-art absolute -right-8 top-0 max-sm:opacity-40 -z-10 h-full max-h-[210px] w-auto sm:right-6">{ART[c.theme] ?? ART.custom}</svg>}
       <Title className="max-w-xl font-display text-2xl font-bold leading-tight sm:text-4xl">{c.title}</Title>
       {c.subtitle ? <p className="mt-2 max-w-lg text-base text-white/90 sm:text-lg">{c.subtitle}</p> : null}
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">

@@ -11,6 +11,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { addEmergencyContact, getEmergencyContacts, getMyRideReports, getRideBlocks, removeEmergencyContact, unblockRideMember } from '../../services/rideBookingService';
 import { getMyAccountActions } from '../../services/ridePolicyService';
 import { formatDay } from '../../utils/rideFormat';
+import { BRAND } from '../../config/brand';
 
 const MAX_CONTACTS = 3;
 const TIPS = [
@@ -60,7 +61,7 @@ export default function RideMateSafetyPage() {
     <>
       <PageTitle title="Safety Centre" />
       <section className="on-dark mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-rose-800 p-5 text-white sm:p-6">
-        <div className="max-w-xl"><h2 className="font-display text-lg font-semibold">In danger right now?</h2><p className="mt-1 text-sm">Call 112, the national emergency number. YatraSetu does not run an emergency service and cannot send help.</p></div>
+        <div className="max-w-xl"><h2 className="font-display text-lg font-semibold">In danger right now?</h2><p className="mt-1 text-sm">Call 112, the national emergency number. {BRAND} does not run an emergency service and cannot send help.</p></div>
         <Button href="tel:112" icon={Phone} className="!bg-white !text-rose-800 max-sm:w-full">Call 112</Button>
       </section>
       {error ? <div className="mb-5"><Failed message={error} onRetry={reload} /></div> : null}

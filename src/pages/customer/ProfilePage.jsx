@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import DeleteAccount from '../../components/account/DeleteAccount';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import SavedPassengers from '../../components/booking/SavedPassengers';
@@ -180,6 +182,11 @@ export default function ProfilePage() {
         </div>
       </form>
       <SavedPassengers />
+      <section id="delete" aria-labelledby="delete-account" className="card-surface scroll-mt-20 p-6">
+        <h2 id="delete-account" className="text-xl font-semibold text-ink">Delete your account</h2>
+        <p className="mb-4 mt-1 text-sm text-slate-600">We delete your personal data and close the account. <Link to="/delete-account" className="font-semibold underline">What is deleted and what stays</Link></p>
+        <DeleteAccount />
+      </section>
     </div>
   );
 }
