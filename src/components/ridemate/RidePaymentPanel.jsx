@@ -1,6 +1,7 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { checkRidePayment, getRideBookingPayment, payRideShare, rupees } from '../../services/ridePaymentService';
+import { FareDetails, Lines, TOLL } from './RideFare';
 import { Button, Card, CheckList, Notice, everyPoint } from './ui';
 import { consentPoints } from '../../content/ridemate/consent';
 
@@ -42,7 +43,7 @@ export default function RidePaymentPanel({ booking, onPaid }) {
   const open = ['unpaid', 'creating', 'ready'].includes(payment.state);
   const driver = role === 'driver';
   const canCheck = !driver && open && (payment.state !== 'unpaid' || Boolean(notice));
-  const canPay = !driver && open && payment.enabled && (after ? status === 'COMPLETED' : ['CONFIRMED', 'DRIVER_ARRIVED'].includes(status));
+  const canPay = !driver && open && payment.enabled && !payment.disputed && (after ? status === 'COMPLETED' : ['CONFIRMED', 'DRIVER_ARRIVED'].includes(status));
 
   async function finish(result) {
     setBusy(false);
@@ -73,15 +74,20 @@ export default function RidePaymentPanel({ booking, onPaid }) {
     else text = payment.state === 'unpaid' ? 'Nothing was charged in the app.' : 'No payment has reached us for this booking. If money was deducted, check the payment status.';
   }
 
+  if (open && over && payment.disputed) text = driver ? 'This booking is being checked. The passenger pays when that is decided.' : 'We are checking this booking. You can pay when that is decided. Nothing is due until then.';
+  const lower = payment.final && payment.agreed_paise > payment.share_paise;
+  const now = open && ahead && payment.share_now_paise != null && payment.share_now_paise < payment.share_paise ? payment.share_now_paise : null;
+
   return (
-    <Card title={driver ? 'Petrol and toll share' : 'Ride payment'} action={<strong className="font-display text-xl text-ink">{rupees(payment.amount_paise)}</strong>}>
+    <Card title={driver ? 'Fuel share' : 'Ride payment'} action={<span className="shrink-0 text-right">{open && ahead ? <span className="block text-xs text-slate-600">At most</span> : null}<strong className="font-display text-xl text-ink">{rupees(payment.amount_paise)}</strong></span>}>
       {payment.test ? <Notice className="mb-3" title="Sandbox: this is a test">No real money moves. Pay with a Razorpay test card or test UPI only.</Notice> : null}
       <p className="text-sm text-slate-700">{text}</p>
       {!driver && payment.share_paise < payment.amount_paise ? (
-        <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm text-slate-700">
-          {[['Petrol and toll share, for the driver', payment.share_paise], ['Platform fee', payment.platform_fee_paise], ['Transaction fee', payment.transaction_fee_paise]].map(([label, paise]) => (paise ? <Fragment key={label}><dt>{label}</dt><dd className="text-right font-semibold text-ink">{rupees(paise)}</dd></Fragment> : null))}
-        </dl>
+        <div className="mt-3"><Lines rows={[['Fuel share, for the driver', payment.share_paise], ['Platform fee', payment.platform_fee_paise], ['Fixed fee', payment.transaction_fee_paise], ['Tax on the fees', payment.tax_paise]].filter(([, paise]) => paise).map(([l, paise]) => [l, rupees(paise)])} /></div>
       ) : null}
+      {now ? <p className="mt-3 text-sm text-slate-700">With the people booked now, the fuel share would be <strong className="text-ink">{rupees(now)}</strong> instead of {rupees(payment.share_paise)}. The final amount is worked out after the ride.</p> : null}
+      {lower ? <p className="mt-3 text-sm text-slate-700">{rupees(payment.agreed_paise)} was agreed. More people shared the cost, so the final fuel share is <strong className="text-ink">{rupees(payment.share_paise)}</strong>.</p> : null}
+      {payment.fare ? <div className="mt-3"><FareDetails fare={payment.fare} share={payment.seat_paise ?? payment.fare.max_paise} /></div> : <p className="mt-3 text-sm text-slate-600">{TOLL}</p>}
       {payment.payout_utr ? <p className="mt-1 text-sm text-slate-700">UTR <strong className="text-ink">{payment.payout_utr}</strong></p> : null}
       {notice ? <Notice tone="amber" role="status" className="mt-3">{notice}</Notice> : null}
       {canPay ? <div className="mt-4"><CheckList points={POINTS} ticked={ticked} onChange={setTicked} label="Before you pay" /></div> : null}

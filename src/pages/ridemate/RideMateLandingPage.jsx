@@ -33,7 +33,7 @@ const SAFETY = [
 ];
 const FAQS = [
   ['Who can join?', 'Anyone who is 18 or older and has a YatraSetu account with a confirmed email. We confirm your phone number with a call and check one ID.'],
-  ['What does it cost?', 'A ride can be free. When payment through the website is open, a driver can ask for a share of petrol and toll. You then see that share, the platform fee, the transaction fee and when you pay, before you book.'],
+  ['What does it cost?', 'A ride can be free. When payment through the website is open, a driver can ask for a share of the fuel cost. It is calculated from the distance, the mileage of the vehicle and the fuel price. You see the highest total and when you pay before you book. A toll is extra and is shared equally by everyone in the vehicle.'],
   ['Is this a taxi service?', 'No. Drivers are members who are making the journey anyway. They are not employees of YatraSetu, pay a part of the cost themselves and may not drive for profit.'],
   ['Am I insured during a ride?', 'RideMate gives no insurance. The driver is responsible for the insurance of the vehicle, and an insurer may refuse a claim. We show whether the insurer has confirmed the cover to us.'],
   ['Is it safe?', 'No ride is free of risk. We check documents by hand, but we cannot promise how a person drives or behaves. Nobody watches rides live. In danger, call 112.'],

@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+/* A ride receipt prints alone, on one page, without the page behind it and the buttons. */
+@media print {
+  html:has(.rm-receipt), body:has(.rm-receipt), body:has(.rm-receipt) #root { height: 100vh; overflow: hidden; }
+  body:has(.rm-receipt) * { visibility: hidden; }
+  .rm-sheet:has(.rm-receipt) { position: fixed; inset: 0; margin: 0; width: 100%; max-width: none; height: auto; max-height: none; overflow: visible; transform: none; animation: none; box-shadow: none; }
+  .rm-sheet:has(.rm-receipt)::backdrop { display: none; }
+  .rm-sheet:has(.rm-receipt) > div { max-height: none; }
+  .rm-sheet:has(.rm-receipt) > div > div { overflow: visible; }
+  .rm-sheet:has(.rm-receipt) > div > :not(:has(.rm-receipt)) { display: none; }
+  .rm-receipt, .rm-receipt * { visibility: visible !important; }
+}
+
 @keyframes announcementScroll {
   from { transform: translateX(0); }
   to { transform: translateX(-100%); }

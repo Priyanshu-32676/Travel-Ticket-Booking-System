@@ -7,7 +7,8 @@ import { AskHost } from '../components/ridemate/ui';
 import RidePaymentPanel from '../components/ridemate/RidePaymentPanel';
 import { RidePaymentsPanel, RideStatesPanel } from '../components/ridemate/RideAdminPanels';
 import RideSettingsPanel from '../components/ridemate/RideAdminSettings';
-import { maxContributionRupees, payRideShare } from '../services/ridePaymentService';
+import RideMatePaymentsPage from '../pages/ridemate/RideMatePaymentsPage';
+import { payRideShare, rideCostPaise, rideFees, shareWith } from '../services/ridePaymentService';
 import * as bookings from '../services/rideBookingService';
 
 const db = vi.hoisted(() => ({ rpc: vi.fn(), functions: { invoke: vi.fn() } }));
@@ -28,11 +29,14 @@ const panel = (payment, booking, onPaid) => {
   return render(<RidePaymentPanel booking={{ id: 'b1', role: 'passenger', status: 'COMPLETED', ...booking }} onPaid={onPaid} />);
 };
 
-it('divides the running cost between everyone in the vehicle', () => {
-  const settings = { car_paise_per_km: 800, two_wheeler_paise_per_km: 250 };
-  expect(maxContributionRupees({ settings, vehicleType: 'sedan', distanceMeters: 100000, occupants: 1, seats: 3 })).toBe(200);
-  expect(maxContributionRupees({ settings, vehicleType: 'scooter', distanceMeters: 20000, occupants: 1, seats: 1 })).toBe(25);
-  expect(maxContributionRupees({ settings, vehicleType: 'sedan', distanceMeters: null, occupants: 1, seats: 3 })).toBe(0);
+const FARE = { basis: 'fuel', energy: 'petrol', distance_meters: 135000, mileage: 15, price_paise: 10000, price_at: '2026-12-30T06:00:00Z', cost_paise: 90000, occupants: 1, seats: 3, average_paise: 22500, min_paise: 19200, max_paise: 25800 };
+
+it('divides the cost between everyone in the vehicle and adds the fees like the database', () => {
+  expect([1, 2, 3].map((n) => shareWith(FARE, n))).toEqual([45000, 30000, 22500]); // ₹900: 450, 300, 225
+  expect(rideFees(22500, { feePercent: 20, transactionPaise: 200 })).toEqual({ platform: 4500, fixed: 200, tax: 0, total: 27200 });
+  expect(rideFees(22500, { feePercent: 8, transactionPaise: 200, taxPercent: 18 })).toEqual({ platform: 1800, fixed: 200, tax: 360, total: 24860 });
+  expect(rideFees(0, { feePercent: 20, transactionPaise: 200 }).total).toBe(0);
+  expect(rideCostPaise({ share_paise: 22500, fee_paise: 4500, transaction_paise: 200, tax_percent: 18 }, 2)).toBe(55856);
 });
 
 describe('booking page', () => {
@@ -109,11 +113,28 @@ describe('booking page', () => {
   it('shows the passenger what the total is made of, and the driver only their share', async () => {
     const first = panel(share({ amount_paise: 24200, share_paise: 20000, platform_fee_paise: 4000, transaction_fee_paise: 200 }));
     expect(await screen.findByRole('button', { name: 'Pay ₹242 with Razorpay' })).toBeInTheDocument();
-    for (const [label, amount] of [['Petrol and toll share, for the driver', '₹200'], ['Platform fee', '₹40'], ['Transaction fee', '₹2']]) expect(screen.getByText(label).nextSibling).toHaveTextContent(amount);
+    for (const [label, amount] of [['Fuel share, for the driver', '₹200'], ['Platform fee', '₹40'], ['Fixed fee', '₹2']]) expect(screen.getByText(label).nextSibling).toHaveTextContent(amount);
     first.unmount();
     panel(share({ amount_paise: 20000, share_paise: 20000 }), { role: 'driver' });
     expect(await screen.findByText('₹200')).toBeInTheDocument();
     expect(screen.queryByText('Platform fee')).not.toBeInTheDocument();
+  });
+
+  it('shows the estimate by passengers, a lower final amount, and no button while a booking is checked', async () => {
+    const ahead = panel(share({ amount_paise: 31160, share_paise: 25800, seat_paise: 25800, share_now_paise: 22500, fare: FARE }), { status: 'CONFIRMED' });
+    expect(await screen.findByText('₹225', { selector: 'strong' })).toBeInTheDocument();
+    expect(screen.getByText('At most')).toBeInTheDocument();
+    expect(within(screen.getByRole('table')).getAllByRole('row').slice(1).map((r) => r.textContent)).toEqual(['1₹258₹642', '2₹258₹384', '3₹225₹225']); // never more than agreed
+    expect(screen.getByText(/shares it equally/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Pay/ })).not.toBeInTheDocument();
+    ahead.unmount();
+    const done = panel(share({ amount_paise: 27200, share_paise: 22500, agreed_paise: 25800, final: true, fare: FARE }));
+    expect(await screen.findByText(/₹258 was agreed/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pay ₹272 with Razorpay' })).toBeInTheDocument();
+    done.unmount();
+    panel(share({ disputed: true }));
+    expect(await screen.findByText(/We are checking this booking/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Pay/ })).not.toBeInTheDocument();
   });
 
   it('shows nothing for a free ride', async () => {
@@ -127,13 +148,14 @@ describe('seat request', () => {
   const form = () => render(<MemoryRouter><RideBookingForm ride={{ id: 'r1', vehicle_type: 'sedan', remaining_seats: 3 }} initial={{ requiredSeats: 2, pickup: { displayName: 'A', latitude: 16.5, longitude: 80.6 }, destination: { displayName: 'B', latitude: 17.2, longitude: 79.2 } }} /></MemoryRouter>);
   it('shows the most a passenger can be asked to pay before they book', async () => {
     bookings.getRideFlags.mockResolvedValue({ bookings_enabled: true });
-    rpc({ get_ride_contributions: { r1: { share_paise: 20000, fee_paise: 4000, transaction_paise: 200 } } });
+    rpc({ get_ride_contributions: { r1: { share_paise: 20000, fee_paise: 4000, transaction_paise: 200, fare: FARE } } });
     form();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByText(/You pay after the ride, on your booking page/)).toBeInTheDocument();
     expect(screen.getByText('At most ₹482')).toBeInTheDocument(); // two seats, transaction fee once
-    expect(screen.getByText(/₹400 petrol and toll share for the driver, ₹80 platform fee and ₹2 transaction fee/)).toBeInTheDocument();
+    for (const [label, amount] of [['Fuel share for the driver', '₹400'], ['Platform fee', '₹80'], ['Fixed fee', '₹2'], ['You pay at most', '₹482'], ['Mileage of the vehicle', '15 km'], ['Fuel cost of the journey', '₹900']]) expect(screen.getByText(label).nextSibling).toHaveTextContent(amount);
+    expect(screen.getAllByText(/Toll is not included/).length).toBeGreaterThan(0);
     expect(bookings.requestRideBooking).not.toHaveBeenCalled();
   });
   it('does not allow booking when the cost could not be loaded', async () => {
@@ -145,10 +167,13 @@ describe('seat request', () => {
   });
 });
 
+const ACCOUNTS = { payments: 1, collected: 30200, refunded: 0, drivers_paid: 0, drivers_due: 25000, undecided: 0, percent_fee: 5000, fixed_fee: 200, tax: 0, gateway: 713, gateway_unknown: 0, fraud_assistance: 0, net: 4487 };
 it('admin records a payout with the amount and UPI ID shown on screen', async () => {
-  rpc({ get_ride_admin_payments: [{ id: 'p1', state: 'payout_due', amount_paise: 30200, fee_paise: 5200, payable_paise: 25000, refunded_paise: 0, payout_upi: 'dev@okbank', payout_name: 'Dev', booking_reference: 'RB-1', driver: 'Dev', passenger: 'Anita' }] });
+  rpc({ get_ride_accounts: ACCOUNTS, get_ride_admin_payments: [{ id: 'p1', state: 'payout_due', amount_paise: 30200, fee_paise: 5200, share_paise: 25000, platform_fee_paise: 5000, transaction_fee_paise: 200, tax_paise: 0, gateway_fee_paise: 713, ride_reference: 'RM-1', payable_paise: 25000, refunded_paise: 0, payout_upi: 'dev@okbank', payout_name: 'Dev', booking_reference: 'RB-1', driver: 'Dev', passenger: 'Anita' }] });
   render(<><RidePaymentsPanel /><AskHost /></>);
-  expect(await screen.findByText('Passenger paid ₹302, including ₹52 fees for YatraSetu')).toBeInTheDocument();
+  expect((await screen.findByText('Passenger paid')).nextSibling).toHaveTextContent('₹302');
+  for (const [label, amount] of [['Fuel share for the driver', '₹250'], ['Razorpay charge', '₹7.13'], ['Drivers: still to send', '₹250'], ['Left for YatraSetu', '₹44.87']]) expect((await screen.findByText(label)).nextSibling).toHaveTextContent(amount);
+  expect(screen.getByRole('button', { name: 'Copy amount' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Pay ₹250 by UPI' })).toHaveAttribute('href', 'upi://pay?pa=dev%40okbank&pn=Dev&am=250.00&cu=INR&tn=RideMate%20RB-1');
   fireEvent.click(screen.getByRole('button', { name: 'Record payout' }));
   const box = await screen.findByRole('dialog');
@@ -158,8 +183,39 @@ it('admin records a payout with the amount and UPI ID shown on screen', async ()
   await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('mark_ride_payout_done', { p_payment_id: 'p1', p_utr: '412345678901', p_paise: 25000, p_upi: 'dev@okbank' }));
 });
 
+it('admin cannot pay a driver while the booking is questioned', async () => {
+  rpc({ get_ride_accounts: ACCOUNTS, get_ride_admin_payments: [{ id: 'p1', state: 'payout_due', disputed: true, amount_paise: 30200, payable_paise: 25000, payout_upi: 'dev@okbank', booking_reference: 'RB-1' }] });
+  render(<><RidePaymentsPanel /><AskHost /></>);
+  expect(await screen.findByText('This booking is being questioned')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /by UPI/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Record payout' })).not.toBeInTheDocument();
+});
+
+describe('my payments', () => {
+  const row = (over) => ({ booking_id: 'b1', booking_reference: 'RB-1', ride_reference: 'RM-1', departure_at: '2026-12-30T06:00:00Z', from: 'Vijayawada', to: 'Hyderabad', seats: 1, state: 'unpaid', enabled: true, share_paise: 22500, ...over });
+  const page = (rows, path = '/x') => { rpc({ get_my_ride_payments: rows }); return render(<MemoryRouter initialEntries={[path]}><RideMatePaymentsPage /></MemoryRouter>); };
+  it('shows a passenger what is open, a receipt, and no test money in the totals', async () => {
+    const fees = { driver: 'Dev', platform_fee_paise: 4500, transaction_fee_paise: 200, tax_paise: 0, amount_paise: 27200 };
+    page([row(fees), row({ ...fees, booking_id: 'b2', state: 'payout_due', payment_id: 'pay_2', method: 'upi', paid_at: '2026-12-30T09:00:00Z' }), row({ ...fees, booking_id: 'b3', test: true })]);
+    expect(await screen.findAllByRole('link', { name: 'Pay now' })).toHaveLength(2);
+    expect(screen.getByText('To pay', { selector: 'dt' }).nextSibling).toHaveTextContent('₹272');
+    fireEvent.click(screen.getByRole('button', { name: 'Receipt' }));
+    const receipt = await screen.findByRole('dialog', { name: 'Payment receipt' });
+    expect(within(receipt).getByText('Total paid').nextSibling).toHaveTextContent('₹272');
+    expect(receipt).toHaveTextContent('pay_2');
+  });
+  it('shows a driver what comes back, as cost and not as income', async () => {
+    page([row({ passenger: 'Anita', state: 'payout_done', payout_paise: 22500, payout_at: '2026-12-31T06:00:00Z', payout_utr: '412345678901' })], '/x?as=driver');
+    expect(await screen.findByText('412345678901')).toBeInTheDocument();
+    expect(screen.getByText('Sent to you', { selector: 'dt' }).nextSibling).toHaveTextContent('₹225');
+    expect(screen.getByText(/not income/)).toBeInTheDocument();
+    expect(db.rpc).toHaveBeenCalledWith('get_my_ride_payments', { p_role: 'driver' });
+    expect(screen.queryByText(/platform fee/)).not.toBeInTheDocument();
+  });
+});
+
 describe('admin settings', () => {
-  const overview = { is_super_admin: true, flags: { payments_enabled: false, public_rides_enabled: true, bookings_enabled: true, payment_timing: 'after', payment_mode: 'test', fraud_assistance_max_paise: 100000, car_paise_per_km: 800, two_wheeler_paise_per_km: 250, car_fee_percent: 20, two_wheeler_fee_percent: 8, transaction_fee_paise: 200 }, metrics: {}, phone_pending: [],
+  const overview = { is_super_admin: true, flags: { payments_enabled: false, public_rides_enabled: true, bookings_enabled: true, payment_timing: 'after', payment_mode: 'test', fraud_assistance_max_paise: 100000, car_paise_per_km: 800, two_wheeler_paise_per_km: 250, car_fee_percent: 20, two_wheeler_fee_percent: 8, scooter_fee_percent: 8, fee_tax_percent: 0, transaction_fee_paise: 200, share_below_percent: 15, share_above_percent: 15, fuel_prices: { petrol: { paise: 10250, at: '2026-12-30T06:00:00Z' } }, mileage_limits: { car: [6, 40], two_wheeler: [20, 100], electric_car: [3, 15], electric_two_wheeler: [10, 80] } }, metrics: {}, phone_pending: [],
     regions: [{ state: 'kerala', is_enabled: true, motorcycle_enabled: false, scooter_enabled: false, car_enabled: true, updated_at: '2027-01-01' }] };
   beforeEach(() => { bookings.getRideAdminOverview.mockResolvedValue({ data: overview, error: null }); bookings.getRideCleanup.mockResolvedValue({ data: { enabled: false, jobs: [], runs: [] }, error: null }); });
 
@@ -284,10 +340,25 @@ describe('admin settings', () => {
     rpc({});
     settings();
     fireEvent.click(await screen.findByRole('button', { name: 'Change fee' }));
-    fireEvent.change(screen.getByLabelText('Two-wheelers (% of the share)'), { target: { value: '9.5' } });
+    fireEvent.change(screen.getByLabelText('Scooties (% of the share)'), { target: { value: '9.5' } });
     fireEvent.change(screen.getByLabelText('Reason (optional)'), { target: { value: 'Decided by the owner' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save fee' }));
-    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_ride_platform_fee', { p_car: 20, p_two_wheeler: 9.5, p_transaction_paise: 200, p_note: 'Decided by the owner' }));
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_ride_platform_fee', { p_car: 20, p_two_wheeler: 8, p_scooter: 9.5, p_transaction_paise: 200, p_tax: 0, p_note: 'Decided by the owner' }));
+  });
+
+  it('saves only the fuel prices that changed, and the range with the mileage limits', async () => {
+    rpc({});
+    settings();
+    expect(await screen.findByText('₹102.50')).toBeInTheDocument();
+    expect(screen.getAllByText('Not set')).toHaveLength(3); // nothing is guessed
+    fireEvent.click(screen.getByRole('button', { name: 'Change prices' }));
+    fireEvent.change(screen.getByLabelText('Diesel, ₹ per litre'), { target: { value: '91.4' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save prices' }));
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_ride_fuel_prices', { p_prices: { diesel: 9140 }, p_note: '' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Change range' }));
+    fireEvent.change(screen.getByLabelText('Above the average (%)'), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save range' }));
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_ride_fare_rules', { p_limits: overview.flags.mileage_limits, p_below: 15, p_above: 10, p_note: '' }));
   });
 
   it('lists every state and changes one or all of them', async () => {

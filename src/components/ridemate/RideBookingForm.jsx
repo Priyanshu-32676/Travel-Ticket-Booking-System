@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FareDetails, Lines, TOLL } from './RideFare';
 import RideLocationSelector from './RideLocationSelector';
 import { Button, Card, CheckList, Counter, Field, Notice, RouteLine, Skeleton, Steps, everyPoint } from './ui';
 import { consentPoints } from '../../content/ridemate/consent';
 import { getRideFlags, requestRideBooking } from '../../services/rideBookingService';
-import { getRideContributions, rideCostPaise, rupees } from '../../services/ridePaymentService';
+import { getRideContributions, rideCostPaise, rideTaxPaise, rupees } from '../../services/ridePaymentService';
 import { formatClock, formatDay, isTwoWheeler } from '../../utils/rideFormat';
 
 const POINTS = consentPoints('booking');
@@ -86,8 +87,17 @@ export default function RideBookingForm({ ride, initial = {} }) {
               <div><dt className="text-slate-600">Ride starts</dt><dd className="font-semibold text-ink">{ride.departure_at ? `${formatDay(ride.departure_at)}, ${formatClock(ride.departure_at)}` : '—'}</dd></div>
               <div><dt className="text-slate-600">Seats</dt><dd className="font-semibold text-ink">{seats}</dd></div>
               <div className="col-span-2"><dt className="text-slate-600">Cost</dt>
-                <dd className="text-slate-700">{share ? <><strong className="text-ink">At most {rupees(rideCostPaise(share, seats))}</strong>: {rupees(share.share_paise * seats)} petrol and toll share for the driver, {rupees(share.fee_paise * seats)} platform fee and {rupees(share.transaction_paise)} transaction fee. If you travel only part of the route, you pay less. {share.timing === 'before' ? 'You pay on your booking page after your seat is confirmed.' : 'You pay after the ride, on your booking page.'}</> : <strong className="text-ink">Free</strong>}</dd></div>
+                <dd className="text-slate-700">{share ? <><strong className="text-ink">At most {rupees(rideCostPaise(share, seats))}</strong>. {share.timing === 'before' ? 'You pay on your booking page after your seat is confirmed.' : 'You pay after the ride, on your booking page. Nothing is charged now.'} If you travel only part of the route, or more people join, you pay less.</> : <strong className="text-ink">Free</strong>}</dd></div>
             </dl>
+            {share ? (
+              <>
+                <div className="rounded-2xl p-4 ring-1 ring-inset ring-slate-200">
+                  <Lines rows={[['Fuel share for the driver', rupees(share.share_paise * seats)], ['Platform fee', rupees(share.fee_paise * seats)], ['Fixed fee', rupees(share.transaction_paise)], rideTaxPaise(share, seats) ? ['Tax on the fees', rupees(rideTaxPaise(share, seats))] : null]} total={['You pay at most', rupees(rideCostPaise(share, seats))]} />
+                  <p className="mt-3 text-sm text-slate-600">{TOLL}</p>
+                </div>
+                {share.fare ? <FareDetails fare={share.fare} share={share.share_paise} /> : null}
+              </>
+            ) : null}
             <div className="rounded-2xl p-4 text-sm ring-1 ring-inset ring-slate-200">
               <h3 className="font-semibold text-ink">If plans change</h3>
               <ul className="mt-1 list-disc space-y-1 pl-5 text-slate-700">

@@ -1,5 +1,5 @@
 import { CheckRow, Counter, Field } from './ui';
-import { TWO_WHEELER_TYPES } from '../../services/rideVehicleService';
+import { TWO_WHEELER_TYPES, mileageUnit } from '../../services/rideVehicleService';
 import { istDate } from '../../utils/rideFormat';
 
 const STANDARD = /^[A-Z]{2}(\d{1,2}[A-Z]{0,3}\d{4}|VA[A-Z]{2}\d{4})$/;
@@ -12,6 +12,7 @@ export function vehicleProblem(f) {
   const plate = cleanPlate(f.registrationNumber);
   if (!STANDARD.test(plate) && !OTHER.test(plate)) return 'Check the number plate. It looks like AP39AB1234 or 22BH1234AA.';
   if (!(Number(f.manufacturingYear) >= 1980 && Number(f.manufacturingYear) <= thisYear())) return 'Enter the year the vehicle was made.';
+  if (!(Number(f.mileage) > 0)) return 'Enter the mileage of the vehicle.';
   return '';
 }
 
@@ -27,6 +28,7 @@ export default function RideVehicleFields({ form, setForm }) {
         <Field label="Year made"><input value={form.manufacturingYear} inputMode="numeric" maxLength={4} onChange={set('manufacturingYear')} placeholder={String(thisYear() - 3)} className="rm-input" /></Field>
         <Field label="Colour"><input value={form.vehicleColour} maxLength={30} onChange={set('vehicleColour')} placeholder="Black" className="rm-input" /></Field>
         <Field label="Fuel"><select value={form.fuelType} onChange={set('fuelType')} className="rm-input">{['Petrol', 'Diesel', 'Electric', 'CNG', 'Hybrid'].map((v) => <option key={v}>{v}</option>)}</select></Field>
+        <Field label={`Mileage (${mileageUnit({ vehicle_type: form.vehicleType, fuel_type: form.fuelType })})`} hint="What it really does on the road. The fuel cost of your rides is calculated from it."><input value={form.mileage ?? ''} inputMode="decimal" maxLength={5} onChange={set('mileage')} placeholder={two ? '45' : '16'} className="rm-input" /></Field>
       </div>
       {two ? <p className="text-sm text-slate-600">A two-wheeler can take one passenger. Both must wear a helmet.</p> : (
         <>

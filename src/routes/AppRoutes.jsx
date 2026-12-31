@@ -87,6 +87,7 @@ const RideMateAddVehiclePage = lazy(() => import('../pages/ridemate/RideMateAddV
 const RideMateDriverPage = lazy(() => import('../pages/ridemate/RideMateDriverPage'));
 const RideMateAccountPage = lazy(() => import('../pages/ridemate/RideMateAccountPage'));
 const RideMateNotificationsPage = lazy(() => import('../pages/ridemate/RideMateNotificationsPage'));
+const RideMatePaymentsPage = lazy(() => import('../pages/ridemate/RideMatePaymentsPage'));
 const RideMateSafetyPage = lazy(() => import('../pages/ridemate/RideMateSafetyPage'));
 const RideMateOfferPage = lazy(() => import('../pages/ridemate/RideMateOfferPage'));
 const RideMateFindPage = lazy(() => import('../pages/ridemate/RideMateFindPage'));
@@ -194,6 +195,7 @@ export default function AppRoutes() {
               <Route path="drive" element={<RideMateDriverPage />} />
               <Route path="account" element={<RideMateAccountPage />} />
               <Route path="notifications" element={<RideMateNotificationsPage />} />
+              <Route path="payments" element={<RideMatePaymentsPage />} />
               <Route path="safety" element={<RideMateSafetyPage />} />
               <Route path="offer" element={<RideFeatureGuard rideOperation><RideMateOfferPage /></RideFeatureGuard>} />
               <Route path="find" element={<RideFeatureGuard rideOperation><RideMateFindPage /></RideFeatureGuard>} />

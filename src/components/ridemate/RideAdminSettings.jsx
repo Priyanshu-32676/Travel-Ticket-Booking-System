@@ -2,10 +2,12 @@ import { useCallback, useState } from 'react';
 import { ArrowRight, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideAdminCleanup from './RideAdminCleanup';
+import { Lines } from './RideFare';
 import { Badge, Button, Card, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
 import { getRideAdminOverview, setRideFeatureFlag } from '../../services/rideBookingService';
 import { getRideCompliance, setFraudMaximum, setRideComplianceItem } from '../../services/ridePolicyService';
-import { getGatewayState, getPaymentTesters, rupees, setContributionRates, setPaymentMode, setPaymentTester, setPaymentTiming, setPlatformFee } from '../../services/ridePaymentService';
+import { formatDate } from '../../utils/rideFormat';
+import { getGatewayState, getPaymentTesters, rupees, setContributionRates, setFareRules, setFuelPrices, setPaymentMode, setPaymentTester, setPaymentTiming, setPlatformFee } from '../../services/ridePaymentService';
 
 const GROUPS = [
   ['Rides', 'Rides that are already booked go on when you switch something off.', [
@@ -35,6 +37,9 @@ const FIXED = [
   ['Maharashtra: cars only, at most 25% for each passenger and 50% in total', 'The State’s rules for pooling in private cars.', 'A change of the State’s rules.'],
   ['Licence, RC and insurance are checked before a ride is published', 'The Motor Vehicles Act asks every driver for them, and the Driver Agreement promises the check.', 'Not changeable. Reviewers approve documents under Documents to check.'],
 ];
+
+const FUELS = [['petrol', 'Petrol', 'per litre'], ['diesel', 'Diesel', 'per litre'], ['cng', 'CNG', 'per kg'], ['electric', 'Charging', 'per unit (kWh)']];
+const MILEAGE = [['car', 'Cars, km per litre or kg'], ['two_wheeler', 'Two-wheelers, km per litre'], ['electric_car', 'Electric cars, km per unit'], ['electric_two_wheeler', 'Electric two-wheelers, km per unit']];
 
 async function act(promise, message, reload) {
   const { error } = await promise;
@@ -148,10 +153,13 @@ export default function RideSettingsPanel() {
     const note = await ask({ title: timing === 'after' ? 'Passengers pay after the ride?' : 'Passengers pay before the ride?', text: timing === 'after' ? 'The ride starts without payment. The driver gets the share only after the passenger has paid. Bookings that exist keep their rule.' : 'The passenger gets the start code only after paying. Bookings that exist keep their rule.', input: { label: 'Reason (optional)', optional: true }, confirm: 'Save' });
     if (note !== null) act(setPaymentTiming(timing, note), 'Setting saved', reload);
   }
+  const price = (k) => (flags.fuel_prices?.[k] ? flags.fuel_prices[k].paise / 100 : '');
   async function save(e) {
     e.preventDefault();
     const f = form; setForm(null);
-    if (f.kind === 'fee') act(setPlatformFee(Number(f.car), Number(f.bike), Number(f.transaction), f.note), 'Fee saved', reload);
+    if (f.kind === 'fee') act(setPlatformFee(f), 'Fee saved', reload);
+    else if (f.kind === 'fuel') act(setFuelPrices(Object.fromEntries(FUELS.map(([k]) => [k, f[k]]).filter(([k, v]) => String(v) !== String(price(k)))), f.note), 'Prices saved', reload);
+    else if (f.kind === 'rules') act(setFareRules(Object.fromEntries(MILEAGE.map(([k]) => [k, [Number(f[`${k}_low`]), Number(f[`${k}_high`])]])), f.below, f.above, f.note), 'Rules saved', reload);
     else if (f.kind === 'rates') act(setContributionRates(Number(f.car), Number(f.bike), f.note), 'Limit saved', reload);
     else act(setFraudMaximum(Number(f.amount), f.note), 'Limit saved', reload);
   }
@@ -174,7 +182,20 @@ export default function RideSettingsPanel() {
     <div className="space-y-5">
       {allowed ? null : <Notice tone="amber" title="You can read the settings">Only a Super Admin can change them. Your other work as a reviewer is not affected.</Notice>}
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
-        <div className="grid gap-5">{GROUPS.map(([title, text, rows]) => <Card key={title} title={title} text={text || undefined}><ul className="divide-y divide-slate-100">{rows.map(row)}</ul></Card>)}</div>
+        <div className="grid gap-5">{GROUPS.map(([title, text, rows]) => <Card key={title} title={title} text={text || undefined}><ul className="divide-y divide-slate-100">{rows.map(row)}</ul></Card>)}
+          <Card title="Fuel prices" text="The cost of a ride is distance ÷ mileage × price. Enter today's prices; the website never guesses them." action={change('Change prices', { kind: 'fuel', ...Object.fromEntries(FUELS.map(([k]) => [k, price(k)])) })}>
+            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">{FUELS.map(([k, l, unit]) => <div key={k}><dt className="text-slate-600">{l}, {unit}</dt><dd className="font-display text-xl font-bold text-ink">{price(k) === '' ? 'Not set' : rupees(flags.fuel_prices[k].paise)}</dd>{price(k) === '' ? null : <dd className="text-slate-600">{formatDate(flags.fuel_prices[k].at)}</dd>}</div>)}</dl>
+            <p className="mt-3 text-sm text-slate-600">Without a price, the limit per km below is used as the cost. A new price applies to rides published afterwards.</p>
+          </Card>
+          <Card title="Range for the driver" text="The driver chooses an amount near the average, never more than a real share of the cost." action={change('Change range', { kind: 'rules', below: flags.share_below_percent ?? 15, above: flags.share_above_percent ?? 15, ...Object.fromEntries(MILEAGE.flatMap(([k]) => [[`${k}_low`, flags.mileage_limits?.[k]?.[0] ?? ''], [`${k}_high`, flags.mileage_limits?.[k]?.[1] ?? '']])) })}>
+            {facts([['Below the average', `${flags.share_below_percent ?? 15}%`], ['Above the average', `${flags.share_above_percent ?? 15}%`]])}
+            <h3 className="mb-1 mt-4 text-sm font-semibold text-ink">Mileage we accept</h3>
+            <Lines rows={MILEAGE.map(([k, l]) => [l, `${flags.mileage_limits?.[k]?.join(' to ') ?? 'Not set'}`])} />
+          </Card>
+          <Card title="Highest cost per km" text="The fuel cost of a ride never counts for more than this, whatever mileage was entered." action={change('Change limit', { kind: 'rates', car: (flags.car_paise_per_km ?? 0) / 100, bike: (flags.two_wheeler_paise_per_km ?? 0) / 100 })}>
+            {facts([['Cars', rupees(flags.car_paise_per_km)], ['Two-wheelers', rupees(flags.two_wheeler_paise_per_km)]])}
+          </Card>
+        </div>
         <div className="grid gap-5">
           <Card title="Payments" text="The passenger pays into your Razorpay account. You send the driver’s share by UPI." action={<Badge tone={!flags.payments_enabled ? 'grey' : live ? 'green' : 'blue'}>{!flags.payments_enabled ? 'Off' : live ? 'On, real money' : 'On, Sandbox'}</Badge>}>
             <ul className="divide-y divide-slate-100">{row(PAYMENT)}</ul>
@@ -192,12 +213,9 @@ export default function RideSettingsPanel() {
               ))}</div>
             </fieldset>
           </Card>
-          <Card title="Platform fee" text="Passengers pay this to YatraSetu on top of the driver's share. A change applies to rides published afterwards." action={change('Change fee', { kind: 'fee', car: Number(flags.car_fee_percent ?? 0), bike: Number(flags.two_wheeler_fee_percent ?? 0), transaction: (flags.transaction_fee_paise ?? 0) / 100 })}>
-            {facts([['Cars', `${Number(flags.car_fee_percent ?? 0)}%`], ['Two-wheelers', `${Number(flags.two_wheeler_fee_percent ?? 0)}%`], ['Transaction fee', rupees(flags.transaction_fee_paise)]])}
-            <p className="mt-3 text-sm text-slate-600">{flags.payments_enabled ? 'The transaction fee is charged once per booking. Razorpay takes its own charge out of what you receive.' : 'Nothing is charged while Razorpay payments are off.'}</p>
-          </Card>
-          <Card title="Petrol and toll limit" text="The most a driver may ask per km, divided by everyone in the vehicle." action={change('Change limit', { kind: 'rates', car: (flags.car_paise_per_km ?? 0) / 100, bike: (flags.two_wheeler_paise_per_km ?? 0) / 100 })}>
-            {facts([['Cars', rupees(flags.car_paise_per_km)], ['Two-wheelers', rupees(flags.two_wheeler_paise_per_km)]])}
+          <Card title="Platform fee" text="Passengers pay this to YatraSetu on top of the driver's share. A change applies to rides published afterwards." action={change('Change fee', { kind: 'fee', car: Number(flags.car_fee_percent ?? 0), bike: Number(flags.two_wheeler_fee_percent ?? 0), scooty: Number(flags.scooter_fee_percent ?? 0), tax: Number(flags.fee_tax_percent ?? 0), transaction: (flags.transaction_fee_paise ?? 0) / 100 })}>
+            {facts([['Cars', `${Number(flags.car_fee_percent ?? 0)}%`], ['Bikes', `${Number(flags.two_wheeler_fee_percent ?? 0)}%`], ['Scooties', `${Number(flags.scooter_fee_percent ?? 0)}%`], ['Fixed fee', rupees(flags.transaction_fee_paise)], ['Tax on the fees', `${Number(flags.fee_tax_percent ?? 0)}%`]])}
+            <p className="mt-3 text-sm text-slate-600">{flags.payments_enabled ? 'The fixed fee is charged once per booking. Razorpay takes its own charge out of what you receive.' : 'Nothing is charged while Razorpay payments are off.'}</p>
           </Card>
           <Card title="Fraud assistance" action={change('Change amount', { kind: 'fraud', amount: (flags.fraud_assistance_max_paise ?? 100000) / 100 })}>
             <ul className="divide-y divide-slate-100">{row(FRAUD)}</ul>
@@ -215,14 +233,16 @@ export default function RideSettingsPanel() {
       <Sheet open={Boolean(opening)} title={`Turn on ${opening?.label ?? ''}`} onClose={() => setOpening(null)}>
         {opening ? <TurnOnForm {...opening} onDone={() => { setOpening(null); reload(); }} /> : null}
       </Sheet>
-      <Sheet open={Boolean(form)} title={{ fee: 'Change the platform fee', rates: 'Change the limit', fraud: 'Change the highest amount' }[form?.kind] ?? ''} onClose={() => setForm(null)}>
+      <Sheet open={Boolean(form)} title={{ fee: 'Change the platform fee', fuel: 'Change the fuel prices', rules: 'Change the range', rates: 'Change the limit', fraud: 'Change the highest amount' }[form?.kind] ?? ''} onClose={() => setForm(null)}>
         {form ? (
           <form onSubmit={save} className="space-y-4">
-            {form.kind === 'fee' ? <>{input('car', 'Cars (% of the share)', { max: 100, step: '0.1' })}{input('bike', 'Two-wheelers (% of the share)', { max: 100, step: '0.1' })}{input('transaction', 'Transaction fee per booking (₹)', { max: 100, step: '0.5' })}</> : null}
-            {form.kind === 'rates' ? <>{input('car', 'Running cost per km for a car (₹)', { min: 1, max: 30, hint: 'Petrol and toll only, ₹1 to ₹30' })}{input('bike', 'Running cost per km for a two-wheeler (₹)', { min: 0.5, max: 10, hint: '₹0.50 to ₹10' })}</> : null}
+            {form.kind === 'fee' ? <>{input('car', 'Cars (% of the share)', { max: 100, step: '0.1' })}{input('bike', 'Bikes (% of the share)', { max: 100, step: '0.1' })}{input('scooty', 'Scooties (% of the share)', { max: 100, step: '0.1' })}{input('transaction', 'Fixed fee per booking (₹)', { max: 100, step: '0.5' })}{input('tax', 'Tax on the fees (%)', { max: 50, step: '0.1', hint: 'Ask your accountant. 0 means no tax is added.' })}</> : null}
+            {form.kind === 'fuel' ? <>{FUELS.map(([k, l, unit]) => <div key={k}>{input(k, `${l}, ₹ ${unit}`, { required: false, min: k === 'electric' ? 1 : 10, max: k === 'electric' ? 100 : 500 })}</div>)}<p className="text-sm text-slate-600">Leave a field empty if you do not want to set it. Look up the price in your area.</p></> : null}
+            {form.kind === 'rules' ? <><div className="grid grid-cols-2 gap-3">{input('below', 'Below the average (%)', { max: 100, step: 1 })}{input('above', 'Above the average (%)', { max: 50, step: 1 })}</div>{MILEAGE.map(([k, l]) => <fieldset key={k}><legend className="mb-1 text-sm font-semibold text-ink">{l}</legend><div className="grid grid-cols-2 gap-3">{input(`${k}_low`, 'Lowest', { min: 1, max: 300, step: '0.1' })}{input(`${k}_high`, 'Highest', { min: 1, max: 300, step: '0.1' })}</div></fieldset>)}</> : null}
+            {form.kind === 'rates' ? <>{input('car', 'Running cost per km for a car (₹)', { min: 1, max: 30, hint: 'Fuel only, ₹1 to ₹30' })}{input('bike', 'Running cost per km for a two-wheeler (₹)', { min: 0.5, max: 10, hint: '₹0.50 to ₹10' })}</> : null}
             {form.kind === 'fraud' ? input('amount', 'Highest amount for one incident (₹)', { min: 1, max: 1000, step: 1, hint: 'At most ₹1,000, as the published policy says' }) : null}
             <Field label="Reason (optional)"><textarea maxLength={1000} rows={2} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className="rm-input" /></Field>
-            <Button type="submit" className="w-full">{form.kind === 'fee' ? 'Save fee' : 'Save limit'}</Button>
+            <Button type="submit" className="w-full">{{ fee: 'Save fee', fuel: 'Save prices', rules: 'Save range' }[form.kind] ?? 'Save limit'}</Button>
           </form>
         ) : null}
       </Sheet>

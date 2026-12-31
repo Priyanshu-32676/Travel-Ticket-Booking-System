@@ -95,6 +95,7 @@ vi.mock('../services/ridePaymentService', async (importOriginal) => ({
   ...(await importOriginal()),
   getRidePaymentSettings: vi.fn(),
   getPayoutAccount: vi.fn(),
+  previewRideFare: vi.fn().mockResolvedValue({ data: null, error: null }),
   savePayoutAccount: vi.fn(),
   setRideContribution: vi.fn(),
 }));
@@ -302,15 +303,19 @@ describe('RideMateOfferPage behavioral workflow', () => {
     expect(rideService.publishRide).not.toHaveBeenCalled();
   });
 
-  it('saves the petrol share and UPI ID before publishing, and hides both while payments are off', async () => {
+  it('fills in the average share, keeps the driver in the range, and saves it with the UPI ID before publishing', async () => {
     const toReview = async () => {
       await completeStep1And2();
       fireEvent.click(screen.getByText(/Honda CB350/i));
       fireEvent.click(screen.getByRole('button', { name: /Continue to Preferences/i }));
     };
+    const fare = { basis: 'fuel', energy: 'petrol', distance_meters: 11700, mileage: 45, price_paise: 10000, cost_paise: 2600, occupants: 1, seats: 1, average_paise: 1300, min_paise: 1200, max_paise: 1300, fee_percent: 8, transaction_paise: 200, tax_percent: 0, timing: 'after' };
+    ridePayments.previewRideFare.mockResolvedValue({ data: fare, error: null });
     const off = renderOfferPage();
     await toReview();
-    expect(screen.queryByText('Petrol and toll share')).not.toBeInTheDocument();
+    expect((await screen.findByText('Fuel cost of the journey')).nextSibling).toHaveTextContent('₹26'); // the calculation is always visible
+    expect(screen.getByText(/Toll is not included/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Amount per seat/i)).not.toBeInTheDocument();
     expect(screen.queryByText('This ride is free for passengers')).not.toBeInTheDocument();
     off.unmount();
     sessionStorage.clear();
@@ -324,17 +329,28 @@ describe('RideMateOfferPage behavioral workflow', () => {
     waiting.unmount();
     sessionStorage.clear();
 
-    ridePayments.getRidePaymentSettings.mockResolvedValue({ payments_enabled: true, car_paise_per_km: 800, two_wheeler_paise_per_km: 250 });
+    ridePayments.getRidePaymentSettings.mockResolvedValue({ payments_enabled: true });
     ridePayments.savePayoutAccount.mockResolvedValue({ data: {}, error: null });
     ridePayments.setRideContribution.mockResolvedValue({ data: {}, error: null });
     renderOfferPage();
     await toReview();
-    expect(await screen.findByText(/At most ₹14 for this trip/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/Amount per seat/i), { target: { value: '12' } });
+    const amount = await screen.findByLabelText(/Amount per seat/i);
+    expect(amount).toHaveValue(13);
+    expect(ridePayments.previewRideFare).toHaveBeenLastCalledWith(expect.objectContaining({ vehicleId: 'veh-1', distanceMeters: 11700, occupants: 1, seats: 1 }));
+    expect(screen.getByText('One passenger pays at most').nextSibling).toHaveTextContent('₹16.04');
+    for (const [value, text] of [['14', /At most ₹13/], ['5', /At least ₹12/]]) {
+      fireEvent.change(amount, { target: { value } });
+      expect(screen.getByText(text)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /Review & Publish/i }));
+      expect(screen.getByLabelText(/Amount per seat/i)).toBeInTheDocument(); // still on this step
+    }
+    fireEvent.change(amount, { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: /Review & Publish/i }));
+    expect(screen.getByText(/Enter your UPI ID and the name/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Your UPI ID'), { target: { value: 'dev@okbank' } });
     fireEvent.change(screen.getByLabelText('Name on that account'), { target: { value: 'Dev' } });
     fireEvent.click(screen.getByRole('button', { name: /Review & Publish/i }));
-    expect(screen.getByText('₹12 per seat')).toBeInTheDocument();
+    expect(screen.getByText('₹12 per seat at most, toll extra')).toBeInTheDocument();
     tickAll();
     fireEvent.click(screen.getByRole('button', { name: /Publish Ride/i }));
     await screen.findByText(/Ride Published/i);

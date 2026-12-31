@@ -54,7 +54,7 @@ await live();
 for (const f of ['public_rides_enabled', 'payments_enabled', 'fraud_assistance_enabled']) await flag(f);
 await root(`SELECT private.require_ride_flag('bookings_enabled')`);
 await call(ADMIN, `public.set_ride_feature_flag('bookings_enabled', true, '')`);
-assert.equal((await root(`SELECT details->>'note' AS n FROM public.ride_admin_audit WHERE target = 'bookings_enabled' ORDER BY created_at DESC LIMIT 1`))[0].n, 'No reason given');
+assert.equal((await root(`SELECT count(*)::int AS n FROM public.ride_admin_audit WHERE target = 'bookings_enabled' AND details->>'note' = 'No reason given'`))[0].n, 1);
 const back = await call(ADMIN, `public.set_ride_compliance_item('payment_provider', false, NULL, 'The provider has taken its approval back')`);
 assert.deepEqual(back.switched_off, ['payments_enabled']);
 assert.equal((await root('SELECT payments_enabled FROM public.ride_feature_flags'))[0].payments_enabled, false);
@@ -116,7 +116,8 @@ const ride = await draft(6);
 await fails(publish(ride), /POLICY_REQUIRED/);
 await accept(DRIVER, 'publish', id(9));
 await fails(publish(ride), /POLICY_REQUIRED/); // that was for another ride
-const cap = (r) => root('SELECT private.ride_contribution_cap($1, 3) AS paise, route_distance_meters / 1000 * f.car_paise_per_km AS cost FROM public.rides, public.ride_feature_flags f WHERE rides.id = $1', [r]).then((x) => x[0]);
+const cap = (r) => root('SELECT (private.ride_fare($1, 3)->>\'max_paise\')::integer AS paise, route_distance_meters / 1000 * f.car_paise_per_km AS cost FROM public.rides, public.ride_feature_flags f WHERE rides.id = $1', [r]).then((x) => x[0]);
+await root('UPDATE public.ride_feature_flags SET share_above_percent = 0'); // the average itself, as the State limits are measured
 const normal = await cap(ride);
 assert.ok(Math.abs(normal.paise - normal.cost / 4) <= 100); // driver and three passengers
 const [mh] = await root(`UPDATE public.rides SET destination_state = 'maharashtra' WHERE id = $1 RETURNING id`, [ride]);
