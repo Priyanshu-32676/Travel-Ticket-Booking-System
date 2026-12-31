@@ -84,7 +84,9 @@ test('on a slow line the page says that it loads, then shows the rides, and asks
   await page.goto(`${P}/rides`);
   await expect(page.locator('main [aria-label="Loading"], main [role=status]').first()).toBeVisible();
   await ready(page);
-  const often = Object.entries(Object.groupBy(asked, (x) => x)).filter(([, x]) => x.length > 1).map(([k, x]) => `${k} ${x.length}`);
+  // The development server (CI) runs every effect twice on purpose (React StrictMode). The built website must ask once.
+  const times = await page.locator('script[src="/@vite/client"]').count() ? 2 : 1;
+  const often = Object.entries(Object.groupBy(asked, (x) => x)).filter(([, x]) => x.length > times).map(([k, x]) => `${k} ${x.length}`);
   expect(often).toEqual([]);
 });
 
