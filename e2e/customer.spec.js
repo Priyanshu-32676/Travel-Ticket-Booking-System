@@ -32,7 +32,7 @@ test('a phone has the five places at the bottom and a way back', async ({ page }
   await signIn(page);
   await page.goto('/customer');
   const bar = page.getByRole('navigation', { name: 'Main places' });
-  await expect(bar.getByRole('link')).toHaveText(['Home', 'My trips', 'Offers', 'RideMate', 'Profile']);
+  await expect(bar.getByRole('link')).toHaveText(['Home', 'RideMate', 'My trips', 'Offers', 'Profile']);
   await expect(page.getByRole('link', { name: 'Back', exact: true })).toHaveCount(0);
   await bar.getByRole('link', { name: 'My trips' }).click();
   await expect(bar.getByRole('link', { name: 'My trips' })).toHaveAttribute('aria-current', 'page');
