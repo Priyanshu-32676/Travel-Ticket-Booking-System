@@ -632,7 +632,7 @@ BEGIN
   PERFORM private.recheck_driver_rides(p_user);
   IF EXISTS (SELECT 1 FROM public.ride_vehicles v WHERE v.owner_id = p_user AND v.is_active AND private.ride_driver_ready(p_user, v.id, private.ist_today())) THEN
     SELECT document_id INTO v_licence FROM private.ride_checks(p_user, private.ist_today()) WHERE item = 'driving_licence';
-    PERFORM private.ride_notify(p_user, 'REVIEW_APPROVED', 'You are a verified driver', 'Your licence and a vehicle are approved. You can offer rides when RideMate opens in your state.', '/customer/ridemate/driver', 'driver:' || v_licence::text);
+    PERFORM private.ride_notify(p_user, 'REVIEW_APPROVED', 'You are a verified driver', 'Your licence and a vehicle are approved. You can offer rides when RideMate opens in your state.', '/customer/ridemate/drive', 'driver:' || v_licence::text);
   END IF;
 END;
 $$;
@@ -978,7 +978,7 @@ DO $$
 DECLARE f RECORD;
 BEGIN
   FOR f IN SELECT p.oid::regprocedure AS sig, n.nspname, p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-    WHERE (n.nspname = 'private' AND p.proname IN ('keep_ride_audit', 'ride_audit', 'ride_notify', 'ist_today', 'ride_item_name', 'ride_licence_fits', 'ride_checks', 'ride_missing', 'ride_member_ready', 'ride_student_ready', 'recheck_driver_rides', 'save_ride_details',
+    WHERE (n.nspname = 'private' AND p.proname IN ('keep_ride_audit', 'ride_audit', 'ride_notify', 'ist_today', 'ride_item_name', 'ride_licence_fits', 'ride_licence_covers', 'ride_checks', 'ride_missing', 'ride_member_ready', 'ride_student_ready', 'recheck_driver_rides', 'save_ride_details',
         'ride_plate_ok', 'check_ride_vehicle', 'tell_ride_reviewers', 'check_ride_upload', 'after_ride_review', 'ride_checks_json'))
       OR (n.nspname = 'public' AND p.proname IN ('register_ride_member', 'update_ride_profile', 'accept_ride_driver_rules', 'register_ride_vehicle', 'update_ride_vehicle', 'start_ride_photo_code', 'check_ride_upload', 'save_ride_upload', 'open_ride_document', 'claim_ride_document',
         'review_ride_document', 'request_ride_document', 'cancel_ride_document_request', 'resolve_ride_registration_conflict', 'get_my_ride_verification', 'get_ride_review_queue', 'get_ride_review_counts')) LOOP
