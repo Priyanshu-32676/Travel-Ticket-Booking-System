@@ -10,7 +10,7 @@ beforeEach(() => { invoke.mockReset(); });
 describe('public receipt verification', () => {
   it('accepts a verification URL and explains record-only checks', async () => {
     invoke.mockResolvedValue({data:{state:'issued',signature_valid:true,receipt_number:'YST-RCP-20270105-000001',
-      issuer:'YatraSetu Travels',document_type:'payment',amount_paise:11000,currency:'INR',issued_at:'2027-01-05T10:00:00Z',
+      issuer:'Yaarido',document_type:'payment',amount_paise:11000,currency:'INR',issued_at:'2027-01-05T10:00:00Z',
       integrity:'not_checked'}});
     expect(normalizeCode('https://example.invalid/verify-receipt?token='+token)).toBe(token);
     render(<MemoryRouter initialEntries={['/verify-receipt?token='+token]}><VerifyReceiptPage /></MemoryRouter>);

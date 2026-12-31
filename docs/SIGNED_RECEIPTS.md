@@ -21,7 +21,7 @@ The key generator uses Node's built-in cryptography, exports PKCS#8 and SPKI as 
 For example, in PowerShell, after selecting a private parent directory:
 
 ```powershell
-$keyDir = Join-Path $env:LOCALAPPDATA ("YatraSetu-Receipt-" + [guid]::NewGuid().ToString())
+$keyDir = Join-Path $env:LOCALAPPDATA ("Yaarido-Receipt-" + [guid]::NewGuid().ToString())
 node scripts/generate-receipt-signing-key.mjs --out $keyDir
 ```
 

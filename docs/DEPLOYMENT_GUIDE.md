@@ -1,4 +1,4 @@
-# Deployment Guide — YatraSetu Travels
+# Deployment Guide — Yaarido
 
 1. Link project: `npx supabase link --project-ref fzrmbcinmqgiwwjirnax`
 2. Push migrations: `npx supabase db push --remote`

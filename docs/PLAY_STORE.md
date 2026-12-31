@@ -15,7 +15,7 @@ Prepared, not submitted. Nothing here means that Google has approved anything. L
 | 8 | Reviewer account (below) | The review cannot sign in otherwise |
 
 ## Listing
-**App name** (30 at most): `YatraSetu: Tickets and Rides` (28). Change it with the final name.
+**App name** (30 at most): `Yaarido: Tickets and Rides` (28). Change it with the final name.
 **Category**: Travel and Local. **Free**. **Contains ads**: no. **Countries**: India.
 
 **Short description** (80 at most):

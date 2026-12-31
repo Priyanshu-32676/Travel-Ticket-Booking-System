@@ -1,4 +1,4 @@
-# YatraSetu RideMate — Business Model & Feasibility (Proposed)
+# Yaarido RideMate — Business Model & Feasibility (Proposed)
 
 ## 1. Phased Rollout
 - **Initial MVP (Phases 12A–12H)**: Free ride matching, no financial transactions, no petrol contribution collection, no commissions, no commercial driver dispatch.

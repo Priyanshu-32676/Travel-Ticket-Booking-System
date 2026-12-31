@@ -8,7 +8,7 @@ test('the dashboard shows what waits, the numbers of a period, and finds every p
   await signIn(page);
   await page.goto('/admin');
   await expect(page.getByRole('link', { name: /Fuel shares to send/ })).toHaveAttribute('href', '/admin/ridemate?section=payments&show=payout_due');
-  await expect(page.getByText('Left for YatraSetu, estimate').locator('xpath=following-sibling::dd')).toHaveText('₹8,017');
+  await expect(page.getByText('Left for Yaarido, estimate').locator('xpath=following-sibling::dd')).toHaveText('₹8,017');
   await expect(page.getByRole('row', { name: /^RideMate/ })).toContainText('₹1,617');
   await page.getByRole('button', { name: '7 days' }).click();
   await expect.poll(() => { const c = calls.filter((x) => x.name === 'get_control_numbers').at(-1).body; return (Date.parse(c.p_to) - Date.parse(c.p_from)) / 86400000; }).toBe(6);
@@ -29,7 +29,7 @@ test('settlements: search, a coupon that the driver does not pay for, and a tran
   await signIn(page);
   await page.goto('/admin/ridemate?section=payments&show=all');
   const first = page.getByRole('article').filter({ hasText: 'RB-1042' });
-  await expect(first).toContainText('Coupon, paid by YatraSetu− ₹20');
+  await expect(first).toContainText('Coupon, paid by Yaarido− ₹20');
   await expect(first).toContainText('Fuel share for the driver₹225');
   await page.getByRole('searchbox', { name: 'Search' }).fill('412345678901');
   await page.getByRole('button', { name: 'Search settlements' }).click();

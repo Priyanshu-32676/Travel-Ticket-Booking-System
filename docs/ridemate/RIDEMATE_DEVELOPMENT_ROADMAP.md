@@ -1,4 +1,4 @@
-# YatraSetu RideMate — Development Roadmap
+# Yaarido RideMate — Development Roadmap
 
 - **Phase 12A**: Requirements, architecture, legal feasibility, and documentation (Current).
 - **Phase 12B**: Membership, college, and vehicle verification (tables, RLS, `ridemate-docs` bucket, admin review).

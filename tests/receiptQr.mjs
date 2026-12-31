@@ -11,7 +11,7 @@ try {
   for (const [name,token] of [['Payment-Receipt','a'],['Refund-Acknowledgement','b']]) {
     const prefix = path.join(dir,token), png = prefix + '.png';
     execFileSync('pdftoppm',['-f','1','-l','1','-scale-to','1200','-png','-singlefile',
-      'output/pdf/YatraSetu-Sample-' + name + '.pdf',prefix]);
+      'output/pdf/Yaarido-Sample-' + name + '.pdf',prefix]);
     const image = PNG.sync.read(await readFile(png));
     const result = jsQR(new Uint8ClampedArray(image.data),image.width,image.height);
     assert.equal(result?.data,'https://yatrasetu-travels.netlify.app/verify-receipt?token=' + token.repeat(64));

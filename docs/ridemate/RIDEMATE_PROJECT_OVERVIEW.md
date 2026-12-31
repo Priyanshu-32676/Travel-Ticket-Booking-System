@@ -1,7 +1,7 @@
-# YatraSetu RideMate — Project Overview (Proposed)
+# Yaarido RideMate — Project Overview (Proposed)
 
 ## 1. Vision
-YatraSetu RideMate is a peer-to-peer ride-sharing platform integrated into **YatraSetu Travels** (`https://yatrasetu-travels.netlify.app`), connecting verified travellers (students, working professionals, and the general public) heading in the same direction.
+Yaarido RideMate is a peer-to-peer ride-sharing platform integrated into **Yaarido** (`https://yatrasetu-travels.netlify.app`), connecting verified travellers (students, working professionals, and the general public) heading in the same direction.
 
 ## 2. System Architecture
 ```mermaid

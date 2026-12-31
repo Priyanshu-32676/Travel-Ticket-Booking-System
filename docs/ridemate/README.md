@@ -1,4 +1,4 @@
-# YatraSetu RideMate Documentation
+# Yaarido RideMate Documentation
 
 > [!NOTE]
 > All database tables, RPCs, Edge Functions, and frontend routes in this directory are **proposed Phase 12 architecture** and are **not yet implemented**.

@@ -12,7 +12,7 @@ await import('./index.ts');
 (Deno as any).serve = realServe;
 
 const KEYS = await newPushKeys(), BROWSER = await newPushKeys();
-const brand = { name: 'YatraSetu Travels', tagline: '', email: 'help@site.test', phone: '1', address: '', websiteUrl: 'https://site.test', logoUrl: 'https://site.test/l.png' };
+const brand = { name: 'Yaarido', tagline: '', email: 'help@site.test', phone: '1', address: '', websiteUrl: 'https://site.test', logoUrl: 'https://site.test/l.png' };
 const facts = { booking: 'RB-1', ride: 'RM-1', seats: 1, driver: false, departure: '02 Jan 2027, 08:30 am IST', test: false, share_paise: 22500, fees_paise: 4700, tax_paise: 0, total_paise: 27200, payment_id: 'pay_1', paid_paise: 27200, refunded_paise: 0, payout_paise: 22500 };
 const job = (channel: string, id = channel) => ({ id, channel, attempts: 1, user_id: 'u1', event: 'PAYMENT_DUE', title: 'Pay for your ride', body: 'The total for RB-1 is ₹272.', link: '/customer/ridemate/bookings/1', notice_id: 'n1', name: 'Anita', facts, device: channel === 'push' ? { endpoint: 'https://fcm.googleapis.com/fcm/send/x', p256dh: BROWSER.public, auth: 'BTBZMqHH6r4Tts7J_aSIgg' } : null });
 
@@ -31,7 +31,7 @@ async function run(jobs: unknown[], { brevo = 201, configured = true, secret = '
     if (url.includes('get_ride_push_key')) return Response.json(key);
     if (url.includes('save_ride_push_key')) return Response.json(true);
     if (url.includes('/admin/users/')) return Response.json({ id: 'u1', email: 'anita@mail.test' });
-    if (url.includes('agency_settings')) return Response.json([{ agency_name: 'YatraSetu Travels' }]);
+    if (url.includes('agency_settings')) return Response.json([{ agency_name: 'Yaarido' }]);
     return Response.json(null);
   };
   try {

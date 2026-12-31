@@ -1,4 +1,4 @@
-# YatraSetu RideMate — Ride Lifecycle Workflow
+# Yaarido RideMate — Ride Lifecycle Workflow
 
 ```mermaid
 stateDiagram-v2

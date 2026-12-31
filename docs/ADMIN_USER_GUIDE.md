@@ -1,4 +1,4 @@
-# Admin User Guide — YatraSetu Travels
+# Admin User Guide — Yaarido
 
 1. **Provisioning**: Admins are provisioned via `supabase/scripts/provision_first_admin.sql` and `provision_additional_admin.sql` in the SQL Editor.
 2. **Payment Setup**: Configure UPI ID via `update_my_payment_details` and upload QR via `upload_admin_payment_qr` before sending quotations.

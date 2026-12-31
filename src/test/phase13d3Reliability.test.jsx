@@ -79,7 +79,7 @@ describe('Phase 13D.3 Payment QR Eligibility & Dashboard Counts', () => {
             valid_until: validUntil,
             collector_qr_path: 'qr/admin-1.png',
             collector_upi_id: 'yatra@upi',
-            collector_account_name: 'YatraSetu',
+            collector_account_name: 'Yaarido',
             total_amount: 1200,
           }],
           error: null,

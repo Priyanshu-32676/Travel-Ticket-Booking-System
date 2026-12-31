@@ -28,6 +28,6 @@ it('links the signed-in customer sidebar to RideMate and back to the dashboard',
   fireEvent.click((await sidebar()).getByRole('link', { name: 'RideMate' }));
   expect(screen.queryByText('Log in')).toBeNull();
   fireEvent.click(await screen.findByRole('button', { name: /menu|navigation/i }));
-  fireEvent.click(await screen.findByRole('link', { name: 'Back to YatraSetu' }));
+  fireEvent.click(await screen.findByRole('link', { name: 'Back to Yaarido' }));
   expect((await sidebar()).getByRole('link', { name: 'RideMate' })).toHaveAttribute('href', '/ridemate');
 });

@@ -6,7 +6,7 @@ const Read = ({ to, children }) => <a href={`/ridemate/policies/${to}`} target="
 // What each point says. Nothing is ticked in advance, and the step goes on only with every point.
 const POINTS = {
   terms: { label: 'I accept the RideMate terms', text: <><Read to="terms">Terms</Read>, <Read to="user-agreement">User Agreement</Read>, <Read to="community-guidelines">Community Guidelines</Read>, <Read to="limitation-of-liability">Liability</Read></> },
-  privacy: { label: 'YatraSetu may check my documents', text: <>They stay private, and I can take this back. <Read to="privacy">Privacy policy</Read></> },
+  privacy: { label: 'Yaarido may check my documents', text: <>They stay private, and I can take this back. <Read to="privacy">Privacy policy</Read></> },
   limited_service: { label: 'I understand what RideMate does not provide', text: <>{LIMITS_SHORT} <Read to="terms">Full list</Read></> },
   driver_agreement: { label: 'I accept the Driver Agreement', text: <>I carry my licence, registration, insurance and pollution certificate, drive carefully and answer for how I drive. <Read to="driver-agreement">Read it</Read></> },
   own_journey: { label: 'I offer seats only in journeys I make anyway', text: <>I pay a share myself, make no profit and never work as a taxi. <Read to="cost-sharing">Cost-sharing</Read></> },

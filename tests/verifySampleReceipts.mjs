@@ -7,7 +7,7 @@ const manifest = JSON.parse(await readFile('output/pdf/sample-signature-manifest
 assert.equal(manifest.test_data,true);
 for (const item of manifest.documents) {
   const filename = item.record.document_type === 'refund' ?
-    'YatraSetu-Sample-Refund-Acknowledgement.pdf' : 'YatraSetu-Sample-Payment-Receipt.pdf';
+    'Yaarido-Sample-Refund-Acknowledgement.pdf' : 'Yaarido-Sample-Payment-Receipt.pdf';
   const pdf = new Uint8Array(await readFile('output/pdf/' + filename));
   assert.equal(await tools.sha256(pdf),item.record.pdf_hash);
   assert.equal(await tools.verifyRecord(item.record,item.signature,manifest.public_spki),true);

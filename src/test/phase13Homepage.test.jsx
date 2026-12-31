@@ -104,7 +104,7 @@ describe('Phase 13 Homepage, Navbar, Footer & Policy Loading', () => {
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByRole('button', { name: /Learn More/i }));
-    expect(screen.getByText(/About YatraSetu RideMate/i)).toBeInTheDocument();
+    expect(screen.getByText(/About Yaarido RideMate/i)).toBeInTheDocument();
   });
 
   it('renders PublicLayout navbar, mobile menu, and dynamic agency contact in footer', () => {

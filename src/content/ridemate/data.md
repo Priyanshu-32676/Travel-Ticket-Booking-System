@@ -1,6 +1,6 @@
 # privacy | RideMate Privacy Policy | Which data RideMate uses, why, who sees it and what you can ask for.
 ## Who is responsible
-[registered business name], [address], is responsible for your data. Contact for questions about data: [name, e-mail and phone to be added]. The general privacy policy of YatraSetu Travels applies to the other parts of the website.
+[registered business name], [address], is responsible for your data. Contact for questions about data: [name, e-mail and phone to be added]. The general privacy policy of Yaarido applies to the other parts of the website.
 ## What we use and why
 - Name, date of birth, city, photo: to know who you are and that you are an adult
 - E-mail and phone number: to confirm your account and to reach you
@@ -94,7 +94,7 @@ Ending your membership hides your profile and closes your rides. Reviews you wro
 
 # vulnerability-disclosure | Vulnerability Disclosure Policy | How to tell us about a security problem.
 ## Thank you
-If you find a weak point in RideMate or in the YatraSetu website, please tell us before you tell others. You help to protect members.
+If you find a weak point in RideMate or in the Yaarido website, please tell us before you tell others. You help to protect members.
 ## How to report
 Write to [security contact to be added]. Until it is published, use the contact page and write "Security" in the subject. Describe the page, the steps and what could happen. Do not send personal data of other people. Send us only as much as we need to understand it.
 ## Please follow these rules

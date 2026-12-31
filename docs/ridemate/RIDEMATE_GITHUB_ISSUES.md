@@ -1,4 +1,4 @@
-# YatraSetu RideMate — Ready-to-Copy GitHub Issues
+# Yaarido RideMate — Ready-to-Copy GitHub Issues
 
 ## Issue 1: [Phase 12B] RideMate Membership, Identity, Optional College & Vehicle Verification (Backend)
 - **Assignee**: `Priyanshu-32676` | **Priority**: High | **Dependencies**: Phase 12A

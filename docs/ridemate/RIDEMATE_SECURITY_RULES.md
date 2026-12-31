@@ -1,4 +1,4 @@
-# YatraSetu RideMate — Security & Privacy Rules
+# Yaarido RideMate — Security & Privacy Rules
 
 ## 1. Authentication & Authorization
 - Reuse Supabase Auth (`auth.uid()`, confirmed email, confirmed phone where required).

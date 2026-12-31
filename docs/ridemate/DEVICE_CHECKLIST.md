@@ -94,4 +94,4 @@ Android: TalkBack. iPhone: VoiceOver. Search a ride, request a seat, read the ch
 - **Location in the background.** A website sends the position only while its page is open and the screen is on. The page keeps the screen on where the browser allows it. If the driver opens another app, takes a call or locks the phone, sending stops, and the passenger sees "Not live". Only an app from the Play Store or App Store can send in the background. Do not promise it.
 - A phone in a tunnel, a parking garage or a pocket gives a wrong or no position. The page shows how exact the phone thinks it is.
 - The arrival time is worked out without traffic.
-- Nobody at YatraSetu watches trips. In danger people call 112.
+- Nobody at Yaarido watches trips. In danger people call 112.

@@ -174,7 +174,7 @@ it('admin records a payout with the amount and UPI ID shown on screen', async ()
   rpc({ get_ride_accounts: ACCOUNTS, get_ride_settlements: list({ id: 'p1', state: 'payout_due', amount_paise: 30200, fee_paise: 5200, share_paise: 25000, platform_fee_paise: 5000, transaction_fee_paise: 200, tax_paise: 0, gateway_fee_paise: 713, ride_reference: 'RM-1', payable_paise: 25000, refunded_paise: 0, payout_upi: 'de•••@okbank', payout_name: 'Dev', booking_reference: 'RB-1', driver: 'Dev', passenger: 'Anita' }) });
   render(<><RideSettlements /><AskHost /></>);
   expect((await screen.findByText('Passenger paid')).nextSibling).toHaveTextContent('₹302');
-  for (const [label, amount] of [['Fuel share for the driver', '₹250'], ['Razorpay charge', '₹7.13'], ['Drivers: still to send', '₹250'], ['Left for YatraSetu', '₹44.87']]) expect((await screen.findByText(label)).nextSibling).toHaveTextContent(amount);
+  for (const [label, amount] of [['Fuel share for the driver', '₹250'], ['Razorpay charge', '₹7.13'], ['Drivers: still to send', '₹250'], ['Left for Yaarido', '₹44.87']]) expect((await screen.findByText(label)).nextSibling).toHaveTextContent(amount);
   // The full UPI ID is opened on request, and nothing can be paid or recorded before that.
   expect(screen.queryByRole('button', { name: 'Record payout' })).not.toBeInTheDocument();
   expect(document.body).not.toHaveTextContent('dev@okbank');

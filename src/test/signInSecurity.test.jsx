@@ -109,6 +109,6 @@ describe('second step for administrators', () => {
 });
 
 it('passwords that everybody tries first are refused', () => {
-  for (const bad of ['password1', 'Admin@123', '12345678', 'aaaaaaaa', 'Yatrasetu@2026', 'qwerty123', 'short']) expect(validatePassword(bad), bad).not.toBe('');
+  for (const bad of ['password1', 'Admin@123', '12345678', 'aaaaaaaa', 'Yatrasetu@2026', 'Yaarido@2027', 'qwerty123', 'short']) expect(validatePassword(bad), bad).not.toBe('');
   for (const good of ['correct horse battery', 'Mango-7-river', 'myadmin2026x']) expect(validatePassword(good), good).toBe('');
 });
