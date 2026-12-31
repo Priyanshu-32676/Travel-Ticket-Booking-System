@@ -221,7 +221,8 @@ function OfferForm() {
     go(1);
   }
 
-  if (flags && !flags.public_rides_enabled) return <RideClosed driver />;
+  if (flags && !flags.public_rides_enabled) return <RideClosed driver paused={flags.maintenance_mode ? 'maintenance' : ''} />;
+  if (flags?.ride_publishing_enabled === false && !rideId) return <RideClosed driver paused="publishing" />;
   if (opened.loading) return <Skeleton n={3} className="h-44" />;
   if (rideId && !opened.ride) return <Failed message={opened.error} onRetry={openRide} />;
   const editing = Boolean(rideId && !copy);

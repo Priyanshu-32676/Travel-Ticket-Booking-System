@@ -29,7 +29,7 @@ for (const [i, u] of [DRIVER, RIDER, SUSPENDED, REPORTED, ADMIN].entries()) {
   await rows(`INSERT INTO public.ride_members (user_id, display_name, membership_status, terms_accepted_at, terms_version, privacy_consent_at) VALUES ($1, 'Test', $2, now(), 'v1', now())`, [u, u === SUSPENDED ? 'suspended' : 'active']);
 }
 await rows(`INSERT INTO public.user_roles (user_id, role) VALUES ($1, 'admin') ON CONFLICT (user_id) DO UPDATE SET role = 'admin'`, [ADMIN]);
-await rows('INSERT INTO public.ride_reviewers (user_id) VALUES ($1)', [ADMIN]);
+await rows('INSERT INTO public.ride_reviewers (user_id, is_super_admin) VALUES ($1, true)', [ADMIN]);
 const car = await val(`INSERT INTO public.ride_vehicles (owner_id, vehicle_type, manufacturer, model, registration_number, vehicle_colour, fuel_type, registered_seating_capacity, verification_status) VALUES ($1, 'sedan', 'Test', 'Car', 'AP39CD5678', 'White', 'Petrol', 5, 'approved') RETURNING id`, [DRIVER]);
 await db.exec('SET session_replication_role = replica;'); // old rows are written directly; the rules for new rides are tested elsewhere
 const ride = (status, daysAgo) => val(`INSERT INTO public.rides (rider_id, vehicle_id, pickup_name, pickup_address, pickup_lat, pickup_lon, destination_name, destination_address, destination_lat, destination_lon, departure_at, estimated_arrival_at, seats_offered, status)
@@ -146,10 +146,10 @@ const fns = await rows(`SELECT p.proname AS f, p.oid::regprocedure::text AS sig,
     AND (p.proname ~ 'ride|college' OR n.nspname = 'private')`);
 assert.deepEqual(fns.filter((f) => !/search_path=/.test(f.config)).map((f) => f.sig), [], 'every privileged function has a fixed search path');
 assert.deepEqual(fns.filter((f) => f.schema === 'public' && f.anon).map((f) => f.f).sort(), ['get_popular_ride_routes', 'get_shared_ride_trip']);
-const open = fns.filter((f) => f.schema === 'public' && f.member && !/auth\.uid\(\)|require_ride_admin|require_ride_user|require_ride_member|is_ride_booking_party|lock_ride_booking/.test(f.src)).map((f) => f.f).sort();
+const open = fns.filter((f) => f.schema === 'public' && f.member && !/auth\.uid\(\)|require_ride_admin|require_ride_super_admin|require_ride_user|require_ride_member|is_ride_booking_party|lock_ride_booking/.test(f.src)).map((f) => f.f).sort();
 // Each of these either gives public facts or asks a private function that checks the caller. A new name here needs a look.
 assert.deepEqual(open, ['get_pending_ride_verifications', 'get_popular_ride_routes', 'get_requests_for_ride', 'get_ride_verification_history', 'get_shared_ride_trip', 'request_ride_booking']);
-const staff = fns.filter((f) => f.schema === 'public' && f.member && /require_ride_admin/.test(f.src));
+const staff = fns.filter((f) => f.schema === 'public' && f.member && /require_ride_(super_)?admin/.test(f.src));
 for (const f of staff) {
   const n = Array.from({ length: f.args }, () => 'NULL').join(', ');
   await assert.rejects(as('authenticated', RIDER, `SELECT public.${f.f}(${n})`), (e) => { assert.match(e.message, /FORBIDDEN_ROLE/, `${f.f}: ${e.message}`); return true; });

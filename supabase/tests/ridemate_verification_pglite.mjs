@@ -61,7 +61,7 @@ ok('registration needs a real adult with full details; college questions apply o
 await root(`UPDATE public.ride_feature_flags SET expiry_reminder_days = '{30,15,7,1}'`);
 const idCard = { doc_category: 'identity_age', doc_type: 'aadhaar_masked', masked: 'true' };
 await fails(send(DEV, idCard), /UPLOAD_PAUSED/);
-await root('INSERT INTO public.ride_reviewers (user_id) VALUES ($1), ($2)', [REV, REV2]);
+await root('INSERT INTO public.ride_reviewers (user_id, is_super_admin) VALUES ($1, true), ($2, true)', [REV, REV2]);
 for (const [bad, why] of [[{ ...idCard, masked: null }, /masked Aadhaar/], [{ ...idCard, doc_type: 'library' }, /which ID/], [{ doc_category: 'identity_age', doc_type: 'passport' }, /valid/], [{ doc_category: 'selfie' }, /Unknown document/],
   [{ doc_category: 'driving_licence', licence_classes: ['LMV'], expires_at: day(90) }, /licence number/], [{ doc_category: 'driving_licence', doc_number: 'AP39 2011 0012345', expires_at: day(90) }, /vehicle classes/],
   [{ doc_category: 'driving_licence', doc_number: 'AP3920110012345', licence_classes: ['LMV'] }, /valid/], [{ doc_category: 'driving_licence', doc_number: 'AP3920110012345', licence_classes: ['LMV'], expires_at: day(-1) }, /already expired/],

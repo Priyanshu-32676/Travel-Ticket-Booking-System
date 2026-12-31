@@ -28,7 +28,7 @@ for (const u of [DRIVER, ANITA, BALA, OUTSIDER, ADMIN]) {
   await root(`INSERT INTO public.profiles (id, full_name, phone) VALUES ($1, 'Test Person', '9999999999') ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name, phone = EXCLUDED.phone`, [u]);
 }
 await root(`INSERT INTO public.user_roles (user_id, role) VALUES ($1, 'admin') ON CONFLICT (user_id) DO UPDATE SET role = 'admin'`, [ADMIN]);
-await root('INSERT INTO public.ride_reviewers (user_id) VALUES ($1)', [ADMIN]);
+await root('INSERT INTO public.ride_reviewers (user_id, is_super_admin) VALUES ($1, true)', [ADMIN]);
 const flag = (f, on) => call(ADMIN, `public.set_ride_feature_flag('${f}', ${on}, 'Approved for this test')`);
 for (const f of ['membership_enabled', 'vehicle_registration_enabled', 'public_rides_enabled', 'bookings_enabled']) await flag(f, true);
 for (const u of [DRIVER, ANITA, BALA, OUTSIDER]) {
@@ -80,7 +80,7 @@ await publish(ride);
 await fails(share(ride, 100), /only before publishing/);
 await fails(call(DRIVER, `public.update_ride('${ride}', NULL, 4)`), /CONTRIBUTION_TOO_HIGH/);
 await fails(as(DRIVER, `UPDATE public.rides SET contribution_paise = 999900 WHERE id = '${ride}'`), /permission denied/);
-assert.deepEqual(await call(ANITA, `public.get_ride_contributions(ARRAY['${ride}']::uuid[])`), { [ride]: { share_paise: cap, fee_paise: Math.ceil(cap * 0.2), transaction_paise: 200 } });
+assert.deepEqual(await call(ANITA, `public.get_ride_contributions(ARRAY['${ride}']::uuid[])`), { [ride]: { share_paise: cap, fee_paise: Math.ceil(cap * 0.2), transaction_paise: 200, timing: 'after' } });
 ok('the share is capped by distance and people, needs a UPI ID, and is fixed once published');
 
 // --- Booking and paying
@@ -98,7 +98,7 @@ assert.equal(drivers.amount_paise, cap);
 assert.ok(!('platform_fee_paise' in drivers), 'the driver sees only their own share');
 assert.equal(await seen(OUTSIDER, a), null);
 await root(`UPDATE public.rides SET departure_at = now() + interval '30 minutes' WHERE id = $1`, [ride]);
-await fails(call(ANITA, `public.issue_ride_start_code('${a}')`), /PAYMENT_REQUIRED/);
+await fails(service(`public.reserve_ride_payment('${ANITA}', '${a}')`), /INVALID_STATUS/); // nothing can be paid before the ride
 await fails(call(ANITA, `public.reserve_ride_payment('${ANITA}', '${a}')`), /permission denied/);
 await fails(call(ANITA, `public.record_ride_payment('order_1', 'pay_1', 100, 'INR', 'upi', now())`), /permission denied/);
 await fails(as(ANITA, 'SELECT * FROM public.ride_payments'), /permission denied/);
@@ -109,6 +109,24 @@ async function pay(who, booking, tag) {
   await root(`UPDATE public.ride_payments SET gateway_order_id = 'order_${tag}', state = 'ready' WHERE id = $1`, [o.id]);
   return { ...o, capture: (amount = o.amount_paise, p = `pay_${tag}`) => service(`public.record_ride_payment('order_${tag}', '${p}', ${amount}, 'INR', 'upi', now())`) };
 }
+// The ride starts without payment, and the passenger hears the total when it is over.
+const travel = async (who, booking) => {
+  const { code } = await call(who, `public.issue_ride_start_code('${booking}')`);
+  await call(DRIVER, `public.advance_ride_booking('${booking}', 'DRIVER_ARRIVED')`);
+  await call(DRIVER, `public.verify_ride_start_code('${booking}', '${code}')`);
+  await fails(service(`public.reserve_ride_payment('${who}', '${booking}')`), /INVALID_STATUS/);
+  await call(DRIVER, `public.advance_ride_booking('${booking}', 'COMPLETED')`);
+};
+const reminders = (booking) => root(`SELECT user_id, body, link FROM public.ride_notifications WHERE event_type = 'PAYMENT_DUE' AND dedupe_key = 'pay:' || $1::text`, [booking]);
+assert.equal((await reminders(a)).length, 0);
+await travel(ANITA, a);
+const [told, ...more] = await reminders(a);
+assert.equal(more.length, 0);
+assert.equal(told.user_id, ANITA);
+assert.ok(told.body.includes((await root('SELECT private.rupees_text($1) t', [cap + fee]))[0].t), 'the message names the total');
+assert.ok(told.link.endsWith(a));
+ok('the ride starts without payment, and the passenger is told the total after it');
+
 const pa = await pay(ANITA, a, 'A');
 assert.equal(pa.fresh, true);
 assert.equal(pa.amount_paise, cap + fee, 'one payment for the share and the fee');
@@ -118,14 +136,10 @@ await pa.capture();
 await pa.capture();
 await fails(pa.capture(pa.amount_paise, 'pay_OTHER'), /PAYMENT_MISMATCH/);
 await fails(service(`public.reserve_ride_payment('${ANITA}', '${a}')`), /ALREADY_PAID/);
-assert.equal((await seen(DRIVER, a)).state, 'paid');
+assert.equal((await seen(DRIVER, a)).state, 'payout_due');
 ok('only the passenger can pay, once, and only the exact amount is accepted');
 
 // --- Ride finished: driver payout
-const { code } = await call(ANITA, `public.issue_ride_start_code('${a}')`);
-await call(DRIVER, `public.advance_ride_booking('${a}', 'DRIVER_ARRIVED')`);
-await call(DRIVER, `public.verify_ride_start_code('${a}', '${code}')`);
-await call(DRIVER, `public.advance_ride_booking('${a}', 'COMPLETED')`);
 const due = await state(a);
 assert.equal(due.state, 'payout_due');
 await fails(call(DRIVER, 'public.get_ride_admin_payments()'), /FORBIDDEN_ROLE/);
@@ -140,12 +154,14 @@ await done(ADMIN, '412345678901');
 await fails(done(ADMIN, '412345678902'), /INVALID_STATUS/);
 assert.equal((await seen(DRIVER, a)).payout_utr, '412345678901');
 assert.equal((await seen(ANITA, a)).payout_utr, null);
-ok('a completed ride becomes one payout, recorded by a reviewer with a UTR');
+ok('a paid ride becomes one payout, recorded by a reviewer with a UTR');
 
-// --- Cancelled after paying, and cancelled while paying
+// --- Paid, and a reviewer decides to send the money back to the passenger
+await travel(BALA, b);
 const pb = await pay(BALA, b, 'B');
 await pb.capture();
-await call(DRIVER, `public.cancel_ride_booking('${b}', 'Vehicle problem')`);
+await fails(call(BALA, `public.resolve_ride_payment('${(await state(b)).id}', 'refund_due', 'I want it back')`), /FORBIDDEN_ROLE/);
+await call(ADMIN, `public.resolve_ride_payment('${(await state(b)).id}', 'refund_due', 'The vehicle broke down')`);
 assert.equal((await state(b)).state, 'refund_due');
 const back = (await as(ADMIN, 'SELECT public.get_ride_admin_payments() AS r')).map((x) => x.r).find((r) => r.state === 'refund_due');
 assert.equal(back.payable_paise, pb.amount_paise, 'the fee is refunded too');
@@ -156,27 +172,52 @@ assert.equal((await state(b)).state, 'refunded');
 const ride2 = await draft(40);
 await share(ride2, 20000);
 await publish(ride2);
+const never = (await book(ANITA, ride2)).booking_id;
+await call(ANITA, `public.cancel_ride_booking('${never}', 'Plans changed')`);
+await fails(service(`public.reserve_ride_payment('${ANITA}', '${never}')`), /INVALID_STATUS/);
+assert.equal(await state(never), undefined, 'a cancelled booking never has a payment');
+// The booking is corrected while the passenger is paying: the money goes back.
 const late = (await book(ANITA, ride2)).booking_id;
+await root(`UPDATE public.rides SET departure_at = now() + interval '30 minutes' WHERE id = $1`, [ride2]);
+await travel(ANITA, late);
 const pl = await pay(ANITA, late, 'L');
-await call(ANITA, `public.cancel_ride_booking('${late}', 'Plans changed')`);
+await call(ANITA, `public.open_ride_dispute('${late}', 'The driver never came to the pickup')`);
+const [{ id: report }] = await root('SELECT id FROM public.ride_safety_reports WHERE booking_id = $1', [late]);
+await call(ADMIN, `public.resolve_ride_dispute('${report}', 'CANCELLED_BY_DRIVER', 'The ride did not take place')`);
 await fails(service(`public.reserve_ride_payment('${ANITA}', '${late}')`), /INVALID_STATUS/);
 await pl.capture();
 assert.equal((await state(late)).state, 'refund_due');
-ok('a cancelled booking always ends in a refund, even when the payment arrives late');
+ok('a reviewer can refund, a cancelled booking costs nothing, and money that arrives late goes back');
 
 // --- No-show is decided by a reviewer
-const ns = (await book(BALA, ride2)).booking_id;
-await (await pay(BALA, ns, 'N')).capture();
-await root(`UPDATE public.rides SET departure_at = now() - interval '1 hour' WHERE id = $1`, [ride2]);
-await call(DRIVER, `public.advance_ride_booking('${ns}', 'DRIVER_ARRIVED')`);
-await root(`UPDATE public.ride_bookings SET arrived_at = now() - interval '1 hour' WHERE id = $1`, [ns]);
-await call(DRIVER, `public.advance_ride_booking('${ns}', 'NO_SHOW')`);
+// Not charged for a no-show. If a completed ride is corrected to a no-show while the money is on its way, a reviewer decides.
+const rideM = await draft(60);
+await share(rideM, 20000);
+await publish(rideM);
+const missed = (await book(BALA, rideM)).booking_id;
+await root(`UPDATE public.rides SET departure_at = now() - interval '1 hour' WHERE id = $1`, [rideM]);
+await call(DRIVER, `public.advance_ride_booking('${missed}', 'DRIVER_ARRIVED')`);
+await root(`UPDATE public.ride_bookings SET arrived_at = now() - interval '1 hour' WHERE id = $1`, [missed]);
+await call(DRIVER, `public.advance_ride_booking('${missed}', 'NO_SHOW')`);
+await fails(service(`public.reserve_ride_payment('${BALA}', '${missed}')`), /INVALID_STATUS/);
+assert.equal((await reminders(missed)).length, 0);
+const ride3 = await draft(80);
+await share(ride3, 20000);
+await publish(ride3);
+const ns = (await book(BALA, ride3)).booking_id;
+await root(`UPDATE public.rides SET departure_at = now() + interval '30 minutes' WHERE id = $1`, [ride3]);
+await travel(BALA, ns);
+const pn = await pay(BALA, ns, 'N');
+await call(DRIVER, `public.open_ride_dispute('${ns}', 'The passenger did not come to the pickup')`);
+const [{ id: noShow }] = await root('SELECT id FROM public.ride_safety_reports WHERE booking_id = $1', [ns]);
+await call(ADMIN, `public.resolve_ride_dispute('${noShow}', 'NO_SHOW', 'The passenger was not in the car')`);
+await pn.capture();
 const hold = await state(ns);
 assert.equal(hold.state, 'on_hold');
 await fails(call(ADMIN, `public.resolve_ride_payment('${hold.id}', 'refunded', 'Driver was late')`), /INVALID_STATUS/);
 await call(ADMIN, `public.resolve_ride_payment('${hold.id}', 'refund_due', 'Driver was late')`);
 assert.equal((await state(ns)).state, 'refund_due');
-ok('a no-show waits for a reviewer');
+ok('a no-show is not charged, and doubtful money waits for a reviewer');
 
 // --- Repeats keep the share; switching off stops new payments but strands nobody
 const src = await draft(100);
@@ -198,7 +239,7 @@ ok('repeats keep the share; switching off blocks new payments; free rides work a
 
 await fails(call(DRIVER, `public.set_ride_contribution_rates(900, 300, 'Petrol price changed')`), /FORBIDDEN_ROLE/);
 await call(ADMIN, `public.set_ride_contribution_rates(900, 300, 'Petrol price changed')`);
-assert.ok((await root(`SELECT count(*)::int c FROM public.ride_admin_audit WHERE action IN ('RECORD_PAYOUT', 'RESOLVE_PAYMENT', 'SET_RATES')`))[0].c === 3);
+assert.ok((await root(`SELECT count(*)::int c FROM public.ride_admin_audit WHERE action IN ('RECORD_PAYOUT', 'RESOLVE_PAYMENT', 'SET_RATES')`))[0].c === 4); // one payout, two refund decisions, one new rate
 ok('money decisions are written to the audit log');
 
 await flag('payments_enabled', true);
@@ -212,7 +253,7 @@ ok('lowering the limit later does not lock the driver out of a published ride');
 
 // --- Platform fee: only reviewers change it, published rides keep theirs, two-wheelers have their own rate
 await fails(call(DRIVER, `public.set_ride_platform_fee(10, 5, 100, 'Trying it out')`), /FORBIDDEN_ROLE/);
-await fails(call(ADMIN, `public.set_ride_platform_fee(31, 5, 100, 'Too much for this')`), /0 to 30 percent/);
+await fails(call(ADMIN, `public.set_ride_platform_fee(101, 5, 100, 'Too much for this')`), /0 to 100 percent/);
 await fails(call(ADMIN, `public.set_ride_platform_fee(10, 5, 100, 'short')`), /VALIDATION_ERROR/);
 await call(ADMIN, `public.set_ride_platform_fee(10, 5.5, 100, 'Checked with the owner')`);
 const kept = (await call(ANITA, `public.get_ride_contributions(ARRAY['${old}']::uuid[])`))[old];
@@ -221,7 +262,7 @@ await call(ADMIN, `public.set_ride_contribution_rates(800, 250, 'Back to the sta
 const next = await draft(350);
 await share(next, 10000);
 await publish(next);
-assert.deepEqual((await call(ANITA, `public.get_ride_contributions(ARRAY['${next}']::uuid[])`))[next], { share_paise: 10000, fee_paise: 1000, transaction_paise: 100 });
+assert.deepEqual((await call(ANITA, `public.get_ride_contributions(ARRAY['${next}']::uuid[])`))[next], { share_paise: 10000, fee_paise: 1000, transaction_paise: 100, timing: 'after' });
 await root(`UPDATE public.ride_vehicles SET vehicle_type = 'scooter', registered_seating_capacity = 2 WHERE id = (SELECT vehicle_id FROM public.rides WHERE id = $1)`, [next]);
 await root(`UPDATE public.rides SET status = 'DRAFT' WHERE id = $1`, [next]);
 await root(`UPDATE public.rides SET contribution_paise = 1000, seats_offered = 1, status = 'PUBLISHED' WHERE id = $1`, [next]);
@@ -240,6 +281,91 @@ assert.deepEqual(await root(`SELECT state, is_enabled, motorcycle_enabled, scoot
   ['goa', 'kerala'].map((state) => ({ state, is_enabled: true, motorcycle_enabled: true, scooter_enabled: false, car_enabled: true })));
 assert.equal((await root(`SELECT count(*)::int c FROM public.ride_admin_audit WHERE action = 'SET_REGION' AND target IN ('kerala', 'goa')`))[0].c, 2);
 ok('many states change together or not at all, each with its own audit entry');
+
+// --- Payment before the ride: chosen by a Super Admin, fixed for a booking when it is made
+const timing = (who, value, note = 'Decided by the owner') => call(who, 'public.set_ride_payment_timing($1, $2)', [value, note]);
+const priced = async (hours) => { const r = await draft(hours); await share(r, 10000); await publish(r); return r; };
+await root(`UPDATE public.ride_vehicles SET vehicle_type = 'sedan', registered_seating_capacity = 5 WHERE id = $1`, [car]);
+const laterRide = await priced(400);
+const payLater = (await book(ANITA, laterRide)).booking_id;
+await fails(timing(DRIVER, 'before'), /FORBIDDEN_ROLE/);
+await fails(timing(ADMIN, 'whenever'), /VALIDATION_ERROR/);
+await fails(timing(ADMIN, 'before', 'short'), /VALIDATION_ERROR/);
+await timing(ADMIN, 'before');
+const nowRide = await priced(430);
+const payFirst = (await book(BALA, nowRide)).booking_id;
+assert.deepEqual([(await seen(ANITA, payLater)).timing, (await seen(BALA, payFirst)).timing], ['after', 'before']);
+await root(`UPDATE public.rides SET departure_at = now() + interval '30 minutes' WHERE id = $1`, [nowRide]);
+await fails(call(BALA, `public.issue_ride_start_code('${payFirst}')`), /PAYMENT_REQUIRED/);
+const first = await pay(BALA, payFirst, 'FIRST');
+await first.capture();
+assert.equal((await state(payFirst)).state, 'paid');
+assert.match((await call(BALA, `public.issue_ride_start_code('${payFirst}')`)).code, /^\d{6}$/);
+await call(DRIVER, `public.cancel_ride_booking('${payFirst}', 'Vehicle problem')`);
+assert.equal((await state(payFirst)).state, 'refund_due');
+await fails(service(`public.reserve_ride_payment('${ANITA}', '${payLater}')`), /after the ride is completed/);
+ok('paying before the ride works too: no start code without payment, and a cancellation is refunded in full');
+
+// --- Payments off: nothing new, but refunds, payouts and money on its way are still recorded
+await timing(ADMIN, 'after');
+const lastRide = await priced(460);
+const last = (await book(BALA, lastRide)).booking_id;
+await root(`UPDATE public.rides SET departure_at = now() + interval '30 minutes' WHERE id = $1`, [lastRide]);
+await travel(BALA, last);
+const onItsWay = await pay(BALA, last, 'WAY');
+await flag('payments_enabled', false);
+await fails(service(`public.reserve_ride_payment('${BALA}', '${last}')`), /FEATURE_DISABLED/);
+await onItsWay.capture();
+const owedToDriver = await state(last);
+assert.equal(owedToDriver.state, 'payout_due');
+await call(ADMIN, `public.mark_ride_payout_done('${owedToDriver.id}', 'UTR55667788', 10000, 'dev.kumar@okbank')`);
+assert.ok((await root(`SELECT body FROM public.ride_notifications WHERE user_id = $1 AND event_type = 'PAYOUT_SENT'`, [DRIVER])).some((m) => m.body.includes('UTR55667788')), 'the driver is told');
+await service(`public.record_ride_refund('pay_FIRST', ${first.amount_paise})`);
+assert.equal((await state(payFirst)).state, 'refunded');
+ok('with payments off, money on its way, payouts with UTR and refunds are still recorded');
+
+// --- Switches for kinds of vehicles, publishing and requests
+await flag('payments_enabled', true);
+const carRide = await draft(500);
+await flag('car_pooling_enabled', false);
+await fails(publish(carRide), /VEHICLE_TYPE_CLOSED/);
+await fails(book(BALA, laterRide), /VEHICLE_TYPE_CLOSED/);
+const [{ departure_at: leaves }] = await root('SELECT departure_at FROM public.rides WHERE id = $1', [laterRide]);
+const near = async () => (await as(BALA, 'SELECT public.get_matching_rides($1, $2, $3, $4, $5, 1) AS r', [...VJA, ...HYD, leaves])).map((x) => x.r.ride_id);
+assert.deepEqual(await near(), []);
+assert.equal((await root('SELECT status FROM public.ride_bookings WHERE id = $1', [payLater]))[0].status, 'CONFIRMED', 'booked rides go on');
+await flag('car_pooling_enabled', true);
+assert.deepEqual(await near(), [laterRide]);
+await flag('ride_publishing_enabled', false);
+await fails(publish(carRide), /PUBLISHING_PAUSED/);
+await flag('ride_publishing_enabled', true);
+await flag('public_rides_enabled', false);
+await fails(publish(carRide), /FORBIDDEN|FEATURE_DISABLED/); // a draft from before is no way around the switch
+await flag('public_rides_enabled', true);
+await publish(carRide);
+for (const f of ['bike_pooling_enabled', 'scooty_pooling_enabled']) { await flag(f, false); await flag(f, true); }
+const wish = () => call(BALA, `public.create_passenger_ride_request('House', 'Street', $1, $2, 'Office', 'Road', $3, $4, now() + interval '500 hours', 1)`, [...VJA, ...HYD]);
+const { request_id: asked } = await wish();
+await flag('passenger_requests_enabled', false);
+await fails(wish(), /REQUESTS_PAUSED/);
+await fails(call(DRIVER, 'public.invite_ride_request($1, $2)', [carRide, asked]), /REQUESTS_PAUSED/);
+await flag('passenger_requests_enabled', true);
+await call(DRIVER, 'public.invite_ride_request($1, $2)', [carRide, asked]);
+await flag('maintenance_mode', true);
+await fails(wish(), /FEATURE_DISABLED/);
+await flag('maintenance_mode', false);
+ok('cars, publishing, requests and maintenance are switched in the database, and booked rides go on');
+
+// --- Only a Super Admin changes settings; every change keeps the old value
+await root('UPDATE public.ride_reviewers SET is_super_admin = false WHERE user_id = $1', [ADMIN]);
+for (const change of [flag('chat_enabled', true), timing(ADMIN, 'before'), call(ADMIN, `public.set_ride_fraud_maximum(50000, 'Decided by the owner')`), call(ADMIN, `public.set_ride_platform_fee(20, 8, 200, 'Decided by the owner')`),
+  call(ADMIN, `public.set_ride_contribution_rates(800, 250, 'Decided by the owner')`), call(ADMIN, regions(`ARRAY['Kerala']`)), call(ADMIN, `public.set_ride_compliance_item('payment_provider', false, NULL, 'Not a Super Admin any more')`)]) await fails(change, /Only a Super Admin/);
+assert.equal((await call(ADMIN, 'public.get_ride_admin_overview()')).is_super_admin, false);
+assert.ok(Array.isArray((await as(ADMIN, 'SELECT public.get_ride_admin_payments() AS r'))), 'a reviewer still works on payments');
+await root('UPDATE public.ride_reviewers SET is_super_admin = true WHERE user_id = $1', [ADMIN]);
+const [change] = await root(`SELECT details FROM public.ride_admin_audit WHERE action = 'SET_PAYMENT_TIMING' ORDER BY created_at LIMIT 1`);
+assert.deepEqual([change.details.from, change.details.to, change.details.note], ['after', 'before', 'Decided by the owner']);
+ok('only a Super Admin changes settings, and the audit log keeps the old and the new value');
 
 await db.close();
 console.log('ALL RIDEMATE PAYMENT TESTS PASSED');

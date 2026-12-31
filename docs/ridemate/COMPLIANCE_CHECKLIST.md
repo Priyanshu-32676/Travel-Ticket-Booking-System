@@ -2,7 +2,7 @@
 
 Written on 31 December 2026. **This is research, not legal advice.** A qualified Indian lawyer, a tax adviser and an insurance adviser have to confirm it.
 
-The same list works inside the website: **RideMate Admin > Legal requirements**. The database refuses to switch on rides, seat requests, payments or fraud assistance until every item it needs is on record, and switches them off again when an item is taken back. The website cannot tell whether a document is right. It only keeps who recorded what, and when.
+The same list works inside the website: **RideMate Admin > Legal requirements**. Each entry shows its reason, the evidence and the steps. Two entries lock a switch. The others are duties and advice for the owner. The website cannot tell whether a document is right. It only keeps who recorded what, and when.
 
 ## What each switch needs
 
@@ -10,9 +10,11 @@ This applies whenever somebody switches it on. A switch that was already on when
 
 | Switch | Needs on record |
 | --- | --- |
-| Offering and finding rides, seat requests | State licence or written legal opinion, insurance position, permission for two-wheelers (while they are open in a State), approved policies, grievance officer, business registration |
-| Payments and payouts | The above except the insurance and two-wheeler items, plus the payment provider's written approval and the tax position |
-| Fraud assistance | Approved policies, budget, procedure |
+| Offering and finding rides, seat requests | State licence or written legal opinion (Motor Vehicles Act, section 93) |
+| Payments | The same, and the written approval of Razorpay: its terms do not allow collecting money for other people without it |
+| Everything else, fraud assistance too | Nothing. A Super Admin decides. |
+
+On 31 December 2026 the owner asked to remove the other locks (insurance position, two-wheelers, policies, grievance officer, business registration, tax, budget, procedure). They are still duties or advice, and they stay on the list.
 
 Ticket payments for trains, buses and flights are separate and not affected.
 

@@ -149,7 +149,8 @@ export default function RideMateLayout({ landing = false, children }) {
         <OfflineBar />
         {(flags ? flags.public_rides_enabled === false : !localStorage.getItem(OPEN_KEY)) && ridesOffered ? (
           <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-950">
-            <p className={flags ? '' : 'invisible'}>Registration is open. <span className="font-semibold">Rides are not open yet</span>: they start after our safety and legal checks.</p>
+            {flags?.maintenance_mode ? <p><span className="font-semibold">RideMate is paused for maintenance.</span> Please come back a little later.</p>
+              : <p className={flags ? '' : 'invisible'}>Registration is open. <span className="font-semibold">Rides are not open yet</span>: they start after our safety and legal checks.</p>}
           </div>
         ) : null}
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{landing ? page : <div className="rm-page">{page}</div>}</main>

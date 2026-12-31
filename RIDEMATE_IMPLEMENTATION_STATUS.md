@@ -1,6 +1,6 @@
 # RideMate implementation status
 
-Last updated: 31 December 2026 (IST). Branch: `main`. Describes Phase 4.
+Last updated: 31 December 2026 (IST). Branch: `main`. Describes Phase 4 and the central settings.
 
 ## What is switched on
 
@@ -17,9 +17,9 @@ State of the live database on 31 December 2026, 17:15 IST:
 | Communities (colleges and workplaces) | Off |
 | Nightly deleting of old records | Off. It only counts. |
 
-**None of the 10 legal requirements is on record.** The brief says that public rides stay closed until then, so the owner has to decide whether these switches go off. From now on the database refuses to switch on rides, bookings, payments or fraud assistance while something is missing. It does not switch off what was already on. See `docs/ridemate/COMPLIANCE_CHECKLIST.md`.
+**None of the 10 legal requirements is on record.** Two of them lock a switch: the State licence or a written legal opinion (rides, bookings, payments), and Razorpay's written approval (payments). A switch that was already on stays on, but cannot be switched on again without them. The other eight are duties and advice, at the owner's request. See `docs/ridemate/COMPLIANCE_CHECKLIST.md`.
 
-Reviewers change all of this in **RideMate Admin > Settings** and **State configuration**. To stop rides at once, turn off "Offering and finding rides".
+A Super Admin changes all of this in **RideMate Admin > Settings** and **State configuration**, without a developer. Every change needs a reason and goes to the audit log with the old and the new value. To stop rides at once, turn off "RideMate rides" or turn on maintenance mode.
 
 A driver can publish only with an active membership, an approved vehicle, and an approved licence, RC and insurance. So the first rides appear only after reviewers have approved drivers.
 
@@ -36,7 +36,8 @@ A driver can publish only with an active membership, an approved vehicle, and an
 - Clean-up job with a dry run, run history and job status for reviewers.
 - Platform fee and all-India state list.
 - Policy centre with 32 draft policies, a separate confirmation for every step, and a record of who confirmed which version.
-- Complaints with evidence, dates and an answer; nine account actions with an appeal; insurance status; legal requirements that lock the switches.
+- Complaints with evidence, dates and an answer; nine account actions with an appeal; insurance status; legal requirements.
+- Central settings: cars, bikes, scooties, publishing, requests, bookings, chat, live location, maintenance, payments, time of payment, platform fee, cost limit, fraud assistance and its highest amount. Enforced in the database.
 - Fraud assistance up to ₹1,000: built and switched off.
 
 **Implemented, not yet proven in real use**
@@ -138,7 +139,7 @@ Layout shift is 0 on both. Nobody has measured the website with thousands of vis
 
 | Part | Where |
 | --- | --- |
-| Policies | `/ridemate/policies`. Texts in `src/content/ridemate/*.md`, version `2026-12-31-draft`. How to change them: `docs/ridemate/LEGAL_DRAFTS.md` |
+| Policies | `/ridemate/policies`. Texts in `src/content/ridemate/*.md`, version `2026-12-31-draft-2`. How to change them: `docs/ridemate/LEGAL_DRAFTS.md` |
 | Confirmations | Joining, driver rules, vehicle, publishing, repeating, booking, accepting an offer, paying, complaining. The record is valid for one hour and one step, and cannot be changed later. |
 | Complaints, decisions, appeals | Safety Centre for members. RideMate Admin > Safety reports, Asked to look again, and the member sheet. |
 | Fraud assistance, legal requirements | RideMate Admin |
@@ -146,6 +147,12 @@ Layout shift is 0 on both. Nobody has measured the website with thousands of vis
 | Function | `ridemate_evidence`, deployed. Files are private, and every time a reviewer opens one it is recorded. |
 
 After the migration every ride function in production was equal to the tested private database. Two ticket payment functions differ only in their line endings.
+
+## Central settings
+
+`20270115090000_ridemate_admin_control.sql` adds the switches, the Super Admin mark and the time of payment. It switches nothing on or off and deletes nothing.
+
+What no switch changes, with reasons shown in Settings: fraud assistance of at most ₹1,000 (published policy), no profit for drivers (permit under the Motor Vehicles Act), 14 rides in 7 days (published policy, Maharashtra's rules), cars only in Maharashtra, and checked driver papers.
 
 ## Address search
 
@@ -166,10 +173,10 @@ To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_
 
 | Kind | Check | Result |
 | --- | --- | --- |
-| Stand-in backend | Unit tests (`npm test`) | 190 of 190 |
+| Stand-in backend | Unit tests (`npm test`) | 203 of 203 |
 | Stand-in backend, real browser | Browser tests (`npm run test:e2e`) | 39 of 39: every screen at 320 to 1440 px, accessibility, journeys |
 | Stand-in services | Edge Functions (Deno) | 51 of 51 |
-| Real SQL, in memory | Database tests (`npm run test:db`) | All suites passed, with 13 new groups of checks for policies, complaints and legal requirements |
+| Real SQL, in memory | Database tests (`npm run test:db`) | All suites passed, with checks for every new switch, the Super Admin rule and both times of payment |
 | Real PostgreSQL | Parallel booking (`npm run test:db:ridemate:parallel`) | 7 of 7 |
 | Private backend with real sign-in, database and storage | `supabase/tests/private/`: upload of fictional documents (20 steps), registration and review in the browser (8 steps), a full ride with complaint, assistance, appeal and withdrawal of the legal basis | Passed. Address service and GPS are simulated, and there is no Realtime. |
 | Production | 10 pages at 7 widths after Phase 4; the evidence function refuses visitors; visitors can call only two ride functions | Passed |

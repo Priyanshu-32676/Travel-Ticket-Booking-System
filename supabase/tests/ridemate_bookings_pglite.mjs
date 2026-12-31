@@ -28,7 +28,7 @@ await root(`INSERT INTO public.user_roles (user_id, role) VALUES ($1, 'admin') O
 
 // --- Admin controls
 await fails(ADMIN, `public.set_ride_feature_flag('membership_enabled', true, 'Approved for pilot testing')`, /FORBIDDEN_ROLE/);
-await root('INSERT INTO public.ride_reviewers (user_id) VALUES ($1)', [ADMIN]);
+await root('INSERT INTO public.ride_reviewers (user_id, is_super_admin) VALUES ($1, true)', [ADMIN]);
 await fails(DRIVER, `public.set_ride_feature_flag('membership_enabled', true, 'Approved for pilot testing')`, /FORBIDDEN_ROLE/);
 await fails(ADMIN, `public.set_ride_feature_flag('membership_enabled', true, 'ok')`, /VALIDATION_ERROR/);
 const flags = await root('SELECT * FROM public.ride_feature_flags');

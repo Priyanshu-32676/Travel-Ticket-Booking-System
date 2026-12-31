@@ -5,7 +5,7 @@
 - The website calls database functions (RPCs). Browsers cannot read or write the booking tables directly.
 - Direct reads are limited to chat messages, the live position, a member's own notifications and own emergency contacts, all behind row level security.
 - Realtime carries new messages, position changes and notifications. The page then loads the booking again.
-- Admin functions check the `ride_reviewers` list on every call. The `admin` role alone is not enough.
+- Admin functions check the `ride_reviewers` list on every call. The `admin` role alone is not enough. Settings, States and Legal requirements need `is_super_admin = true` in the same list; other reviewers can read them.
 
 ### Seats on part of a route
 
@@ -24,7 +24,7 @@ On production, steps 3, 4, 5, 7 and 8 are done (30 December 2026). Step 6 is sti
 1. Back up the database.
 2. Apply the migration to staging. Run through one full ride with two test accounts.
 3. Apply it to production, then deploy the website. All ride switches are still off at this point.
-4. Add reviewers to `ride_reviewers`.
+4. Add reviewers to `ride_reviewers`. Set `is_super_admin` for the owner only.
 5. Schedule `select public.expire_outdated_rides();` every 15 minutes with the service role (for example with Supabase Cron).
 6. After legal sign-off, open one state in **RideMate Admin → Settings** and record the basis.
 7. Switch on rides, then bookings, chat and live location, one at a time.

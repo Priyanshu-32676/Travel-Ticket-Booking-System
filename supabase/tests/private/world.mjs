@@ -29,7 +29,7 @@ export async function person(name, role = 'customer') {
   const id = data.user.id;
   sql(`UPDATE public.profiles SET full_name = '${name}', phone = '90000${String(Math.floor(Math.random() * 1e5)).padStart(5, '0')}' WHERE id = '${id}'`);
   if (role !== 'customer') sql(`INSERT INTO public.user_roles (user_id, role) VALUES ('${id}', 'admin') ON CONFLICT (user_id) DO UPDATE SET role = 'admin'`);
-  if (role === 'reviewer') sql(`INSERT INTO public.ride_reviewers (user_id) VALUES ('${id}')`);
+  if (role === 'reviewer') sql(`INSERT INTO public.ride_reviewers (user_id, is_super_admin) VALUES ('${id}', true)`);
   const client = createClient(GATEWAY, ANON_KEY, { auth: { persistSession: false } });
   const signedIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
   if (signedIn.error) throw signedIn.error;

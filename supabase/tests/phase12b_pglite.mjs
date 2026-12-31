@@ -42,7 +42,7 @@ await db.exec(`
     ('${unverifiedId}', 'Unverified', '9999999992'),
     ('${adminId}', 'Admin One', '9999999993') ON CONFLICT (id) DO UPDATE SET phone = EXCLUDED.phone;
   UPDATE public.user_roles SET role = 'admin' WHERE user_id = '${adminId}';
-  INSERT INTO public.ride_reviewers (user_id, is_active) VALUES ('${adminId}', true);
+  INSERT INTO public.ride_reviewers (user_id, is_active, is_super_admin) VALUES ('${adminId}', true, true);
 `);
 
 // 1. Feature flag disabled by default
