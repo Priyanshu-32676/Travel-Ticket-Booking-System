@@ -1,18 +1,20 @@
 import { parseGeoRequest } from './geo.ts';
-import { compactOlaAnswer, decodeOlaPolyline, olaUrl } from './olaMaps.ts';
+import { compactOlaAnswer, decodeOlaPolyline, joinRoutes, olaRequests, olaUrl } from './olaMaps.ts';
 
 const equal = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} is not ${JSON.stringify(b)}`);
 };
 
-Deno.test('uses fixed Ola endpoints and passes waypoints in order', () => {
+Deno.test('uses fixed Ola endpoints and asks for the parts of a route in order', () => {
   const search = olaUrl(parseGeoRequest({ op: 'autocomplete', text: 'Vijayawada' }), 'test');
   equal([search.origin, search.pathname, search.searchParams.get('input')], ['https://api.olamaps.io', '/places/v1/autocomplete', 'vijayawada']);
   const reverse = olaUrl(parseGeoRequest({ op: 'reverse', point: [16.5, 80.6] }), 'test');
   equal([reverse.pathname, reverse.searchParams.get('latlng')], ['/places/v1/reverse-geocode', '16.5,80.6']);
-  const route = olaUrl(parseGeoRequest({ op: 'route', waypoints: [[16.5, 80.6], [17, 79], [17.3, 78.4]] }), 'test');
-  equal([route.pathname, route.searchParams.get('origin'), route.searchParams.get('waypoints'), route.searchParams.get('destination')],
-    ['/routing/v1/directions', '16.5,80.6', '17,79', '17.3,78.4']);
+  const ride = parseGeoRequest({ op: 'route', waypoints: [[16.5, 80.6], [17, 79], [17.3, 78.4]] });
+  const parts = olaRequests(ride).map((r) => olaUrl(r, 'test'));
+  equal(parts.map((u) => [u.pathname, u.searchParams.get('origin'), u.searchParams.get('destination'), u.searchParams.get('alternatives')]),
+    [['/routing/v1/directions', '16.5,80.6', '17,79', 'true'], ['/routing/v1/directions', '17,79', '17.3,78.4', 'true']]);
+  equal(ride.credits, parts.length);
 });
 
 Deno.test('normalizes predictions and reverse addresses and rejects invalid places', () => {
@@ -48,4 +50,16 @@ Deno.test('decodes route geometry and rejects malformed responses', () => {
   equal(result?.route?.distanceMeters, 300);
   equal(result?.route?.durationSeconds, 30);
   equal(compactOlaAnswer('route', { status: 'SUCCESS', routes: [] }), null);
+});
+
+Deno.test('takes the shortest way that is not much slower, and adds the parts of a ride with stops', () => {
+  const way = (distance: number, duration: number) => ({ legs: [{ distance, duration }], overview_polyline: '_p~iF~ps|U_ulLnnqC' });
+  const pick = (...routes: unknown[]) => compactOlaAnswer('route', { status: 'SUCCESS', routes })?.route?.distanceMeters;
+  equal(pick(way(306800, 19440), way(273100, 17580)), 273100);
+  equal(pick(way(306800, 17580), way(273100, 19200)), 273100);
+  equal(pick(way(306800, 17580), way(250000, 25000)), 306800); // short, but far too slow
+  equal(pick({ legs: [] }, way(5000, 600)), 5000);
+  const a = compactOlaAnswer('route', { status: 'SUCCESS', routes: [way(100, 10)] })!, b = compactOlaAnswer('route', { status: 'SUCCESS', routes: [way(200, 20)] })!;
+  const all = joinRoutes([a, b] as Parameters<typeof joinRoutes>[0]).route;
+  equal([all.distanceMeters, all.durationSeconds, all.coordinates.length > 1], [300, 30, true]);
 });

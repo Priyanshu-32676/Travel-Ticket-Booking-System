@@ -47,7 +47,7 @@ export function parseGeoRequest(body: unknown): GeoRequest {
       const km = kmBetween(w[i - 1], w[i]);
       if (km < 0.01) throw new Error('INVALID_INPUT');
     }
-    return { op: 'route', request: { w }, credits: 1 };
+    return { op: 'route', request: { w }, credits: w.length - 1 }; // one call for each part
   }
   throw new Error('INVALID_INPUT');
 }

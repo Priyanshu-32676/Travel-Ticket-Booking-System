@@ -59,6 +59,19 @@ Deno.test({ name: 'asks Ola Maps only when the limits allow it', sanitizeOps: fa
   equal([r.status, r.body.error, asked('api.olamaps').length], [503, 'SERVICE_UNAVAILABLE', 0]);
 } });
 
+Deno.test({ name: 'asks for each part of a ride with stops, and counts every call', sanitizeOps: false, sanitizeResources: false, fn: async () => {
+  turn = { state: 'fetch' };
+  const way = { status: 'SUCCESS', routes: [{ legs: [{ distance: 1000, duration: 60 }], overview_polyline: '_p~iF~ps|U_ulLnnqC' }] };
+  provider = () => Response.json(way);
+  const ride = { op: 'route', waypoints: [[16.5, 80.6], [17, 79], [17.3, 78.4]] };
+  let r = await ask(ride);
+  equal([r.status, r.body.route.distanceMeters, asked('api.olamaps').length, JSON.parse(asked('geo_begin')[0].body).p_credits], [200, 2000, 2, 2]);
+  let n = 0;
+  provider = () => (n++ ? new Response('no', { status: 400 }) : Response.json(way));
+  r = await ask(ride);
+  equal([r.status, r.body.error], [404, 'NO_ROUTE']); // never half a route
+} });
+
 Deno.test({ name: 'counts by member, and by the address the gateway added', sanitizeOps: false, sanitizeResources: false, fn: async () => {
   turn = { state: 'hit', payload: {} };
   const visitor = async (xff: string, extra = {}) => { await ask(search, { Origin: SITE, 'x-forwarded-for': xff, ...extra }); return JSON.parse(asked('geo_begin')[0].body); };

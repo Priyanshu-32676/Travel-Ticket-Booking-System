@@ -1,5 +1,11 @@
 import { type GeoRequest, type Point, simplifyLine } from './geo.ts';
 
+// A ride with stops is asked for one part at a time. With stops in one request the answer was 343 km where the parts are 141 and 133.
+export function olaRequests(req: GeoRequest): GeoRequest[] {
+  if (req.op !== 'route') return [req];
+  return req.request.w.slice(1).map((p, i) => ({ op: 'route', request: { w: [req.request.w[i], p] }, credits: 1 }));
+}
+
 // Fixed hosts and paths keep the Edge Function from becoming an open proxy.
 export function olaUrl(req: GeoRequest, key: string) {
   const url = new URL('https://api.olamaps.io');
@@ -10,12 +16,12 @@ export function olaUrl(req: GeoRequest, key: string) {
     url.pathname = '/places/v1/reverse-geocode';
     url.searchParams.set('latlng', req.request.p.join(','));
   } else {
-    // Not "directions/basic": it gave Vijayawada to Hyderabad as 307 km and 14 hours. The fare follows this distance.
+    // Not "directions/basic": it gave Vijayawada to Hyderabad as 14 hours.
     url.pathname = '/routing/v1/directions';
     const w = req.request.w;
     url.searchParams.set('origin', w[0].join(','));
     url.searchParams.set('destination', w[w.length - 1].join(','));
-    if (w.length > 2) url.searchParams.set('waypoints', w.slice(1, -1).map(p => p.join(',')).join('|'));
+    url.searchParams.set('alternatives', 'true');
   }
   url.searchParams.set('api_key', key);
   return url;
@@ -84,21 +90,45 @@ function place(p: any, prediction: boolean) {
     countryCode: 'in', placeId: text(p.place_id), source: 'ola' };
 }
 
+type Route = { distanceMeters: number; durationSeconds: number; coordinates: Point[] };
+
+function fewer(full: Point[]) {
+  let tolerance = 0.00005, line = simplifyLine(full, tolerance);
+  while (line.length > 4000) line = simplifyLine(line, tolerance *= 2);
+  return line;
+}
+
+// deno-lint-ignore no-explicit-any
+function readRoute(route: any): Route | null {
+  if (!Array.isArray(route?.legs) || !route.legs.length) return null;
+  const distanceMeters = Math.round(route.legs.reduce((n: number, l: {distance: number}) => n + Number(l.distance), 0));
+  const durationSeconds = Math.round(route.legs.reduce((n: number, l: {duration: number}) => n + Number(l.duration), 0));
+  const coordinates = decodeOlaPolyline(route.overview_polyline);
+  return distanceMeters > 0 && durationSeconds > 0 && coordinates.length > 1 ? { distanceMeters, durationSeconds, coordinates } : null;
+}
+
+export function joinRoutes(parts: { route: Route }[]) {
+  return { route: {
+    distanceMeters: parts.reduce((n, p) => n + p.route.distanceMeters, 0),
+    durationSeconds: parts.reduce((n, p) => n + p.route.durationSeconds, 0),
+    coordinates: fewer(parts.flatMap((p, i) => i ? p.route.coordinates.slice(1) : p.route.coordinates)),
+  } };
+}
+
 // deno-lint-ignore no-explicit-any
 export function compactOlaAnswer(op: GeoRequest['op'], data: any) {
   const status = String(data?.status || '').toLowerCase();
   if (status === 'zero_results' && op !== 'route') return { results: [] };
   if (status && status !== 'ok' && status !== 'success') return null;
   if (op === 'route') {
-    const route = data?.routes?.[0];
-    if (!Array.isArray(route?.legs) || !route.legs.length) return null;
-    const distanceMeters = Math.round(route.legs.reduce((n: number, l: {distance: number}) => n + Number(l.distance), 0));
-    const durationSeconds = Math.round(route.legs.reduce((n: number, l: {duration: number}) => n + Number(l.duration), 0));
-    const full = decodeOlaPolyline(route.overview_polyline);
-    if (!(distanceMeters > 0) || !(durationSeconds > 0) || full.length < 2) return null;
-    let tolerance = 0.00005, coordinates = simplifyLine(full, tolerance);
-    while (coordinates.length > 4000) coordinates = simplifyLine(coordinates, tolerance *= 2);
-    return { route: { distanceMeters, durationSeconds, coordinates } };
+    if (!Array.isArray(data?.routes)) return null;
+    // The shortest way that takes at most a tenth longer than the fastest one. The fare follows the distance.
+    // deno-lint-ignore no-explicit-any
+    const routes = data.routes.slice(0, 5).map((r: any) => readRoute(r)).filter((r: Route | null): r is Route => !!r);
+    if (!routes.length) return null;
+    const fastest = Math.min(...routes.map((r: Route) => r.durationSeconds));
+    const best = routes.filter((r: Route) => r.durationSeconds <= fastest * 1.1).sort((x: Route, y: Route) => x.distanceMeters - y.distanceMeters)[0];
+    return { route: { ...best, coordinates: fewer(best.coordinates) } };
   }
   const items = op === 'autocomplete' ? data?.predictions : data?.results;
   if (!Array.isArray(items)) return null;

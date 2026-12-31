@@ -89,7 +89,7 @@ const today = usage.days[0];
 assert.ok(usage.limit === 2700 && Number(today.credits) > 0 && Number(today.cache_hits) >= 1 && Number(today.limited) > 0 && Number(today.quota_refused) > 0 && Number(today.errors) >= 2);
 await root(`INSERT INTO private.geo_usage (day, op, provider_calls, credits) VALUES (date_trunc('month', now() AT TIME ZONE 'UTC')::date - 3, 'route', 7, 7)`);
 const months = (await role('authenticated', 'SELECT public.get_geo_usage() r', [], ADMIN))[0].r.months;
-const sum = async (op) => Number((await root(`SELECT sum(provider_calls) n FROM private.geo_usage WHERE op = '${op}' AND day >= date_trunc('month', now() AT TIME ZONE 'UTC')::date`))[0].n);
+const sum = async (op) => Number((await root(`SELECT sum(credits) n FROM private.geo_usage WHERE op = '${op}' AND day >= date_trunc('month', now() AT TIME ZONE 'UTC')::date`))[0].n);
 const thisMonth = new Date().toISOString().slice(0, 7);
 assert.equal(Number(months.find((m) => m.month === thisMonth && m.op === 'autocomplete').calls), await sum('autocomplete'));
 assert.deepEqual(months.filter((m) => m.month < thisMonth).map((m) => [m.op, Number(m.calls)]), [['route', 7]]);

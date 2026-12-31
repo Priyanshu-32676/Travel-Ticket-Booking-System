@@ -1,6 +1,6 @@
 import { clients } from '../_shared/razorpay.ts';
 import { networkOf, originAllowed, parseGeoRequest } from '../_shared/geo.ts';
-import { compactOlaAnswer, olaUrl } from '../_shared/olaMaps.ts';
+import { compactOlaAnswer, joinRoutes, olaRequests, olaUrl } from '../_shared/olaMaps.ts';
 
 // Address search, address lookup and road routes for RideMate. The Ola Maps key stays on the server.
 // Signed-out visitors may use the map on the public RideMate page, with lower limits.
@@ -70,11 +70,16 @@ Deno.serve(async (req) => {
 
     let status = 0, payload = null;
     try {
-      const res = await fetch(olaUrl(geo, key), { method: geo.op === 'route' ? 'POST' : 'GET',
-        headers: { 'X-Request-Id': crypto.randomUUID() }, signal: AbortSignal.timeout(9000), redirect: 'error' });
-      status = res.status;
-      if (res.ok) payload = compactOlaAnswer(geo.op, await res.json());
-      else await res.body?.cancel();
+      const parts = await Promise.all(olaRequests(geo).map(async (part) => {
+        const res = await fetch(olaUrl(part, key), { method: part.op === 'route' ? 'POST' : 'GET',
+          headers: { 'X-Request-Id': crypto.randomUUID() }, signal: AbortSignal.timeout(9000), redirect: 'error' });
+        if (res.ok) return { status: res.status, answer: compactOlaAnswer(part.op, await res.json()) };
+        await res.body?.cancel();
+        return { status: res.status, answer: null };
+      }));
+      const bad = parts.find((p) => p.status === 429) ?? parts.find((p) => !p.answer);
+      status = (bad ?? parts[0]).status;
+      if (!bad) payload = parts.length > 1 ? joinRoutes(parts.map((p) => p.answer as Parameters<typeof joinRoutes>[0][0])) : parts[0].answer;
     } catch { payload = null; }
     // Never log the search text, the position or the key.
     if (!payload) console.error('ridemate_geo', geo.op, 'provider status', status);
