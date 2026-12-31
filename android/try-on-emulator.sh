@@ -26,4 +26,5 @@ sleep 12; shot 3-link; front
 "$adb" shell input keyevent 4; sleep 4; shot 4-back; front
 "$adb" shell pm list packages | grep -q "$id"
 if "$adb" logcat -d | grep -A12 'FATAL EXCEPTION' | grep -q "$id"; then "$adb" logcat -d | grep -A25 'FATAL EXCEPTION'; echo '::error::The app crashed'; exit 1; fi
-grep -qE "com.android.chrome|$id" shots/front.txt
+grep -qE "com.android.chrome|$id" shots/front.txt || { echo '::error::The app is not in front'; exit 1; }
+"$adb" shell uiautomator dump /sdcard/view.xml > /dev/null && "$adb" exec-out cat /sdcard/view.xml | grep -oE '(text|content-desc)="[^"]{3,80}"' | sort -u | head -40

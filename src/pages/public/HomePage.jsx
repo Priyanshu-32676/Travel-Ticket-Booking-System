@@ -118,7 +118,7 @@ export default function HomePage() {
         <SetuBridge />
         <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 pt-10 sm:px-6 sm:pt-14 lg:grid-cols-12 lg:gap-4">
           <div className="lg:col-span-6">
-            <h1 className="text-[2.6rem] font-bold leading-[1.02] sm:text-6xl lg:text-5xl xl:text-[4.25rem]">
+            <h1 className="text-[2.6rem] max-[380px]:text-[2.3rem] font-bold leading-[1.02] sm:text-6xl lg:text-5xl xl:text-[4.25rem]">
               Your journey,
               <span className="block text-glow">our responsibility.</span>
             </h1>
