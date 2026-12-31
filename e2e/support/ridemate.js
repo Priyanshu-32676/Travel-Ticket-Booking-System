@@ -44,7 +44,7 @@ const match = (id, o) => ({
   luggage_allowance: 'medium', instant_booking: true, ac_available: true, distance_km: 14.2, duration_minutes: 28, driver: person('Arjun'), ...o,
 });
 
-export const flagsOff = { id: 1, public_rides_enabled: false, bookings_enabled: false, chat_enabled: false, live_location_enabled: false, college_rides_enabled: false, payments_enabled: false, membership_enabled: true, vehicle_registration_enabled: true, maintenance_mode: false, car_paise_per_km: 900, two_wheeler_paise_per_km: 350 };
+export const flagsOff = { id: 1, public_rides_enabled: false, bookings_enabled: false, chat_enabled: false, live_location_enabled: false, college_rides_enabled: false, payments_enabled: false, car_paise_per_km: 800, two_wheeler_paise_per_km: 250, car_fee_percent: 20, two_wheeler_fee_percent: 8, transaction_fee_paise: 200, membership_enabled: true, vehicle_registration_enabled: true, maintenance_mode: false, car_paise_per_km: 900, two_wheeler_paise_per_km: 350 };
 export const TOKEN = 'a1'.repeat(32); // the secret part of a sample trip link
 export const flagsOn = { ...flagsOff, college_rides_enabled: true, public_rides_enabled: true, bookings_enabled: true, chat_enabled: true, live_location_enabled: true };
 

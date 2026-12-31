@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { checkRidePayment, getRideBookingPayment, payRideShare, rupees } from '../../services/ridePaymentService';
 import { Button, Card, Notice } from './ui';
@@ -61,8 +61,13 @@ export default function RidePaymentPanel({ booking, onPaid }) {
   }
 
   return (
-    <Card title="Petrol and toll share" action={<strong className="font-display text-xl text-ink">{rupees(payment.amount_paise)}</strong>}>
+    <Card title={driver ? 'Petrol and toll share' : 'Ride payment'} action={<strong className="font-display text-xl text-ink">{rupees(payment.amount_paise)}</strong>}>
       <p className="text-sm text-slate-700">{text}</p>
+      {!driver && payment.share_paise < payment.amount_paise ? (
+        <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm text-slate-700">
+          {[['Petrol and toll share, for the driver', payment.share_paise], ['Platform fee', payment.platform_fee_paise], ['Transaction fee', payment.transaction_fee_paise]].map(([label, paise]) => (paise ? <Fragment key={label}><dt>{label}</dt><dd className="text-right font-semibold text-ink">{rupees(paise)}</dd></Fragment> : null))}
+        </dl>
+      ) : null}
       {payment.payout_utr ? <p className="mt-1 text-sm text-slate-700">UTR <strong className="text-ink">{payment.payout_utr}</strong></p> : null}
       {notice ? <Notice tone="amber" role="status" className="mt-3">{notice}</Notice> : null}
       {canPay || canCheck ? (

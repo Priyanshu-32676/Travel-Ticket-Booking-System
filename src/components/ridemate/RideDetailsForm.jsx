@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Button, CheckRow, Field, Notice } from './ui';
 import { istDate } from '../../utils/rideFormat';
+import { INDIAN_STATES } from '../../utils/indianStates';
 
-const STATES = ['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab',
-  'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'];
 export const MEMBER_CATEGORY = { college_student: 'College student', working_professional: 'Working professional', self_employed: 'Self-employed', other: 'Something else' };
 const EMPTY = { display_name: '', legal_name: '', date_of_birth: '', city: '', state: '', member_category: '', college_name: '', roll_number: '', course: '', academic_year: '', graduation_year: '', college_email: '' };
 const adultBefore = () => { const [y, ...rest] = istDate().split('-'); return [Number(y) - 18, ...rest].join('-'); };
@@ -52,7 +51,7 @@ export default function RideDetailsForm({ profile, student, consents = false, su
         <Field label="Display name" hint="Other members see this first name."><input {...bind('display_name')} maxLength={60} autoComplete="given-name" /></Field>
         <Field label="Date of birth" hint="You must be 18 or older."><input {...bind('date_of_birth')} type="date" min="1920-01-01" max={adultBefore()} autoComplete="bday" /></Field>
         <Field label="City"><input {...bind('city')} maxLength={80} autoComplete="address-level2" /></Field>
-        <Field label="State"><select {...bind('state')} autoComplete="address-level1"><option value="">Choose</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="State"><select {...bind('state')} autoComplete="address-level1"><option value="">Choose</option>{INDIAN_STATES.map((s) => <option key={s}>{s}</option>)}</select></Field>
       </div>
       <fieldset><legend className="text-sm font-semibold text-ink">What do you do?</legend>
         <div className="mt-2 flex flex-wrap gap-2">{Object.entries(MEMBER_CATEGORY).map(([k, l]) => <button key={k} type="button" aria-pressed={f.member_category === k} onClick={() => setF((x) => ({ ...x, member_category: k }))} className="rm-chip">{l}</button>)}</div>

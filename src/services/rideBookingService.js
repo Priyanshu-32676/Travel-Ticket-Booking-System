@@ -109,8 +109,8 @@ export const updateRideReport = (id, status, note) => rideRpc('update_ride_repor
 export const getRideCleanup = () => rideRpc('get_ride_cleanup');
 export const previewRideCleanup = () => rideRpc('preview_ride_cleanup');
 export const setRideFeatureFlag = (flag, enabled, note) => rideRpc('set_ride_feature_flag', { p_flag: flag, p_enabled: enabled, p_note: note });
-export const setRideRegion = (r) => rideRpc('set_ride_region', {
-  p_state: r.state, p_enabled: r.enabled, p_motorcycle: r.motorcycle, p_scooter: r.scooter, p_car: r.car, p_note: r.note,
+export const setRideRegions = (r) => rideRpc('set_ride_regions', {
+  p_states: r.states, p_enabled: r.enabled, p_motorcycle: r.motorcycle, p_scooter: r.scooter, p_car: r.car, p_note: r.note,
 });
 export const getRideAdminReviews = (offset = 0) => listOf(rideRpc('get_ride_admin_reviews', { p_offset: offset }));
 export const setRideReviewHidden = (id, hidden, reason) => rideRpc('set_ride_review_hidden', { p_review_id: id, p_hidden: hidden, p_reason: reason });
