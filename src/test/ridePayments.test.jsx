@@ -18,6 +18,7 @@ vi.mock('../components/ridemate/RideLocationSelector', () => ({ default: () => n
 let checkout;
 beforeEach(() => {
   vi.resetAllMocks();
+  db.functions.invoke.mockResolvedValue({ data: { test: 'ready', live: 'ready' }, error: null }); // which Razorpay keys work
   window.Razorpay = function Razorpay(options) { checkout = options; this.open = () => {}; };
 });
 const rpc = (map) => db.rpc.mockImplementation(async (name) => ({ data: map[name] ?? null, error: null }));
@@ -82,6 +83,11 @@ describe('booking page', () => {
     panel(share({ enabled: false }));
     await screen.findByText(/Payments are paused at the moment. You can pay here when they are open again/);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('says on the booking page that a sandbox payment is a test', async () => {
+    panel(share({ test: true }), { status: 'COMPLETED' });
+    expect(await screen.findByText(/No real money moves/)).toBeInTheDocument();
   });
 
   it('asks for the money first when the booking was made with payment before the ride', async () => {
@@ -153,7 +159,7 @@ it('admin records a payout with the amount and UPI ID shown on screen', async ()
 });
 
 describe('admin settings', () => {
-  const overview = { is_super_admin: true, flags: { payments_enabled: false, bookings_enabled: true, payment_timing: 'after', fraud_assistance_max_paise: 100000, car_paise_per_km: 800, two_wheeler_paise_per_km: 250, car_fee_percent: 20, two_wheeler_fee_percent: 8, transaction_fee_paise: 200 }, metrics: {}, phone_pending: [],
+  const overview = { is_super_admin: true, flags: { payments_enabled: false, bookings_enabled: true, payment_timing: 'after', payment_mode: 'test', fraud_assistance_max_paise: 100000, car_paise_per_km: 800, two_wheeler_paise_per_km: 250, car_fee_percent: 20, two_wheeler_fee_percent: 8, transaction_fee_paise: 200 }, metrics: {}, phone_pending: [],
     regions: [{ state: 'kerala', is_enabled: true, motorcycle_enabled: false, scooter_enabled: false, car_enabled: true, updated_at: '2027-01-01' }] };
   beforeEach(() => { bookings.getRideAdminOverview.mockResolvedValue({ data: overview, error: null }); bookings.getRideCleanup.mockResolvedValue({ data: { enabled: false, jobs: [], runs: [] }, error: null }); });
 
@@ -163,55 +169,82 @@ describe('admin settings', () => {
     { key: 'tax_position', title: 'Tax position', basis: 'duty', status: 'open', needed_for: [], detail: 'GST.', evidence: 'Advice.', steps: 'Ask.' }];
   const settings = () => render(<MemoryRouter><RideSettingsPanel /><AskHost /></MemoryRouter>);
 
-  it('turns payments on in one step, but only with every missing document written down', async () => {
-    rpc({ get_ride_compliance: { items }, set_ride_compliance_item: { documented: true, switched_off: [] } });
+  const saved = { ...overview, flags: { ...overview.flags, payment_mode: 'test' } };
+  const goLive = async () => {
+    fireEvent.click(await screen.findByRole('radio', { name: /^Live/ }));
+    return screen.findByRole('dialog', { name: 'Turn on live payments' });
+  };
+
+  it('has one direct switch for payments, without any approval in Sandbox', async () => {
+    rpc({ get_ride_compliance: { items }, get_ride_payment_testers: [] });
     bookings.setRideFeatureFlag.mockClear();
     bookings.setRideFeatureFlag.mockResolvedValue({ data: {}, error: null });
     settings();
-    fireEvent.click(await screen.findByRole('switch', { name: 'Razorpay payments' }));
-    const box = await screen.findByRole('dialog', { name: 'Turn on Razorpay payments' });
+    expect(await screen.findByRole('radio', { name: /^Sandbox/ })).toBeChecked();
+    const pay = screen.getByRole('switch', { name: 'Razorpay payments' });
+    expect(pay).toBeEnabled();
+    fireEvent.click(pay);
+    const box = await screen.findByRole('dialog', { name: 'Turn on Razorpay payments?' });
+    fireEvent.change(within(box).getByRole('textbox'), { target: { value: 'Decided by the owner' } });
+    fireEvent.click(within(box).getByRole('button', { name: 'Turn on' }));
+    await waitFor(() => expect(bookings.setRideFeatureFlag).toHaveBeenCalledWith('payments_enabled', true, 'Decided by the owner'));
+    expect(db.rpc).not.toHaveBeenCalledWith('set_ride_compliance_item', expect.anything());
+  });
+
+  it('goes live in one step, with the reason for each document, and only when all are written down', async () => {
+    rpc({ get_ride_compliance: { items: items.map((i) => (i.key === 'aggregator_position' ? { ...i, status: 'documented' } : { ...i })) }, set_ride_compliance_item: { documented: true, switched_off: [] }, set_ride_payment_mode: { payment_mode: 'live' }, get_ride_payment_testers: [] });
+    bookings.setRideFeatureFlag.mockClear();
+    bookings.setRideFeatureFlag.mockResolvedValue({ data: {}, error: null });
+    settings();
+    const box = await goLive();
+    for (const text of ['Collecting for drivers.', 'A written answer.', 'Write to Razorpay support.']) expect(within(box).getByText(text, { exact: false })).toBeInTheDocument();
     const inputs = within(box).getAllByRole('textbox');
     expect(inputs).toHaveLength(2); // one missing document, no question about duties
     for (const i of [...inputs, within(box).getByRole('checkbox', { name: 'I have this document in writing' })]) expect(i).toBeRequired();
-    expect(bookings.setRideFeatureFlag).not.toHaveBeenCalled();
     fireEvent.change(inputs[0], { target: { value: 'Letter 12/2027' } });
     fireEvent.change(inputs[1], { target: { value: 'Razorpay support, 5 January 2027, allows it' } });
     fireEvent.click(within(box).getByRole('checkbox'));
     fireEvent.click(within(box).getByRole('button', { name: 'Save and turn on' }));
     await waitFor(() => expect(bookings.setRideFeatureFlag).toHaveBeenCalledWith('payments_enabled', true, 'Turned on with: Letter 12/2027'));
-    expect(db.rpc).toHaveBeenCalledWith('set_ride_compliance_item', { p_key: 'payment_provider', p_documented: true, p_reference: 'Letter 12/2027', p_note: 'Razorpay support, 5 January 2027, allows it' });
+    const order = db.rpc.mock.calls.filter(([name]) => name.startsWith('set_'));
+    expect(order).toEqual([
+      ['set_ride_compliance_item', { p_key: 'payment_provider', p_documented: true, p_reference: 'Letter 12/2027', p_note: 'Razorpay support, 5 January 2027, allows it' }],
+      ['set_ride_payment_mode', { p_mode: 'live', p_note: 'Turned on with: Letter 12/2027' }],
+    ]);
   });
 
-  it('leaves payments off when a document is not accepted', async () => {
+  it('stays in Sandbox when a document is not accepted', async () => {
     db.rpc.mockImplementation((name) => Promise.resolve(name === 'set_ride_compliance_item' ? { data: null, error: { message: 'VALIDATION_ERROR: Write the reference' } } : { data: name === 'get_ride_compliance' ? { items } : [], error: null }));
     bookings.setRideFeatureFlag.mockClear();
     settings();
-    fireEvent.click(await screen.findByRole('switch', { name: 'Razorpay payments' }));
-    const box = await screen.findByRole('dialog');
+    const box = await goLive();
     within(box).getAllByRole('textbox').forEach((i) => fireEvent.change(i, { target: { value: 'A text that is long enough' } }));
-    fireEvent.click(within(box).getByRole('checkbox'));
+    within(box).getAllByRole('checkbox').forEach((i) => fireEvent.click(i));
     fireEvent.click(within(box).getByRole('button', { name: 'Save and turn on' }));
     expect(await within(box).findByRole('alert')).toHaveTextContent('Write the reference');
     expect(bookings.setRideFeatureFlag).not.toHaveBeenCalled();
+    expect(db.rpc).not.toHaveBeenCalledWith('set_ride_payment_mode', expect.anything());
   });
 
-  it('says why a switch is locked, what is needed and how to get it, and opens once it is on record', async () => {
-    rpc({ get_ride_compliance: { items } });
-    const first = settings();
-    expect(await screen.findByRole('switch', { name: 'Razorpay payments' })).not.toBeChecked();
-    expect(screen.getAllByText('Why is this locked, and what do I need?').length).toBeGreaterThan(0);
-    for (const text of ['Collecting for drivers.', 'A written answer.', 'Write to Razorpay support.']) expect(screen.getByText(text, { exact: false })).toBeInTheDocument();
-    expect(screen.queryByText('Tax position')).not.toBeInTheDocument(); // a duty is no lock
-    expect(screen.getByRole('switch', { name: 'Fraud assistance' })).toBeEnabled();
-    first.unmount();
-    rpc({ get_ride_compliance: { items: items.map((i) => ({ ...i, status: 'documented' })) } });
-    bookings.setRideFeatureFlag.mockResolvedValue({ data: {}, error: null });
+  it('shows whether the test keys work, how to add them, and who may test', async () => {
+    rpc({ get_ride_payment_testers: [{ user_id: 't1', name: 'Dev', email: 'dev@example.com' }] });
+    db.functions.invoke.mockResolvedValue({ data: { test: 'missing', live: 'ready' }, error: null });
     settings();
-    fireEvent.click(await screen.findByRole('switch', { name: 'Razorpay payments' }));
-    const box = await screen.findByRole('dialog');
-    fireEvent.change(within(box).getByRole('textbox'), { target: { value: 'Decided by the owner' } });
-    fireEvent.click(within(box).getByRole('button', { name: 'Turn on' }));
-    await waitFor(() => expect(bookings.setRideFeatureFlag).toHaveBeenCalledWith('payments_enabled', true, 'Decided by the owner'));
+    expect(await screen.findByText('Keys missing')).toBeInTheDocument();
+    expect(screen.getByText('RIDEMATE_RAZORPAY_TEST_KEY_SECRET')).toBeInTheDocument();
+    expect(await screen.findByText('dev@example.com')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('E-mail of a member'), { target: { value: 'ana@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add tester' }));
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_ride_payment_tester', { p_email: 'ana@example.com', p_on: true }));
+  });
+
+  it('asks for a document when a locked ride switch is turned on', async () => {
+    bookings.getRideAdminOverview.mockResolvedValue({ data: { ...saved, flags: { ...saved.flags, bookings_enabled: false } }, error: null });
+    rpc({ get_ride_compliance: { items }, get_ride_payment_testers: [] });
+    settings();
+    expect(await screen.findByText(/Asks for: State licence/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch', { name: 'Seat bookings' }));
+    expect(await screen.findByRole('dialog', { name: 'Turn on Seat bookings' })).toHaveTextContent('Section 93.');
   });
 
   it('warns before something is switched off that cannot be switched on again yet', async () => {

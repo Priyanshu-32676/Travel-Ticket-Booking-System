@@ -5,7 +5,7 @@ import RideAdminCleanup from './RideAdminCleanup';
 import { Badge, Button, Card, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
 import { getRideAdminOverview, setRideFeatureFlag } from '../../services/rideBookingService';
 import { getRideCompliance, setFraudMaximum, setRideComplianceItem } from '../../services/ridePolicyService';
-import { rupees, setContributionRates, setPaymentTiming, setPlatformFee } from '../../services/ridePaymentService';
+import { getGatewayState, getPaymentTesters, rupees, setContributionRates, setPaymentMode, setPaymentTester, setPaymentTiming, setPlatformFee } from '../../services/ridePaymentService';
 
 const GROUPS = [
   ['Rides', 'Rides that are already booked go on when you switch something off.', [
@@ -19,6 +19,8 @@ const GROUPS = [
   ]],
 ];
 const PAYMENT = ['payments_enabled', 'Razorpay payments', 'Off: no new payment can start. Open payments, refunds and payouts are still recorded.'];
+const MODES = [['test', 'Sandbox', 'For trying it out. Razorpay test money, only for your testers. No approval needed.'], ['live', 'Live', 'Real money, for all passengers. Needs the approvals.']];
+const KEYS = { ready: ['green', 'Keys work'], missing: ['amber', 'Keys missing'], refused: ['red', 'Razorpay refuses the keys'] };
 const FRAUD = ['fraud_assistance_enabled', 'Fraud assistance', 'Members can ask for a voluntary payment. The website never sends money by itself.'];
 const WORK = [
   ['payments&show=payout_due', 'Driver payouts', 'Pay by UPI and record the UTR'], ['payments&show=refund_due', 'Refunds', 'Refunds that are due and their state'], ['payments&show=on_hold', 'Payments on hold', 'Decide: driver or passenger'],
@@ -40,23 +42,8 @@ async function act(promise, message, reload) {
   else { toast.success(message); reload(); }
 }
 
-function Requirements({ items, onOpen }) {
-  return (
-    <details className="mt-2 rounded-xl bg-amber-50 text-sm ring-1 ring-inset ring-amber-200">
-      <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 px-3 font-semibold text-amber-950"><Lock className="h-4 w-4 shrink-0" aria-hidden="true" />Why is this locked, and what do I need?</summary>
-      <ul className="space-y-4 px-3 pb-3 text-slate-700">{items.map((i) => (
-        <li key={i.key}><p className="font-semibold text-ink">{i.title} <Badge tone="amber">{i.basis === 'provider' ? 'Razorpay asks for it' : 'The law asks for it'}</Badge></p>
-          <p className="mt-1"><strong className="text-ink">Reason:</strong> {i.detail}</p>
-          <p className="mt-1"><strong className="text-ink">What you need:</strong> {i.evidence}</p>
-          <p className="mt-1"><strong className="text-ink">How to get it:</strong> {i.steps}</p></li>
-      ))}</ul>
-      {onOpen ? <div className="px-3 pb-3"><Button small variant="secondary" onClick={onOpen}>Add the documents and turn it on</Button></div> : null}
-    </details>
-  );
-}
-
 // One place for the whole step: write down each missing document, then the switch goes on.
-function TurnOnForm({ items, label, flag, onDone }) {
+function TurnOnForm({ items, label, flag, turnOn, onDone }) {
   const [docs, setDocs] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -70,10 +57,10 @@ function TurnOnForm({ items, label, flag, onDone }) {
       if (failed) break;
       ({ error: failed } = await setRideComplianceItem(i.key, true, docs[i.key].reference.trim(), docs[i.key].note.trim()));
     }
-    if (!failed) ({ error: failed } = await setRideFeatureFlag(flag, true, `Turned on with: ${items.map((i) => docs[i.key].reference.trim()).join('; ')}`));
+    if (!failed) ({ error: failed } = await (turnOn ?? ((note) => setRideFeatureFlag(flag, true, note)))(`Turned on with: ${items.map((i) => docs[i.key].reference.trim()).join('; ')}`));
     setBusy(false);
     if (failed) setError(failed);
-    else { toast.success(`${label} is on`); onDone(); }
+    else { toast.success(`Turned on: ${label}`); onDone(); }
   }
   return (
     <form onSubmit={save} className="space-y-5 text-sm">
@@ -81,7 +68,10 @@ function TurnOnForm({ items, label, flag, onDone }) {
       {items.map((i) => (
         <fieldset key={i.key} className="space-y-3 rounded-2xl border border-slate-200 p-4">
           <legend className="px-1 font-semibold text-ink">{i.title}</legend>
-          <p className="text-slate-700">{i.evidence}</p>
+          <p><Badge tone="amber">{i.basis === 'provider' ? 'Razorpay asks for it' : 'The law asks for it'}</Badge></p>
+          <p className="text-slate-700"><strong className="text-ink">Reason:</strong> {i.detail}</p>
+          <p className="text-slate-700"><strong className="text-ink">What you need:</strong> {i.evidence}</p>
+          <p className="text-slate-700"><strong className="text-ink">How to get it:</strong> {i.steps}</p>
           <Field label="Number, or date and sender"><input required minLength={5} maxLength={200} value={docs[i.key]?.reference ?? ''} onChange={(e) => set(i.key, 'reference', e.target.value)} className="rm-input" /></Field>
           <Field label="Who gave it, when, and what does it allow?"><textarea required minLength={20} maxLength={1000} rows={3} value={docs[i.key]?.note ?? ''} onChange={(e) => set(i.key, 'note', e.target.value)} className="rm-input" /></Field>
           <label className="flex min-h-[44px] cursor-pointer items-center gap-3 font-semibold text-ink"><input required type="checkbox" className="h-5 w-5 shrink-0 accent-ink" checked={docs[i.key]?.have ?? false} onChange={(e) => set(i.key, 'have', e.target.checked)} />I have this document in writing</label>
@@ -90,6 +80,36 @@ function TurnOnForm({ items, label, flag, onDone }) {
       {error ? <Notice tone="red" role="alert">{error}</Notice> : null}
       <Button type="submit" busy={busy} className="w-full">Save and turn on</Button>
     </form>
+  );
+}
+
+// Who may use Sandbox, and whether Razorpay accepts the keys.
+function Sandbox({ mode, allowed }) {
+  const testers = useLoad(getPaymentTesters);
+  const keys = useLoad(getGatewayState);
+  const [email, setEmail] = useState('');
+  const state = KEYS[keys.data?.[mode]];
+  async function change(address, on) {
+    const { error } = await setPaymentTester(address, on);
+    if (error) { toast.error(error); return; }
+    setEmail(''); toast.success(on ? 'Tester added' : 'Tester removed'); testers.reload();
+  }
+  return (
+    <div className="mt-4 space-y-4 border-t border-slate-100 pt-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold text-ink">{mode === 'test' ? 'Razorpay test keys' : 'Razorpay live keys'}</p>{keys.loading ? <span className="text-slate-600">Checking…</span> : <Badge tone={state?.[0] ?? 'grey'}>{state?.[1] ?? 'Could not check'}</Badge>}</div>
+      {mode === 'test' && keys.data?.test === 'missing' ? (
+        <ol className="list-decimal space-y-1 pl-5 text-slate-700"><li>Razorpay Dashboard: switch to Test Mode, then Account & Settings, API Keys, Generate Test Key.</li><li>Supabase: Edge Functions, Secrets. Save the Key ID as <code className="break-all">RIDEMATE_RAZORPAY_TEST_KEY_ID</code> and the Key Secret as <code className="break-all">RIDEMATE_RAZORPAY_TEST_KEY_SECRET</code>. Never send them in a chat.</li></ol>
+      ) : null}
+      {mode === 'live' && keys.data?.live === 'missing' ? <p className="text-slate-700">The saved Razorpay key is missing or is a test key. Live payments need the live key in Supabase, Edge Functions, Secrets.</p> : null}
+      {mode === 'test' ? (
+        <div>
+          <p className="font-semibold text-ink">Testers</p>
+          <p className="text-slate-600">Add two normal RideMate members: one offers a ride with a share, the other books and pays it. Nobody else sees these rides.</p>
+          {testers.data?.length ? <ul className="mt-2 divide-y divide-slate-100">{testers.data.map((p) => <li key={p.user_id} className="flex items-center justify-between gap-3 py-1"><span className="min-w-0 break-words"><span className="font-semibold text-ink">{p.name ?? 'Member'}</span> <span className="text-slate-600">{p.email}</span></span>{allowed ? <Button small variant="quiet" className="!text-rose-700" onClick={() => change(p.email, false)}>Remove</Button> : null}</li>)}</ul> : testers.loading ? null : <p className="mt-2 text-slate-700">{testers.error || 'No testers yet.'}</p>}
+          {allowed ? <form onSubmit={(e) => { e.preventDefault(); change(email.trim(), true); }} className="mt-3 flex flex-wrap items-end gap-3"><Field label="E-mail of a member" className="min-w-[12rem] flex-1"><input required type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} className="rm-input" /></Field><Button type="submit" variant="secondary">Add tester</Button></form> : null}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -103,12 +123,25 @@ export default function RideSettingsPanel() {
   if (loading) return <Skeleton n={3} />;
   if (!data) return <Failed message={error} onRetry={reload} />;
   const { flags = {}, items, is_super_admin: allowed = false } = data;
-  const missing = (flag) => items.filter((i) => i.status !== 'documented' && i.needed_for.includes(flag));
+  const live = flags.payment_mode === 'live';
+  // The payment switch itself has no lock. Only the step from Sandbox to Live asks for documents.
+  const missing = (flag) => (flag === 'payments_enabled' && !live ? [] : items.filter((i) => i.status !== 'documented' && i.needed_for.includes(flag)));
 
   async function toggle(flag, label, on) {
     const back = !on && missing(flag).length ? ` You can switch it on again only when this is on record: ${missing(flag).map((i) => i.title).join(', ')}.` : '';
     const note = await ask({ title: `${on ? 'Turn on' : 'Turn off'} ${label}?`, text: `This changes the live website for everyone.${back}`, input: { label: 'Who approved this, and why?', min: 10 }, confirm: on ? 'Turn on' : 'Turn off', danger: true });
     if (note) act(setRideFeatureFlag(flag, on, note), 'Setting saved', reload);
+  }
+  async function changeMode(mode) {
+    if (mode === (live ? 'live' : 'test')) return;
+    const need = items.filter((i) => i.status !== 'documented' && i.needed_for.includes('payments_enabled'));
+    if (mode === 'live' && need.length) { setOpening({ flag: 'payments_enabled', label: 'live payments', items: need, turnOn: goLive }); return; }
+    const note = await ask({ title: mode === 'live' ? 'Take real payments?' : 'Back to Sandbox?', text: mode === 'live' ? (flags.payments_enabled ? 'Razorpay payments are on, so passengers can pay real money at once.' : 'Real money moves as soon as you turn Razorpay payments on.') : 'No new live payment can start. Refunds and payouts of live payments go on.', input: { label: 'Who approved this, and why?', min: 10 }, confirm: mode === 'live' ? 'Go live' : 'Use Sandbox', danger: mode === 'live' });
+    if (note) act(setPaymentMode(mode, note), 'Setting saved', reload);
+  }
+  async function goLive(note) {
+    const result = await setPaymentMode('live', note);
+    return result.error || flags.payments_enabled ? result : setRideFeatureFlag('payments_enabled', true, note);
   }
   async function changeTiming(timing) {
     if (timing === flags.payment_timing) return;
@@ -127,10 +160,9 @@ export default function RideSettingsPanel() {
     const need = on ? [] : missing(f);
     return (
       <li key={f} className="py-3 text-sm">
-        <div className="flex items-center justify-between gap-4"><span><span className="block font-semibold text-ink">{l}</span><span className="text-slate-600">{text}</span></span>
+        <div className="flex items-center justify-between gap-4"><span><span className="block font-semibold text-ink">{l}</span><span className="text-slate-600">{text}</span>{need.length ? <span className="mt-1 flex items-center gap-1.5 font-semibold text-amber-900"><Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Asks for: {need.map((i) => i.title).join(', ')}</span> : null}</span>
           <button type="button" role="switch" aria-checked={on} aria-label={l} disabled={!allowed} onClick={() => (need.length ? setOpening({ flag: f, label: l, items: need }) : toggle(f, l, !on))} className="flex min-h-[44px] shrink-0 items-center gap-2 font-semibold text-ink disabled:cursor-not-allowed"><span className="w-6 text-right">{on ? 'On' : 'Off'}</span><span aria-hidden="true" className={`flex h-7 w-12 items-center rounded-full p-1 transition-colors ${on ? 'justify-end bg-emerald-700' : need.length ? 'justify-start bg-slate-300' : 'justify-start bg-slate-400'}`}><span className="grid h-5 w-5 place-items-center rounded-full bg-white">{need.length ? <Lock className="h-3 w-3 text-slate-600" /> : null}</span></span></button>
         </div>
-        {need.length ? <Requirements items={need} onOpen={allowed ? () => setOpening({ flag: f, label: l, items: need }) : null} /> : null}
       </li>
     );
   };
@@ -144,12 +176,19 @@ export default function RideSettingsPanel() {
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
         <div className="grid gap-5">{GROUPS.map(([title, text, rows]) => <Card key={title} title={title} text={text || undefined}><ul className="divide-y divide-slate-100">{rows.map(row)}</ul></Card>)}</div>
         <div className="grid gap-5">
-          <Card title="Payments" text="The passenger pays into your Razorpay account. You send the driver’s share by UPI.">
+          <Card title="Payments" text="The passenger pays into your Razorpay account. You send the driver’s share by UPI." action={<Badge tone={!flags.payments_enabled ? 'grey' : live ? 'green' : 'blue'}>{!flags.payments_enabled ? 'Off' : live ? 'On, real money' : 'On, Sandbox'}</Badge>}>
             <ul className="divide-y divide-slate-100">{row(PAYMENT)}</ul>
             <fieldset className="mt-3 border-t border-slate-100 pt-4" disabled={!allowed}>
+              <legend className="float-left mb-2 w-full text-sm font-semibold text-ink">Real money or a test?</legend>
+              <div className="clear-both grid gap-2 sm:grid-cols-2">{MODES.map(([v, l, text]) => (
+                <label key={v} className={`flex cursor-pointer gap-3 rounded-2xl border p-3 text-sm ${(live ? 'live' : 'test') === v ? 'border-ink bg-slate-50' : 'border-slate-200'}`}><input type="radio" name="mode" className="mt-0.5 h-5 w-5 shrink-0 accent-ink" checked={(live ? 'live' : 'test') === v} onChange={() => changeMode(v)} /><span><span className="block font-semibold text-ink">{l}</span><span className="text-slate-600">{text}</span></span></label>
+              ))}</div>
+            </fieldset>
+            <Sandbox key={live ? 'live' : 'test'} mode={live ? 'live' : 'test'} allowed={allowed} />
+            <fieldset className="mt-4 border-t border-slate-100 pt-4" disabled={!allowed}>
               <legend className="float-left mb-2 w-full text-sm font-semibold text-ink">When does the passenger pay?</legend>
               <div className="clear-both grid gap-2 sm:grid-cols-2">{[['after', 'After the ride', 'The total is due when the ride is completed.'], ['before', 'Before the ride', 'No start code without payment.']].map(([v, l, text]) => (
-                <label key={v} className={`flex cursor-pointer gap-3 rounded-2xl border p-3 text-sm ${flags.payment_timing === v ? 'border-ink bg-slate-50' : 'border-slate-200'}`}><input type="radio" name="timing" className="mt-0.5 h-5 w-5 accent-ink" checked={flags.payment_timing === v} onChange={() => changeTiming(v)} /><span><span className="block font-semibold text-ink">{l}</span><span className="text-slate-600">{text}</span></span></label>
+                <label key={v} className={`flex cursor-pointer gap-3 rounded-2xl border p-3 text-sm ${flags.payment_timing === v ? 'border-ink bg-slate-50' : 'border-slate-200'}`}><input type="radio" name="timing" className="mt-0.5 h-5 w-5 shrink-0 accent-ink" checked={flags.payment_timing === v} onChange={() => changeTiming(v)} /><span><span className="block font-semibold text-ink">{l}</span><span className="text-slate-600">{text}</span></span></label>
               ))}</div>
             </fieldset>
           </Card>

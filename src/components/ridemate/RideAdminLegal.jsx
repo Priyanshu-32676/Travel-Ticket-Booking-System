@@ -8,7 +8,7 @@ import { rupees } from '../../services/ridePaymentService';
 import { getRideFlags } from '../../services/rideBookingService';
 import { formatDay, formatRideTime } from '../../utils/rideFormat';
 
-const FLAG = { public_rides_enabled: 'Public rides', bookings_enabled: 'Seat requests', payments_enabled: 'Payments' };
+const FLAG = { public_rides_enabled: 'Public rides', bookings_enabled: 'Seat requests', payments_enabled: 'Live payments' };
 const BASIS = { law: ['Locks a switch: the law asks for it', 'amber'], provider: ['Locks a switch: Razorpay asks for it', 'amber'], duty: ['Your duty, no lock', 'blue'], advice: ['Advice, no lock', 'grey'] };
 
 export function RideLegalPanel() {

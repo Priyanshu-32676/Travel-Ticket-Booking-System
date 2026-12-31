@@ -44,7 +44,7 @@ const match = (id, o) => ({
   luggage_allowance: 'medium', instant_booking: true, ac_available: true, distance_km: 14.2, duration_minutes: 28, driver: person('Arjun'), ...o,
 });
 
-export const flagsOff = { id: 1, public_rides_enabled: false, bookings_enabled: false, chat_enabled: false, live_location_enabled: false, college_rides_enabled: false, payments_enabled: false, car_paise_per_km: 800, two_wheeler_paise_per_km: 250, car_fee_percent: 20, two_wheeler_fee_percent: 8, transaction_fee_paise: 200, membership_enabled: true, vehicle_registration_enabled: true, maintenance_mode: false, ride_publishing_enabled: true, passenger_requests_enabled: true, car_pooling_enabled: true, bike_pooling_enabled: true, scooty_pooling_enabled: true, payment_timing: 'after', fraud_assistance_enabled: false, fraud_assistance_max_paise: 100000, car_paise_per_km: 900, two_wheeler_paise_per_km: 350 };
+export const flagsOff = { id: 1, public_rides_enabled: false, bookings_enabled: false, chat_enabled: false, live_location_enabled: false, college_rides_enabled: false, payments_enabled: false, car_paise_per_km: 800, two_wheeler_paise_per_km: 250, car_fee_percent: 20, two_wheeler_fee_percent: 8, transaction_fee_paise: 200, membership_enabled: true, vehicle_registration_enabled: true, maintenance_mode: false, ride_publishing_enabled: true, passenger_requests_enabled: true, car_pooling_enabled: true, bike_pooling_enabled: true, scooty_pooling_enabled: true, payment_timing: 'after', payment_mode: 'test', fraud_assistance_enabled: false, fraud_assistance_max_paise: 100000, car_paise_per_km: 900, two_wheeler_paise_per_km: 350 };
 export const TOKEN = 'a1'.repeat(32); // the secret part of a sample trip link
 export const flagsOn = { ...flagsOff, college_rides_enabled: true, public_rides_enabled: true, bookings_enabled: true, chat_enabled: true, live_location_enabled: true };
 
@@ -187,11 +187,11 @@ export function sample() {
         verified_paise: null, recovered_paise: null, remaining_paise: 0, maximum_paise: 0, approved_paise: null, payment_reference: null, payment: null, decision_reason: null, reason_code: null, evidence: [{ id: 'ev1', mime_type: 'application/pdf' }], history: [], created_at: at(-10) }],
       get_ride_admin_reports: [{ id: 'sr1', report_reference: 'RS-1002', category: 'sos', details: 'The driver took a different road and did not stop.', status: 'OPEN', resolution_note: null, created_at: at(-1), acknowledge_by: at(23), decide_by: at(167), evidence: [{ id: 'ev2', mime_type: 'image/jpeg' }], reporter: 'Meera S', reporter_id: ME, reported: 'Arjun R', reported_id: OTHER, booking_reference: 'RB-D3' }, { id: 'sr2', report_reference: 'RS-1001', category: 'no_show', details: 'I was at the pickup point on time.', status: 'IN_REVIEW', resolution_note: null, created_at: at(-20), reporter: 'Priya Sample', reported: null, reported_id: null, booking_reference: null }, { id: 'sr3', report_reference: 'RS-1003', category: 'dispute', details: 'I waited at the gate for 15 minutes.', status: 'OPEN', resolution_note: null, created_at: at(-3), reporter: 'Priya Sample', reported: 'Arjun R', reported_id: OTHER, booking_reference: 'RB-B4', booking_status: 'NO_SHOW' }],
       get_ride_admin_reviews: [reviewed(), reviewed({ id: 'rv2', rating: 2, comment: 'Arrived 20 minutes late.', booking_reference: 'RB-B4' })],
-      get_ride_admin_payments: [], get_geo_usage: { limit: 2700, paused: false, days: [0, 1, 2].map((n) => ({ day: day(-n), credits: [412, 1210, 980][n], cache_hits: [230, 700, 512][n], limited: n, quota_refused: 0, errors: n })) },
+      get_ride_admin_payments: [], get_ride_payment_testers: [{ user_id: 't1', name: 'Sample driver', email: 'driver@example.com' }], can_ask_ride_contribution: false, get_geo_usage: { limit: 2700, paused: false, days: [0, 1, 2].map((n) => ({ day: day(-n), credits: [412, 1210, 980][n], cache_hits: [230, 700, 512][n], limited: n, quota_refused: 0, errors: n })) },
     },
   };
 }
-export const adminSample = () => ({ ...sample(), role: 'admin' });
+export const adminSample = () => ({ ...sample(), role: 'admin', functions: { ridemate_payment: { test: 'missing', live: 'ready' } } });
 export const PLACES = { KLU, VJA, GNT, HYD };
 
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8//f/fwAJ/gP/dBPqGQAAAABJRU5ErkJggg==', 'base64');

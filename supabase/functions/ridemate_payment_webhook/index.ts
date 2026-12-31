@@ -1,7 +1,8 @@
-import { json, razorpay, validSignature } from '../_shared/razorpay.ts';
-import { isRideOrder, recordRidePayment } from '../_shared/ridePayments.ts';
+import { json, validSignature } from '../_shared/razorpay.ts';
+import { isRideOrder, recordRidePayment, rideRazorpay } from '../_shared/ridePayments.ts';
 
 // Deploy without JWT verification: Razorpay signs the raw body instead.
+// Only for live payments. Sandbox payments are found by the check that runs every few minutes.
 async function handler(req: Request): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
   const secret = Deno.env.get('RIDEMATE_RAZORPAY_WEBHOOK_SECRET') || Deno.env.get('RAZORPAY_WEBHOOK_SECRET');
@@ -15,10 +16,10 @@ async function handler(req: Request): Promise<Response> {
   const id = event.event === 'payment.captured' ? event.payload?.payment?.entity?.id : event.payload?.refund?.entity?.payment_id;
   if (typeof id !== 'string' || !/^pay_[A-Za-z0-9]+$/.test(id)) return json({ error: 'INVALID_EVENT' }, 400);
   try {
-    const payment = await razorpay(`payments/${id}`);
+    const payment = await rideRazorpay('live', `payments/${id}`);
     // Razorpay sends every payment of the account to every webhook. Ticket payments are not ours.
     if (!await isRideOrder(payment.order_id)) return json({ received: true, ignored: true });
-    const { status } = await recordRidePayment(id, payment.order_id);
+    const { status } = await recordRidePayment(id, payment.order_id, 'live');
     return status === 'paid' ? json({ received: true }) : json({ error: 'CAPTURE_PENDING' }, 503);
   } catch { return json({ error: 'WEBHOOK_PROCESSING_FAILED' }, 503); }
 }

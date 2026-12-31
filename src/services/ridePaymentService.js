@@ -8,8 +8,11 @@ export const rupees = (paise) => `₹${(Number(paise || 0) / 100).toLocaleString
 
 export async function getRidePaymentSettings() {
   if (!supabase) return { payments_enabled: false };
-  const { data } = await supabase.from('ride_feature_flags').select('payments_enabled, car_paise_per_km, two_wheeler_paise_per_km, car_fee_percent, two_wheeler_fee_percent, transaction_fee_paise').eq('id', 1).maybeSingle();
-  return data ?? { payments_enabled: false };
+  const { data } = await supabase.from('ride_feature_flags').select('payments_enabled, car_paise_per_km, two_wheeler_paise_per_km, car_fee_percent, two_wheeler_fee_percent, transaction_fee_paise, payment_mode').eq('id', 1).maybeSingle();
+  if (!data?.payments_enabled || data.payment_mode === 'live') return data ?? { payments_enabled: false };
+  // Sandbox: only a tester can ask for a share. Nobody else sees that payments are being tested.
+  const { data: tester } = await rideRpc('can_ask_ride_contribution');
+  return { ...data, payments_enabled: tester === true };
 }
 
 // Same rule as the database, which has the final say: running cost divided by everyone in the vehicle.
@@ -47,6 +50,7 @@ const MESSAGES = {
   FEATURE_DISABLED: 'Payments are not open right now.',
   GATEWAY_NOT_CONFIGURED: 'Payments are not set up yet.',
   AUTH_REQUIRED: 'Please sign in again.',
+  TEST_RIDE: 'This is a payment test. Only testers can use it.',
   EMAIL_NOT_CONFIRMED: 'Please verify your email before paying.',
 };
 
@@ -87,7 +91,7 @@ export async function payRideShare(bookingId) {
     let answered = false;
     new window.Razorpay({
       key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
-      name: 'YatraSetu RideMate', description: `Ride ${order.reference}: petrol and toll share with platform fee`,
+      name: 'YatraSetu RideMate', description: `${order.test ? 'TEST, no real money. ' : ''}Ride ${order.reference}: petrol and toll share with platform fee`,
       handler: async ({ razorpay_payment_id, razorpay_signature }) => {
         answered = true;
         const { data } = await invoke({ action: 'verify', id: bookingId, razorpay_payment_id, razorpay_signature });
@@ -111,6 +115,11 @@ export const markRidePayoutDone = (p, utr) => rideRpc('mark_ride_payout_done', {
 export const setPlatformFee = (car, twoWheeler, transactionRupees, note) => rideRpc('set_ride_platform_fee', {
   p_car: car, p_two_wheeler: twoWheeler, p_transaction_paise: Math.round(transactionRupees * 100), p_note: note,
 });
+export const setPaymentMode = (mode, note) => rideRpc('set_ride_payment_mode', { p_mode: mode, p_note: note });
+export const getPaymentTesters = () => rideRpc('get_ride_payment_testers');
+export const setPaymentTester = (email, on) => rideRpc('set_ride_payment_tester', { p_email: email, p_on: on });
+// Which Razorpay keys work: { test, live }, each 'ready' | 'missing' | 'refused'. Never the keys themselves.
+export const getGatewayState = () => invoke({ action: 'status' });
 export const setPaymentTiming = (timing, note) => rideRpc('set_ride_payment_timing', { p_timing: timing, p_note: note });
 export const setContributionRates = (car, twoWheeler, note) => rideRpc('set_ride_contribution_rates', {
   p_car: Math.round(car * 100), p_two_wheeler: Math.round(twoWheeler * 100), p_note: note,

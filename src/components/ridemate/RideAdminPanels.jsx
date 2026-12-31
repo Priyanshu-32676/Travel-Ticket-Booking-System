@@ -58,7 +58,7 @@ export function RideOverviewPanel() {
   const urgent = WAITING.filter(([k]) => w?.[k]);
   return (
     <div className="space-y-8">
-      {now.data ? <Notice tone={flags.maintenance_mode ? 'red' : flags.public_rides_enabled ? 'green' : 'amber'} title={flags.maintenance_mode ? 'RideMate is paused for maintenance' : flags.public_rides_enabled ? 'Rides are open' : 'Rides are closed'}>{flags.public_rides_enabled ? `Bookings ${flags.bookings_enabled ? 'on' : 'off'}, chat ${flags.chat_enabled ? 'on' : 'off'}, live location ${flags.live_location_enabled ? 'on' : 'off'}, payments ${flags.payments_enabled ? 'on' : 'off'}.` : 'Members can register and send documents. They cannot offer, find or book rides.'}</Notice> : null}
+      {now.data ? <Notice tone={flags.maintenance_mode ? 'red' : flags.public_rides_enabled ? 'green' : 'amber'} title={flags.maintenance_mode ? 'RideMate is paused for maintenance' : flags.public_rides_enabled ? 'Rides are open' : 'Rides are closed'}>{flags.public_rides_enabled ? `Bookings ${flags.bookings_enabled ? 'on' : 'off'}, chat ${flags.chat_enabled ? 'on' : 'off'}, live location ${flags.live_location_enabled ? 'on' : 'off'}, payments ${!flags.payments_enabled ? 'off' : flags.payment_mode === 'live' ? 'on' : 'in Sandbox'}.` : 'Members can register and send documents. They cannot offer, find or book rides.'}</Notice> : null}
       <section aria-labelledby="waiting"><h2 id="waiting" className="rm-h2 mb-3">Needs you now</h2>
         {metrics.loading || queues.loading ? <Skeleton n={2} className="h-16" /> : !w ? <Failed message={metrics.error || queues.error} onRetry={() => { metrics.reload(); queues.reload(); }} /> : urgent.length ? (
           <>
@@ -207,7 +207,7 @@ export function RidePaymentsPanel({ show = '' }) {
   const { loading, data, error, reload } = useLoad(useCallback(() => getRideAdminPayments(filter), [filter]));
 
   async function paidOut(p) {
-    const utr = await ask({ title: `Record the payout of ${rupees(p.payable_paise)}`, text: `Only after you have sent ${rupees(p.payable_paise)} to ${p.payout_upi} (${p.payout_name}).`, input: { label: 'UTR of the UPI payment', min: 6, max: 40 }, confirm: 'Record payout' });
+    const utr = await ask({ title: `Record the payout of ${rupees(p.payable_paise)}`, text: p.test ? 'This is a sandbox payment. Do not send real money. Write any reference, for example SANDBOX0001.' : `Only after you have sent ${rupees(p.payable_paise)} to ${p.payout_upi} (${p.payout_name}).`, input: { label: 'UTR of the UPI payment', min: 6, max: 40 }, confirm: 'Record payout' });
     if (utr) act(markRidePayoutDone(p, utr), 'Payout recorded', reload);
   }
   async function resolve(p, to) {
@@ -228,7 +228,7 @@ export function RidePaymentsPanel({ show = '' }) {
       <p className="text-sm text-slate-600">Pay drivers with the UPI button: on a phone it opens your UPI app with the amount filled in. Then record the UTR here. Make refunds in the Razorpay Dashboard; they appear here within 5 minutes. The oldest 30 are shown.</p>
       {loading ? <Skeleton n={2} /> : error ? <Failed message={error} onRetry={reload} /> : !data.length ? <Empty title="No payments here." /> : data.map((p) => (
         <article key={p.id} className="rm-card p-4 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-base text-ink">{PAYMENT_STATES.find(([k]) => k === p.state)?.[1] ?? p.state}: {rupees(p.payable_paise)}</strong><span className="text-slate-600">{p.booking_reference} &middot; {formatRideTime(p.departure_at)}</span></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-base text-ink">{PAYMENT_STATES.find(([k]) => k === p.state)?.[1] ?? p.state}: {rupees(p.payable_paise)}{p.test ? <> <Badge tone="blue">Sandbox, no real money</Badge></> : null}</strong><span className="text-slate-600">{p.booking_reference} &middot; {formatRideTime(p.departure_at)}</span></div>
           <p className="mt-2 text-slate-700">Passenger {p.passenger} &middot; Driver {p.driver}{p.driver_phone ? ` (${p.driver_phone})` : ''}</p>
           {p.fee_paise ? <p className="text-slate-700">Passenger paid {rupees(p.amount_paise)}, including {rupees(p.fee_paise)} fees for YatraSetu</p> : null}
           <p className="text-slate-700">Driver UPI <strong>{p.payout_upi || 'not added'}</strong>{p.payout_name ? `, ${p.payout_name}` : ''}</p>
@@ -237,8 +237,8 @@ export function RidePaymentsPanel({ show = '' }) {
           <div className="mt-3 flex flex-wrap gap-2">
             {p.state === 'payout_due' && p.payout_upi ? (
               <>
-                <Button small variant="dark" href={upiPayLink(p)}>Pay {rupees(p.payable_paise)} by UPI</Button>
-                <Button small variant="secondary" onClick={() => navigator.clipboard.writeText(p.payout_upi).then(() => toast.success('UPI ID copied'), () => toast.error('Could not copy'))}>Copy UPI ID</Button>
+                {p.test ? null : <Button small variant="dark" href={upiPayLink(p)}>Pay {rupees(p.payable_paise)} by UPI</Button>}
+                {p.test ? null : <Button small variant="secondary" onClick={() => navigator.clipboard.writeText(p.payout_upi).then(() => toast.success('UPI ID copied'), () => toast.error('Could not copy'))}>Copy UPI ID</Button>}
                 <Button small variant="secondary" onClick={() => paidOut(p)}>Record payout</Button>
               </>
             ) : null}

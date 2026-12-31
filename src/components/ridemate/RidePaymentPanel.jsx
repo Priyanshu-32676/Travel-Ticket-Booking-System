@@ -75,6 +75,7 @@ export default function RidePaymentPanel({ booking, onPaid }) {
 
   return (
     <Card title={driver ? 'Petrol and toll share' : 'Ride payment'} action={<strong className="font-display text-xl text-ink">{rupees(payment.amount_paise)}</strong>}>
+      {payment.test ? <Notice className="mb-3" title="Sandbox: this is a test">No real money moves. Pay with a Razorpay test card or test UPI only.</Notice> : null}
       <p className="text-sm text-slate-700">{text}</p>
       {!driver && payment.share_paise < payment.amount_paise ? (
         <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm text-slate-700">
