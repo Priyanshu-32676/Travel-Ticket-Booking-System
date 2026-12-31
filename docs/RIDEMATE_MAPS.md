@@ -40,4 +40,12 @@ Compare current prices and terms on each provider's own page before choosing. No
 | A hosted tile plan (for example MapTiler, Stadia Maps or Geoapify) | Works by setting the two variables | Monthly limit or bill, needs a restricted browser key |
 | Stay on OpenStreetMap | Free | Only for light use. It can be blocked without notice |
 
-Recommendation: stay on OpenStreetMap while rides are closed. Choose a hosted plan with a hard spending limit before the first state opens.
+Recommendation: stay on OpenStreetMap for the test group. Choose a hosted plan with a hard spending limit before many members open the map every day.
+
+## Steps to move
+
+1. Choose the provider and look at its price on its own page. One look at a map loads about 15 to 40 tiles, and moving it loads more: 1,000 map views a day are roughly 1 million tiles a month.
+2. Create a key for tiles only, allowed for `yatrasetu-travels.netlify.app` only, with a hard spending limit.
+3. Set the two variables in Netlify for a **deploy preview** first. Look at the map on a phone, in a village as well as a city, and check the credit line.
+4. Set them for production and deploy.
+5. To go back, delete the two variables and deploy again. The map then uses OpenStreetMap. Nothing else changes, because search and routes do not depend on the tiles.

@@ -3,16 +3,12 @@ import toast from 'react-hot-toast';
 import { Badge, Button, Card, Failed, Notice, Skeleton, ask, useLoad } from './ui';
 import { getRideCleanup, previewRideCleanup, setRideFeatureFlag } from '../../services/rideBookingService';
 import { formatAgo } from '../../utils/rideFormat';
+import { JOBS } from '../../utils/rideJobs';
 
 const RULES = [
   ['files', 'Pictures of refused, replaced and ended documents', '90 days'], ['requests', 'Ride requests that are over', '90 days'], ['offers', 'Offers of drivers that nobody took', '90 days'],
   ['drafts', 'Drafts that were never published', '30 days'], ['trip_links', 'Trip links that ended', '30 days'], ['notifications', 'Notifications', '180 days'], ['start_codes', 'Start codes', '1 day'], ['job_logs', 'Technical job logs', '14 days'],
 ];
-const JOBS = {
-  'ridemate-expire-outdated-rides-every-15-minutes': 'Close old rides, requests and chat', 'ridemate-document-expiry-daily': 'Check when documents end',
-  'ridemate-payment-sync-every-5-minutes': 'Check payments with Razorpay', 'ridemate-reminders-every-15-minutes': 'Send ride reminders', 'ridemate-deliveries-every-minute': 'Send e-mails and browser notices', 'ridemate-payment-reminder-daily': 'Remind passengers of unpaid rides',
-  'ridemate-policy-reminder-daily': 'Remind members of the policies', 'ridemate-account-actions-every-15-minutes': 'End timed suspensions', 'ridemate-clean-geo-hourly': 'Empty the map cache', 'ridemate-clean-up-nightly': 'Count or delete old records', 'ridemate-clean-files-nightly': 'Delete old pictures',
-};
 const total = (c) => Object.values(c ?? {}).reduce((a, n) => a + Number(n), 0);
 
 export default function RideAdminCleanup() {
