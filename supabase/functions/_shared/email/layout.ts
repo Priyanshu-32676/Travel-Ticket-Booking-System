@@ -10,6 +10,8 @@ export interface LayoutOptions {
   customerName?: string | null;
   brand: AgencyBrand;
   bodyHtml: string;
+  footerNote?: string;
+  footerLink?: { label: string; url: string };
 }
 
 export function renderEmailLayout(opts: LayoutOptions): string {
@@ -78,7 +80,7 @@ export function renderEmailLayout(opts: LayoutOptions): string {
                 <a href="${escapeHtml(termsUrl)}" style="color:#64748B;text-decoration:underline;">Terms &amp; Conditions</a> &bull;
                 <a href="${escapeHtml(refundUrl)}" style="color:#64748B;text-decoration:underline;">Refund &amp; Cancellation Policy</a>
               </div>
-              <div style="margin-top:6px;">This is an automated transactional email regarding your booking with ${escapeHtml(opts.brand.name)}.</div>
+              <div style="margin-top:6px;">${opts.footerNote ? escapeHtml(opts.footerNote) : `This is an automated transactional email regarding your booking with ${escapeHtml(opts.brand.name)}.`}${opts.footerLink ? ` <a href="${escapeHtml(opts.footerLink.url)}" style="color:#64748B;text-decoration:underline;">${escapeHtml(opts.footerLink.label)}</a>` : ''}</div>
             </td>
           </tr>
         </table>

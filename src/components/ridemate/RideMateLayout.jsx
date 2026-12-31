@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowLeftRight, Bell, Car, CircleUserRound, FileText, Gauge, Home, LifeBuoy, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, PlusCircle, Search, ShieldCheck, Wallet, WifiOff } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { getRideCounts, getRideFlags } from '../../services/rideBookingService';
+import { rememberInvite } from '../../services/rideNoticeService';
 import { RideContext } from './rideContext';
 import { AskHost, Button, Sheet, Skeleton } from './ui';
 
@@ -62,7 +63,8 @@ function OfflineBar() {
 // Used once around all RideMate pages (AppRoutes), so the header stays in place while pages change.
 export default function RideMateLayout({ landing = false, children }) {
   const { isAuthenticated, role: account, signOut } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  useEffect(() => rememberInvite(new URLSearchParams(search).get('invite')), [search]);
   const [flags, setFlags] = useState();
   const [counts, setCounts] = useState({});
   const [menu, setMenu] = useState(false);

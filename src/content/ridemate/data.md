@@ -12,6 +12,9 @@
 - Payment references, amounts and a driver's UPI ID, when payment is open: to pay, refund and settle
 - Emergency contacts: only for you, so that you can call them quickly
 - What you accepted and when: to show later which policies applied
+- The address that your browser gives us for notices, only if you switch them on for a device: to show you notices there
+- Which notices and e-mails we sent, and whether they arrived: to find faults
+- Who joined with whose invitation link: to stop misuse. The person who invited you sees only a number, not your name.
 - Technical records: to keep the website safe
 We do not ask for fingerprints, health data, caste, religion or political opinions. Cover the first eight digits of an Aadhaar number before you upload it.
 ## Why we may do this
@@ -24,8 +27,10 @@ We ask for your consent when you join and upload documents. You give it for thes
 - Emergency contacts: only you
 - Evidence in a complaint: reviewers only
 We do not sell data and do not show advertising that follows you.
+## E-mails and notices
+E-mails and browser notices hold booking numbers, times, amounts and a link to the website. They never hold documents, the text of a chat or the reason for a decision about your documents. You choose under Notifications, Settings, what you want. Messages about payments, cancelled or changed rides, your documents, complaints and your account are always sent. Offers and news come only if you ask for them, and you can stop them at any time.
 ## Companies that help us
-Netlify, Supabase, Razorpay, Geoapify, OpenStreetMap and Brevo work for us or receive what they need for their part. Our database is in Ireland, in the European Union. Data may therefore leave India. We follow the limits that Indian law sets for this.
+Netlify, Supabase, Razorpay, Geoapify, OpenStreetMap and Brevo work for us or receive what they need for their part. If you switch on browser notices, the maker of your browser (Google, Mozilla, Apple or Microsoft) carries them. It cannot read them. If we offer codes by SMS, an SMS company receives your number and the code. Our database is in Ireland, in the European Union. Data may therefore leave India. We follow the limits that Indian law sets for this.
 ## Police and courts
 We give data to an authority when the law requires it, and only what was asked for.
 ## How long
@@ -52,6 +57,8 @@ We store only what the website needs to work. We use no advertising cookies and 
 - Whether RideMate is open, so that the page opens faster: kept until you clear your browser
 - A search or a payment you have started, so that it is not lost when the page reloads: removed when you close the tab
 - Recent train searches: kept until you clear your browser
+- The code of an invitation link you have opened: removed when you join
+- Your permission for browser notices, if you gave it: removed when you turn them off or sign out
 - A part of the website itself, so that it opens on a weak connection
 ## Other companies
 If you open the payment window, Razorpay may set its own cookies there, for example against fraud. Map pictures are loaded from OpenStreetMap, which sees your internet address as with any picture on the web.

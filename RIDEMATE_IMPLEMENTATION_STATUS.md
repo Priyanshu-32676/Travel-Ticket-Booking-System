@@ -1,6 +1,6 @@
 # RideMate implementation status
 
-Last updated: 31 December 2026 (IST). Branch: `main`. Describes Phase 4, the central settings and the automatic fare.
+Last updated: 31 December 2026 (IST). Branch: `main`. Describes Phase 5, the central settings and the automatic fare.
 
 ## What is switched on
 
@@ -49,7 +49,7 @@ A driver can publish only with an active membership, an approved vehicle, and an
 
 **Partially implemented**
 
-- Notices appear in the app only. `private.ride_notify` is the single place to connect e-mail, SMS or push later.
+- Browser notices: encryption, signature and sending are tested against the standard and stand-in services. Not yet seen on a real phone.
 - Accessibility: automatic checks pass at 7 widths. No test with a real screen reader.
 - Location is shared only while the page is open. A website cannot do this reliably in the background.
 
@@ -57,13 +57,13 @@ A driver can publish only with an active membership, an approved vehicle, and an
 
 - Everything on the compliance checklist: licence or legal opinion, insurance, company registration, grievance officer, lawyer's review, Razorpay's written approval, tax advice, fraud budget.
 - Checks of licences, registrations or Aadhaar with a government source. People review every document.
-- SMS phone check: needs a provider.
+- SMS phone check: built and switched off. It needs an MSG91 account and a DLT-registered template. Until then a person calls each number.
 - Map tiles for real traffic: see `docs/RIDEMATE_MAPS.md`.
 - Leaked-password protection in Supabase: an owner setting that may need a paid plan.
 
 **Not implemented**
 
-- Automatic payouts and refunds (no Razorpay Route or RazorpayX, on purpose), ride e-mails, working offline, native apps.
+- Automatic payouts and refunds (no Razorpay Route or RazorpayX, on purpose), WhatsApp Business messages, bookings while offline, native apps.
 
 ## What works
 
@@ -122,7 +122,7 @@ All RideMate screens share one design system, `src/components/ridemate/ui.jsx`: 
 
 All are applied to production. After each one the fingerprint of every ride function in production was equal to the tested private database.
 
-Scheduled jobs: close and expire rides (every 15 minutes), document expiry (twice a day), map cache (hourly), payment check with Razorpay (every 5 minutes, only when something is open), payment reminders (10:40 IST), clean-up (02:40 IST), picture clean-up (02:50 IST, only when deleting is on).
+Scheduled jobs: close and expire rides (every 15 minutes), document expiry (twice a day), map cache (hourly), payment check with Razorpay (every 5 minutes, only when something is open), payment reminders (10:40 IST), ride and answer reminders (every 15 minutes), sending of e-mails and browser notices (every minute, only when something waits), clean-up (02:40 IST), picture clean-up (02:50 IST, only when deleting is on).
 
 **Speed on the live website** (phone size, processor slowed 4 times, middle of 3 runs)
 
@@ -140,7 +140,7 @@ Layout shift is 0 on both. Nobody has measured the website with thousands of vis
 
 | Part | Where |
 | --- | --- |
-| Policies | `/ridemate/policies`. Texts in `src/content/ridemate/*.md`, version `2026-12-31-draft-3`. How to change them: `docs/ridemate/LEGAL_DRAFTS.md` |
+| Policies | `/ridemate/policies`. Texts in `src/content/ridemate/*.md`, version `2026-12-31-draft-4`. How to change them: `docs/ridemate/LEGAL_DRAFTS.md` |
 | Confirmations | Joining, driver rules, vehicle, publishing, repeating, booking, accepting an offer, paying, complaining. The record is valid for one hour and one step, and cannot be changed later. |
 | Complaints, decisions, appeals | Safety Centre for members. RideMate Admin > Safety reports, Asked to look again, and the member sheet. |
 | Fraud assistance, legal requirements | RideMate Admin |
@@ -148,6 +148,31 @@ Layout shift is 0 on both. Nobody has measured the website with thousands of vis
 | Function | `ridemate_evidence`, deployed. Files are private, and every time a reviewer opens one it is recorded. |
 
 After the migration every ride function in production was equal to the tested private database. Two ticket payment functions differ only in their line endings.
+
+## Phase 5: messages and reminders
+
+Details, limits and set-up: `docs/ridemate/COMMUNICATION.md`. Migration: `20270119090000_ridemate_communication.sql`.
+
+| Part | State |
+| --- | --- |
+| Notices on the website | 47 kinds, unread counts, links, mark one or all as read, no duplicates |
+| E-mail | With the existing Brevo account. 36 kinds, no documents or private reasons. At most 150 optional e-mails a day. |
+| Browser notices | Free, without a new account. A member switches each device on. iPhone only from the home screen. |
+| Choices | Rides, chat, e-mail, browser, offers. Payments, cancellations and decisions are always sent. Offers are off until the member wants them. |
+| Reminders | Coming up, leaving soon, answer missing, request ending, verification, unread. Older ones stay: payment on day 1, 3 and 7, documents that end. |
+| Sharing | WhatsApp opens with a ready text, also for saved emergency contacts. The member sends it. The trip link still ends by itself and can be stopped. |
+| Invitations | One link per member, no reward. The inviter sees a number, no names. |
+| Driver did not come | The passenger can say so after the waiting time. A person looks at it, and the driver can answer. |
+| Unpaid rides | Shown to the member and the administrator. The rule that stops new paid bookings is off. |
+| Administration | **RideMate Admin > Communication**: real delivery records, failures with "Send again", jobs, unpaid rides, choices in numbers, announcements |
+
+### Still to test in Phase 7
+
+1. Browser notices on a real Android phone, a computer and an iPhone (home screen), with the website closed.
+2. E-mails in Gmail and Outlook, also whether they land in spam.
+3. Two real phones: chat, live location, the trip link and WhatsApp.
+4. A Sandbox payment that fails, one that succeeds, a refund and a settlement with their messages. Needs Razorpay test keys.
+5. Load test, screen reader test.
 
 ## Central settings
 
@@ -189,12 +214,12 @@ To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_
 
 | Kind | Check | Result |
 | --- | --- | --- |
-| Stand-in backend | Unit tests (`npm test`) | 208 of 208 |
-| Stand-in backend, real browser | Browser tests (`npm run test:e2e`) | 39 of 39: every screen at 320 to 1440 px, accessibility, journeys |
-| Stand-in services | Edge Functions (Deno) | 54 of 54 |
+| Stand-in backend | Unit tests (`npm test`) | 225 of 225 |
+| Stand-in backend, real browser | Browser tests (`npm run test:e2e`) | 45 of 45: every screen at 320 to 1440 px, accessibility, journeys |
+| Stand-in services | Edge Functions (Deno) | 67 of 67 |
 | Real SQL, in memory | Database tests (`npm run test:db`) | All suites passed, with checks for every new switch, the Super Admin rule and both times of payment |
 | Real PostgreSQL | Parallel booking (`npm run test:db:ridemate:parallel`) | 7 of 7 |
-| Private backend with real sign-in, database and storage | `supabase/tests/private/`: upload of fictional documents (20 steps), registration and review in the browser (8 steps), a full ride with complaint, assistance, appeal and withdrawal of the legal basis | Passed. Address service and GPS are simulated, and there is no Realtime. |
+| Private backend with real sign-in, database and storage | `supabase/tests/private/`: upload of fictional documents (20 steps), registration and review in the browser (8 steps), a full ride with complaint, assistance, appeal and withdrawal of the legal basis, a ride with payment, the real sender with 19 e-mails and a browser notice | Passed. Address service and GPS are simulated, and there is no Realtime. |
 | Production | 10 pages at 7 widths after Phase 4; the evidence function refuses visitors; visitors can call only two ride functions | Passed |
 | Real phones | GPS, camera, Realtime chat | **Not done** |
 | Production with a signed-in member | Document upload, a full ride | **Not done.** Only the private backend was used. |
@@ -233,7 +258,7 @@ To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_
 
 ## Later
 
-Payments and platform fee in real use, payouts and refunds without manual steps, driver earnings, e-mail and push notices, SMS check, first partner community, load test, screen reader test.
+Payments and platform fee in real use, payouts and refunds without manual steps, driver earnings, SMS check, first partner community, load test, screen reader test.
 
 ## External services
 
@@ -242,4 +267,6 @@ Payments and platform fee in real use, payouts and refunds without manual steps,
 | Supabase | Database, sign-in, storage, Realtime | Already in use |
 | Geoapify | Address search and road routes | Supabase secret `GEOAPIFY_API_KEY` |
 | Map tile provider | Map background | OpenStreetMap's public server for now. It needs no key. |
-| SMS provider | Phone verification | Optional, not connected |
+| Brevo | E-mails for tickets and RideMate | Already in use |
+| Push services of the browsers | Browser notices | Free, no account |
+| MSG91 | Codes by SMS | Optional, not connected: `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` |

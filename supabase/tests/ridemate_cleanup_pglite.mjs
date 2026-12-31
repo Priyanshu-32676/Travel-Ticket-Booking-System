@@ -122,7 +122,7 @@ await assert.rejects(rows(`UPDATE public.ride_documents SET status = 'approved' 
 ok('only old refused files and half uploads are named; suspended or reported members, new copies, valid papers and tickets are safe');
 
 const board = (await as('authenticated', ADMIN, 'SELECT public.get_ride_cleanup() AS r'))[0].r;
-assert.deepEqual([board.enabled, board.runs.length, board.runs[0].counts.files, board.jobs.map((j) => j.name)], [true, 5, 2, ['ridemate-account-actions-every-15-minutes', 'ridemate-clean-up-nightly', 'ridemate-payment-reminder-daily', 'ridemate-policy-reminder-daily']]);
+assert.deepEqual([board.enabled, board.runs.length, board.runs[0].counts.files, board.jobs.map((j) => j.name)], [true, 5, 2, ['ridemate-account-actions-every-15-minutes', 'ridemate-clean-up-nightly', 'ridemate-deliveries-every-minute', 'ridemate-payment-reminder-daily', 'ridemate-policy-reminder-daily', 'ridemate-reminders-every-15-minutes']]);
 assert.equal(board.jobs.find((j) => j.name === 'ridemate-clean-up-nightly').failed, 1);
 ok('the administrator sees every run and the state of the scheduled jobs');
 

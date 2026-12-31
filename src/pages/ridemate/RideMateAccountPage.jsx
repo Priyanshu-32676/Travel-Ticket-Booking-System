@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Flag, MapPin, Pencil, Route, Star, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideCommunities from '../../components/ridemate/RideCommunities';
+import RideInvite from '../../components/ridemate/RideInvite';
 import RideLocationSelector from '../../components/ridemate/RideLocationSelector';
 import RideReportForm from '../../components/ridemate/RideReportForm';
 import { askToRemovePlace, askToSavePlace, useSavedPlaces } from '../../components/ridemate/RideSavedPlaces';
@@ -83,6 +84,8 @@ export default function RideMateAccountPage() {
           ) : <p className="text-sm text-slate-600">No reviews yet. They appear after both people have rated, or after 7 days.</p>}
         </Card>
         <RideCommunities />
+        {['pending', 'active'].includes(profile.membership_status) ? <RideInvite /> : null}
+        <Card title="Notifications" text="E-mail, browser notices and reminders." action={<Button small variant="secondary" to={`${P}/notifications?settings=1`}>Settings</Button>} />
       </div>
       {['deactivated', 'suspended'].includes(profile.membership_status) ? null : <p className="mt-8 text-sm text-slate-600">Do not want to use RideMate any more? <button type="button" onClick={leave} className="min-h-[40px] font-semibold text-rose-700 underline underline-offset-4">Leave RideMate</button></p>}
       <Sheet open={Boolean(about)} title="Report a review" onClose={() => setAbout(null)}><RideReportForm bookingId={about} only="review" /></Sheet>

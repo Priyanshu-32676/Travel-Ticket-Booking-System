@@ -24,6 +24,11 @@ The rest of this policy describes how it works when it is open. Payment for trai
 - Payment after the ride: nothing is taken when you book. When the ride is completed, your booking page shows the button to pay. If something was wrong, question the booking first. By booking you agree to pay the total for a ride that took place.
 - Payment before the ride: you receive your ride start code after the payment has arrived.
 - Payment runs through Razorpay. We never see or store your card number, UPI PIN or bank password.
+## If you do not pay after the ride
+- We remind you after 1, 3 and 7 days. You see every open amount under Payments.
+- We never take money from you without your own payment, and we add no penalty and no interest.
+- We can set a limit for unpaid rides. If you reach it, you cannot book another paid seat until you have paid. You are told so before that point, and you can still look for rides, take a free ride and use your account.
+- Is the amount or the ride itself wrong? Question the booking on its page. An amount that is being checked does not count, and a person decides.
 ## If a payment is unclear
 If money left your account but your booking does not show it, do not pay again. Use "Check payment status" on the booking. Our system also asks the payment provider regularly about open payments. A payment that did not succeed is normally returned by your bank or the provider.
 ## Settlement to the driver
@@ -55,6 +60,7 @@ Open your ride and cancel one booking or the whole ride. Give the true reason. E
 If a driver changes the time of a ride after you booked, you are told and can cancel without giving a reason.
 ## No-show
 A driver may mark a no-show only after the waiting time shown in the ride. A passenger who does not agree can question it on the booking page for 14 days after the ride. The money stays on hold until a person has decided.
+If the driver does not come, you can say so on the booking page after the departure time and the waiting time, at the earliest 15 minutes after departure. The booking is then closed and you pay nothing. A person looks at it, and the driver can answer. One missed ride does not close an account by itself.
 ## When a ride stops on the way
 If a ride ends early because of a breakdown, an accident or the driver's conduct, question the booking on its page. A person looks at how much of the journey took place. If the ride ended through the passenger's own serious misconduct, that counts too.
 ## When we cancel
