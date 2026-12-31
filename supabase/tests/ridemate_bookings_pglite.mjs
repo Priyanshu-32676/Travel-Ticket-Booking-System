@@ -455,6 +455,8 @@ const file = await call(ADMIN, `public.get_ride_admin_member('${DRIVER}')`);
 assert.ok(file.documents.length >= 3 && file.vehicles.some((v) => v.ready) && file.history.length && !JSON.stringify(file).includes('file_path'));
 const today = (await root(`SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date::text d`))[0].d;
 const m = await call(ADMIN, 'public.get_ride_admin_metrics($1, $1)', [today]);
+const confirmed = await db.query(`SELECT count(DISTINCT booking_id)::int AS n FROM ride_booking_events WHERE new_status = 'CONFIRMED'`);
+assert.equal(m.period.accepted, confirmed.rows[0].n, 'a request cancelled before the answer is not an accepted seat');
 assert.equal(m.period.new_members, 5);
 assert.equal(m.period.bookings, (await root('SELECT count(*)::int c FROM public.ride_bookings'))[0].c);
 await fails(ADMIN, `public.get_ride_admin_metrics('2020-01-01', '2026-01-01')`, /one year/);

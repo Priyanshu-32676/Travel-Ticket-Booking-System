@@ -406,7 +406,7 @@ BEGIN
       'cancelled_rides', (SELECT count(*) FROM public.rides WHERE status = 'CANCELLED' AND departure_at >= v_a AND departure_at < v_z),
       'requests', (SELECT count(*) FROM public.ride_passenger_requests WHERE created_at >= v_a AND created_at < v_z),
       'bookings', (SELECT count(*) FROM public.ride_bookings WHERE created_at >= v_a AND created_at < v_z),
-      'accepted', (SELECT count(*) FROM public.ride_bookings WHERE created_at >= v_a AND created_at < v_z AND status NOT IN ('REQUESTED', 'REJECTED', 'EXPIRED')),
+      'accepted', (SELECT count(*) FROM public.ride_bookings b WHERE b.created_at >= v_a AND b.created_at < v_z AND EXISTS (SELECT 1 FROM public.ride_booking_events e WHERE e.booking_id = b.id AND e.new_status = 'CONFIRMED')),
       'reports', (SELECT count(*) FROM public.ride_safety_reports WHERE created_at >= v_a AND created_at < v_z)));
 END;
 $$;
