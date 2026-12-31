@@ -67,7 +67,7 @@ export default function RideMateVerificationPage() {
   const student = profile.member_category === 'college_student';
   return (
     <>
-      <PageTitle title="Verification" text="A person from our team checks every member before the first ride." action={earned.length ? <div className="flex flex-wrap gap-2">{earned.map(([k, Icon, l]) => <Badge key={k} tone="green" icon={Icon}>{l}</Badge>)}</div> : null} />
+      <PageTitle title="Verification" text="A person from our team checks every member before the first ride. This is not a check by the government, and no promise about how someone drives or behaves." action={earned.length ? <div className="flex flex-wrap gap-2">{earned.map(([k, Icon, l]) => <Badge key={k} tone="green" icon={Icon}>{l}</Badge>)}</div> : null} />
       {error ? <div className="mb-5"><Failed message={error} onRetry={reload} /></div> : null}
       {profile.membership_status === 'suspended' ? <Notice tone="red" className="mb-5" title="Your membership is suspended">{profile.suspension_reason || 'Please contact us.'}</Notice> : null}
       {profile.membership_status === 'deactivated' ? <Notice className="mb-5" title="You left RideMate">Contact us if you want to use it again.</Notice> : null}

@@ -39,7 +39,7 @@ describe('the policies', () => {
     }
     expect(text).not.toContain('{{');
   });
-  // The version is what a member accepts. When this fails, change POLICY_VERSION and POLICY_DATE, ride_feature_settings.policy_version and then the fingerprint.
+  // The version is what a member accepts. When this fails, change POLICY_VERSION and POLICY_DATE, ride_feature_flags.policy_version and then the fingerprint.
   it('gets a new version whenever a text changes', () => {
     expect([POLICY_VERSION, createHash('sha256').update(text).digest('hex').slice(0, 16)]).toEqual(['2026-12-31-draft', '504373adc1049d4f']);
   });

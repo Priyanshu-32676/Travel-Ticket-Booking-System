@@ -6,6 +6,7 @@
 ALTER TABLE public.ride_feature_flags
   ADD COLUMN fraud_assistance_enabled BOOLEAN NOT NULL DEFAULT false,
   ADD COLUMN policy_version TEXT NOT NULL DEFAULT '2026-12-31-draft';
+GRANT SELECT (fraud_assistance_enabled) ON public.ride_feature_flags TO anon; -- the website asks for all switches in one call, also before signing in
 
 CREATE TABLE public.ride_compliance_items (
   key TEXT PRIMARY KEY, sort INTEGER NOT NULL, title TEXT NOT NULL, detail TEXT NOT NULL,

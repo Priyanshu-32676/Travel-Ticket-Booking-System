@@ -3,12 +3,21 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { chromium } from 'playwright';
+import { DECLARATIONS, POLICY_VERSION } from '../../../src/content/ridemate/version.js';
+import { LEGAL_BASIS } from '../ridemate_bootstrap.mjs';
 
 const { ANON_KEY, SERVICE_ROLE_KEY, DB_URL, API_URL = 'http://127.0.0.1:54321', GATEWAY = 'http://127.0.0.1:54331' } = process.env;
 for (const u of [API_URL, GATEWAY, DB_URL]) if (!/(\/\/|@)(127\.0\.0\.1|localhost):\d+/.test(u || '')) throw new Error('Refusing to run: only a backend on this computer');
 export { GATEWAY, ANON_KEY };
 export const admin = createClient(API_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 export const sql = (q) => execFileSync('psql', [DB_URL, '-XqAt', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
+export const legalBasis = () => sql(LEGAL_BASIS); // only here, so that rides can be opened for the test
+export const accept = (who, context, subject = null) => who.rpc('accept_ride_policies', { p_context: context, p_version: POLICY_VERSION, p_declarations: DECLARATIONS[context], p_subject_id: subject });
+// Ticks one point after the other, as a person does. Nothing may be ticked before.
+export async function tick(box) {
+  await box.getByRole('checkbox').first().waitFor();
+  for (const c of await box.getByRole('checkbox').all()) { if (await c.isChecked()) throw new Error('A point was already ticked'); await c.check(); }
+}
 export const run = randomUUID().slice(0, 6);
 export const PASSWORD = `Private-${randomUUID()}`;
 
