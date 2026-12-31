@@ -258,7 +258,7 @@ export async function getMyBookingDetails(bookingId) {
       supabase
         .from('quotations')
         .select(
-          'id, amount, service_charge, total_amount, currency, notes, offer, status, valid_until, accepted_at, collector_account_name, collector_upi_id, collector_qr_path, created_at'
+          'id, amount, service_charge, discount, total_amount, currency, notes, offer, status, valid_until, accepted_at, collector_account_name, collector_upi_id, collector_qr_path, created_at'
         )
         .eq('booking_id', bookingId)
         .neq('status', 'draft')
@@ -322,6 +322,7 @@ export async function getMyBookingDetails(bookingId) {
               id: latestQuotation.id,
               amount: latestQuotation.amount,
               serviceCharge: latestQuotation.service_charge,
+              discount: latestQuotation.discount,
               totalAmount: latestQuotation.total_amount,
               currency: latestQuotation.currency,
               notes: latestQuotation.notes,

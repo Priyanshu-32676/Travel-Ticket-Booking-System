@@ -1,7 +1,9 @@
 import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import SiteNotice from '../common/SiteNotice';
 import {
+  BadgePercent,
   Bell,
   History,
   RotateCcw,
@@ -58,6 +60,7 @@ export default function CustomerLayout() {
     { to: '/customer/payments', label: 'Payment history', icon: History, end: true },
     { to: '/customer/refunds', label: 'Refund history', icon: RotateCcw },
     { to: '/customer/history', label: 'Travel history', icon: History, end: true },
+    { to: '/customer/offers', label: 'Offers', icon: BadgePercent },
     ...(isRideMateEnabled() ? [{ to: '/ridemate', label: 'RideMate', icon: Car }] : []),
     {
       to: '/customer/notifications',
@@ -177,6 +180,7 @@ export default function CustomerLayout() {
           <Outlet />
         </main>
       </div>
+      <SiteNotice />
     </div>
   );
 }

@@ -5,7 +5,7 @@ import FlightDetails from '../booking/FlightDetails';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
 import { offerRows } from '../../utils/flight';
 
-export default function QuotationCard({ quotation, onAccept, onReject, hideAccept = false }) {
+export default function QuotationCard({ quotation, onAccept, onReject, hideAccept = false, children }) {
   const [confirmAction, setConfirmAction] = useState(null);
   const [remarks, setRemarks] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -54,26 +54,34 @@ export default function QuotationCard({ quotation, onAccept, onReject, hideAccep
         />
       </div>
 
-      <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+      <dl className="mt-4 space-y-2.5 text-sm [&>div]:flex [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-4 [&_dd]:tabular-nums">
         <div>
-          <dt className="text-xs font-medium text-slate-500">Base price</dt>
+          <dt className="text-slate-600">Base price</dt>
           <dd className="mt-0.5 font-medium text-slate-900">
             {formatCurrency(quotation.amount, currency)}
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-medium text-slate-500">Service charge</dt>
+          <dt className="text-slate-600">Service charge</dt>
           <dd className="mt-0.5 font-medium text-slate-900">
             {formatCurrency(quotation.serviceCharge, currency)}
           </dd>
         </div>
-        <div>
-          <dt className="text-xs font-medium text-slate-500">Total amount</dt>
-          <dd className="mt-0.5 text-base font-bold text-slate-900">
+        {Number(quotation.discount) > 0 ? (
+          <div className="text-emerald-800">
+            <dt>Coupon discount</dt>
+            <dd className="font-semibold">-{formatCurrency(quotation.discount, currency)}</dd>
+          </div>
+        ) : null}
+        <div className="border-t border-dashed border-slate-300 pt-3">
+          <dt className="font-semibold text-ink">Total amount</dt>
+          <dd className="font-display text-2xl font-bold text-ink">
             {formatCurrency(quotation.totalAmount, currency)}
           </dd>
         </div>
       </dl>
+
+      {children ? <div className="mt-5">{children}</div> : null}
 
       <FlightDetails title="Your flight" rows={offerRows(quotation.offer)} note={quotation.offer?.cancellation} className="mt-5 border-t border-slate-200 pt-4" />
 

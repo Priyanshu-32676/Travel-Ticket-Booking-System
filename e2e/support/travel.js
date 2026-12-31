@@ -38,3 +38,32 @@ const travel = (base, { bus = false, booking = flightBooking(), quotes = [quotat
 export const payment = (o = {}) => ({ id: 'pay-1', quotation_id: 'q-1', booking_id: 'bk-1', amount: 5650, currency: 'INR', utr_number: 'pay_SAMPLE1', gateway_provider: 'razorpay', status: 'verified', rejection_reason: null, verified_at: at(-1), created_at: at(-1), gateway_method: 'upi', gateway_paid_at: at(-1), gateway_refund_state: null, gateway_refund_last_state: null, gateway_refunded_paise: 0, payment_receipts: [{ id: 'r-1', receipt_number: 'YS-2027-0001', generation_state: 'ready', generated_at: at(-1) }], ...o });
 export const travelSample = (o) => travel(sample, { ...o });
 export const travelAdmin = (o) => ({ ...travel(adminSample, { ...o }), role: 'admin' });
+
+// Coupons and campaigns for the offers screens. Made up as well.
+const offer = (o) => ({ code: 'SAVE100', name: 'Welcome offer', terms: null, kind: 'fixed', value_paise: 10000, percent: null, max_discount_paise: null, min_amount_paise: 0, ends_at: at(24 * 20), audience: 'all', services: ['Train', 'Flight'], route_from: null, route_to: null, of_total: false, automatic: false, each: 1, ...o });
+export const OFFERS = [offer({}), offer({ code: 'RIDE50', name: 'Weekend rides', kind: 'percent', value_paise: null, percent: 50, services: ['RideMate'], each: 3 }), offer({ code: 'STUDENT', name: 'For verified students', value_paise: 7500, audience: 'student', min_amount_paise: 100000, terms: 'Your student ID must be checked in RideMate first.', problem: 'This coupon is for verified students' })];
+export const CAMPAIGN = { id: 'c-1', theme: 'new_year', title: 'New Year. New Journeys.', subtitle: 'Start 2027 with smarter travel.', image_wide: null, image_phone: null, button: 'See offers', link: '/offers', services: ['Train', 'Flight', 'RideMate'], ends_at: at(24 * 20), code: 'SAVE100' };
+export const SITE = { announcement: 'Our office is closed on 26 January. Bookings go on as usual.', whatsapp: '919000000000', hours: 'Monday to Saturday, 9 am to 8 pm', instagram: 'https://www.instagram.com/example' };
+export function withOffers(data, { site = SITE } = {}) {
+  const quote = data.tables.quotations[0];
+  let applied = [];
+  const price = () => { quote.discount = applied.reduce((n, a) => n + a.discount_paise / 100, 0); quote.total_amount = quote.amount + quote.service_charge - quote.discount; };
+  const coupon = (o) => ({ id: `k-${o.code}`, starts_at: at(-48), max_uses: 200, max_uses_each: 1, funding: 'fee', budget_paise: null, is_public: true, is_automatic: false, can_combine: false, is_active: true, used: 14, held: 2, given_paise: 140000, reserved_paise: 20000, back: 1, people: null, ...o });
+  let coupons = [coupon(OFFERS[0]), coupon({ ...OFFERS[1], used: 6, held: 0, given_paise: 9000, reserved_paise: 0 }), coupon({ ...OFFERS[2], is_active: false, used: 0, held: 0, given_paise: 0, reserved_paise: 0 })];
+  const campaigns = [{ ...CAMPAIGN, starts_at: at(-10), priority: 10, is_active: true, coupon_id: 'k-SAVE100' }, { ...CAMPAIGN, id: 'c-2', theme: 'holi', title: 'Colours of Holi', subtitle: 'Go home for the festival.', code: null, coupon_id: null, starts_at: at(24 * 50), ends_at: at(24 * 60), priority: 0, is_active: false }];
+  const info = data.rpc.get_public_agency_info;
+  Object.assign(data.rpc, {
+    get_public_agency_info: { ...info, site, campaigns: [CAMPAIGN] },
+    get_offers: OFFERS,
+    get_booking_offers: () => ({ open: true, why: null, total_paise: 565000, fee_paise: 25000, offers: applied.length ? [] : [{ ...OFFERS[0], discount_paise: 10000 }], applied }),
+    apply_coupon: (b) => { if (b.p_code !== 'SAVE100') return { ok: false, error: 'This code does not exist' }; applied = [{ code: 'SAVE100', name: 'Welcome offer', discount_paise: 10000, automatic: false, state: 'held', ended: false }]; price(); return { ok: true, code: 'SAVE100', discount_paise: 10000 }; },
+    remove_coupon: () => { applied = []; price(); return { ok: true }; },
+    get_coupons: () => ({ can_change: true, coupons }),
+    save_coupon: (b) => { coupons = [coupon({ ...b.p, id: 'k-new', used: 0, held: 0, given_paise: 0, reserved_paise: 0 }), ...coupons]; return { id: 'k-new', unknown: [] }; },
+    set_coupon_active: (b) => { coupons = coupons.map((c) => (c.id === b.p_id ? { ...c, is_active: b.p_on } : c)); return { id: b.p_id, is_active: b.p_on }; },
+    get_promotion_report: { coupons: 3, active: 2, paid_bookings: 20, waiting: 2, given_back: 1, discount_paise: 149000, from_budget_paise: 0, fees_after_paise: 351000, budget_paise: 0, budget_left_paise: 0, services: { Train: { paid: 9, discount_paise: 90000 }, Flight: { paid: 5, discount_paise: 50000 }, RideMate: { paid: 6, discount_paise: 9000 } } },
+    get_campaigns: () => ({ can_change: true, site, campaigns, coupons: [{ id: 'k-SAVE100', code: 'SAVE100', name: 'Welcome offer' }] }),
+    save_campaign: { id: 'c-1' }, save_site_settings: (b) => b.p,
+  });
+  return data;
+}

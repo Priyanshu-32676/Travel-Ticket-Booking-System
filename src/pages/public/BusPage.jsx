@@ -58,7 +58,7 @@ export default function BusPage() {
           <div className="lg:col-span-5">
             <p className="enter inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1 text-sm font-semibold text-glow"><span className="live-dot" aria-hidden="true" /> {open ? 'Now open' : 'Coming Soon'}</p>
             <h1 className="enter enter-1 mt-4 text-4xl font-bold leading-[1.05] sm:text-5xl lg:text-6xl">Bus tickets, <span className="block text-glow">without the hassle.</span></h1>
-            <p className="enter enter-2 mt-4 max-w-xl text-lg leading-relaxed text-slate-300">{open ? 'Tell us where you want to go. We find the bus, send you the price and deliver the ticket.' : 'We are preparing bus booking with the same personal help you know from our train and flight service. You cannot book buses yet.'}</p>
+            <p className="enter enter-2 mt-4 max-w-xl text-lg leading-relaxed text-slate-300">{open ? 'Tell us where you want to go. We find the bus, send you the price and deliver the ticket.' : settings?.site?.bus_text || 'We are preparing bus booking with the same personal help you know from our train and flight service. You cannot book buses yet.'}</p>
             <div className="enter enter-3 mt-7">{open ? <Link to="/customer/bookings/new" state={{ serviceType: 'bus' }} className="btn-glow">Request a bus ticket</Link> : <NotifyMe />}</div>
           </div>
           <BusScene className="lg:col-span-7" />

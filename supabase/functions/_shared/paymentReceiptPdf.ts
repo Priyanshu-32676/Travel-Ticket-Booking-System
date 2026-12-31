@@ -95,6 +95,7 @@ export async function renderReceipt(s: Snapshot, logo?: Uint8Array) {
   row('Journey date', date(s.journeyDate, true)); row('Passengers', text('passengerCount'));
   y -= 7; section('Payment summary');
   row('Booking amount', money(s.bookingAmount)); row('Service charge', money(s.serviceCharge));
+  if (Number(s.discount) > 0) row('Coupon discount', '-' + money(s.discount));
   row('Payment method', text('method')); row('Payment date', date(s.paidAt));
   row('Razorpay payment ID', text('paymentId')); row('Razorpay order ID', text('orderId'));
   row('Generated', date(s.generatedAt)); row('Verification reference', text('verificationReference'));

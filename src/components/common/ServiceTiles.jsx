@@ -10,7 +10,7 @@ const Soon = () => <span className="absolute right-4 top-4 rounded-full bg-amber
 // Small tiles for the dashboard.
 export function ServiceTiles() {
   const { settings } = useAgencySettings();
-  const list = travelServices(settings?.busEnabled);
+  const list = travelServices(settings?.busEnabled, settings?.site);
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {list.map((s, i) => (
@@ -29,7 +29,7 @@ export function ServiceTiles() {
 // Large cards for the home page: two wide ones, the rest below.
 export function ServiceCards() {
   const { settings } = useAgencySettings();
-  const list = travelServices(settings?.busEnabled);
+  const list = travelServices(settings?.busEnabled, settings?.site);
   return (
     <ul className="grid gap-5 md:grid-cols-6">
       {list.map((s, i) => (

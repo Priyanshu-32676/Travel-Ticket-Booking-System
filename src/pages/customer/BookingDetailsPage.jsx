@@ -12,6 +12,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import PaymentSuccess from '../../components/payment/PaymentSuccess';
 import RazorpayCheckout from '../../components/payment/RazorpayCheckout';
 import QuotationCard from '../../components/payment/QuotationCard';
+import CouponBox from '../../components/offers/CouponBox';
 import FlightDetails from '../../components/booking/FlightDetails';
 import { wishRows } from '../../utils/flight';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -128,8 +129,9 @@ export default function BookingDetailsPage() {
   const [cancelling, setCancelling] = useState(false);
   const [savingRefundUpi, setSavingRefundUpi] = useState(false);
 
-  async function fetchDetails() {
-    setLoading(true);
+  // quiet: the page stays as it is while the new price loads
+  async function fetchDetails(quiet = false) {
+    if (quiet !== true) setLoading(true);
     setError('');
     const result = await getMyBookingDetails(id);
     if (result.error) {
@@ -405,7 +407,9 @@ export default function BookingDetailsPage() {
               quotation={booking.quotation}
               onAccept={handleAcceptQuotation}
               onReject={handleRejectQuotation}
-            />
+            >
+              {['quotation_sent', 'payment_pending', 'payment_rejected'].includes(booking.status) && !isQuotationExpired ? <CouponBox key={booking.quotation.id} bookingId={booking.id} onChange={() => fetchDetails(true)} /> : null}
+            </QuotationCard>
           ) : null}
 
           {['quotation_sent', 'payment_pending'].includes(booking.status) && isQuotationExpired ? (

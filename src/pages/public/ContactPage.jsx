@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { HelpCircle, Info, Mail, MapPin, Phone } from 'lucide-react';
+import { HelpCircle, Info, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { CONTACT_HERO } from '../../utils/heroes';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
@@ -27,6 +27,7 @@ export default function ContactPage() {
   const email = settings?.email?.trim() || '';
   const address = settings?.address?.trim() || '';
   const agencyName = settings?.agencyName?.trim() || 'YatraSetu Travels';
+  const { whatsapp, hours } = settings?.site ?? {};
   const hasContactDetails = Boolean(phone || email || address);
 
   return (
@@ -69,6 +70,12 @@ export default function ContactPage() {
                 ) : null}
               </div>
 
+              {whatsapp || hours ? (
+                <div className="card-surface flex flex-wrap items-center justify-between gap-3 p-5">
+                  {hours ? <p className="text-sm text-slate-600">Working hours<span className="mt-0.5 block text-base font-semibold text-ink">{hours}</span></p> : <span />}
+                  {whatsapp ? <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn-secondary min-h-[44px]"><MessageCircle className="h-4 w-4 text-emerald-700" aria-hidden="true" />Chat on WhatsApp</a> : null}
+                </div>
+              ) : null}
               {address ? (
                 <div className="card-surface p-5">
                   <MapPin className="h-5 w-5 text-action-700" />

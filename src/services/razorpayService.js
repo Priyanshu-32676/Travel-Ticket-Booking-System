@@ -33,6 +33,7 @@ async function invoke(name, body) {
     }
     const message = code === 'PAYMENT_PROCESSING' || code === 'PAYMENT_ALREADY_EXISTS'
       ? 'A payment may already exist. Refresh payment status before trying again.'
+      : code?.startsWith?.('COUPON_NOT_VALID') ? code.replace(/^COUPON_NOT_VALID:\s*/, '')
       : code === 'AMOUNT_BELOW_MINIMUM' || code?.includes('razorpay_orders_minimum_paise')
       ? 'Razorpay payments must be at least ₹1.'
       : code === 'AUTH_REQUIRED' || error?.context?.status === 401 ? 'Please sign in again to pay.'

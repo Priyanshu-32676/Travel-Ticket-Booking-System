@@ -22,6 +22,7 @@ import heroPhone from '../../assets/yatrasetu-hero-phone.webp';
 import heroAvif from '../../assets/yatrasetu-hero.avif';
 import heroSmallAvif from '../../assets/yatrasetu-hero-small.avif';
 import SetuBridge from '../../components/layout/SetuBridge';
+import CampaignBanner from '../../components/offers/CampaignBanner';
 import RideMatePromoBanner from '../../components/ridemate/RideMatePromoBanner';
 import Reveal from '../../components/common/Reveal';
 import { ServiceCards } from '../../components/common/ServiceTiles';
@@ -71,7 +72,7 @@ export default function HomePage() {
 
   const todayStr = getTodayIST();
   const { settings } = useAgencySettings();
-  const tabs = [...travelServices(settings?.busEnabled), ...(isRideMateEnabled() ? [] : [SOON_RIDEMATE])];
+  const tabs = [...travelServices(settings?.busEnabled, settings?.site), ...(isRideMateEnabled() ? [] : [SOON_RIDEMATE])];
   const [serviceTab, setServiceTab] = useState('train');
   const current = tabs.find((t) => t.id === serviceTab) ?? tabs[0];
   const ticket = Boolean(current.state?.serviceType); // a request form; the other tabs lead to their own pages
@@ -235,6 +236,7 @@ export default function HomePage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 pb-8 pt-20 sm:px-6 sm:pt-28">
+        <CampaignBanner className="mb-14" />
         <h2 className="display-title">Travel your way</h2>
         <p className="mb-9 mt-3 max-w-xl text-lg leading-relaxed text-slate-600">One place for tickets and shared rides. You always see the price before you pay.</p>
         <ServiceCards />
