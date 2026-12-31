@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 const CACHE = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const CACHE_MAX = 200;
+const TIMEOUT_MS = 15000; // longer than the server's own limit
 
 const MESSAGES = {
   RATE_LIMITED: 'Too many location requests. Please wait a minute and try again.',
@@ -28,6 +29,12 @@ async function ask(body, signal) {
   const session = await supabase?.auth?.getSession?.().catch(() => null);
   const token = session?.data?.session?.access_token;
 
+  // A request can get lost on a weak connection. Do not wait for it for ever.
+  const ctrl = new AbortController();
+  const stop = () => ctrl.abort();
+  if (signal?.aborted) stop();
+  signal?.addEventListener('abort', stop, { once: true });
+  const timer = setTimeout(stop, TIMEOUT_MS);
   let res;
   let data;
   try {
@@ -35,12 +42,15 @@ async function ask(body, signal) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: anon, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: key,
-      signal,
+      signal: ctrl.signal,
     });
     data = await res.json();
   } catch (e) {
-    if (e?.name === 'AbortError') throw e;
-    return { data: null, error: res ? FAILED : OFFLINE };
+    if (signal?.aborted) throw e;
+    return { data: null, error: res && !ctrl.signal.aborted ? FAILED : OFFLINE };
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', stop);
   }
   if (!res.ok) return { data: null, error: MESSAGES[data?.error] ?? FAILED };
   if (CACHE.size >= CACHE_MAX) CACHE.delete(CACHE.keys().next().value);
