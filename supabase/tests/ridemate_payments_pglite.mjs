@@ -112,8 +112,13 @@ await fails(as(ANITA, 'SELECT * FROM public.ride_payments'), /permission denied/
 await fails(service(`public.reserve_ride_payment('${BALA}', '${a}')`), /NOT_FOUND/);
 
 async function pay(who, booking, tag) {
-  const o = await service(`public.reserve_ride_payment('${who}', '${booking}')`);
+  let o = await service(`public.reserve_ride_payment('${who}', '${booking}')`);
+  // Without keys the empty reservation is taken back, and only that: not by a member, and not once there is an order.
+  await fails(call(who, `public.release_ride_payment('${o.id}')`), /permission denied/);
+  assert.equal(await service(`public.release_ride_payment('${o.id}')`), true);
+  o = await service(`public.reserve_ride_payment('${who}', '${booking}')`);
   await root(`UPDATE public.ride_payments SET gateway_order_id = 'order_${tag}', state = 'ready' WHERE id = $1`, [o.id]);
+  assert.equal(await service(`public.release_ride_payment('${o.id}')`), false);
   return { ...o, capture: (amount = o.amount_paise, p = `pay_${tag}`) => service(`public.record_ride_payment('order_${tag}', '${p}', ${amount}, 'INR', 'upi', now())`) };
 }
 // The ride starts without payment, and the passenger hears the total when it is over.
