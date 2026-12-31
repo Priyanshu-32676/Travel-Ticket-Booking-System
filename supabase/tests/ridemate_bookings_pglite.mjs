@@ -50,6 +50,21 @@ assert.equal((await call(ANITA, 'public.get_ride_eligibility()')).passenger_elig
 await fails(ANITA, `public.confirm_ride_member_phone('${ANITA}', 'myself please')`, /FORBIDDEN_ROLE/);
 ok('members become eligible only after a reviewer confirms the phone number');
 
+// The upload function works as service_role, which has no rights of its own on these tables. It may do exactly this and nothing more.
+await db.exec('ALTER ROLE service_role BYPASSRLS; BEGIN; SET ROLE service_role;');
+assert.equal((await root('SELECT user_id FROM public.ride_reviewers WHERE is_active = true AND revoked_at IS NULL LIMIT 1')).length, 1);
+const [uploaded] = await root(`INSERT INTO public.ride_documents (owner_id, vehicle_id, doc_category, file_path, file_name, mime_type, file_size, expires_at)
+  VALUES ($1, NULL, 'driving_licence', 'up/1.pdf', '1.pdf', 'application/pdf', 10, '2030-01-01') RETURNING id, status`, [ANITA]);
+assert.equal(uploaded.status, 'pending');
+for (const sql of [`UPDATE public.ride_documents SET status = 'approved'`, 'DELETE FROM public.ride_documents', 'SELECT file_path FROM public.ride_documents',
+  `INSERT INTO public.ride_documents (owner_id, doc_category, file_path, file_name, mime_type, file_size, status) VALUES ('${ANITA}', 'rc', 'up/2.pdf', '2.pdf', 'application/pdf', 10, 'approved')`]) {
+  await db.exec('SAVEPOINT s');
+  await assert.rejects(() => root(sql), /permission denied/);
+  await db.exec('ROLLBACK TO s');
+}
+await db.exec('ROLLBACK; RESET ROLE;');
+ok('the upload function can save a document as pending, and cannot approve, read, change or delete one');
+
 // --- Publishing. Vijayawada -> Hyderabad, passing Suryapet and Nalgonda side.
 const P = { vja: [16.5062, 80.648], sur: [17.14, 79.62], nal: [17.2, 79.2], hyd: [17.385, 78.4867] };
 const line = [P.vja, [16.85, 80.1], P.sur, P.nal, P.hyd];
