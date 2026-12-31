@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet';
+import { MapContainer, Marker, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Maximize2, Minimize2, RotateCw, Crosshair } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
+import RideMapTiles from './RideMapTiles';
 import { fetchRoadRoute } from '../../services/geoapifyService';
 
 function createPinIcon(color) {
@@ -150,7 +151,7 @@ export default function RideRouteMap({ pickup, destination, stops = [], onRouteL
     <div className={expanded ? 'fixed inset-0 z-50 flex flex-col bg-white' : 'overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm'}>
       <div className={expanded ? 'relative flex-1' : 'relative h-64 w-full sm:h-72'}>
         <MapContainer center={center} zoom={11} className="h-full w-full">
-          <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+          <RideMapTiles />
           <FitRouteBounds pickup={pickup} destination={destination} stops={stops} coordinates={route?.coordinates} recenterTick={recenterTick} expanded={expanded} />
           <Marker position={[pickup.latitude, pickup.longitude]} icon={pickupIcon} />
           {stops.filter((s) => s?.latitude != null && s?.longitude != null).map((s, idx) => (
