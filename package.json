@@ -10,6 +10,10 @@
     "lint": "eslint src",
     "test": "vitest run",
     "test:payments": "node tests/paymentMigration.mjs && node tests/paymentPdf.mjs",
+    "test:signed-receipts": "node tests/signedReceipts.mjs",
+    "test:receipt-qr": "node tests/receiptQr.mjs",
+    "test:sample-receipts": "node tests/verifySampleReceipts.mjs",
+    "test:refund-cases": "node tests/refundCases.mjs && node tests/refundPdf.mjs",
     "test:db:refunds": "node supabase/tests/phase9_pglite.mjs",
     "test:db:payments": "node supabase/tests/phase10_pglite.mjs",
     "test:db": "npm run test:db:refunds && npm run test:db:payments",
@@ -20,6 +24,7 @@
     "date-fns": "^4.1.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.469.0",
+    "qrcode-generator": "^1.4.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hot-toast": "^2.5.1",
@@ -30,6 +35,7 @@
     "@electric-sql/pglite": "^0.6.4",
     "@electric-sql/pglite-postgis": "^0.3.4",
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^4.3.4",
@@ -41,11 +47,12 @@
     "fontkit": "^2.0.4",
     "globals": "^17.15.1",
     "jsdom": "^29.1.1",
+    "jsqr": "^1.4.0",
     "pdf-lib": "^1.17.1",
+    "pngjs": "^7.0.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "vite": "^6.0.7",
-    "vitest": "^5.1.2",
-    "@playwright/test": "^1.66.1"
+    "vitest": "^5.1.2"
   }
 }

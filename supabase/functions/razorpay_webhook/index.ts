@@ -1,4 +1,4 @@
-import { capturePayment, json, validSignature, razorpay, syncAttempt, syncRefund, knownOrder } from '../_shared/razorpay.ts';
+import { capturePayment, json, validSignature, razorpay, syncAttempt, syncRefund, knownOrder, clients } from '../_shared/razorpay.ts';
 
 // JWT verification must be disabled for this endpoint. HMAC authenticates the raw body.
 Deno.serve(async req => {
@@ -33,6 +33,17 @@ Deno.serve(async req => {
         const result = await capturePayment(payment.id, payment.order_id);
         if (result.status === 'pending') return json({ error: 'CAPTURE_PENDING' }, 503);
         await syncRefund(payment, refund.status);
+        // A manually linked refund is completed only from provider-fetched evidence.
+        const { admin } = clients(req);
+        const { data: linked, error: lookupError } = await admin.from('refund_cases')
+          .select('id,processed_by').eq('gateway_refund_id', id).eq('status', 'PROCESSING').maybeSingle();
+        if (lookupError) throw new Error('REFUND_CASE_LOOKUP_FAILED');
+        if (linked?.processed_by) {
+          const { error } = await admin.rpc('manage_refund_case', { p_actor: linked.processed_by, p_action: 'record_gateway',
+            p_data: { id: linked.id }, p_evidence: { payment_id: payment.id, captured: payment.captured === true,
+              refund_id: refund.id, refund_payment_id: refund.payment_id, refund_amount: refund.amount, refund_status: refund.status } });
+          if (error) throw new Error('REFUND_CASE_SYNC_FAILED');
+        }
       }
     }
     return json({ received: true });

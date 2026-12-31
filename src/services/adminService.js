@@ -270,13 +270,7 @@ export async function getAdminBookingDetail(bookingId) {
         .select('id, old_status, new_status, remarks, created_at')
         .eq('booking_id', bookingId)
         .order('created_at', { ascending: true }),
-      supabase
-        .from('refunds')
-        .select(
-          'id, booking_id, payment_id, customer_id, initiated_by, reason, amount_due, currency, refund_upi_id, refund_amount, refund_utr, refund_date, proof_path, locked_at, completed_by, completed_at, created_at, target_at'
-        )
-        .eq('booking_id', bookingId)
-        .maybeSingle(),
+      supabase.rpc('legacy_refund_summary', { p_booking: bookingId }),
     ]);
 
     return {

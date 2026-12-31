@@ -8,6 +8,7 @@ import RoleRoute from './RoleRoute';
 import HomePage from '../pages/public/HomePage';
 import AboutPage from '../pages/public/AboutPage';
 const LiveTrainStatusPage = lazy(() => import('../pages/public/LiveTrainStatusPage'));
+const VerifyReceiptPage = lazy(() => import('../pages/public/VerifyReceiptPage'));
 import ServicesPage from '../pages/public/ServicesPage';
 import ContactPage from '../pages/public/ContactPage';
 import PolicyPage from '../pages/public/PolicyPage';
@@ -40,6 +41,7 @@ const ProfilePage = lazy(() => import('../pages/customer/ProfilePage'));
 const CustomerPaymentsPage = lazy(() => import('../pages/customer/CustomerPaymentsPage'));
 const PaymentSuccessPage = lazy(() => import('../pages/customer/PaymentSuccessPage'));
 const CustomerHistoryPage = lazy(() => import('../pages/customer/CustomerHistoryPage'));
+const RefundManagement = lazy(() => import('../components/refunds/RefundManagement'));
 
 const AdminDashboardPage = lazy(
   () => import('../pages/admin/AdminDashboardPage')
@@ -90,6 +92,7 @@ export default function AppRoutes() {
           <Route path="/services" element={<ServicesPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/live-train-status" element={<LiveTrainStatusPage />} />
+          <Route path="/verify-receipt" element={<VerifyReceiptPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/terms" element={<PolicyPage type="terms" />} />
           <Route path="/privacy" element={<PolicyPage type="privacy" />} />
@@ -123,6 +126,7 @@ export default function AppRoutes() {
               <Route path="trains" element={<Navigate to="/customer/live-train-status" replace />} />
               <Route path="live-train-status" element={<LiveTrainStatusPage customerAccess />} />
               <Route path="history" element={<CustomerHistoryPage />} />
+              <Route path="refunds" element={<RefundManagement />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="profile" element={<ProfilePage />} />
             </Route>
@@ -141,6 +145,7 @@ export default function AppRoutes() {
               <Route path="customers" element={<AdminCustomersPage />} />
               <Route path="quotations" element={<AdminQuotationsPage />} />
               <Route path="payments" element={<AdminPaymentsPage />} />
+              <Route path="refunds" element={<RefundManagement admin />} />
               <Route path="tickets" element={<AdminTicketsPage />} />
               <Route
                 path="my-payment-details"

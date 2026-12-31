@@ -1,0 +1,37 @@
+{
+  "test_data": true,
+  "note": "Offline test signatures only. These tokens are not registered on the production site.",
+  "public_spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEMGKdxwdXp/XYUkqgTZ1f89Q4oZdqmyi6eQ6qy0apdnoJDGfVDSmKo+sb/EF0fnFDWRYJ6l3tn34BKlmqC7+NPA==",
+  "documents": [
+    {
+      "record": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "receipt_number": "YST-RCP-20270105-000001",
+        "document_type": "payment",
+        "verification_token": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "verified_reference": "pay_TESTONLY",
+        "amount_paise": 11000,
+        "currency": "INR",
+        "signed_at": "2027-01-05T10:30:00.000Z",
+        "key_id": "yst-test-key",
+        "pdf_hash": "566a92f92813428723540a5a320ffcb244b26c8eae74e470550cc43a3d3d28fc"
+      },
+      "signature": "17y3qCP2j41JxnqPkjcbWHRfn2fbKgXi39O059kaX0uHFHG3LHCAYJwrM5fanTcn9wGgcq+Ka3hPO0mqXHp/aQ=="
+    },
+    {
+      "record": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "receipt_number": "YST-RFD-20270105-000001",
+        "document_type": "refund",
+        "verification_token": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "verified_reference": "TEST-REFUND",
+        "amount_paise": 5000,
+        "currency": "INR",
+        "signed_at": "2027-01-05T10:30:00.000Z",
+        "key_id": "yst-test-key",
+        "pdf_hash": "72fbd9e8a6860db7aa3a618a6dc0d362726a920abe8ea2e5d3ea17fe59639d47"
+      },
+      "signature": "Y765ttZPxaA55cnNU9wvCwnSyPGXCe6TyLQKmu4Dapwr5k4SXB8d5JbA+6i7R6n+ROFbKxvifhaAWJPXmFdTcg=="
+    }
+  ]
+}

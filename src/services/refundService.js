@@ -57,10 +57,8 @@ export async function submitRefundUpi(bookingId, upiId) {
 
   try {
     const cleanUpi = upiId ? upiId.trim() : '';
-    const { data, error } = await supabase.rpc('submit_refund_upi', {
-      p_booking_id: bookingId,
-      p_upi_id: cleanUpi || null,
-    });
+    if (cleanUpi) return { data: null, error: 'Provide an alternative destination through Refund history after authorization.' };
+    const { data, error } = await supabase.rpc('clear_legacy_refund_destination', { p_booking: bookingId });
     if (error) return { data: null, error: toFriendlyError(error) };
     return { data: mapRefundRow(data), error: null };
   } catch (err) {
@@ -74,9 +72,9 @@ export async function lockRefundDestination(bookingId, expectedUpi) {
 
   try {
     const cleanUpi = expectedUpi ? expectedUpi.trim() : '';
-    const { data, error } = await supabase.rpc('lock_refund_destination', {
-      p_booking_id: bookingId,
-      p_expected_upi: cleanUpi || null,
+    const { data, error } = await supabase.rpc('lock_legacy_refund', {
+      p_booking: bookingId,
+      p_mask: cleanUpi || null,
     });
     if (error) return { data: null, error: toFriendlyError(error) };
     return { data: mapRefundRow(data), error: null };
@@ -116,12 +114,12 @@ export async function completeRefund({
   if (notReady) return { data: null, error: notReady };
 
   try {
-    const { data, error } = await supabase.rpc('complete_refund', {
-      p_booking_id: bookingId,
+    const { data, error } = await supabase.rpc('complete_legacy_refund', {
+      p_booking: bookingId,
       p_amount: Number(amount),
       p_utr: (utr || '').trim(),
-      p_refund_date: refundDate,
-      p_attach_proof: Boolean(attachProof),
+      p_date: refundDate,
+      p_proof: Boolean(attachProof),
     });
     if (error) return { data: null, error: toFriendlyError(error) };
     return { data: mapRefundRow(data), error: null };

@@ -9,3 +9,10 @@ test-results/
 playwright-report/
 *.log
 .DS_Store
+*.pem
+*.key
+*.p8
+*.pk8
+*.spki
+receipt-signing*.env
+tmp/pdfs/

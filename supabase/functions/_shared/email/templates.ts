@@ -23,6 +23,20 @@ export function renderTransactionalEmail(ctx: EmailContext): RenderedEmail {
   let textSummary = '';
 
   switch (ctx.eventType) {
+    case 'REFUND_CASE_UPDATE': {
+      const status = (ctx.refundCase?.status || 'Updated').replace(/_/g, ' ');
+      const url = sanitizeAppUrl(ctx.brand.websiteUrl, ctx.refundCase?.admin ? '/admin/refunds' : '/customer/refunds');
+      subject = buildSubject('Refund case update', ref); heading = 'Refund case update';
+      preheader = 'A refund case has been updated.'; badgeLabel = status; badgeTone = 'blue';
+      textSummary = `Refund case ${ctx.refundCase?.id || ''}: ${status}. View the refund dashboard for details.`;
+      const details = ctx.refundCase?.admin ? renderKeyValueTable([
+        ['Case', ctx.refundCase.id], ['Payment reference', ctx.refundCase.paymentReference || 'Unverified'],
+        ['Requested amount', formatCurrency(ctx.refundCase.amount || 0, ctx.refundCase.currency || 'INR')],
+        ['Reason', (ctx.refundCase.reason || '').replace(/_/g, ' ')],
+      ]) : '';
+      bodyHtml = `<p>${escapeHtml(textSummary)}</p>${details}${journeyHtml}${renderButton('View refund dashboard', url, 'primary')}`;
+      break;
+    }
     case 'BOOKING_REQUEST_RECEIVED': {
       subject = buildSubject('Booking Request Received', ref);
       preheader = 'We have received your travel request and will review availability shortly.';

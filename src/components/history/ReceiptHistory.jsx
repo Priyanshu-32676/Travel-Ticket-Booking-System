@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Eye } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { formatCurrency, formatIndiaDateTime } from '../../utils/formatters';
-import { openReceipt } from '../payment/PaymentSuccess';
+import SignedReceiptActions from './SignedReceiptActions';
 
 const PAGE_SIZE = 10;
 const empty = { search: '', from: '', to: '', status: '', sort: 'newest' };
@@ -17,19 +17,25 @@ async function fetchReceipts(admin, filters, page) {
     if (role?.role !== 'admin') return { error: 'Access denied.' };
   }
   let query = supabase.from('payment_receipts')
-    .select('id,receipt_number,generation_state,generated_at,payments!inner(id,amount,currency,bookings!inner(id,booking_reference,source,destination,customer_id))', { count: 'exact' })
-    .not('receipt_number', 'is', null);
+    .select('id,receipt_number,generation_state,generated_at,uploaded_at,file_path,payments!inner(id,amount,currency,utr_number,bookings!inner(id,booking_reference,source,destination,customer_id))', { count: 'exact' })
+    .or('receipt_number.not.is.null,file_path.not.is.null');
   if (!admin) query = query.eq('payments.bookings.customer_id', auth.user.id);
   const term = filters.search.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80);
   if (term) query = query.ilike('receipt_number', '%' + term + '%');
-  if (filters.status) query = query.eq('generation_state', filters.status);
-  if (filters.from) query = query.gte('generated_at', filters.from + 'T00:00:00+05:30');
+  if (filters.status === 'ready') query = query.or('generation_state.eq.ready,and(generation_state.is.null,file_path.not.is.null)');
+  else if (filters.status) query = query.eq('generation_state', filters.status);
+  const dates = [];
+  if (filters.from) dates.push(['gte',filters.from + 'T00:00:00+05:30']);
   if (filters.to) {
     const end = new Date(filters.to + 'T00:00:00Z');
     end.setUTCDate(end.getUTCDate() + 1);
-    query = query.lt('generated_at', end.toISOString().slice(0, 10) + 'T00:00:00+05:30');
+    dates.push(['lt',end.toISOString().slice(0, 10) + 'T00:00:00+05:30']);
   }
-  const { data, count, error } = await query.order('generated_at', { ascending: filters.sort === 'oldest' })
+  if (dates.length) {
+    const clauses = col => dates.map(([op,value]) => col + '.' + op + '.' + value).join(',');
+    query = query.or('and(' + clauses('generated_at') + '),and(generated_at.is.null,' + clauses('uploaded_at') + ')');
+  }
+  const { data, count, error } = await query.order('generated_at', { ascending: filters.sort === 'oldest', nullsFirst:false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   return error ? { error: 'Unable to load receipts.' } : { rows: data || [], total: count || 0 };
 }
@@ -66,12 +72,12 @@ export default function ReceiptHistory({ admin = false, onBack }) {
       : <div className={admin ? 'card-surface overflow-x-auto' : 'space-y-3'}>
         {admin ? <table className="w-full text-left text-sm"><thead className="bg-slate-50"><tr>{['Receipt', 'Booking', 'Date', 'Amount', 'Actions'].map(h => <th key={h} scope="col" className="p-3">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-slate-200">{result.rows.map(r => <tr key={r.id}>
-            <td className="p-3 font-semibold">{r.receipt_number}</td><td className="p-3">{r.payments.bookings.booking_reference}</td>
-            <td className="p-3">{formatIndiaDateTime(r.generated_at)} IST</td><td className="p-3">{formatCurrency(r.payments.amount, r.payments.currency)}</td>
+            <td className="p-3 font-semibold">{r.receipt_number || 'Legacy receipt'}<span className="block text-xs font-normal text-slate-600">{r.payments.utr_number}</span></td><td className="p-3">{r.payments.bookings.booking_reference}</td>
+            <td className="p-3">{formatIndiaDateTime(r.generated_at || r.uploaded_at)} IST</td><td className="p-3">{formatCurrency(r.payments.amount, r.payments.currency)}</td>
             <td className="p-3"><ReceiptActions receipt={r} admin /></td></tr>)}</tbody></table>
           : result.rows.map(r => <article key={r.id} className="card-surface space-y-3 p-4">
             <h2 className="font-semibold">{r.payments.bookings.source} → {r.payments.bookings.destination}</h2>
-            <p className="text-sm text-slate-600">{r.receipt_number} · {formatIndiaDateTime(r.generated_at)} IST</p>
+            <p className="text-sm text-slate-600">{r.receipt_number || 'Legacy receipt'} · {formatIndiaDateTime(r.generated_at || r.uploaded_at)} IST</p>
             <p className="font-semibold">{formatCurrency(r.payments.amount, r.payments.currency)}</p><ReceiptActions receipt={r} />
           </article>)}
       </div>}
@@ -85,10 +91,7 @@ export default function ReceiptHistory({ admin = false, onBack }) {
 
 function ReceiptActions({ receipt, admin = false }) {
   return <div className="flex flex-wrap gap-2">
-    {receipt.generation_state === 'ready' ? <>
-      <button className="btn-secondary" onClick={() => openReceipt(receipt.id)}><Eye className="h-4 w-4" /> View</button>
-      <button className="btn-secondary" onClick={() => openReceipt(receipt.id, true)}><Download className="h-4 w-4" /> Download</button>
-    </> : <span className="text-sm text-slate-600">{'Being prepared'}</span>}
+    <SignedReceiptActions receipt={receipt} admin={admin} />
     <Link className="btn-secondary" to={(admin ? '/admin' : '/customer') + '/bookings/' + receipt.payments.bookings.id}>Booking</Link>
   </div>;
 }

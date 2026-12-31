@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   Bell,
   History,
+  RotateCcw,
   FileText,
   Car,
   LayoutDashboard,
@@ -55,6 +56,7 @@ export default function CustomerLayout() {
     { to: '/customer/live-train-status', label: 'Live Train Status', icon: TrainFront },
     { to: '/customer/tickets', label: 'My Tickets', icon: Ticket },
     { to: '/customer/payments', label: 'Payment history', icon: History, end: true },
+    { to: '/customer/refunds', label: 'Refund history', icon: RotateCcw },
     { to: '/customer/history', label: 'Travel history', icon: History, end: true },
     ...(isRideMateEnabled() ? [{ to: '/ridemate', label: 'RideMate', icon: Car }] : []),
     {

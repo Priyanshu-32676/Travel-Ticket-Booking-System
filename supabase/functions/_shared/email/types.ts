@@ -10,7 +10,8 @@ export type EmailEventType =
   | 'TICKET_REPLACED'
   | 'BOOKING_CANCELLED'
   | 'REFUND_INITIATED'
-  | 'REFUND_COMPLETED';
+  | 'REFUND_COMPLETED'
+  | 'REFUND_CASE_UPDATE';
 
 export interface AgencyBrand {
   name: string;
@@ -37,6 +38,7 @@ export interface JourneyDetails {
 }
 
 export interface EmailContext {
+  refundCase?: { id: string; status: string; admin: boolean; amount?: number; currency?: string; reason?: string; paymentReference?: string } | null;
   eventType: EmailEventType | string;
   bookingId?: string | null;
   customerName?: string | null;
