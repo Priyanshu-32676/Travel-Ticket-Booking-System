@@ -38,7 +38,11 @@ async function handler(req: Request): Promise<Response> {
     const { data: payment, error } = await admin.rpc('reserve_ride_payment', { p_passenger_id: auth.customer.id, p_booking_id: body.id });
     if (error || !payment) return json({ error: error?.message?.split(':')[0] || 'ORDER_FAILED' }, 400);
     let key: string;
-    try { key = rideKeys(payment.mode).key; } catch { return json({ error: 'GATEWAY_NOT_CONFIGURED' }, 503); }
+    try { key = rideKeys(payment.mode).key; } catch {
+      // Without keys no order can exist at Razorpay. Drop the empty record, or the passenger could never pay later.
+      if (payment.fresh) await admin.from('ride_payments').delete().eq('id', payment.id).eq('state', 'creating');
+      return json({ error: 'GATEWAY_NOT_CONFIGURED' }, 503);
+    }
     let orderId: string | null = payment.gateway_order_id;
     try {
       if (payment.fresh) orderId = await createRideOrder(payment);
