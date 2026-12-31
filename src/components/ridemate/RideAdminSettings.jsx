@@ -10,7 +10,7 @@ import { getGatewayState, getPaymentTesters, rupees, setContributionRates, setPa
 const GROUPS = [
   ['Rides', 'Rides that are already booked go on when you switch something off.', [
     ['public_rides_enabled', 'RideMate rides', 'The main switch for offering, finding and requesting rides.'], ['ride_publishing_enabled', 'Ride publishing', 'Drivers can publish new rides.'],
-    ['passenger_requests_enabled', 'Passenger requests', 'Passengers can ask for a ride, and drivers can answer.'], ['bookings_enabled', 'Seat bookings', 'Passengers can ask for a seat.'],
+    ['passenger_requests_enabled', 'Passenger requests', 'Passengers can ask for a ride, and drivers can answer.'], ['bookings_enabled', 'Seat bookings', 'Passengers can ask for a seat while RideMate rides is on.'],
     ['car_pooling_enabled', 'Car pooling', 'New rides and bookings with cars.'], ['bike_pooling_enabled', 'Bike pooling', 'New rides and bookings with motorcycles.'], ['scooty_pooling_enabled', 'Scooty pooling', 'New rides and bookings with scooties.'],
   ]],
   ['RideMate', '', [
@@ -55,7 +55,7 @@ function TurnOnForm({ items, label, flag, turnOn, onDone }) {
     let failed = null;
     for (const i of items) {
       if (failed) break;
-      ({ error: failed } = await setRideComplianceItem(i.key, true, docs[i.key].reference.trim(), docs[i.key].note.trim()));
+      ({ error: failed } = await setRideComplianceItem(i.key, true, docs[i.key].reference.trim(), (docs[i.key].note ?? '').trim()));
     }
     if (!failed) ({ error: failed } = await (turnOn ?? ((note) => setRideFeatureFlag(flag, true, note)))(`Turned on with: ${items.map((i) => docs[i.key].reference.trim()).join('; ')}`));
     setBusy(false);
@@ -73,7 +73,7 @@ function TurnOnForm({ items, label, flag, turnOn, onDone }) {
           <p className="text-slate-700"><strong className="text-ink">What you need:</strong> {i.evidence}</p>
           <p className="text-slate-700"><strong className="text-ink">How to get it:</strong> {i.steps}</p>
           <Field label="Number, or date and sender"><input required minLength={5} maxLength={200} value={docs[i.key]?.reference ?? ''} onChange={(e) => set(i.key, 'reference', e.target.value)} className="rm-input" /></Field>
-          <Field label="Who gave it, when, and what does it allow?"><textarea required minLength={20} maxLength={1000} rows={3} value={docs[i.key]?.note ?? ''} onChange={(e) => set(i.key, 'note', e.target.value)} className="rm-input" /></Field>
+          <Field label="Note (optional)"><textarea maxLength={1000} rows={2} value={docs[i.key]?.note ?? ''} onChange={(e) => set(i.key, 'note', e.target.value)} className="rm-input" /></Field>
           <label className="flex min-h-[44px] cursor-pointer items-center gap-3 font-semibold text-ink"><input required type="checkbox" className="h-5 w-5 shrink-0 accent-ink" checked={docs[i.key]?.have ?? false} onChange={(e) => set(i.key, 'have', e.target.checked)} />I have this document in writing</label>
         </fieldset>
       ))}
@@ -129,15 +129,15 @@ export default function RideSettingsPanel() {
 
   async function toggle(flag, label, on) {
     const back = !on && missing(flag).length ? ` You can switch it on again only when this is on record: ${missing(flag).map((i) => i.title).join(', ')}.` : '';
-    const note = await ask({ title: `${on ? 'Turn on' : 'Turn off'} ${label}?`, text: `This changes the live website for everyone.${back}`, input: { label: 'Who approved this, and why?', min: 10 }, confirm: on ? 'Turn on' : 'Turn off', danger: true });
-    if (note) act(setRideFeatureFlag(flag, on, note), 'Setting saved', reload);
+    const note = await ask({ title: `${on ? 'Turn on' : 'Turn off'} ${label}?`, text: `This changes the live website for everyone.${back}`, input: { label: 'Reason (optional)', optional: true }, confirm: on ? 'Turn on' : 'Turn off', danger: true });
+    if (note !== null) act(setRideFeatureFlag(flag, on, note), 'Setting saved', reload);
   }
   async function changeMode(mode) {
     if (mode === (live ? 'live' : 'test')) return;
     const need = items.filter((i) => i.status !== 'documented' && i.needed_for.includes('payments_enabled'));
     if (mode === 'live' && need.length) { setOpening({ flag: 'payments_enabled', label: 'live payments', items: need, turnOn: goLive }); return; }
-    const note = await ask({ title: mode === 'live' ? 'Take real payments?' : 'Back to Sandbox?', text: mode === 'live' ? (flags.payments_enabled ? 'Razorpay payments are on, so passengers can pay real money at once.' : 'Real money moves as soon as you turn Razorpay payments on.') : 'No new live payment can start. Refunds and payouts of live payments go on.', input: { label: 'Who approved this, and why?', min: 10 }, confirm: mode === 'live' ? 'Go live' : 'Use Sandbox', danger: mode === 'live' });
-    if (note) act(setPaymentMode(mode, note), 'Setting saved', reload);
+    const note = await ask({ title: mode === 'live' ? 'Take real payments?' : 'Back to Sandbox?', text: mode === 'live' ? (flags.payments_enabled ? 'Razorpay payments are on, so passengers can pay real money at once.' : 'Real money moves as soon as you turn Razorpay payments on.') : 'No new live payment can start. Refunds and payouts of live payments go on.', input: { label: 'Reason (optional)', optional: true }, confirm: mode === 'live' ? 'Go live' : 'Use Sandbox', danger: mode === 'live' });
+    if (note !== null) act(setPaymentMode(mode, note), 'Setting saved', reload);
   }
   async function goLive(note) {
     const result = await setPaymentMode('live', note);
@@ -145,8 +145,8 @@ export default function RideSettingsPanel() {
   }
   async function changeTiming(timing) {
     if (timing === flags.payment_timing) return;
-    const note = await ask({ title: timing === 'after' ? 'Passengers pay after the ride?' : 'Passengers pay before the ride?', text: timing === 'after' ? 'The ride starts without payment. The driver gets the share only after the passenger has paid. Bookings that exist keep their rule.' : 'The passenger gets the start code only after paying. Bookings that exist keep their rule.', input: { label: 'Who approved this, and why?', min: 10 }, confirm: 'Save' });
-    if (note) act(setPaymentTiming(timing, note), 'Setting saved', reload);
+    const note = await ask({ title: timing === 'after' ? 'Passengers pay after the ride?' : 'Passengers pay before the ride?', text: timing === 'after' ? 'The ride starts without payment. The driver gets the share only after the passenger has paid. Bookings that exist keep their rule.' : 'The passenger gets the start code only after paying. Bookings that exist keep their rule.', input: { label: 'Reason (optional)', optional: true }, confirm: 'Save' });
+    if (note !== null) act(setPaymentTiming(timing, note), 'Setting saved', reload);
   }
   async function save(e) {
     e.preventDefault();
@@ -221,7 +221,7 @@ export default function RideSettingsPanel() {
             {form.kind === 'fee' ? <>{input('car', 'Cars (% of the share)', { max: 100, step: '0.1' })}{input('bike', 'Two-wheelers (% of the share)', { max: 100, step: '0.1' })}{input('transaction', 'Transaction fee per booking (₹)', { max: 100, step: '0.5' })}</> : null}
             {form.kind === 'rates' ? <>{input('car', 'Running cost per km for a car (₹)', { min: 1, max: 30, hint: 'Petrol and toll only, ₹1 to ₹30' })}{input('bike', 'Running cost per km for a two-wheeler (₹)', { min: 0.5, max: 10, hint: '₹0.50 to ₹10' })}</> : null}
             {form.kind === 'fraud' ? input('amount', 'Highest amount for one incident (₹)', { min: 1, max: 1000, step: 1, hint: 'At most ₹1,000, as the published policy says' }) : null}
-            <Field label={form.kind === 'rates' ? 'How did you work this out?' : 'Who approved this, and why?'}><textarea required minLength={10} rows={3} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className="rm-input" /></Field>
+            <Field label="Reason (optional)"><textarea maxLength={1000} rows={2} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className="rm-input" /></Field>
             <Button type="submit" className="w-full">{form.kind === 'fee' ? 'Save fee' : 'Save limit'}</Button>
           </form>
         ) : null}

@@ -159,13 +159,13 @@ it('admin records a payout with the amount and UPI ID shown on screen', async ()
 });
 
 describe('admin settings', () => {
-  const overview = { is_super_admin: true, flags: { payments_enabled: false, bookings_enabled: true, payment_timing: 'after', payment_mode: 'test', fraud_assistance_max_paise: 100000, car_paise_per_km: 800, two_wheeler_paise_per_km: 250, car_fee_percent: 20, two_wheeler_fee_percent: 8, transaction_fee_paise: 200 }, metrics: {}, phone_pending: [],
+  const overview = { is_super_admin: true, flags: { payments_enabled: false, public_rides_enabled: true, bookings_enabled: true, payment_timing: 'after', payment_mode: 'test', fraud_assistance_max_paise: 100000, car_paise_per_km: 800, two_wheeler_paise_per_km: 250, car_fee_percent: 20, two_wheeler_fee_percent: 8, transaction_fee_paise: 200 }, metrics: {}, phone_pending: [],
     regions: [{ state: 'kerala', is_enabled: true, motorcycle_enabled: false, scooter_enabled: false, car_enabled: true, updated_at: '2027-01-01' }] };
   beforeEach(() => { bookings.getRideAdminOverview.mockResolvedValue({ data: overview, error: null }); bookings.getRideCleanup.mockResolvedValue({ data: { enabled: false, jobs: [], runs: [] }, error: null }); });
 
   const items = [
     { key: 'payment_provider', title: 'Payment provider approval', basis: 'provider', status: 'open', needed_for: ['payments_enabled'], detail: 'Collecting for drivers.', evidence: 'A written answer.', steps: 'Write to Razorpay support.' },
-    { key: 'aggregator_position', title: 'State licence', basis: 'law', status: 'open', needed_for: ['bookings_enabled'], detail: 'Section 93.', evidence: 'The licence.', steps: 'Ask an advocate.' },
+    { key: 'aggregator_position', title: 'State licence', basis: 'law', status: 'open', needed_for: ['public_rides_enabled'], detail: 'Section 93.', evidence: 'The licence.', steps: 'Ask an advocate.' },
     { key: 'tax_position', title: 'Tax position', basis: 'duty', status: 'open', needed_for: [], detail: 'GST.', evidence: 'Advice.', steps: 'Ask.' }];
   const settings = () => render(<MemoryRouter><RideSettingsPanel /><AskHost /></MemoryRouter>);
 
@@ -185,9 +185,8 @@ describe('admin settings', () => {
     expect(pay).toBeEnabled();
     fireEvent.click(pay);
     const box = await screen.findByRole('dialog', { name: 'Turn on Razorpay payments?' });
-    fireEvent.change(within(box).getByRole('textbox'), { target: { value: 'Decided by the owner' } });
-    fireEvent.click(within(box).getByRole('button', { name: 'Turn on' }));
-    await waitFor(() => expect(bookings.setRideFeatureFlag).toHaveBeenCalledWith('payments_enabled', true, 'Decided by the owner'));
+    fireEvent.click(within(box).getByRole('button', { name: 'Turn on' })); // two taps, nothing to type
+    await waitFor(() => expect(bookings.setRideFeatureFlag).toHaveBeenCalledWith('payments_enabled', true, ''));
     expect(db.rpc).not.toHaveBeenCalledWith('set_ride_compliance_item', expect.anything());
   });
 
@@ -200,7 +199,8 @@ describe('admin settings', () => {
     for (const text of ['Collecting for drivers.', 'A written answer.', 'Write to Razorpay support.']) expect(within(box).getByText(text, { exact: false })).toBeInTheDocument();
     const inputs = within(box).getAllByRole('textbox');
     expect(inputs).toHaveLength(2); // one missing document, no question about duties
-    for (const i of [...inputs, within(box).getByRole('checkbox', { name: 'I have this document in writing' })]) expect(i).toBeRequired();
+    expect(inputs[1]).not.toBeRequired(); // the note is optional
+    for (const i of [inputs[0], within(box).getByRole('checkbox', { name: 'I have this document in writing' })]) expect(i).toBeRequired();
     fireEvent.change(inputs[0], { target: { value: 'Letter 12/2027' } });
     fireEvent.change(inputs[1], { target: { value: 'Razorpay support, 5 January 2027, allows it' } });
     fireEvent.click(within(box).getByRole('checkbox'));
@@ -239,18 +239,18 @@ describe('admin settings', () => {
   });
 
   it('asks for a document when a locked ride switch is turned on', async () => {
-    bookings.getRideAdminOverview.mockResolvedValue({ data: { ...saved, flags: { ...saved.flags, bookings_enabled: false } }, error: null });
+    bookings.getRideAdminOverview.mockResolvedValue({ data: { ...saved, flags: { ...saved.flags, public_rides_enabled: false } }, error: null });
     rpc({ get_ride_compliance: { items }, get_ride_payment_testers: [] });
     settings();
     expect(await screen.findByText(/Asks for: State licence/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('switch', { name: 'Seat bookings' }));
-    expect(await screen.findByRole('dialog', { name: 'Turn on Seat bookings' })).toHaveTextContent('Section 93.');
+    fireEvent.click(screen.getByRole('switch', { name: 'RideMate rides' }));
+    expect(await screen.findByRole('dialog', { name: 'Turn on RideMate rides' })).toHaveTextContent('Section 93.');
   });
 
   it('warns before something is switched off that cannot be switched on again yet', async () => {
     rpc({ get_ride_compliance: { items } });
     settings();
-    fireEvent.click(await screen.findByRole('switch', { name: 'Seat bookings' }));
+    fireEvent.click(await screen.findByRole('switch', { name: 'RideMate rides' }));
     expect(await screen.findByRole('dialog')).toHaveTextContent('only when this is on record: State licence.');
   });
 
@@ -265,7 +265,7 @@ describe('admin settings', () => {
     await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_ride_payment_timing', { p_timing: 'before', p_note: 'Decided by the owner' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Change amount' }));
     fireEvent.change(screen.getByLabelText(/Highest amount for one incident/), { target: { value: '500' } });
-    fireEvent.change(screen.getByLabelText('Who approved this, and why?'), { target: { value: 'Decided by the owner' } });
+    fireEvent.change(screen.getByLabelText('Reason (optional)'), { target: { value: 'Decided by the owner' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save limit' }));
     await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_ride_fraud_maximum', { p_paise: 50000, p_note: 'Decided by the owner' }));
   });
@@ -285,7 +285,7 @@ describe('admin settings', () => {
     settings();
     fireEvent.click(await screen.findByRole('button', { name: 'Change fee' }));
     fireEvent.change(screen.getByLabelText('Two-wheelers (% of the share)'), { target: { value: '9.5' } });
-    fireEvent.change(screen.getByLabelText('Who approved this, and why?'), { target: { value: 'Decided by the owner' } });
+    fireEvent.change(screen.getByLabelText('Reason (optional)'), { target: { value: 'Decided by the owner' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save fee' }));
     await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_ride_platform_fee', { p_car: 20, p_two_wheeler: 9.5, p_transaction_paise: 200, p_note: 'Decided by the owner' }));
   });
@@ -299,7 +299,7 @@ describe('admin settings', () => {
     fireEvent.click(screen.getByRole('button', { name: /close/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Select all India' }));
     fireEvent.click(screen.getByRole('button', { name: 'Change 36 selected' }));
-    fireEvent.change(screen.getByLabelText(/Legal basis or approval/), { target: { value: 'Decided by the owner' } });
+    fireEvent.change(screen.getByLabelText(/Reason \(optional\)/), { target: { value: 'Decided by the owner' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save 36 states' }));
     expect(bookings.setRideRegions).not.toHaveBeenCalled(); // no vehicle type chosen yet
     fireEvent.click(screen.getByRole('checkbox', { name: /Cars/ }));

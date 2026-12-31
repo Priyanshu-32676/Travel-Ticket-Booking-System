@@ -1,5 +1,5 @@
 import { clients, json } from '../_shared/razorpay.ts';
-import { reconcileRideOrder, recoverRideOrder, rideGatewayState, syncRideRefunds } from '../_shared/ridePayments.ts';
+import { razorpaySecretNames, reconcileRideOrder, recoverRideOrder, rideGatewayState, syncRideRefunds } from '../_shared/ridePayments.ts';
 import { isAuthorizedSchedulerRequest } from '../_shared/scheduler.ts';
 
 // Every few minutes: asks Razorpay about RideMate payments that are still open and refunds that are still due.
@@ -12,7 +12,7 @@ async function handler(req: Request): Promise<Response> {
   const body = await req.json().catch(() => null);
   if (body?.check === true) {
     const [test, live] = await Promise.all([rideGatewayState('test'), rideGatewayState('live')]);
-    return json({ test, live });
+    return json({ test, live, names: razorpaySecretNames() });
   }
   const { admin } = clients(req);
   const since = new Date(Date.now() - DAYS * 86400_000).toISOString();

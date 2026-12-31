@@ -150,7 +150,7 @@ describe('decisions about an account', () => {
 });
 
 describe('admin', () => {
-  it('shows what is missing and records it only with a reference and a note', async () => {
+  it('shows what is missing and records it only with a reference', async () => {
     rpc({ get_ride_compliance: { items: [{ key: 'aggregator_position', title: 'Aggregator licence', detail: 'Section 93', status: 'open', needed_for: ['public_rides_enabled'] }], missing: { public_rides_enabled: ['aggregator_position'], bookings_enabled: ['aggregator_position'], payments_enabled: ['x', 'y'], fraud_assistance_enabled: [] } }, set_ride_compliance_item: { documented: true, switched_off: [] } });
     render(<RideLegalPanel />);
     expect(await screen.findByText('2 still missing')).toBeInTheDocument();
@@ -158,7 +158,7 @@ describe('admin', () => {
     const sheet = within(screen.getByRole('dialog'));
     expect(sheet.getByLabelText(/Reference of the document/)).toBeRequired();
     fireEvent.change(sheet.getByLabelText(/Reference of the document/), { target: { value: 'Letter 12/2027' } });
-    fireEvent.change(sheet.getByLabelText(/Who gave it/), { target: { value: 'Transport department, 3 January 2027' } });
+    fireEvent.change(sheet.getByLabelText(/^Note \(optional\)/), { target: { value: 'Transport department, 3 January 2027' } });
     fireEvent.click(sheet.getByRole('button', { name: 'Save with my name' }));
     await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_ride_compliance_item', { p_key: 'aggregator_position', p_documented: true, p_reference: 'Letter 12/2027', p_note: 'Transport department, 3 January 2027' }));
   });

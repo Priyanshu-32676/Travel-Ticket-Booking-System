@@ -8,7 +8,7 @@ import { rupees } from '../../services/ridePaymentService';
 import { getRideFlags } from '../../services/rideBookingService';
 import { formatDay, formatRideTime } from '../../utils/rideFormat';
 
-const FLAG = { public_rides_enabled: 'Public rides', bookings_enabled: 'Seat requests', payments_enabled: 'Live payments' };
+const FLAG = { public_rides_enabled: 'Public rides', payments_enabled: 'Live payments' };
 const BASIS = { law: ['Locks a switch: the law asks for it', 'amber'], provider: ['Locks a switch: Razorpay asks for it', 'amber'], duty: ['Your duty, no lock', 'blue'], advice: ['Advice, no lock', 'grey'] };
 
 export function RideLegalPanel() {
@@ -23,15 +23,15 @@ export function RideLegalPanel() {
     setForm(null); toast.success(done.documented ? 'Saved' : 'Removed'); reload();
   }
   async function takeBack(i) {
-    const note = await ask({ title: `${i.title}: no longer valid?`, text: i.needed_for.length ? 'Everything that needs it is switched off at once.' : 'No switch depends on it.', input: { label: 'What changed?', min: 20, long: true }, confirm: 'Take it back', danger: true });
-    if (!note) return;
+    const note = await ask({ title: `${i.title}: no longer valid?`, text: i.needed_for.length ? 'Everything that needs it is switched off at once.' : 'No switch depends on it.', input: { label: 'What changed? (optional)', optional: true, long: true }, confirm: 'Take it back', danger: true });
+    if (note === null) return;
     const { data: done, error: failed } = await setRideComplianceItem(i.key, false, null, note);
     if (failed) toast.error(failed); else { toast.success(done.switched_off.length ? `Switched off: ${done.switched_off.map((f) => FLAG[f]).join(', ')}` : 'Saved'); reload(); }
   }
   return (
     <div className="space-y-5">
-      <Notice tone="amber" title="Two things lock a switch. The rest is for you to keep in order">The State licence (or a written legal opinion) and the written approval of Razorpay. The website cannot check whether a document is right. Record only what you really have, from the authority, lawyer or provider that gave it.</Notice>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{Object.entries(FLAG).map(([f, l]) => { const left = (data.missing[f] ?? []).length; return <div key={f} className="rm-card p-4 text-sm"><p className="font-semibold text-ink">{l}</p><p className={left ? 'text-amber-900' : 'text-emerald-800'}>{left ? `${left} still missing` : 'May be switched on'}</p></div>; })}</div>
+      <Notice tone="amber" title="This is your checklist, apart from Settings">Only two entries hold something back: the State licence or a written legal opinion (to open rides, and for live payments) and the written approval of Razorpay (for live payments). Nothing else stops a switch. The website cannot check whether a document is right. Record only what you really have, from the authority, lawyer or provider that gave it.</Notice>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{Object.entries(FLAG).map(([f, l]) => { const left = (data.missing[f] ?? []).length; return <div key={f} className="rm-card p-4 text-sm"><p className="font-semibold text-ink">{l}</p><p className={left ? 'text-amber-900' : 'text-emerald-800'}>{left ? `${left} still missing` : 'May be switched on'}</p></div>; })}</div>
       <Card>
         <ul className="-my-1 divide-y divide-slate-100 text-sm">{data.items.map((i) => {
           const done = i.status === 'documented';
@@ -50,7 +50,7 @@ export function RideLegalPanel() {
         {form ? (
           <form onSubmit={save} className="space-y-4">
             <Field label="Reference of the document" hint="For example a licence number, or the date and sender of a letter"><input required minLength={5} maxLength={200} value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} className="rm-input" /></Field>
-            <Field label="Who gave it, when, and what does it say?"><textarea required minLength={20} maxLength={1000} rows={4} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className="rm-input" /></Field>
+            <Field label="Note (optional)" hint="Who gave it, when, and what does it say?"><textarea maxLength={1000} rows={4} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className="rm-input" /></Field>
             <Button type="submit" className="w-full">Save with my name</Button>
           </form>
         ) : null}

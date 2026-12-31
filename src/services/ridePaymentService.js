@@ -10,9 +10,9 @@ export async function getRidePaymentSettings() {
   if (!supabase) return { payments_enabled: false };
   const { data } = await supabase.from('ride_feature_flags').select('payments_enabled, car_paise_per_km, two_wheeler_paise_per_km, car_fee_percent, two_wheeler_fee_percent, transaction_fee_paise, payment_mode').eq('id', 1).maybeSingle();
   if (!data?.payments_enabled || data.payment_mode === 'live') return data ?? { payments_enabled: false };
-  // Sandbox: only a tester can ask for a share. Nobody else sees that payments are being tested.
+  // Sandbox: only a tester can ask for a share. Everybody else reads that rides are free for now.
   const { data: tester } = await rideRpc('can_ask_ride_contribution');
-  return { ...data, payments_enabled: tester === true };
+  return { ...data, payments_enabled: tester === true, free_for_now: tester !== true };
 }
 
 // Same rule as the database, which has the final say: running cost divided by everyone in the vehicle.

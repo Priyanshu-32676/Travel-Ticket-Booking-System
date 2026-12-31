@@ -340,6 +340,7 @@ function OfferForm() {
               </div>
               <RideAudience communities={communities} value={form.community} onChange={(community) => set({ community })} label="Who can see this ride" />
               {settings.payments_enabled && settings.payment_mode === 'test' ? <Notice title="Sandbox: this is a payment test">If you ask for a share, only testers can see and book this ride, and no real money moves.</Notice> : null}
+              {settings.free_for_now ? <Notice title="This ride is free for passengers">You cannot ask for a petrol and toll share yet. Payments are being tested and open later.</Notice> : null}
               {settings.payments_enabled ? <RideContributionFields max={maxShare} value={share} onChange={setShare} payout={payout} onPayoutChange={setPayout}
                 feePercent={Number(twoWheeler ? settings.two_wheeler_fee_percent : settings.car_fee_percent) || 0} transactionPaise={settings.transaction_fee_paise || 0} /> : null}
               <Field label="Notes for passengers" hint="Do not write your phone number. You can chat here after a booking is confirmed."><textarea rows={3} maxLength={500} value={form.notes} onChange={(e) => set({ notes: e.target.value })} className="rm-input" placeholder="Pickup landmark or timing" /></Field>

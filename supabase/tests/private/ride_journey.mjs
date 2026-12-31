@@ -382,12 +382,13 @@ ok('a restriction has a reason and an end, the member can ask again, and another
 // 9. The legal basis is taken back: the switches go off by themselves
 await desk.goto(`${SITE}/admin/ridemate?section=legal`);
 await desk.locator('li').filter({ hasText: 'State licence or written legal opinion' }).getByRole('button', { name: 'Take back' }).first().click();
-await desk.getByLabel('What changed?').fill('Test: the licence has ended today');
+await desk.getByLabel(/What changed/).fill('Test: the licence has ended today');
 await desk.getByRole('button', { name: 'Take it back' }).click();
 await desk.getByText(/Switched off:/).waitFor();
 await snap(desk, 'r-legal');
-assert.equal(sql('SELECT concat_ws(\' \', public_rides_enabled, bookings_enabled) FROM public.ride_feature_flags'), 'f f');
-ok('without the legal basis on record, rides and bookings switch off');
+assert.equal(sql('SELECT public_rides_enabled FROM public.ride_feature_flags'), 'f');
+assert.throws(() => sql("SELECT private.require_ride_flag('bookings_enabled')")); // bookings stop with it
+ok('without the legal basis on record, rides switch off and no seat can be booked');
 
 // 10. Everything closed again: nothing works any more
 sql('UPDATE public.ride_feature_flags SET public_rides_enabled = false, bookings_enabled = false, chat_enabled = false, live_location_enabled = false, fraud_assistance_enabled = false');

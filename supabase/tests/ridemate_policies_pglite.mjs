@@ -36,7 +36,9 @@ for (const a of [ADMIN, ADMIN2]) {
 // --- Nothing that needs a legal basis opens without one
 await flag('membership_enabled'); await flag('vehicle_registration_enabled');
 const live = () => call(ADMIN, `public.set_ride_payment_mode('live', 'Decided by the owner')`);
-for (const f of ['public_rides_enabled', 'bookings_enabled']) await fails(flag(f), /COMPLIANCE_REQUIRED/);
+await fails(flag('public_rides_enabled'), /COMPLIANCE_REQUIRED/);
+await flag('bookings_enabled'); // no lock of its own ...
+await fails(root(`SELECT private.require_ride_flag('bookings_enabled')`), /FEATURE_DISABLED/); // ... and no seat is booked while rides are off
 await flag('payments_enabled'); await flag('payments_enabled', false); // Sandbox: no approval
 await fails(live(), /first: State licence or written legal opinion, Payment provider approval$/); // two locks, not six
 await flag('fraud_assistance_enabled'); await flag('fraud_assistance_enabled', false); // the owner's own decision
@@ -49,13 +51,16 @@ assert.deepEqual(items.filter((i) => i.needed_for.length).map((i) => [i.key, i.b
 assert.ok(items.every((i) => i.detail && i.evidence && i.steps), 'every entry says why, what is needed and how to get it');
 await root(LEGAL_BASIS);
 await live();
-for (const f of ['public_rides_enabled', 'bookings_enabled', 'payments_enabled', 'fraud_assistance_enabled']) await flag(f);
+for (const f of ['public_rides_enabled', 'payments_enabled', 'fraud_assistance_enabled']) await flag(f);
+await root(`SELECT private.require_ride_flag('bookings_enabled')`);
+await call(ADMIN, `public.set_ride_feature_flag('bookings_enabled', true, '')`);
+assert.equal((await root(`SELECT details->>'note' AS n FROM public.ride_admin_audit WHERE target = 'bookings_enabled' ORDER BY created_at DESC LIMIT 1`))[0].n, 'No reason given');
 const back = await call(ADMIN, `public.set_ride_compliance_item('payment_provider', false, NULL, 'The provider has taken its approval back')`);
 assert.deepEqual(back.switched_off, ['payments_enabled']);
 assert.equal((await root('SELECT payments_enabled FROM public.ride_feature_flags'))[0].payments_enabled, false);
 await call(ADMIN, `public.set_ride_compliance_item('payment_provider', true, 'Letter 12/2027', 'Written approval of the provider of 5 January')`);
 await live(); await flag('payments_enabled');
-ok('rides, bookings and live payments open only with what the law and the payment provider ask for, and close when it is taken back');
+ok('rides (with their bookings) and live payments open only with what the law and the payment provider ask for, and close when it is taken back');
 
 // --- Maharashtra: cars only
 await fails(call(ADMIN, `public.set_ride_region('Maharashtra', true, true, false, true, 'Approved for this test')`), /CARS_ONLY/);

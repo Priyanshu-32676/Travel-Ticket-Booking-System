@@ -30,7 +30,7 @@ await root(`INSERT INTO public.user_roles (user_id, role) VALUES ($1, 'admin') O
 await fails(ADMIN, `public.set_ride_feature_flag('membership_enabled', true, 'Approved for pilot testing')`, /FORBIDDEN_ROLE/);
 await root('INSERT INTO public.ride_reviewers (user_id, is_super_admin) VALUES ($1, true)', [ADMIN]);
 await fails(DRIVER, `public.set_ride_feature_flag('membership_enabled', true, 'Approved for pilot testing')`, /FORBIDDEN_ROLE/);
-await fails(ADMIN, `public.set_ride_feature_flag('membership_enabled', true, 'ok')`, /VALIDATION_ERROR/);
+await fails(ADMIN, `public.set_ride_feature_flag('no_such_switch', true, 'ok')`, /VALIDATION_ERROR/);
 const flags = await root('SELECT * FROM public.ride_feature_flags');
 assert.ok(['bookings_enabled', 'chat_enabled', 'live_location_enabled', 'public_rides_enabled'].every((f) => flags[0][f] === false));
 for (const f of ['membership_enabled', 'vehicle_registration_enabled', 'public_rides_enabled']) {

@@ -238,7 +238,7 @@ export function AskHost() {
   useEffect(() => { show = (next) => { setText(next.input?.value ?? ''); setTicked([]); setQ(next); }; return () => { show = null; }; }, []);
   if (!q) return null;
   const { input } = q;
-  const ready = (!input || text.trim().length >= (input.min ?? 1)) && (!q.points || everyPoint(q.points, ticked));
+  const ready = (!input || input.optional || text.trim().length >= (input.min ?? 1)) && (!q.points || everyPoint(q.points, ticked));
   const done = (value) => { setQ(null); q.resolve(value); };
   return (
     <Sheet open title={q.title} onClose={() => done(null)}>

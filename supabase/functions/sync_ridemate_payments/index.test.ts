@@ -54,6 +54,23 @@ Deno.test('one failing payment does not stop the others, and is reported', async
 Deno.test('answers only to our own schedule, and the key check creates nothing', async () => {
   const stranger = await run({}, {}, 'guess');
   assertEquals([stranger.status, stranger.calls.length], [401, 0]);
+  Deno.env.delete('RIDEMATE_RAZORPAY_WEBHOOK_SECRET'); // set by another test file
   const check = await run({ 'GET https://api.razorpay.com/v1/orders?count=1': { items: [] } }, { check: true });
-  assertEquals([check.data, check.calls.length], [{ test: 'ready', live: 'ready' }, 2]);
+  assertEquals([check.data, check.calls.length], [{ test: 'ready', live: 'ready', names: ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RIDEMATE_RAZORPAY_TEST_KEY_ID', 'RIDEMATE_RAZORPAY_TEST_KEY_SECRET'] }, 2]); // names only
+  assertEquals(/rzp_|key-secret|test-secret/.test(JSON.stringify(check.data)), false);
+});
+Deno.test('Sandbox finds test keys that were saved under another name, and never takes a live key', async () => {
+  const names = ['RIDEMATE_RAZORPAY_TEST_KEY_ID', 'RIDEMATE_RAZORPAY_TEST_KEY_SECRET'];
+  names.forEach((n) => Deno.env.delete(n));
+  const asked = { 'GET https://api.razorpay.com/v1/orders?count=1': { items: [] } };
+  try {
+    assertEquals((await run(asked, { check: true })).data.test, 'missing');
+    Deno.env.set('RAZORPAY_TEST_KEY_ID', 'rzp_test_other'); // an id without its secret is not enough
+    assertEquals((await run(asked, { check: true })).data.test, 'missing');
+    Deno.env.set('RAZORPAY_TEST_KEY_SECRET', 'other-secret');
+    assertEquals((await run(asked, { check: true })).data.test, 'ready');
+  } finally {
+    ['RAZORPAY_TEST_KEY_ID', 'RAZORPAY_TEST_KEY_SECRET'].forEach((n) => Deno.env.delete(n));
+    Deno.env.set(names[0], 'rzp_test_x'); Deno.env.set(names[1], 'test-secret');
+  }
 });
