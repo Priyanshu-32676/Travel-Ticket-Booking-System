@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { withAcceptance } from './ridePolicyService';
-import { rideRpc } from './rideRpc';
+import { callFunction } from './rideDocumentService';
+import { readableRideError, rideRpc } from './rideRpc';
 
 // RideMate fuel shares. Separate from ticket payments (razorpayService).
 export const rupees = (paise) => `₹${(Number(paise || 0) / 100).toLocaleString('en-IN', { minimumFractionDigits: Number(paise || 0) % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -30,10 +31,12 @@ export function rideFees(share, { feePercent, transactionPaise, taxPercent = 0 }
 
 export async function getPayoutAccount() {
   if (!supabase) return null;
-  const { data } = await supabase.from('ride_payout_accounts').select('account_name, upi_id').maybeSingle();
+  const { data } = await supabase.from('ride_payout_accounts').select('account_name, upi_hint').maybeSingle();
   return data ?? null;
 }
-export const savePayoutAccount = ({ name, upi }) => rideRpc('save_ride_payout_account', { p_name: name, p_upi: upi });
+// UPI IDs are stored sealed. Only this function seals them, and opens one for the reviewer who sends the money.
+export const savePayoutAccount = ({ name, upi }) => callFunction('ridemate_private', { action: 'save_upi', name, upi }).then(({ data, error }) => ({ data, error: readableRideError(error) }));
+export const showPayoutUpi = (id) => callFunction('ridemate_private', { action: 'show_upi', payment_id: id }).then(({ data, error }) => ({ data, error: readableRideError(error) }));
 export const setRideContribution = (rideId, amountRupees) => rideRpc('set_ride_contribution', { p_ride_id: rideId, p_paise: Math.round(Number(amountRupees) * 100) });
 
 // What a booking costs at most: share and platform fee per seat, transaction fee once per booking, and the tax on the fees.
@@ -123,9 +126,10 @@ export async function getRideAdminPayments(state) {
   return { data: data ?? [], error };
 }
 // Opens the reviewer's own UPI app with everything filled in. The app itself moves no money.
-export const upiPayLink = (p) => `upi://pay?${new URLSearchParams({ pa: p.payout_upi, pn: p.payout_name || p.driver || 'Driver', am: (p.payable_paise / 100).toFixed(2), cu: 'INR', tn: `RideMate ${p.booking_reference}` }).toString().replace(/\+/g, '%20')}`;
+export const upiPayLink = (p, upi) => `upi://pay?${new URLSearchParams({ pa: upi, pn: p.payout_name || p.driver || 'Driver', am: (p.payable_paise / 100).toFixed(2), cu: 'INR', tn: `RideMate ${p.booking_reference}` }).toString().replace(/\+/g, '%20')}`;
 export const resolveRidePayment = (id, state, note) => rideRpc('resolve_ride_payment', { p_payment_id: id, p_state: state, p_note: note });
-export const markRidePayoutDone = (p, utr) => rideRpc('mark_ride_payout_done', { p_payment_id: p.id, p_utr: utr, p_paise: p.payable_paise, p_upi: p.payout_upi });
+// ref stands for the UPI ID that was opened: if the driver changed it meanwhile, the database refuses.
+export const markRidePayoutDone = (p, utr, ref) => rideRpc('mark_ride_payout_done', { p_payment_id: p.id, p_utr: utr, p_paise: p.payable_paise, p_upi: ref });
 export const setPlatformFee = ({ car, bike, scooty, transaction, tax, note }) => rideRpc('set_ride_platform_fee', {
   p_car: Number(car), p_two_wheeler: Number(bike), p_scooter: Number(scooty), p_transaction_paise: Math.round(Number(transaction) * 100), p_tax: Number(tax), p_note: note,
 });

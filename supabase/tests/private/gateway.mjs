@@ -12,7 +12,7 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(API_URL)) throw new Error('R
 if (!ANON_KEY || !SERVICE_ROLE_KEY) throw new Error('Set ANON_KEY and SERVICE_ROLE_KEY from `supabase status -o env`');
 const dir = path.resolve(import.meta.dirname, '../../functions');
 const FUNCTIONS = { upload_ridemate_document: 9801, get_ridemate_doc_signed_url: 9802, clean_ridemate_docs: 9803, ridemate_evidence: 9804,
-  upload_confirmed_ticket: 9805, replace_confirmed_ticket: 9806, upload_agency_asset: 9807, upload_refund_proof: 9808 };
+  upload_confirmed_ticket: 9805, replace_confirmed_ticket: 9806, upload_agency_asset: 9807, upload_refund_proof: 9808, ridemate_private: 9809, manage_refund_case: 9810 };
 
 const children = Object.entries(FUNCTIONS).map(([name, port]) => spawn('npx', ['-y', 'deno', 'run', `--import-map=${dir}/test_import_map.json`, '--no-lock', '--node-modules-dir=none', '-A', `${dir}/${name}/index.ts`], {
   env: { ...process.env, DENO_NO_PACKAGE_JSON: '1', DENO_SERVE_ADDRESS: `tcp:127.0.0.1:${port}`, SUPABASE_URL: API_URL, SUPABASE_ANON_KEY: ANON_KEY, SUPABASE_SERVICE_ROLE_KEY: SERVICE_ROLE_KEY, EMAIL_SCHEDULER_SECRET: 'private-test-schedule' },

@@ -2,7 +2,7 @@
 // The database decides both and records every time a reviewer opens a file.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { withCors } from '../_shared/cors.ts';
-import { MAX_DOC_BYTES, detectRideDocMime, isActivePdf, plainError } from '../_shared/rideFiles.ts';
+import { MAX_DOC_BYTES, cleanImage, detectRideDocMime, isUnsafePdf, plainError } from '../_shared/rideFiles.ts';
 
 const BUCKET = 'ridemate-evidence';
 const json = (status: number, body: unknown) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -35,14 +35,16 @@ Deno.serve(withCors(async (req) => {
   const { error: refused } = await user.rpc('check_ride_evidence', { p_report_id: report });
   if (refused) return refusal(refused.message);
 
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const mime = detectRideDocMime(bytes, 'evidence');
+  const sent = new Uint8Array(await file.arrayBuffer());
+  const mime = detectRideDocMime(sent, 'evidence');
   if (!mime) return json(400, { error: 'Send a JPG, PNG, WEBP or PDF file.' });
-  if (mime === 'application/pdf' && isActivePdf(bytes)) return json(400, { error: 'This PDF contains active content. Send a photo or a plain scan instead.' });
+  if (mime === 'application/pdf' && await isUnsafePdf(sent)) return json(400, { error: 'This PDF has a password or active content. Send a photo or a plain scan instead.' });
+  const bytes = cleanImage(sent, mime);
+  if (!bytes) return json(400, { error: 'This picture is damaged. Take it again or choose another one.' });
   const path = `${report}/${crypto.randomUUID()}.${mime.split('/')[1].replace('jpeg', 'jpg')}`;
   const { error: notStored } = await bucket.upload(path, bytes, { contentType: mime, upsert: false });
   if (notStored) return json(500, { error: 'The file could not be stored. Please try again.' });
-  const { data, error } = await admin.rpc('save_ride_evidence', { p_user: who.id, p_report_id: report, p_path: path, p_mime: mime, p_size: file.size });
+  const { data, error } = await admin.rpc('save_ride_evidence', { p_user: who.id, p_report_id: report, p_path: path, p_mime: mime, p_size: bytes.length });
   if (error) { await bucket.remove([path]).catch(() => {}); return refusal(error.message); }
   return json(201, data);
 }));

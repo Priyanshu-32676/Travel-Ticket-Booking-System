@@ -77,6 +77,7 @@ Deno.serve(withCors(async req => {
     const body = await req.json(), action = String(body.action || ''), data = { ...(body.data || {}) };
     if (!['list','count','request','admin_request','legacy_destination','review','investigate','reconcile','approve','reject','process','record_gateway','external_complete',
       'authorize_external','submit_destination','verify_destination','reveal_destination','ack','proof_url'].includes(action)) return json({ error: 'INVALID_ACTION' }, 400);
+    if (role.role === 'admin' && ['approve','process','record_gateway','external_complete','authorize_external','reveal_destination','legacy_destination'].includes(action)) { const staff = await requireStaff(req, { recent: true }); if ('refused' in staff) return staff.refused!; }
     if (role.role === 'customer' && !['list','request','submit_destination','ack'].includes(action)) return json({ error: 'FORBIDDEN_ROLE' }, 403);
     if (['authorize_external','submit_destination','verify_destination','reveal_destination','legacy_destination','external_complete'].includes(action) && !externalEnabled()) return json({ error: 'EXTERNAL_REFUNDS_DISABLED' }, 403);
     if (action === 'legacy_destination') {

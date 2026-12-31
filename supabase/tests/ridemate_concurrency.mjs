@@ -3,7 +3,7 @@
 //   RIDEMATE_TEST_PG="-h /tmp/pg -U postgres" node supabase/tests/ridemate_concurrency.mjs
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { BOOTSTRAP, licence, memberPapers, migrations, vehiclePapers } from './ridemate_bootstrap.mjs';
+import { BOOTSTRAP, licence, memberPapers, migrations, vehiclePapers, refOf, sealed } from './ridemate_bootstrap.mjs';
 
 const conn = (process.env.RIDEMATE_TEST_PG || '').split(' ').filter(Boolean);
 if (!conn.length) throw new Error('Set RIDEMATE_TEST_PG to a throwaway local server');
@@ -196,7 +196,8 @@ try {
   console.log('PASS: the same payment reported eight times, and a second payment beside it: recorded once');
 
   const [p1, p2] = [await one(`SELECT id FROM public.ride_payments WHERE booking_id = '${uid(951)}'`), await one(`SELECT id FROM public.ride_payments WHERE booking_id = '${uid(952)}'`)];
-  const settle = (id, utr) => [uid(39), `public.mark_ride_payout_done('${id}', '${utr}', 10000, 'driver@okbank')`];
+  const settle = (id, utr) => [uid(39), `public.mark_ride_payout_done('${id}', '${utr}', 10000, '${refOf('driver@okbank')}')`];
+  await must(`INSERT INTO public.ride_payout_accounts (user_id, account_name, upi_id, upi_hint) SELECT DISTINCT driver_id, 'Test Driver', '${sealed('driver@okbank')}', 'dr•••@okbank' FROM public.ride_payments ON CONFLICT (user_id) DO UPDATE SET upi_id = EXCLUDED.upi_id;`);
   r = await race([...Array.from({ length: 3 }, () => settle(p1, 'UTR100000001')), settle(p1, 'UTR100000002'), settle(p1, 'UTR100000003')]);
   assert.equal(r.filter((x) => x.ok).length, 1, r.find((x) => !x.ok)?.err);
   assert.equal(await notices(uid(1), 'PAYOUT_SENT'), 1);

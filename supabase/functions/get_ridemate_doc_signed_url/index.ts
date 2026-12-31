@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { withCors } from '../_shared/cors.ts';
+import { isSealed, loadKeys, unseal } from '../_shared/seal.ts';
 
 export const SIGNED_URL_EXPIRY_SECONDS = 60;
 const json = (status: number, body: unknown) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -20,5 +21,6 @@ Deno.serve(withCors(async (req) => {
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false } });
   const { data: signed } = await admin.storage.from('ridemate-docs').createSignedUrl(doc.file_path, SIGNED_URL_EXPIRY_SECONDS);
   if (!signed?.signedUrl) return json(500, { error: 'The file could not be opened. Please try again.' });
-  return json(200, { signed_url: signed.signedUrl, expires_in: SIGNED_URL_EXPIRY_SECONDS });
+  const number = isSealed(doc.number) ? await loadKeys(admin).then((keys) => unseal(keys, doc.number, `licence:${doc.owner}`)).catch(() => null) : null;
+  return json(200, { signed_url: signed.signedUrl, expires_in: SIGNED_URL_EXPIRY_SECONDS, ...(number ? { number } : {}) });
 }));

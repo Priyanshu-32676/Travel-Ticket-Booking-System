@@ -169,18 +169,24 @@ describe('seat request', () => {
 
 const ACCOUNTS = { payments: 1, collected: 30200, refunded: 0, drivers_paid: 0, drivers_due: 25000, undecided: 0, percent_fee: 5000, fixed_fee: 200, tax: 0, gateway: 713, gateway_unknown: 0, fraud_assistance: 0, net: 4487 };
 it('admin records a payout with the amount and UPI ID shown on screen', async () => {
-  rpc({ get_ride_accounts: ACCOUNTS, get_ride_admin_payments: [{ id: 'p1', state: 'payout_due', amount_paise: 30200, fee_paise: 5200, share_paise: 25000, platform_fee_paise: 5000, transaction_fee_paise: 200, tax_paise: 0, gateway_fee_paise: 713, ride_reference: 'RM-1', payable_paise: 25000, refunded_paise: 0, payout_upi: 'dev@okbank', payout_name: 'Dev', booking_reference: 'RB-1', driver: 'Dev', passenger: 'Anita' }] });
+  rpc({ get_ride_accounts: ACCOUNTS, get_ride_admin_payments: [{ id: 'p1', state: 'payout_due', amount_paise: 30200, fee_paise: 5200, share_paise: 25000, platform_fee_paise: 5000, transaction_fee_paise: 200, tax_paise: 0, gateway_fee_paise: 713, ride_reference: 'RM-1', payable_paise: 25000, refunded_paise: 0, payout_upi: 'de•••@okbank', payout_name: 'Dev', booking_reference: 'RB-1', driver: 'Dev', passenger: 'Anita' }] });
   render(<><RidePaymentsPanel /><AskHost /></>);
   expect((await screen.findByText('Passenger paid')).nextSibling).toHaveTextContent('₹302');
   for (const [label, amount] of [['Fuel share for the driver', '₹250'], ['Razorpay charge', '₹7.13'], ['Drivers: still to send', '₹250'], ['Left for YatraSetu', '₹44.87']]) expect((await screen.findByText(label)).nextSibling).toHaveTextContent(amount);
-  expect(screen.getByRole('button', { name: 'Copy amount' })).toBeInTheDocument();
+  // The full UPI ID is opened on request, and nothing can be paid or recorded before that.
+  expect(screen.queryByRole('button', { name: 'Record payout' })).not.toBeInTheDocument();
+  expect(document.body).not.toHaveTextContent('dev@okbank');
+  db.functions.invoke.mockResolvedValueOnce({ data: { upi: 'dev@okbank', ref: 'mark-1' }, error: null });
+  fireEvent.click(screen.getByRole('button', { name: 'Show UPI ID' }));
+  expect(await screen.findByRole('button', { name: 'Copy amount' })).toBeInTheDocument();
+  expect(db.functions.invoke).toHaveBeenLastCalledWith('ridemate_private', { body: { action: 'show_upi', payment_id: 'p1' } });
   expect(screen.getByRole('link', { name: 'Pay ₹250 by UPI' })).toHaveAttribute('href', 'upi://pay?pa=dev%40okbank&pn=Dev&am=250.00&cu=INR&tn=RideMate%20RB-1');
   fireEvent.click(screen.getByRole('button', { name: 'Record payout' }));
   const box = await screen.findByRole('dialog');
   expect(box).toHaveTextContent('₹250 to dev@okbank');
   fireEvent.change(within(box).getByRole('textbox'), { target: { value: '412345678901' } });
   fireEvent.click(within(box).getByRole('button', { name: 'Record payout' }));
-  await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('mark_ride_payout_done', { p_payment_id: 'p1', p_utr: '412345678901', p_paise: 25000, p_upi: 'dev@okbank' }));
+  await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('mark_ride_payout_done', { p_payment_id: 'p1', p_utr: '412345678901', p_paise: 25000, p_upi: 'mark-1' }));
 });
 
 it('admin cannot pay a driver while the booking is questioned', async () => {

@@ -24,12 +24,13 @@ const showDate = (d) => formatDay(`${d}T12:00:00+05:30`);
 // The link opens for 60 seconds only, so it is fetched when the reviewer opens the document and never kept.
 function Preview({ doc, name }) {
   const [state, setState] = useState({ url: '', error: '' });
-  const open = useCallback(async () => { setState({ url: '', error: '' }); const { data, error } = await getRideDocSignedUrl(doc.id); setState({ url: data?.signed_url ?? '', error: error || (data?.signed_url ? '' : 'The document could not be opened.') }); }, [doc.id]);
+  const open = useCallback(async () => { setState({ url: '', error: '' }); const { data, error } = await getRideDocSignedUrl(doc.id); setState({ url: data?.signed_url ?? '', number: data?.number, error: error || (data?.signed_url ? '' : 'The document could not be opened.') }); }, [doc.id]);
   useEffect(() => { open(); }, [open]);
   if (state.error) return <Failed message={state.error} onRetry={open} />;
   if (!state.url) return <Skeleton n={1} className="h-72" />;
   return (
     <div>
+      {state.number ? <p className="mb-2 text-sm text-slate-700">Number that was entered: <strong className="text-ink">{state.number}</strong></p> : null}
       {doc.mime_type === 'application/pdf' ? <iframe title={name} src={state.url} className="h-[60vh] w-full rounded-xl border border-slate-200 bg-white" /> : <img src={state.url} alt={`${name} sent by the member`} className="max-h-[60vh] w-full rounded-xl border border-slate-200 bg-slate-100 object-contain" />}
       <a href={state.url} target="_blank" rel="noreferrer" className="rm-link mt-2 inline-flex min-h-[40px] items-center gap-1.5 text-sm"><ExternalLink className="h-4 w-4" aria-hidden="true" />Open in a new tab (works for 60 seconds)</a>
     </div>
