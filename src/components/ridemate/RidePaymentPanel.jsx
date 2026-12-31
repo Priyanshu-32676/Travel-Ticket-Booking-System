@@ -1,7 +1,10 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { checkRidePayment, getRideBookingPayment, payRideShare, rupees } from '../../services/ridePaymentService';
-import { Button, Card, Notice } from './ui';
+import { Button, Card, CheckList, Notice, everyPoint } from './ui';
+import { consentPoints } from '../../content/ridemate/consent';
+
+const POINTS = consentPoints('payment');
 
 const PASSENGER = {
   paid: 'Paid. You can now get your start code.',
@@ -24,6 +27,7 @@ export default function RidePaymentPanel({ booking, onPaid }) {
   const [payment, setPayment] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [ticked, setTicked] = useState([]);
   const { id, role, status } = booking;
 
   const load = useCallback(async () => {
@@ -70,9 +74,10 @@ export default function RidePaymentPanel({ booking, onPaid }) {
       ) : null}
       {payment.payout_utr ? <p className="mt-1 text-sm text-slate-700">UTR <strong className="text-ink">{payment.payout_utr}</strong></p> : null}
       {notice ? <Notice tone="amber" role="status" className="mt-3">{notice}</Notice> : null}
+      {canPay ? <div className="mt-4"><CheckList points={POINTS} ticked={ticked} onChange={setTicked} label="Before you pay" /></div> : null}
       {canPay || canCheck ? (
         <div className="mt-4 flex flex-wrap gap-3">
-          {canPay ? <Button busy={busy} onClick={pay}>{busy ? 'Please wait…' : `Pay ${rupees(payment.amount_paise)} with Razorpay`}</Button> : null}
+          {canPay ? <Button busy={busy} disabled={!everyPoint(POINTS, ticked)} onClick={pay}>{busy ? 'Please wait…' : `Pay ${rupees(payment.amount_paise)} with Razorpay`}</Button> : null}
           {canCheck ? <Button variant="secondary" disabled={busy} onClick={check}>Check payment status</Button> : null}
         </div>
       ) : null}

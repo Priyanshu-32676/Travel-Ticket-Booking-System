@@ -6,7 +6,7 @@ import RideAdminCleanup from './RideAdminCleanup';
 import { REPORT_CATEGORIES } from './RideReportForm';
 import { Badge, Button, Card, CheckRow, Empty, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
 import {
-  getGeoUsage, getRideAdminMetrics, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, setRideFeatureFlag, setRideRegions, setRideReviewHidden, resolveRideDispute, updateRideReport,
+  getGeoUsage, getRideAdminMetrics, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, setRideFeatureFlag, setRideRegions, setRideReviewHidden, resolveRideDispute, openRideEvidence, updateRideReport,
 } from '../../services/rideBookingService';
 import { getRideReviewCounts } from '../../services/rideVerificationService';
 import { getRideAdminPayments, markRidePayoutDone, resolveRidePayment, rupees, setContributionRates, setPlatformFee, syncRideRefund, upiPayLink } from '../../services/ridePaymentService';
@@ -19,7 +19,7 @@ async function act(promise, message, reload) {
   else { toast.success(message); reload(); }
 }
 // Lists that load 30 rows at a time.
-function usePages(fetcher) {
+export function usePages(fetcher) {
   const [state, setState] = useState({ loading: true, rows: [], more: false, error: '' });
   const load = useCallback(async (offset = 0) => {
     const { data, error } = await fetcher(offset);
@@ -28,7 +28,7 @@ function usePages(fetcher) {
   useEffect(() => { load(); }, [load]);
   return [state, load];
 }
-function Pages({ state, load, empty, children }) {
+export function Pages({ state, load, empty, children }) {
   if (state.loading) return <Skeleton n={3} className="h-28" />;
   if (state.error && !state.rows.length) return <Failed message={state.error} onRetry={() => load()} />;
   if (!state.rows.length) return <Empty title={empty} />;
@@ -204,6 +204,7 @@ const FLAGS = [
   ['public_rides_enabled', 'Offering and finding rides', 'Works only in open states.'], ['bookings_enabled', 'Seat bookings', 'Passengers can ask for a seat.'],
   ['chat_enabled', 'Chat', 'For confirmed bookings.'], ['live_location_enabled', 'Live location', 'The driver can share the position during a ride.'],
   ['college_rides_enabled', 'Communities', 'Rides only for one college or workplace.'], ['payments_enabled', 'Petrol and toll payments', 'Needs written legal advice first.'], ['maintenance_mode', 'Maintenance mode', 'Pauses all of RideMate.'],
+  ['fraud_assistance_enabled', 'Fraud assistance', 'Members can ask for a voluntary payment of at most ₹1,000. Needs a budget and a procedure on record.'],
 ];
 export function RideSettingsPanel() {
   const { loading, data, error, reload } = useLoad(getRideAdminOverview);
@@ -323,20 +324,30 @@ export function RidePaymentsPanel() {
 
 // 7. Safety reports ------------------------------------------------------------------------------------------------------
 // Emergencies come first (the database sorts them), then threats and driving, then the rest.
-const PRIORITY = { sos: ['Urgent', 'red', 0], harassment: ['High', 'red', 1], unsafe_driving: ['High', 'red', 1], wrong_vehicle: ['High', 'red', 1], fake_profile: ['Medium', 'amber', 2], dispute: ['Medium', 'amber', 2], review: ['Normal', 'grey', 3], no_show: ['Normal', 'grey', 3], other: ['Normal', 'grey', 3] };
+const HIGH = ['accident', 'threats', 'harassment', 'theft', 'unsafe_driving', 'wrong_vehicle', 'fraud', 'fake_documents', 'fake_profile'];
+const priority = (c) => (c === 'sos' ? ['Urgent', 'red', 0] : HIGH.includes(c) ? ['High', 'red', 1] : ['review', 'other', 'lost_belongings'].includes(c) ? ['Low', 'grey', 3] : ['Normal', 'amber', 2]);
 const REPORT_STATUS = { OPEN: ['New', 'amber'], IN_REVIEW: ['In review', 'blue'], RESOLVED: ['Resolved', 'green'], DISMISSED: ['No action', 'grey'] };
-const rank = (r) => (PRIORITY[r.category]?.[2] ?? 3) + (['OPEN', 'IN_REVIEW'].includes(r.status) ? 0 : 10);
+const rank = (r) => (priority(r.category)[2]) + (['OPEN', 'IN_REVIEW'].includes(r.status) ? 0 : 10);
 const RESULTS = { '': 'Keep the result', COMPLETED: 'Completed', NO_SHOW: 'Passenger did not come', CANCELLED_BY_DRIVER: 'Cancelled by the driver', CANCELLED_BY_PASSENGER: 'Cancelled by the passenger' };
 const reportName = (r) => (r.category === 'dispute' ? 'Does not agree with the result' : REPORT_CATEGORIES[r.category]?.replace(' (call 112 first)', '') ?? r.category);
+export function Evidence({ files = [] }) {
+  if (!files.length) return null;
+  async function show(f) {
+    const tab = window.open('', '_blank'); // opened by the click itself, or the browser blocks it
+    const { data, error } = await openRideEvidence(f.id);
+    if (error) { tab?.close(); toast.error(error); } else if (tab) { tab.opener = null; tab.location = data.signed_url; }
+  }
+  return <div className="mt-3 flex flex-wrap gap-2">{files.map((f, i) => <Button key={f.id} small variant="secondary" onClick={() => show(f)}>{f.mime_type === 'application/pdf' ? 'PDF' : 'Photo'} {i + 1}</Button>)}</div>;
+}
+const due = (r) => (r.status === 'OPEN' && !r.acknowledged_at ? ['Confirm by', r.acknowledge_by] : ['Decide by', r.decide_by]);
 export function RideReportsPanel({ onMember }) {
+  const [closing, setClosing] = useState(null);
+  const [now] = useState(() => Date.now());
   const [deciding, setDeciding] = useState(null);
   const [openOnly, setOpenOnly] = useState(true);
   const [state, load] = usePages(useCallback((offset) => getRideAdminReports(openOnly, offset), [openOnly]));
 
-  async function close(r, status) {
-    const note = await ask({ title: status === 'RESOLVED' ? 'Close this report?' : 'No action needed?', input: { label: status === 'RESOLVED' ? 'What was done?' : 'Why is no action needed?', min: 5, long: true }, confirm: 'Save' });
-    if (note) act(updateRideReport(r.id, status, note), 'Report updated', load);
-  }
+  const close = (r, status) => setClosing({ report: r, status, note: '', outcome: '' });
   const sorted = { ...state, rows: [...state.rows].sort((a, b) => rank(a) - rank(b)) };
   return (
     <div className="space-y-4">
@@ -344,10 +355,12 @@ export function RideReportsPanel({ onMember }) {
       <Pages state={sorted} load={load} empty="No reports.">
         {(r) => (
           <article key={r.id} className={`rm-card p-4 text-sm ${r.category === 'sos' ? '!border-rose-300' : ''}`}>
-            <div className="flex flex-wrap items-center gap-2"><Badge tone={PRIORITY[r.category]?.[1]} icon={r.category === 'sos' ? ShieldAlert : null}>{PRIORITY[r.category]?.[0]}</Badge><strong className="text-base text-ink">{reportName(r)}</strong><Badge tone={REPORT_STATUS[r.status]?.[1]}>{REPORT_STATUS[r.status]?.[0]}</Badge><span className="ml-auto text-slate-600">{r.report_reference} &middot; {formatAgo(r.created_at)}</span></div>
+            <div className="flex flex-wrap items-center gap-2"><Badge tone={priority(r.category)[1]} icon={r.category === 'sos' ? ShieldAlert : null}>{priority(r.category)[0]}</Badge><strong className="text-base text-ink">{reportName(r)}</strong><Badge tone={REPORT_STATUS[r.status]?.[1]}>{REPORT_STATUS[r.status]?.[0]}</Badge><span className="ml-auto text-slate-600">{r.report_reference} &middot; {formatAgo(r.created_at)}</span></div>
             <p className="mt-3 whitespace-pre-wrap break-words text-ink">{r.details}</p>
             <p className="mt-2 text-slate-600">From {r.reporter}{r.reported ? ` about ${r.reported}` : ''}{r.booking_reference ? `, booking ${r.booking_reference}` : ''}{r.category === 'dispute' && r.booking_status ? `, now “${BOOKING_STATUS[r.booking_status]?.label ?? r.booking_status}”` : ''}</p>
-            {r.resolution_note ? <p className="mt-1 text-slate-600">Note: {r.resolution_note}</p> : null}
+            <Evidence files={r.evidence} />
+            {['OPEN', 'IN_REVIEW'].includes(r.status) && r.decide_by ? <p className={`mt-2 font-semibold ${new Date(due(r)[1]) < now ? 'text-rose-700' : 'text-slate-700'}`}>{due(r)[0]} {formatRideTime(due(r)[1])}{new Date(due(r)[1]) < now ? ', late' : ''}</p> : null}
+            {r.resolution_note ? <p className="mt-1 text-slate-600">Note: {r.resolution_note}</p> : null}{r.outcome ? <p className="mt-1 text-slate-600">Answer: {r.outcome}</p> : null}
             {['OPEN', 'IN_REVIEW'].includes(r.status) ? (
               <div className="mt-3 flex flex-wrap gap-2">
                 {r.status === 'OPEN' ? <Button small onClick={() => act(updateRideReport(r.id, 'IN_REVIEW', ''), 'Report updated', load)}>Start review</Button> : null}
@@ -355,11 +368,21 @@ export function RideReportsPanel({ onMember }) {
                   <><Button small variant={r.status === 'OPEN' ? 'secondary' : 'dark'} onClick={() => close(r, 'RESOLVED')}>Resolve</Button><Button small variant="secondary" onClick={() => close(r, 'DISMISSED')}>No action needed</Button></>
                 )}
                 {r.reported_id ? <Button small variant="quiet" onClick={() => onMember?.(r.reported_id)}>Open {r.reported}</Button> : null}
+                {r.reporter_id ? <Button small variant="quiet" onClick={() => onMember?.(r.reporter_id)}>Open {r.reporter}</Button> : null}
               </div>
             ) : null}
           </article>
         )}
       </Pages>
+      <Sheet open={Boolean(closing)} title={closing?.status === 'RESOLVED' ? 'Close this complaint' : 'No action needed'} onClose={() => setClosing(null)}>
+        {closing ? (
+          <form onSubmit={(e) => { e.preventDefault(); const c = closing; setClosing(null); act(updateRideReport(c.report.id, c.status, c.note, c.outcome), 'The person was told', load); }} className="space-y-4 text-sm">
+            <Field label="Answer to the person who complained" hint="Do not name others or give their details."><textarea required minLength={10} maxLength={1000} rows={3} value={closing.outcome} onChange={(e) => setClosing({ ...closing, outcome: e.target.value })} className="rm-input" /></Field>
+            <Field label={closing.status === 'RESOLVED' ? 'What was done?' : 'Why is no action needed?'} hint="Only reviewers read this."><textarea required minLength={5} maxLength={300} rows={2} value={closing.note} onChange={(e) => setClosing({ ...closing, note: e.target.value })} className="rm-input" /></Field>
+            <Button type="submit" className="w-full">Save</Button>
+          </form>
+        ) : null}
+      </Sheet>
       <Sheet open={Boolean(deciding)} title="Decide this booking" onClose={() => setDeciding(null)}>
         {deciding ? (
           <form onSubmit={(e) => { e.preventDefault(); const d = deciding; setDeciding(null); act(resolveRideDispute(d.report.id, d.result, d.note), 'Both people were told', load); }} className="space-y-4 text-sm">

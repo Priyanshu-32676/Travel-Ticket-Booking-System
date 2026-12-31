@@ -36,7 +36,7 @@ export async function prepareRideDocument(file, category) {
 }
 
 // The function explains a refusal in its answer; without this the member would only read "non-2xx status code".
-async function callFunction(name, body) {
+export async function callFunction(name, body) {
   const { data, error } = await supabase.functions.invoke(name, { body });
   if (!error) return { data, error: null };
   const answer = await error.context?.json?.().catch(() => null);

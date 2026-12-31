@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Button, CheckRow, Field, Notice } from './ui';
+import { Button, CheckList, CheckRow, Field, Notice, everyPoint } from './ui';
+import { consentPoints } from '../../content/ridemate/consent';
 import { istDate } from '../../utils/rideFormat';
 import { INDIAN_STATES } from '../../utils/indianStates';
 
 export const MEMBER_CATEGORY = { college_student: 'College student', working_professional: 'Working professional', self_employed: 'Self-employed', other: 'Something else' };
+const JOIN = consentPoints('join');
 const EMPTY = { display_name: '', legal_name: '', date_of_birth: '', city: '', state: '', member_category: '', college_name: '', roll_number: '', course: '', academic_year: '', graduation_year: '', college_email: '' };
 const adultBefore = () => { const [y, ...rest] = istDate().split('-'); return [Number(y) - 18, ...rest].join('-'); };
 
@@ -23,19 +25,19 @@ export function detailsProblem(f) {
   return '';
 }
 
-// Used to join and later to correct the details. `consents` adds the three agreements of a new member.
+// Used to join and later to correct the details. `consents` adds the agreements of a new member.
 export default function RideDetailsForm({ profile, student, consents = false, submitLabel, onSubmit, note }) {
   const [f, setF] = useState(() => Object.fromEntries(Object.entries({ ...EMPTY, ...profile, ...student }).filter(([k]) => k in EMPTY).map(([k, v]) => [k, v === null || v === undefined ? '' : String(v)])));
-  const [agreed, setAgreed] = useState({ terms: !consents, privacy: !consents, safety: Boolean(profile?.safety_accepted_at) });
+  const [agreed, setAgreed] = useState(Boolean(profile?.safety_accepted_at)); // the safety rules
+  const [ticked, setTicked] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const bind = (k) => ({ value: f[k], onChange: (e) => setF((x) => ({ ...x, [k]: e.target.value })), className: 'rm-input' });
-  const tick = (k) => (v) => setAgreed((a) => ({ ...a, [k]: v }));
   const year = Number(istDate().slice(0, 4));
 
   async function submit(e) {
     e.preventDefault();
-    const wrong = detailsProblem(f) || (!agreed.terms || !agreed.privacy ? 'Please accept the Terms and the use of your documents.' : !agreed.safety ? 'Please accept the safety rules.' : '');
+    const wrong = detailsProblem(f) || (consents && !everyPoint(JOIN, ticked) ? 'Please read and confirm every point.' : !agreed ? 'Please accept the safety rules.' : '');
     setError(wrong);
     if (wrong) return;
     setBusy(true);
@@ -66,13 +68,8 @@ export default function RideDetailsForm({ profile, student, consents = false, su
           <Field label="College e-mail (optional)" className="sm:col-span-2"><input {...bind('college_email')} type="email" maxLength={160} /></Field>
         </div>
       ) : null}
-      {consents ? (
-        <>
-          <CheckRow checked={agreed.terms} onChange={tick('terms')} label="I accept the terms" text={<a href="/terms" target="_blank" rel="noreferrer" className="rm-link">Read the terms</a>} />
-          <CheckRow checked={agreed.privacy} onChange={tick('privacy')} label="YatraSetu may check my documents" text={<>They stay private. <a href="/privacy" target="_blank" rel="noreferrer" className="rm-link">Privacy policy</a></>} />
-        </>
-      ) : null}
-      {profile?.safety_accepted_at ? null : <CheckRow checked={agreed.safety} onChange={tick('safety')} label="I follow the safety rules" text="I check the driver, vehicle and code before a ride, wear a helmet or seat belt, treat people with respect, and report problems." />}
+      {consents ? <CheckList points={JOIN} ticked={ticked} onChange={setTicked} label="Before you join" /> : null}
+      {profile?.safety_accepted_at ? null : <CheckRow checked={agreed} onChange={setAgreed} label="I follow the safety rules" text="I check the driver, vehicle and code before a ride, wear a helmet or seat belt, treat people with respect, and report problems." />}
       {note ? <p className="text-sm text-slate-600">{note}</p> : null}
       {error ? <Notice tone="red" role="alert">{error}</Notice> : null}
       <Button type="submit" busy={busy} className="w-full">{busy ? 'Saving…' : submitLabel}</Button>

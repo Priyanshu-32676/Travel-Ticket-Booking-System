@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ArrowLeftRight, Bell, Car, CircleUserRound, Gauge, Home, LifeBuoy, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, PlusCircle, Search, ShieldCheck, WifiOff } from 'lucide-react';
+import { ArrowLeftRight, Bell, Car, CircleUserRound, FileText, Gauge, Home, LifeBuoy, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, PlusCircle, Search, ShieldCheck, WifiOff } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { getRideCounts, getRideFlags } from '../../services/rideBookingService';
 import { RideContext } from './rideContext';
@@ -105,6 +105,7 @@ export default function RideMateLayout({ landing = false, children }) {
         {member ? [...items.filter((i) => i.desktop).map((i) => ({ ...i, label: i.long ?? i.label, phone: true })), ...MORE.filter((m) => !items.some((i) => i.to === m.to))].map((i) => (
           <li key={i.to} className={i.phone ? 'lg:hidden' : ''}><Link to={i.to} className={row}><i.icon className="h-5 w-5 text-slate-600" aria-hidden="true" />{i.label}</Link></li>
         )) : null}
+        <li><Link to="/ridemate/policies" className={row}><FileText className="h-5 w-5 text-slate-600" aria-hidden="true" />Policies</Link></li>
         {landing ? null : <li><Link to="/ridemate" className={row}><ArrowLeftRight className="h-5 w-5 text-slate-600" aria-hidden="true" />About RideMate</Link></li>}
         <li><Link to={member ? '/customer' : '/'} className={row}><Home className="h-5 w-5 text-slate-600" aria-hidden="true" />Back to YatraSetu</Link></li>
         {member ? <li><button type="button" onClick={() => signOut()} className={row}><LogOut className="h-5 w-5 text-slate-600" aria-hidden="true" />Log out</button></li> : null}
@@ -133,7 +134,7 @@ export default function RideMateLayout({ landing = false, children }) {
                 ))}
               </nav>
             ) : landing ? (
-              <nav aria-label="On this page" className="ml-6 hidden gap-6 text-sm font-semibold text-slate-200 lg:flex"><a href="#how-it-works" className="hover:text-white">How it works</a><a href="#safety" className="hover:text-white">Safety</a><a href="#questions" className="hover:text-white">Questions</a></nav>
+              <nav aria-label="On this page" className="ml-6 hidden gap-6 text-sm font-semibold text-slate-200 lg:flex"><a href="/ridemate#how-it-works" className="hover:text-white">How it works</a><a href="/ridemate#safety" className="hover:text-white">Safety</a><a href="/ridemate#questions" className="hover:text-white">Questions</a></nav>
             ) : null}
             <div className="ml-auto flex items-center gap-1.5" ref={menuRef}>
               {member ? <div className="mr-1 hidden lg:block"><RoleSwitch role={role} /></div> : null}

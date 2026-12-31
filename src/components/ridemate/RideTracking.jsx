@@ -24,7 +24,7 @@ export default function RideTracking({ booking, position, enabled, connected }) 
   const facts = [
     left ? ['Left to go', formatKm(left.meters)] : toPickup != null ? ['Distance to pickup', `${formatKm(toPickup)} in a straight line`] : null,
     left ? ['Arrives about', `${formatClock(now + left.seconds * 1000)} (${formatDuration(left.seconds)}), without traffic`] : booking.estimated_arrival_at ? ['Planned arrival', formatClock(booking.estimated_arrival_at)] : null,
-    position?.accuracy_meters ? ['GPS accuracy', `within ${position.accuracy_meters} m`] : null,
+    position?.accuracy_meters ? ['Phone says it is exact to', `about ${position.accuracy_meters} m`] : null,
   ].filter(Boolean);
 
   return (
@@ -50,7 +50,8 @@ export default function RideTracking({ booking, position, enabled, connected }) 
             </div>
           ) : age && !age.live ? <p className="mt-2 text-sm text-slate-600">The driver may have locked the phone or lost signal. The grey marker is the last known place.</p> : null}
         </>
-      ) : <p className="mt-3 text-sm text-slate-600">Live location is not switched on yet. The map shows your planned route.</p>}
+      ) : null}
+      {enabled ? <p className="mt-2 text-sm text-slate-600">A position can be late, wrong or missing. Nobody at YatraSetu watches it. In danger, call 112. <a href="/ridemate/policies/gps-tracking" target="_blank" rel="noreferrer" className="rm-link">About tracking</a></p> : <p className="mt-3 text-sm text-slate-600">Live location is not switched on yet. The map shows your planned route.</p>}
     </Card>
   );
 }

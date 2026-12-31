@@ -36,7 +36,7 @@ function Filters({ value, onChange }) {
         <CheckRow checked={value.ac} onChange={set('ac')} label="AC" />
         <CheckRow checked={value.helmet} onChange={set('helmet')} label="Helmet provided on bikes" />
       </div>
-      <p className="text-sm text-slate-600">Every driver here has an approved identity, licence, registration certificate and insurance.</p>
+      <p className="text-sm text-slate-600">A person has read the ID, licence, registration and insurance document of every driver here. That is no guarantee. Compare the number plate before you get in.</p>
     </div>
   );
 }

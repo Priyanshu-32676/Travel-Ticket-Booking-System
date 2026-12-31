@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { tickAll } from './tickAll';
 import { MemoryRouter } from 'react-router-dom';
 import RideMateOfferPage from '../pages/ridemate/RideMateOfferPage';
 import { getMyRideVerification } from '../services/rideMemberService';
@@ -272,8 +273,7 @@ describe('RideMateOfferPage behavioral workflow', () => {
     await screen.findByText(/Review & Publish Ride/i);
 
     const publishBtn = screen.getByRole('button', { name: /Publish Ride/i });
-    expect(publishBtn).toBeDisabled();
-    fireEvent.click(screen.getByRole('checkbox'));
+    tickAll(() => publishBtn);
     expect(publishBtn).toBeEnabled();
   });
 
@@ -325,7 +325,7 @@ describe('RideMateOfferPage behavioral workflow', () => {
     fireEvent.change(screen.getByLabelText('Name on that account'), { target: { value: 'Dev' } });
     fireEvent.click(screen.getByRole('button', { name: /Review & Publish/i }));
     expect(screen.getByText('₹12 per seat')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('checkbox'));
+    tickAll();
     fireEvent.click(screen.getByRole('button', { name: /Publish Ride/i }));
     await screen.findByText(/Ride Published/i);
     expect(ridePayments.savePayoutAccount).toHaveBeenCalledWith({ upi: 'dev@okbank', name: 'Dev' });
@@ -343,7 +343,7 @@ describe('RideMateOfferPage behavioral workflow', () => {
     fireEvent.click(screen.getByText(/Honda CB350/i));
     fireEvent.click(screen.getByRole('button', { name: /Continue to Preferences/i }));
     fireEvent.click(screen.getByRole('button', { name: /Review & Publish/i }));
-    fireEvent.click(screen.getByRole('checkbox'));
+    tickAll();
     fireEvent.click(screen.getByRole('button', { name: /Publish Ride/i }));
 
     await screen.findByText(/Network timeout/i);
@@ -362,7 +362,8 @@ describe('RideMateOfferPage behavioral workflow', () => {
   };
   const toPublish = async () => {
     for (const name of [/Continue to Schedule/i, /Continue to Vehicle/i, /Continue to Preferences/i, /Review & Publish/i]) fireEvent.click(await screen.findByRole('button', { name }));
-    fireEvent.click(await screen.findByRole('checkbox'));
+    await screen.findAllByRole('checkbox');
+    tickAll();
   };
 
   it('changes a published ride in place: closed first, then changed, then published again', async () => {
@@ -416,7 +417,7 @@ describe('RideMateOfferPage behavioral workflow', () => {
     fireEvent.click(screen.getByRole('button', { name: /Continue to Preferences/i }));
     fireEvent.click(screen.getByRole('button', { name: /Review & Publish/i }));
     expect(rideService.createRide).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('checkbox'));
+    tickAll();
     fireEvent.click(screen.getByRole('button', { name: /Publish Ride/i }));
     await screen.findByText(/Ride Published/i);
     expect(rideService.createRide).toHaveBeenCalledTimes(1);

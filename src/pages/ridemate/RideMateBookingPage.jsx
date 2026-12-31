@@ -15,6 +15,7 @@ import {
   advanceRideBooking, cancelRideBooking, getRideBooking, getRideFlags, getRideLocation, getRideTimeline, issueRideStartCode, openRideDispute,
   respondRideBooking, submitRideReview, subscribeToRideBooking, verifyRideStartCode,
 } from '../../services/rideBookingService';
+import { consentPoints } from '../../content/ridemate/consent';
 import { ACTIVE_BOOKING, BOOKING_STATUS, BOOKING_STEP, VEHICLE_LABELS, formatClock, formatDay } from '../../utils/rideFormat';
 
 const WHAT_NEXT = {
@@ -101,7 +102,7 @@ export default function RideMateBookingPage() {
     if (await ask({ title: 'Decline this passenger?', text: 'They are told that the seat is not available.', confirm: 'Decline', danger: true })) run(() => respondRideBooking(bookingId, false), 'Request declined');
   }
   async function dispute() {
-    const details = await ask({ title: 'Ask us to check this booking', text: 'Use this when the result shown here is wrong, for example a wrong no-show. The other person is told that we are checking, not what you wrote.', input: { label: 'What happened?', long: true, min: 10, max: 2000 }, confirm: 'Send' });
+    const details = await ask({ title: 'Ask us to check this booking', text: 'Use this when the result shown here is wrong, for example a wrong no-show. The other person is told that we are checking, not what you wrote.', input: { label: 'What happened?', long: true, min: 10, max: 2000 }, points: consentPoints('complaint'), confirm: 'Send' });
     if (details) run(() => openRideDispute(bookingId, details), 'Sent. Our team will look at it.');
   }
 

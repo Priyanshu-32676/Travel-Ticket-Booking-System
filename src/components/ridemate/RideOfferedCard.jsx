@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import RideMatchingRequests from './RideMatchingRequests';
 import RideStatusBadge from './RideStatusBadge';
 import { Badge, Button, RouteLine, Sheet, ask } from './ui';
+import { consentPoints } from '../../content/ridemate/consent';
 import { cancelRide, cancelRideSeries, changeRideTime, publishRide, repeatRide } from '../../services/rideService';
 import { REPEAT_OPTIONS, formatClock, formatDay, formatRideTime, istInput, repeatDates } from '../../utils/rideFormat';
 
@@ -36,9 +37,12 @@ export default function RideOfferedCard({ ride: r, onChange }) {
     const time = await ask({ title: 'Change the time', text: 'Once someone has asked for a seat you can move it by up to 30 minutes in total. They are told at once.', input: { label: 'New time (IST)', type: 'datetime-local', value: istInput(r.departure_at) }, confirm: 'Save' });
     if (time) act(() => changeRideTime(r.id, new Date(`${time}:00+05:30`).toISOString()), (d) => (d?.told ? `Time changed. ${d.told} passenger${d.told === 1 ? ' was' : 's were'} told.` : 'Time changed'));
   }
-  function repeat(pattern) {
+  async function publish() {
+    if (await ask({ title: 'Publish this ride?', text: 'Passengers on your route can see it at once.', points: consentPoints('publish'), confirm: 'Publish' })) act(() => publishRide(r.id), () => 'Ride published');
+  }
+  async function repeat(pattern) {
     setRepeating(false);
-    act(() => repeatRide(r.id, repeatDates(r.departure_at, pattern)), (d) => `${d.created} rides published`);
+    if (await ask({ title: 'Publish these rides?', text: 'You can offer at most 14 rides in any 7 days.', points: consentPoints('publish'), confirm: 'Publish rides' })) act(() => repeatRide(r.id, repeatDates(r.departure_at, pattern)), (d) => `${d.created} rides published`);
   }
 
   return (
@@ -49,7 +53,7 @@ export default function RideOfferedCard({ ride: r, onChange }) {
       {onChange ? null : <div className="mt-3 border-t border-slate-100 pt-3"><Button small variant="secondary" icon={Copy} to={OFFER} state={{ rideId: r.id, copy: true }}>Offer again</Button></div>}
       {onChange && ['DRAFT', 'PUBLISHED', 'FULL'].includes(r.status) ? (
         <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-          {r.status === 'DRAFT' && upcoming ? <Button small busy={busy} onClick={() => act(() => publishRide(r.id), () => 'Ride published')}>Publish</Button> : null}
+          {r.status === 'DRAFT' && upcoming ? <Button small busy={busy} onClick={publish}>Publish</Button> : null}
           {r.status === 'DRAFT' ? <Button small variant={upcoming ? 'secondary' : 'primary'} icon={Pencil} to={OFFER} state={{ rideId: r.id }}>{upcoming ? 'Edit' : 'Choose a new time'}</Button> : null}
           {published ? <Button small icon={UserSearch} onClick={() => setMatching(true)}>Find passengers</Button> : null}
           {published ? <Button small variant="secondary" icon={CalendarClock} disabled={busy} onClick={move}>Change time</Button> : null}

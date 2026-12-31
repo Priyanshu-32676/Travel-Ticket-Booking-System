@@ -190,6 +190,16 @@ export function CheckRow({ checked, onChange, label, text, className }) {
   );
 }
 
+// Points a person has to tick one by one. Start with [], never with ticked boxes. everyPoint() says when all are ticked.
+export const everyPoint = (points, ticked) => points.every((p) => ticked.includes(p.key));
+export function CheckList({ points, ticked, onChange, label = 'Please confirm' }) {
+  return (
+    <fieldset className="space-y-2.5"><legend className="mb-2 text-sm font-semibold text-ink">{label}</legend>
+      {points.map((p) => <CheckRow key={p.key} checked={ticked.includes(p.key)} onChange={(on) => onChange(on ? [...ticked, p.key] : ticked.filter((k) => k !== p.key))} label={p.label} text={p.text} />)}
+    </fieldset>
+  );
+}
+
 // A dialog on large screens and a bottom sheet on phones. The browser keeps the focus inside and closes it with Escape.
 export function Sheet({ open, title, onClose, footer, wide = false, children }) {
   const ref = useRef(null);
@@ -224,10 +234,11 @@ export const ask = (question) => new Promise((resolve) => { if (show) show({ ...
 export function AskHost() {
   const [q, setQ] = useState(null);
   const [text, setText] = useState('');
-  useEffect(() => { show = (next) => { setText(next.input?.value ?? ''); setQ(next); }; return () => { show = null; }; }, []);
+  const [ticked, setTicked] = useState([]);
+  useEffect(() => { show = (next) => { setText(next.input?.value ?? ''); setTicked([]); setQ(next); }; return () => { show = null; }; }, []);
   if (!q) return null;
   const { input } = q;
-  const ready = !input || text.trim().length >= (input.min ?? 1);
+  const ready = (!input || text.trim().length >= (input.min ?? 1)) && (!q.points || everyPoint(q.points, ticked));
   const done = (value) => { setQ(null); q.resolve(value); };
   return (
     <Sheet open title={q.title} onClose={() => done(null)}>
@@ -239,6 +250,7 @@ export function AskHost() {
               : <input type={input.type ?? 'text'} step={input.step} maxLength={input.max ?? 300} value={text} onChange={(e) => setText(e.target.value)} className="rm-input" autoFocus />}
           </Field>
         ) : null}
+        {q.points ? <div className="mt-4"><CheckList points={q.points} ticked={ticked} onChange={setTicked} /></div> : null}
         <div className="mt-5 flex flex-wrap justify-end gap-3">
           <Button variant="secondary" onClick={() => done(null)}>{q.cancel ?? 'Back'}</Button>
           <Button type="submit" variant={q.danger ? 'danger' : 'primary'} disabled={!ready}>{q.confirm ?? 'Confirm'}</Button>

@@ -35,7 +35,8 @@ describe('Phase 12B.2 RideMate Frontend', () => {
         <RideMateLandingPage />
       </MemoryRouter>
     );
-    expect(screen.getByText(/Better together\./i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Share the Journey. Share the Cost.');
+    expect(screen.getByRole('link', { name: 'RideMate policies' })).toHaveAttribute('href', '/ridemate/policies');
   });
 
   it('validates document file size and MIME type', () => {
@@ -67,9 +68,12 @@ describe('Phase 12B.2 RideMate Frontend', () => {
     fireEvent.click(screen.getByRole('button', { name: 'College student' }));
     refused(/college, roll number and course/i);
     type('College', 'Sample College'); type('Roll number', 'S-1'); type('Course', 'B.Tech'); type('Year of study', '2'); type('You finish in', String(new Date().getFullYear() + 2));
-    refused(/accept the Terms/i);
-    fireEvent.click(screen.getByRole('checkbox', { name: /accept the terms/i }));
+    screen.getAllByRole('checkbox').forEach((b) => expect(b).not.toBeChecked());
+    refused(/confirm every point/i);
+    fireEvent.click(screen.getByRole('checkbox', { name: /accept the RideMate terms/i }));
     fireEvent.click(screen.getByRole('checkbox', { name: /check my documents/i }));
+    refused(/confirm every point/i);
+    fireEvent.click(screen.getByRole('checkbox', { name: /does not provide/i }));
     refused(/safety rules/i);
     expect(supabase.rpc).not.toHaveBeenCalledWith('register_ride_member', expect.anything());
     fireEvent.click(screen.getByRole('checkbox', { name: /follow the safety rules/i }));

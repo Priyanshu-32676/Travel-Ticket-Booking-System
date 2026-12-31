@@ -14,9 +14,15 @@ export const BOOTSTRAP = `
   CREATE PUBLICATION supabase_realtime;
 `;
 
-export function migrations() {
+// Tests about other things start as if the legal requirements were on record and every policy had been accepted.
+// Both rules themselves are tested in ridemate_policies_pglite.mjs, which asks for { strict: true }.
+export const LEGAL_BASIS = `UPDATE public.ride_compliance_items SET status = 'documented', reference = 'Test record', note = 'Only for this private test';`;
+export const ACCEPTED = 'CREATE OR REPLACE FUNCTION private.need_ride_acceptance() RETURNS TRIGGER LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$;';
+
+export function migrations({ strict = false } = {}) {
   const dir = path.resolve(import.meta.dirname, '../migrations');
-  return fs.readdirSync(dir).filter((n) => n.endsWith('.sql')).sort().map((n) => fs.readFileSync(path.join(dir, n), 'utf8'));
+  const all = fs.readdirSync(dir).filter((n) => n.endsWith('.sql')).sort().map((n) => fs.readFileSync(path.join(dir, n), 'utf8'));
+  return strict ? all : [...all, LEGAL_BASIS + ACCEPTED];
 }
 
 // Puts a route in the server's cache, as the ridemate_geo function does after asking Geoapify.

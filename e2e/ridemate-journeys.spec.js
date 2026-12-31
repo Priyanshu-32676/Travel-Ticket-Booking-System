@@ -27,9 +27,9 @@ test('search, look at a ride, choose seats and send one booking request', async 
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Send request' }).click();
-  await expect(page.getByRole('alert')).toContainText('confirm the safety points');
+  await expect(page.getByRole('alert')).toContainText('confirm every point');
   expect(sent('request_ride_booking')).toHaveLength(0);
-  await page.getByRole('checkbox').check();
+  for (const box of await page.getByRole('checkbox').all()) { await expect(box).not.toBeChecked(); await box.check(); }
   await page.getByRole('button', { name: 'Send request' }).dblclick();
   await expect(page).toHaveURL(/\/bookings\/b3$/);
   expect(sent('request_ride_booking')).toHaveLength(1);
@@ -133,7 +133,7 @@ test('a driver opens a published ride, changes it and publishes it again', async
   await page.locator('article', { hasText: 'RM-A2' }).getByRole('link', { name: 'Edit' }).click();
   await expect(page.getByRole('heading', { name: 'Change your ride' })).toBeVisible();
   for (const name of ['Continue to Schedule', 'Continue to Vehicle', 'Continue to Preferences', 'Review & Publish']) await page.getByRole('button', { name }).click();
-  await page.getByRole('checkbox').last().check();
+  for (const box of await page.getByRole('group', { name: 'Before you publish' }).getByRole('checkbox').all()) await box.check();
   await page.getByRole('button', { name: 'Save and publish' }).click();
   await expect(page.getByRole('heading', { name: 'Changes published' })).toBeVisible();
   expect(sent('reopen_ride')).toEqual([{ p_ride_id: 'a2' }]);
@@ -158,6 +158,7 @@ test('a passenger takes an offered seat, and a driver suggests a meeting point',
   await page.goto(`${P}/request#request-q1`);
   await expect(page.getByText('Tadepalli bus stop, 400 m from yours').or(page.getByText('Tadepalli bus stop, 350 m from yours'))).toBeVisible();
   await page.getByRole('button', { name: 'Take this seat' }).click();
+  for (const box of await page.getByRole('dialog').getByRole('checkbox').all()) await box.check();
   await page.getByRole('dialog').getByRole('button', { name: 'Take this seat' }).dblclick();
   await expect(page).toHaveURL(/\/bookings\/b2$/);
   expect(sent('accept_ride_invite')).toHaveLength(1);

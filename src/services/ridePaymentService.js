@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { withAcceptance } from './ridePolicyService';
 import { rideRpc } from './rideRpc';
 import { TWO_WHEELER_TYPES } from './rideVehicleService';
 
@@ -75,6 +76,8 @@ function loadCheckout() {
 // Opens Razorpay's own checkout (UPI QR, UPI apps, cards). Resolves with
 // { status: 'paid' | 'pending' | 'closed' } or { error }.
 export async function payRideShare(bookingId) {
+  const agreed = await withAcceptance('payment', bookingId, () => ({ error: null }));
+  if (agreed.error) return { error: agreed.error };
   try { await loadCheckout(); } catch { return { error: 'Razorpay could not be opened. Check your connection and try again.' }; }
   const { data: order, error, code } = await invoke({ action: 'create', id: bookingId });
   if (code === 'ALREADY_PAID') return { status: 'paid' };
