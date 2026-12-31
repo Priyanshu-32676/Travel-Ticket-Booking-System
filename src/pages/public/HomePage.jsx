@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
+  Car,
   ChevronDown,
   CreditCard,
   FileCheck2,
@@ -16,6 +17,9 @@ import {
   Ticket,
   Zap,
 } from 'lucide-react';
+import HomeRidePanel from '../../components/ridemate/HomeRidePanel';
+import HomeRides from '../../components/ridemate/HomeRides';
+import { HERO, HERO_AVIF, HERO_SIZES } from '../../utils/rideHero';
 import travelHero from '../../assets/travel-hero.webp';
 import travelHeroSmall from '../../assets/travel-hero-small.webp';
 import heroPhone from '../../assets/travel-hero-phone.webp';
@@ -31,7 +35,7 @@ import { travelServices } from '../../utils/travelServices';
 import { FAQS } from './homeFaqs';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getTodayIST } from '../../utils/istDate';
-import { BRAND, COMPANY } from '../../config/brand';
+import { BRAND, COMPANY, TAGLINE_ENGLISH } from '../../config/brand';
 
 const TRUST_ITEMS = [
   { icon: RefreshCw, title: 'Fast Refund Initiation', desc: 'Targeted within 1 hour of approval. Actual credit time depends on your bank or payment provider.' },
@@ -52,6 +56,7 @@ const ROUTE_INPUT = 'mt-1 h-14 w-full border-0 border-b-2 border-slate-300 bg-tr
 
 const SOON_RIDEMATE = { id: 'ridemate', icon: Zap, name: 'RideMate (Coming Soon)', text: 'Community ride-sharing for two-wheelers and four-wheelers is currently under development.' };
 
+const RIDES = { id: 'ride', icon: Car, name: 'Rides' }; // bike and car together
 const HERO_WIDTH = '(min-width: 1024px) 620px, 260px'; // small on purpose: enough for the sharp screen of a phone
 
 function scrollToId(id) {
@@ -60,7 +65,7 @@ function scrollToId(id) {
 }
 
 export default function HomePage() {
-  useDocumentTitle(`${COMPANY} — Train, Flight & Bus Booking Assistance`);
+  useDocumentTitle(`${COMPANY} | Rides and travel`);
   const navigate = useNavigate();
   const { hash } = useLocation();
   useEffect(() => {
@@ -73,8 +78,10 @@ export default function HomePage() {
 
   const todayStr = getTodayIST();
   const { settings } = useAgencySettings();
-  const tabs = [...travelServices(settings?.busEnabled, settings?.site), ...(isRideMateEnabled() ? [] : [SOON_RIDEMATE])];
-  const [serviceTab, setServiceTab] = useState('train');
+  const rides = isRideMateEnabled();
+  const tabs = [...travelServices(settings?.busEnabled, settings?.site).filter((t) => t.id !== 'car').map((t) => (t.id === 'bike' ? RIDES : t)), ...(rides ? [] : [SOON_RIDEMATE])];
+  const [chosen, setServiceTab] = useState(null);
+  const serviceTab = chosen ?? tabs[0].id;
   const current = tabs.find((t) => t.id === serviceTab) ?? tabs[0];
   const ticket = Boolean(current.state?.serviceType); // a request form; the other tabs lead to their own pages
   const [origin, setOrigin] = useState('');
@@ -119,41 +126,48 @@ export default function HomePage() {
         <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 pt-10 sm:px-6 sm:pt-14 lg:grid-cols-12 lg:gap-4">
           <div className="lg:col-span-6">
             <h1 className="text-[2.6rem] max-[380px]:text-[2.3rem] font-bold leading-[1.02] sm:text-6xl lg:text-5xl xl:text-[4.25rem]">
-              Your journey,
-              <span className="block text-glow">our responsibility.</span>
+              <span lang="hi-Latn">Har safar, <span className="block text-glow">yaari ke saath.</span></span>
             </h1>
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-300">
-              Personal help for your train and flight tickets, and shared rides with people going your way.
+              {TAGLINE_ENGLISH} {rides ? 'Share a bike or car with people going your way, to college, to work or to another city. Train and flight tickets too.' : 'Personal help for your train and flight tickets.'}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <button type="button" onClick={() => scrollToId('booking-panel')} className="btn-glow">
-                Start Booking
+              <button type="button" onClick={() => { setServiceTab(null); scrollToId('booking-panel'); }} className="btn-glow">
+                {rides ? 'Find a ride' : 'Start Booking'}
               </button>
-              <button type="button" onClick={() => scrollToId('how-it-works')} className="btn-ghost-dark">
-                How It Works
-              </button>
+              {rides ? <Link to="/customer/ridemate/offer" className="btn-ghost-dark">Offer a ride</Link> : (
+                <button type="button" onClick={() => scrollToId('how-it-works')} className="btn-ghost-dark">
+                  How It Works
+                </button>
+              )}
             </div>
           </div>
           <div className="lg:col-span-6">
-            <picture>
-              <source type="image/avif" srcSet={`${heroSmallAvif} 800w, ${heroAvif} 1200w`} sizes={HERO_WIDTH} />
-              <img
-                src={travelHero}
-                srcSet={`${heroPhone} 560w, ${travelHeroSmall} 800w, ${travelHero} 1200w`}
-                sizes={HERO_WIDTH}
-                {...{ fetchpriority: 'high' }}
-                alt={`${COMPANY} train, flight and bus booking assistance`}
-                width={1200}
-                height={649}
-                className="mx-auto h-auto w-full max-w-[760px]"
-              />
-            </picture>
+            {rides ? (
+              <picture><source type="image/avif" srcSet={HERO_AVIF} sizes={HERO_SIZES} /><img {...HERO} width="1120" height="747" alt="A motorcycle and a car on a shared journey" {...{ fetchpriority: 'high' }} className="mx-auto h-auto w-full max-w-[600px]" /></picture>
+            ) : (
+              <picture>
+                <source type="image/avif" srcSet={`${heroSmallAvif} 800w, ${heroAvif} 1200w`} sizes={HERO_WIDTH} />
+                <img
+                  src={travelHero}
+                  srcSet={`${heroPhone} 560w, ${travelHeroSmall} 800w, ${travelHero} 1200w`}
+                  sizes={HERO_WIDTH}
+                  {...{ fetchpriority: 'high' }}
+                  alt={`${COMPANY} train, flight and bus booking assistance`}
+                  width={1200}
+                  height={649}
+                  className="mx-auto h-auto w-full max-w-[760px]"
+                />
+              </picture>
+            )}
           </div>
         </div>
       </section>
 
-      <section id="booking-panel" aria-label="Request a booking" className="relative mx-auto -mt-16 max-w-6xl scroll-mt-24 px-4 sm:px-6">
-        <form onSubmit={handleStartBooking} className={ticket ? 'pass' : 'rounded-2xl bg-white shadow-lift'}>
+      <section id="booking-panel" aria-label="Plan a journey" className="relative mx-auto -mt-16 max-w-6xl scroll-mt-24 px-4 sm:px-6">
+        {/* The fields name their form, because the ride search in the same box is a form of its own. */}
+        <form id="ticket-form" onSubmit={handleStartBooking} />
+        <div className={ticket ? 'pass' : 'rounded-2xl bg-white shadow-lift'}>
           <div className="min-w-0 p-4 sm:p-7">
             <div className="service-tabs mb-5 border-b border-slate-200" role="tablist" aria-label="Travel service">
             {tabs.map((t) => {
@@ -175,20 +189,20 @@ export default function HomePage() {
             })}
           </div>
 
-            {!ticket ? (
+            {current.id === 'ride' ? <HomeRidePanel /> : !ticket ? (
               <div key={current.id} className="motion-enter flex flex-col gap-5 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="font-display text-2xl font-semibold text-ink">{current.id === 'ridemate' ? `${BRAND} RideMate is Coming Soon` : current.soon ? 'Bus booking is coming soon' : current.title}</p>
-                  <p className="mt-1 max-w-xl text-slate-600">{current.text}{current.offer ? ' Members check in with identity and vehicle papers before the first ride.' : ''}</p>
+                  <p className="mt-1 max-w-xl text-slate-600">{current.text}</p>
                 </div>
-                {current.to ? <div className="flex shrink-0 flex-wrap gap-3"><Link to={current.to} state={current.state} className="btn-primary">{current.action}</Link>{current.offer ? <Link to={current.offer} className="btn-secondary min-h-[44px]">Offer a ride</Link> : null}</div> : null}
+                {current.to ? <div className="flex shrink-0 flex-wrap gap-3"><Link to={current.to} state={current.state} className="btn-primary">{current.action}</Link></div> : null}
               </div>
             ) : (
               <>
                 <div className="grid items-end gap-x-3 gap-y-4 md:grid-cols-[minmax(0,1fr)_44px_minmax(0,1fr)]">
                   <div>
                     <label htmlFor="home-origin" className="block text-sm font-medium text-slate-600">From</label>
-                    <input id="home-origin" type="text" value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Origin city or station" className={ROUTE_INPUT} />
+                    <input form="ticket-form" id="home-origin" type="text" value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Origin city or station" className={ROUTE_INPUT} />
                   </div>
                   <button
                     type="button"
@@ -200,7 +214,7 @@ export default function HomePage() {
                   </button>
                   <div>
                     <label htmlFor="home-destination" className="block text-sm font-medium text-slate-600">To</label>
-                    <input id="home-destination" type="text" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Destination city or station" className={ROUTE_INPUT} />
+                    <input form="ticket-form" id="home-destination" type="text" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Destination city or station" className={ROUTE_INPUT} />
                   </div>
                 </div>
 
@@ -214,7 +228,7 @@ export default function HomePage() {
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
                 <div>
                   <label htmlFor="home-date" className="block text-sm font-medium text-slate-600">Journey date</label>
-                  <input id="home-date" type="date" min={todayStr} value={travelDate} onChange={(e) => setTravelDate(e.target.value)} className="mt-1.5 h-12 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base text-ink" />
+                  <input form="ticket-form" id="home-date" type="date" min={todayStr} value={travelDate} onChange={(e) => setTravelDate(e.target.value)} className="mt-1.5 h-12 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base text-ink" />
                 </div>
                 <div>
                   <span className="block text-sm font-medium text-slate-600">Passengers</span>
@@ -225,26 +239,28 @@ export default function HomePage() {
                   </div>
                 </div>
               </div>
-              <button type="submit" className="btn-primary min-h-[48px] w-full text-base">
+              <button type="submit" form="ticket-form" className="btn-primary min-h-[48px] w-full text-base">
                 Start Booking
               </button>
             </div>
           )}
-        </form>
+        </div>
         <p className="mt-4 text-center text-sm text-slate-600">
-          You pay only after reviewing your quotation.
+          {current.id === 'ride' ? 'You see the ride, the driver and your share of the cost before you book.' : 'You pay only after reviewing your quotation.'}
         </p>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 pb-8 pt-20 sm:px-6 sm:pt-28">
+      {rides ? <HomeRides /> : null}
+
+      <section className="mx-auto max-w-7xl px-4 pb-8 pt-20 sm:px-6 sm:pt-24">
         <CampaignBanner className="mb-14" />
-        <h2 className="display-title">Travel your way</h2>
-        <p className="mb-9 mt-3 max-w-xl text-lg leading-relaxed text-slate-600">One place for tickets and shared rides. You always see the price before you pay.</p>
-        <ServiceCards />
+        <h2 className="display-title">{rides ? 'Going further? Tickets too' : 'Travel your way'}</h2>
+        <p className="mb-9 mt-3 max-w-xl text-lg leading-relaxed text-slate-600">Tell us where and when. Our team finds the ticket, and you always see the price before you pay.</p>
+        <ServiceCards ticketsOnly={rides} />
       </section>
 
-      <section id="how-it-works" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-24">
-        <h2 className="display-title">How It Works</h2>
+      <section id={rides ? 'how-tickets-work' : 'how-it-works'} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-24">
+        <h2 className="display-title">{rides ? 'How a ticket request works' : 'How It Works'}</h2>
         <ol className="mt-10 grid lg:grid-cols-4">
           {STEPS.map((st, i) => {
             const StepIcon = st.icon;
@@ -283,7 +299,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <RideMatePromoBanner />
+      {rides ? null : <RideMatePromoBanner />}
 
       <section id="faq" className="mx-auto grid max-w-7xl scroll-mt-20 gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-12">
         <div className="lg:col-span-4">

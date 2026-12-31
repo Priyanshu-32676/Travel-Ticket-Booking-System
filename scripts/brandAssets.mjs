@@ -42,10 +42,17 @@ const made = await page.evaluate(async ([jobs, art]) => {
   }
   return out;
 }, [jobs, art]);
+let receiptEmblem = '';
 for (const [file, data] of made) {
-  if (file === RECEIPT) save('supabase/functions/_shared/receiptLogo.ts', `export const defaultReceiptLogo = '${data}';\n`);
+  if (file === RECEIPT) receiptEmblem = data;
   else save(file, Buffer.from(data, 'base64'));
 }
+
+// The head of receipts: emblem, name and tagline in one line.
+const wide = await browser.newPage({ viewport: { width: 420, height: 104 }, deviceScaleFactor: 2 });
+await wide.setContent(`<style>@font-face{font-family:H;src:url(${inline('node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2', 'font/woff2')});font-weight:100 900}*{margin:0}body{display:flex;align-items:center;gap:14px;height:104px;font-family:H;background:transparent}h1{font-size:50px;line-height:1;font-weight:850;letter-spacing:-.02em;color:${brand.colours.ink}}p{margin-top:5px;font-size:18px;line-height:1.2;font-weight:650;color:${brand.colours.accent}}</style><img src="${art.emblem}" width="104" height="104"><div><h1>${brand.name}</h1><p>${brand.tagline}</p></div>`);
+await wide.evaluate(() => Promise.all([document.fonts.ready, document.images[0].decode()]));
+save('supabase/functions/_shared/receiptLogo.ts', `export const defaultReceiptLogo = '${receiptEmblem}';\nexport const receiptHead = '${(await wide.screenshot({ omitBackground: true })).toString('base64')}';\n`);
 
 // The wide picture at the top of the store page, and the picture that WhatsApp and others show with a link.
 const font = (name) => inline(`node_modules/@fontsource-variable/${name}/files/${name}-latin-wght-normal.woff2`, 'font/woff2');
@@ -54,16 +61,16 @@ const picture = async (width, height, html) => { await page.setViewportSize({ wi
 await picture(1024, 500, `<style>${fonts}
   body{width:1024px;height:500px;background:${brand.colours.ink};color:#fff;font-family:B;display:flex;align-items:center;gap:56px;padding:0 64px}
   .mark{flex:none;width:380px;height:380px;border-radius:56px;background:${brand.colours.icon};display:grid;place-items:center}
-  h1{font-size:92px;font-weight:700;line-height:1;letter-spacing:-.02em}p{margin-top:24px;font-size:34px;line-height:1.3;font-weight:500;color:#DCE4F5}</style>
-  <div class="mark"><img src="${art.emblem}" width="336" height="336"></div><div><h1>${brand.name}</h1><p>Train and flight tickets.<br>Shared bike and car rides.</p></div>`);
+  h1{font-size:92px;font-weight:700;line-height:1;letter-spacing:-.02em}p{margin-top:24px;font-size:34px;line-height:1.3;font-weight:600;color:${brand.colours.glow}}p.small{margin-top:14px;font-size:21px;font-weight:500;color:#DCE4F5}</style>
+  <div class="mark"><img src="${art.emblem}" width="336" height="336"></div><div><h1>${brand.name}</h1><p>${brand.tagline}</p><p class="small">Bike and car pooling. Train and flight tickets.</p></div>`);
 save('android/store/feature-1024x500.png', await page.screenshot());
 await picture(1200, 630, `<style>${fonts}
   body{width:1200px;height:630px;position:relative;overflow:hidden;color:#fff;font-family:B;background:radial-gradient(circle at 78% 45%,#2a2238,${brand.colours.ink} 62%)}
   .top{position:absolute;left:64px;top:48px;display:flex;align-items:center;gap:20px;font-size:44px;font-weight:700}.top span{width:84px;height:84px;border-radius:20px;background:#fff;display:grid;place-items:center}
   h1{position:absolute;left:64px;top:192px;font-size:82px;line-height:.95;font-weight:700;letter-spacing:-.02em}h1 b{color:${brand.colours.glow};font-weight:700}
   p{position:absolute;left:64px;top:472px;width:470px;font:400 29px/1.45 H;color:#CBD5E1}.hero{position:absolute;right:28px;top:118px;width:632px}</style>
-  <img class="hero" src="${inline('src/assets/travel-hero.webp', 'image/webp')}"><div class="top"><span><img src="${art.emblem}" width="76" height="76"></span>${brand.name}</div>
-  <h1>Your next<br>journey<br><b>starts here.</b></h1><p>Train and flight tickets, bike and car pooling</p>`);
+  <img class="hero" src="${inline('src/assets/ridemate-hero.webp', 'image/webp')}"><div class="top"><span><img src="${art.emblem}" width="76" height="76"></span>${brand.name}</div>
+  <h1>Har safar,<br><b>yaari<br>ke saath.</b></h1><p>Bike and car pooling, train and flight tickets</p>`);
 save('public/og.jpg', await page.screenshot({ type: 'jpeg', quality: 88 }));
 await browser.close();
 console.log(`${jobs.length + 2} pictures made`);

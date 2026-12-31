@@ -87,7 +87,7 @@ export default function RegisterPage() {
     <AuthLayout
       headlineStart="Every great journey"
       headlineHighlight="begins with a step."
-      description={`Create your ${BRAND} account to request bookings, receive quotations, and download digital tickets.`}
+      description={`One ${BRAND} account for shared rides, train and flight tickets.`}
     >
       <div className="mx-auto w-full max-w-md">
         <h1 className="text-2xl font-bold text-ink sm:text-3xl">Create your account</h1>

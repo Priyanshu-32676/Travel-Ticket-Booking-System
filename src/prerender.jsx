@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
 import { AgencyProvider } from './context/AgencyContext';
 import { AuthProvider } from './context/AuthContext';
+import { TAGLINE } from './config/brand';
 import { FAQS } from './pages/public/homeFaqs';
 import AppRoutes from './routes/AppRoutes';
 import { preloadPage } from './routes/publicPages';
@@ -12,8 +13,8 @@ import { FINISHED, PAGES, SITE_NAME, SITE_URL, headFor } from './utils/seo';
 
 const facts = {
   '/': { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'TravelAgency', '@id': `${SITE_URL}/#agency`, name: SITE_NAME, url: `${SITE_URL}/`, logo: `${SITE_URL}/icon-512.png`, image: `${SITE_URL}/og.jpg`, areaServed: 'IN' },
-    { '@type': 'WebSite', url: `${SITE_URL}/`, name: SITE_NAME, publisher: { '@id': `${SITE_URL}/#agency` } },
+    { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: SITE_NAME, slogan: TAGLINE, url: `${SITE_URL}/`, logo: `${SITE_URL}/icon-512.png`, image: `${SITE_URL}/og.jpg`, areaServed: 'IN' },
+    { '@type': 'WebSite', url: `${SITE_URL}/`, name: SITE_NAME, publisher: { '@id': `${SITE_URL}/#organization` } },
     { '@type': 'FAQPage', mainEntity: FAQS.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
   ] },
 };

@@ -3,8 +3,8 @@ import { BadgePercent, Car, CircleUserRound, Home, Luggage } from 'lucide-react'
 import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 
 const ITEMS = [
-  { to: '/customer', end: true, label: 'Home', icon: Home }, { to: '/customer/bookings', label: 'My trips', icon: Luggage }, { to: '/customer/offers', label: 'Offers', icon: BadgePercent },
-  { to: '/customer/ridemate', label: 'RideMate', icon: Car, ride: true }, { to: '/customer/profile', label: 'Profile', icon: CircleUserRound },
+  { to: '/customer', end: true, label: 'Home', icon: Home }, { to: '/customer/ridemate', label: 'RideMate', icon: Car, ride: true }, { to: '/customer/bookings', label: 'My trips', icon: Luggage }, { to: '/customer/offers', label: 'Offers', icon: BadgePercent },
+  { to: '/customer/profile', label: 'Profile', icon: CircleUserRound },
 ];
 // The five places of the customer area, at the bottom of a phone.
 export default function BottomNav() {

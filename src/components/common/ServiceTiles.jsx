@@ -26,10 +26,25 @@ export function ServiceTiles() {
   );
 }
 
-// Large cards for the home page: two wide ones, the rest below.
-export function ServiceCards() {
+// Large cards for the home page: two wide ones, the rest below. ticketsOnly: the home page shows the shared rides in a part of their own.
+export function ServiceCards({ ticketsOnly = false }) {
   const { settings } = useAgencySettings();
   const list = travelServices(settings?.busEnabled, settings?.site);
+  if (ticketsOnly) return (
+    <ul className="grid gap-5 md:grid-cols-3">
+      {list.filter((s) => s.id !== 'bike' && s.id !== 'car').map((s, i) => (
+        <Reveal as="li" key={s.id} order={i}>
+          <Link to={s.to} state={s.state} className="card-lift service group relative flex h-full flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-card sm:p-7">
+            <span className="icon-tile"><s.icon className={`h-6 w-6 go-${s.id}`} aria-hidden="true" /></span>
+            <span className="mt-6 block font-display text-2xl font-bold text-ink">{s.title}</span>
+            <span className="mt-2 block leading-relaxed text-slate-600">{s.text}</span>
+            <span className="mt-auto flex items-center gap-1.5 pt-5 font-semibold text-action-700">{s.action}<ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" /></span>
+            {s.soon ? <Soon /> : null}
+          </Link>
+        </Reveal>
+      ))}
+    </ul>
+  );
   return (
     <ul className="grid gap-5 md:grid-cols-6">
       {list.map((s, i) => (

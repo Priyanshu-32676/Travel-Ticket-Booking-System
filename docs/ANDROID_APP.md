@@ -29,7 +29,7 @@ The files are under "Artifacts" at the end of the run. The test app shows a smal
 On a computer with Android Studio: `cd android && ./gradlew :app:assembleDebug`.
 
 ## Signing (owner, once)
-1. Decide the name and `applicationId` (docs/REBRANDING.md).
+1. Say yes to the `applicationId` in `brand.json`: `in.yaarido.app`, the domain read backwards. It can never be changed after the first upload to Google Play. Earlier test builds had the package `com.example...`. Nothing was ever published or signed with a final key, so no user is affected. Remove an old test app from your phone by hand.
 2. On your own computer:
    ```bash
    keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000

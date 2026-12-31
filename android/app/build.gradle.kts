@@ -24,6 +24,7 @@ android {
         versionCode = (shell["versionCode"] as Number).toInt()
         versionName = shell["versionName"] as String
         resValue("string", "app_name", shell["name"] as String)
+        resValue("string", "launcher_name", brand["name"] as String) // under the icon there is room for one word
         resValue("string", "start_url", "https://${brand["domain"]}/?from=app")
         resValue("string", "asset_statements", "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${brand["domain"]}\\\"}}]")
         resValue("color", "ink", colours.getValue("ink"))

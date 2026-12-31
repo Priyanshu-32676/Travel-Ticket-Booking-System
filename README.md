@@ -1,10 +1,10 @@
 <div align="center">
 
-# ✈️ Yaarido
+# 🏍️ Yaarido
 
-**Connecting You to Every Destination**
+**Har Safar, Yaari Ke Saath.** Every journey, together.
 
-A full-stack Travel Agency Booking Management System built with React, Vite, Tailwind CSS, and Supabase—supporting Flight, Train (Normal & Tatkal), and Bus booking requests, manual quotations, manual UPI payment verification, and confirmed ticket delivery.
+Shared bike and car rides for every day (RideMate), with train and flight tickets on request. Built with React, Vite, Tailwind CSS and Supabase. Until the end of 2026 the project was called YatraSetu Travels.
 
 [![React](https://img.shields.io/badge/React-18.3.1-61DAFB?logo=react&logoColor=white)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-6.0.7-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
@@ -16,7 +16,7 @@ A full-stack Travel Agency Booking Management System built with React, Vite, Tai
 
 ## 🌐 Live Website
 
-- **Production App (Netlify)**: https://yatrasetu-travels.netlify.app
+- **Website**: https://yatrasetu-travels.netlify.app (`https://yaarido.in` follows, see [docs/CUSTOM_DOMAIN_AND_CAPTCHA.md](docs/CUSTOM_DOMAIN_AND_CAPTCHA.md))
 - **Backend**: Supabase (`PostgreSQL 17`, Auth, RLS, Private Storage, Realtime, 6 Edge Functions)
 
 </div>
@@ -49,10 +49,11 @@ A full-stack Travel Agency Booking Management System built with React, Vite, Tai
 
 ## 🌍 Project Overview
 
-**Yaarido** streamlines manual travel agency operations by replacing scattered WhatsApp/spreadsheet workflows with a structured, auditable web platform.
+**Yaarido** brings people on the same way together, and helps with tickets for longer journeys.
 
-- **Customers** submit travel requests (Flight, Train Normal/Tatkal, Bus), review itemized quotations, pay manually via UPI, upload payment receipts, and download confirmed tickets.
-- **Administrators** claim and review requests, prepare and send quotations with their UPI/QR details, independently verify bank/UPI receipts, upload confirmed tickets with actual purchase costs, and track ticket-wise revenue and profit.
+- **RideMate** (main service): members find, offer and request shared rides on bikes, scooties and in cars, once or on several days. Identity and vehicle papers are read by a person. Cost sharing, chat, start code, trip sharing and complaints are included. Payment for rides is switched off.
+- **Train and flight tickets**: customers send a request, receive a quotation with the fare and the service charge, pay through Razorpay and download the ticket and a signed receipt. Bus tickets are coming soon.
+- **Administrators** handle requests, quotations, tickets, refunds, reviews, settlements and settings.
 
 ---
 
@@ -360,6 +361,6 @@ VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 **Yaarido** — *Connecting You to Every Destination*  
 Developed by **Kumar Priyanshu** and **Ashu Kumar**.
 
-[⬆ Back to Top](#-yatrasetu-travels)
+[⬆ Back to Top](#%EF%B8%8F-yaarido)
 
 </div>

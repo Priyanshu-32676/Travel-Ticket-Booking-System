@@ -12,7 +12,7 @@ for (const width of [390, 1366]) {
     await page.getByRole('button', { name: 'Toggle navigation' }).click();
     await page.getByRole('link', { name: 'Back to Yaarido' }).click();
     await expect(page).toHaveURL(/\/$/);
-    await page.getByRole('link', {name: 'Explore RideMate'}).click();
+    await page.getByRole('link', {name: 'More about RideMate'}).click();
     await expect(page).toHaveURL(/\/ridemate$/);
     await page.goto('/customer/ridemate/offer');
     await expect(page).toHaveURL(/\/login$/);

@@ -1,6 +1,6 @@
 import { useOnScreen } from '../../hooks/useInView';
 
-// "Setu" means bridge. A fine-line suspension span that sits in the empty base of a navy hero.
+// A fine-line suspension span that sits in the empty base of a navy hero.
 const DECK = 100;
 const TOWERS = [360, 1080];
 
@@ -14,12 +14,14 @@ const STOPS = Array.from({ length: 71 }, (_, i) => (i + 1) * 20);
 const CABLE = [0, ...STOPS, 1440].map((x, i) => `${i ? 'L' : 'M'}${x} ${cableHeight(x).toFixed(1)}`).join('');
 const HANGERS = STOPS.filter((x) => !TOWERS.includes(x)).map((x) => `M${x} ${cableHeight(x).toFixed(1)}V${DECK}`).join('');
 
-// A short train that crosses the bridge from time to time.
-function BridgeTrain() {
+// A car and a bike cross the bridge together from time to time.
+function BridgeRide() {
   return (
     <svg className="bridge-train" viewBox="0 0 150 18">
-      {[0, 36, 72].map((x) => <g key={x}><rect x={x} y="2" width="34" height="13" rx="3" fill="#E2E8F5" /><path d={`M${x + 4} 7H${x + 30}`} stroke="#33508F" strokeWidth="4" strokeDasharray="5 2.5" /></g>)}
-      <path d="M108 2H128C138 2 145 9 147 15H108Z" fill="#FF9A5C" /><path d="M127 5C133 5 137 8 139 11H127Z" fill="#0B1739" />
+      <path d="M70 12V8C70 7 71 6 72 6H79L85 1H101L108 6L117 7.5C119 8 120 9 120 11V12Z" fill="#FF9A5C" /><path d="M82 6L86 2.6H92V6ZM94 2.6H100L104 6H94Z" fill="#0B1739" />
+      <circle cx="80" cy="12.5" r="3.4" fill="#E2E8F5" /><circle cx="109" cy="12.5" r="3.4" fill="#E2E8F5" />
+      <path d="M20 12L25 6H33L38 12M33 6L31 3H35" fill="none" stroke="#E2E8F5" strokeWidth="1.8" /><path d="M23 5.5L25 0H29L31 5.5Z" fill="#7FA2EE" />
+      <circle cx="19" cy="12.5" r="3" fill="none" stroke="#E2E8F5" strokeWidth="1.6" /><circle cx="38" cy="12.5" r="3" fill="none" stroke="#E2E8F5" strokeWidth="1.6" />
     </svg>
   );
 }
@@ -29,7 +31,7 @@ export default function SetuBridge() {
   return (
     <div ref={ref} aria-hidden="true" className={`bridge ${on ? '' : 'scene-paused'}`}>
       <span className="bridge-glow" />
-      <BridgeTrain />
+      <BridgeRide />
       <svg
       viewBox="0 0 1440 120"
       preserveAspectRatio="none"

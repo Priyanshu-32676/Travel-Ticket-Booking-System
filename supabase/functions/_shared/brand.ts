@@ -2,6 +2,8 @@
 export const BRAND = 'Yaarido';
 export const COMPANY = 'Yaarido';
 export const FORMERLY = 'YatraSetu Travels';
+export const TAGLINE = 'Har Safar, Yaari Ke Saath.';
+export const SUPPORT_EMAIL = 'yaaridotravel@gmail.com';
 // A receipt keeps the name that stands in its file. Receipts signed before this moment were issued under the former name.
 export const RENAMED_AT = '2027-01-01T00:00:00Z';
 export const issuerOn = (signedAt: string) => new Date(signedAt) < new Date(RENAMED_AT) ? `${FORMERLY} (now ${COMPANY})` : COMPANY;

@@ -10,7 +10,8 @@ describe('the name of the service stands in one file', () => {
   it('is the same on the website, in e-mails and receipts, and in the app', () => {
     expect([BRAND, COMPANY]).toEqual([brand.name, brand.company]);
     expect([mail.BRAND, mail.COMPANY, mail.FORMERLY]).toEqual([brand.name, brand.company, brand.formerly]);
-    expect(manifest()).toMatchObject({ id: '/', name: brand.company, short_name: brand.name, theme_color: brand.colours.ink });
+    expect([mail.TAGLINE, mail.SUPPORT_EMAIL]).toEqual([brand.tagline, brand.supportEmail]);
+    expect(manifest()).toMatchObject({ id: '/', name: brand.android.name, short_name: brand.name, theme_color: brand.colours.ink });
     for (const { src } of manifest().icons) expect(existsSync(`public${src}`), src).toBe(true);
     expect(withBrand('%BRAND_NAME%|%BRAND_COMPANY%')).toBe(`${brand.name}|${brand.company}`);
   });

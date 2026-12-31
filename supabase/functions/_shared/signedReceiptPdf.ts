@@ -1,15 +1,16 @@
-import { PDFDocument, PDFName, PDFString, rgb, type PDFFont } from 'npm:pdf-lib@1.17.1';
+import { PDFDocument, PDFName, PDFString, popGraphicsState, pushGraphicsState, rgb, setLineWidth, setStrokingRgbColor, setTextRenderingMode, TextRenderingMode, type PDFFont } from 'npm:pdf-lib@1.17.1';
 import * as fontkit from 'npm:fontkit@2.0.4';
 import qrcode from 'npm:qrcode-generator@1.4.4';
-import { defaultReceiptLogo } from './receiptLogo.ts';
+import { receiptHead } from './receiptLogo.ts';
 import { receiptFonts } from './receiptFonts.ts';
 import { siteUrl } from './site.ts';
-import { COMPANY } from './brand.ts';
+import { COMPANY, SUPPORT_EMAIL } from './brand.ts';
 
 export const VERIFY_ORIGIN = siteUrl();
 export const verificationUrl = (token: string) => VERIFY_ORIGIN + '/verify-receipt?token=' + encodeURIComponent(token);
 const decode = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const ink = rgb(.09,.16,.29), muted = rgb(.31,.37,.45), rule = rgb(.80,.84,.89), accent = rgb(.72,.24,.04);
+const ink = rgb(.043,.09,.224), muted = rgb(.31,.37,.45), rule = rgb(.80,.84,.89), accent = rgb(.76,.255,.047);
+const glow = rgb(1,.604,.361), soft = rgb(.953,.965,.984), green = rgb(.02,.42,.28), white = rgb(1,1,1);
 const ist = (v: unknown, dateOnly = false) => {
   const d = new Date(String(v || ''));
   if (!Number.isFinite(d.getTime())) return 'Unavailable';
@@ -49,6 +50,14 @@ export async function renderSignedReceipt(kind: string, s: Record<string, any>, 
   function draw(s: string,x: number,y: number,size: number,color = ink) {
     for (const r of runs(s)) { page.drawText(r.text,{ x,y,size,color,font:r.font }); x += r.font.widthOfTextAtSize(r.text,size); }
   }
+  // The font has one weight. A thin outline in the same colour makes the headings stronger.
+  function strong(s: string,x: number,y: number,size: number,color = ink) {
+    page.pushOperators(pushGraphicsState(),setTextRenderingMode(TextRenderingMode.FillAndOutline),setLineWidth(size*.028),
+      setStrokingRgbColor(color.red,color.green,color.blue));
+    draw(s,x,y,size,color); page.pushOperators(popGraphicsState());
+  }
+  const right = (s: string,x: number,y: number,size: number,color = ink,how = draw) => how(s,x-width(s,size),y,size,color);
+  const strip = () => { page.drawRectangle({x:0,y:833,width:595.28,height:9,color:ink}); page.drawRectangle({x:455,y:833,width:140.28,height:9,color:glow}); };
   function wrap(s: string, max: number, size: number) {
     const lines: string[] = []; let line = '';
     for (const word of s.split(/\s+/)) {
@@ -67,68 +76,69 @@ export async function renderSignedReceipt(kind: string, s: Record<string, any>, 
     return overflow;
   }
   const line = (y: number) => page.drawLine({start:{x:42,y},end:{x:553,y},thickness:.65,color:rule});
-  const logo = await doc.embedPng(decode(defaultReceiptLogo));
-  const scale = 52 / Math.max(logo.width,logo.height);
-  page.drawImage(logo,{x:42,y:766,width:logo.width*scale,height:logo.height*scale});
-  draw(COMPANY,106,797,19); draw(VERIFY_ORIGIN,106,779,9,muted);
-  line(752);
   const refund = kind === 'refund';
-  draw(refund ? 'Refund Acknowledgement' : 'Payment Receipt',42,720,20);
-  draw(meta.receiptNumber,42,699,10,muted);
-  draw('Issued ' + ist(meta.signedAt),42,683,9,muted);
-  if (meta.sample) draw('SAMPLE / TEST DATA',390,720,10,accent);
-  line(667);
-  draw(refund ? 'Refund details' : 'Customer and booking',42,644,13);
+  strip();
+  const head = await doc.embedPng(decode(receiptHead));
+  page.drawImage(head,{x:42,y:764,width:head.width*50/head.height,height:50});
+  right(refund ? 'Refund Acknowledgement' : 'Payment Receipt',553,797,17,ink,strong);
+  right(meta.receiptNumber,553,780,10,muted); right('Issued ' + ist(meta.signedAt),553,766,9,muted);
+  // The amount first: it is what most people look for.
+  page.drawRectangle({x:42,y:662,width:511,height:84,color:soft}); page.drawRectangle({x:42,y:662,width:5,height:84,color:glow});
+  draw(refund ? 'Refund amount' : 'Total amount paid',62,720,10,muted);
+  strong(money(s.amount,s.currency),62,684,27);
+  const badge = refund ? (s.refundMethod === 'original' ? 'PROCESSED' : 'RECORDED') : 'PAID', badgeWidth = width(badge,10)+24;
+  page.drawRectangle({x:535-badgeWidth,y:708,width:badgeWidth,height:22,color:green}); strong(badge,535-badgeWidth+12,715.5,10,white);
+  right(ist(refund ? s.processedAt : s.paidAt),535,684,9,muted);
+  if (meta.sample) right('SAMPLE / TEST DATA',535,670,8,accent);
+  strong(refund ? 'Refund details' : 'Customer and booking',42,632,12.5);
   function field(label: string,value: unknown,x: number,y: number,max=235,lines=2) {
     const text = String(value ?? 'Unavailable');
     draw(label,x,y,9,muted);
     if (fit(text,x,y-16,max,lines)) continued.push({label,value:text});
   }
   if (!refund) {
-    field('Customer',s.customerName,42,619); field('Booking reference',s.bookingReference,306,619);
-    field('Travel service',s.travelType,42,565); field('Journey date',ist(s.journeyDate,true),306,565);
-    field('Route',String(s.source || '')+' to '+String(s.destination || ''),42,511,500,3);
-    line(454); draw('Payment details',42,431,13);
-    field('Razorpay payment ID',s.paymentId,42,407); field('Payment date',ist(s.paidAt),306,407);
-    field('Payment method',s.method,42,353); field('Payment status','Paid',306,353);
+    field('Customer',s.customerName,42,610); field('Booking reference',s.bookingReference,306,610);
+    field('Travel service',s.travelType,42,560); field('Journey date',ist(s.journeyDate,true),306,560);
+    field('Route',String(s.source || '')+' to '+String(s.destination || ''),42,510,500,3);
+    line(446); strong('Payment details',42,424,12.5);
+    field('Razorpay payment ID',s.paymentId,42,402); field('Payment date',ist(s.paidAt),306,402);
+    field('Payment method',s.method,42,352); field('Payment status','Paid',306,352);
   } else {
-    field('Original receipt',s.originalReceipt,42,619); field('Booking reference',s.bookingReference,306,619);
-    field('Original payment amount',money(s.originalAmount,s.currency),42,565); field('Refund reference',s.refundReference,306,565);
-    field('Processing date',ist(s.processedAt),42,511); field('Recorded status',s.refundMethod === 'original' ?
-      'Provider confirmed processed' : 'External refund recorded manually',306,511);
-    line(454); draw('Refund status',42,431,13);
+    field('Original receipt',s.originalReceipt,42,610); field('Booking reference',s.bookingReference,306,610);
+    field('Original payment amount',money(s.originalAmount,s.currency),42,560); field('Refund reference',s.refundReference,306,560);
+    field('Processing date',ist(s.processedAt),42,510); field('Recorded status',s.refundMethod === 'original' ?
+      'Provider confirmed processed' : 'External refund recorded manually',306,510);
+    line(446); strong('Refund status',42,424,12.5);
     fit(s.refundMethod === 'original' ? 'Razorpay reported the refund as processed. Bank credit may take additional time.' :
-      'An administrator recorded an external refund. Bank credit has not been independently verified.',42,405,500,3,10);
+      'An administrator recorded an external refund. Bank credit has not been independently verified.',42,400,500,3,10);
   }
-  line(314); draw(refund ? 'Refund amount' : 'Total amount paid',42,288,11,muted);
-  draw(money(s.amount,s.currency),42,258,22,ink);
-  line(240);
-  draw('Digital authentication',42,217,13);
-  draw(`Digitally signed by ${COMPANY}`,42,197,10);
-  draw('Authorized Automated Signing System',42,181,9,muted);
-  draw('Signed ' + ist(meta.signedAt),42,165,9,muted);
-  draw('Verification code',42,145,9,muted);
-  fit(meta.token,42,132,365,2,8);
+  page.drawRectangle({x:42,y:100,width:511,height:206,color:white,borderColor:rule,borderWidth:.8});
+  strong('Digital authentication',60,280,12.5);
+  draw(`Digitally signed by ${COMPANY}`,60,257,10);
+  draw('Authorized Automated Signing System',60,241,9,muted);
+  draw('Signed ' + ist(meta.signedAt),60,225,9,muted);
+  draw('Verification code',60,201,9,muted);
+  fit(meta.token,60,187,340,2,8);
   const url = verificationUrl(meta.token);
-  draw('Verify receipt online',42,101,10,accent);
-  const annotation = doc.context.obj({ Type:'Annot', Subtype:'Link', Rect:[42,97,165,113], Border:[0,0,0],
+  strong('Verify receipt online',60,140,10,accent); draw(VERIFY_ORIGIN,60,124,9,muted);
+  const annotation = doc.context.obj({ Type:'Annot', Subtype:'Link', Rect:[60,120,240,152], Border:[0,0,0],
     A:{ Type:'Action', S:'URI', URI:PDFString.of(url) } });
   page.node.set(PDFName.of('Annots'),doc.context.obj([doc.context.register(annotation)]));
   const qr = qrcode(0,'M'); qr.addData(url,'Byte'); qr.make();
-  const count = qr.getModuleCount(), cell = 104/(count+8), x0=441, y0=116;
-  page.drawRectangle({x:x0,y:y0,width:104,height:104,color:rgb(1,1,1)});
+  const count = qr.getModuleCount(), cell = 116/(count+8), x0=425, y0=162;
+  page.drawRectangle({x:x0,y:y0,width:116,height:116,color:rgb(1,1,1)});
   for (let r=0;r<count;r++) for (let c=0;c<count;c++) if (qr.isDark(r,c))
     page.drawRectangle({x:x0+(c+4)*cell,y:y0+(count+3-r)*cell,width:cell,height:cell,color:rgb(0,0,0)});
-  line(83);
-  draw('This electronically generated document is cryptographically signed. Scan the QR code to verify its record.',42,66,8,muted);
-  draw('Support: yatrasetutravels30@gmail.com',42,49,8,muted);
+  draw('Scan to verify',x0+58-width('Scan to verify',9)/2,146,9,muted);
+  draw('This electronically generated document is cryptographically signed. Scan the QR code to verify its record.',42,78,8,muted);
+  draw('Support: ' + SUPPORT_EMAIL,42,62,8,muted);
   const extraPages: { page: typeof page; number: number }[] = [];
   if (continued.length) {
     let y = 720;
     const add = () => {
       page = doc.addPage([595.28,841.89]); extraPages.push({page,number:extraPages.length+2});
-      draw(COMPANY,42,797,19); draw(meta.receiptNumber,42,774,10,muted);
-      line(752); draw('Continued details',42,723,15); y = 690;
+      strip(); strong(COMPANY,42,797,17); draw(meta.receiptNumber,42,777,10,muted);
+      line(752); strong('Continued details',42,723,14); y = 690;
     };
     add();
     for (const item of continued) {
@@ -142,6 +152,6 @@ export async function renderSignedReceipt(kind: string, s: Record<string, any>, 
     }
   }
   const pages = doc.getPages(), total = pages.length;
-  pages.forEach((p,i) => p.drawText('Page ' + (i+1) + ' of ' + total,{x:490,y:49,size:8,color:muted,font:fonts[1].font}));
+  pages.forEach((p,i) => p.drawText('Page ' + (i+1) + ' of ' + total,{x:507,y:62,size:8,color:muted,font:fonts[1].font}));
   return await doc.save();
 }

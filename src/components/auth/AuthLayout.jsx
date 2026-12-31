@@ -1,18 +1,18 @@
-import { CreditCard, Ticket, Briefcase } from 'lucide-react';
+import { Car, CreditCard, Ticket } from 'lucide-react';
 import { AUTH_HERO } from '../../utils/heroes';
 import HeroPicture from '../common/HeroPicture';
-import { COMPANY } from '../../config/brand';
+import { COMPANY, TAGLINE_ENGLISH } from '../../config/brand';
 
 const BENEFITS = [
-  { icon: Briefcase, label: 'Manage your bookings' },
-  { icon: Ticket, label: 'Download digital tickets' },
+  { icon: Car, label: 'Find or offer a shared ride' },
+  { icon: Ticket, label: 'Ask for train and flight tickets' },
   { icon: CreditCard, label: 'Track payments and refunds' },
 ];
 
 export default function AuthLayout({
-  headlineStart = 'Your next journey',
-  headlineHighlight = 'starts here.',
-  description = 'Manage your travel requests, quotations and tickets in one convenient place.',
+  headlineStart = 'Har safar,',
+  headlineHighlight = 'yaari ke saath.',
+  description = `${TAGLINE_ENGLISH} Shared rides, tickets and payments in one place.`,
   children,
 }) {
   return (

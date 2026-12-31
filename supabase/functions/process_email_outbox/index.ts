@@ -5,7 +5,7 @@ import { siteUrl } from '../_shared/site.ts';
 import { renderTransactionalEmail } from '../_shared/email/templates.ts';
 import { AgencyBrand, EmailContext } from '../_shared/email/types.ts';
 import { isAuthorizedSchedulerRequest, timingSafeEqual } from '../_shared/scheduler.ts';
-import { COMPANY } from '../_shared/brand.ts';
+import { COMPANY, TAGLINE } from '../_shared/brand.ts';
 export { isAuthorizedSchedulerRequest, timingSafeEqual };
 
 export const MAX_ATTEMPTS = 5;
@@ -89,7 +89,7 @@ Deno.serve(withCors(async (req) => {
 
   const brand: AgencyBrand = {
     name: settings?.agency_name || COMPANY,
-    tagline: 'Your journey starts here.',
+    tagline: TAGLINE,
     email: settings?.email || '',
     phone: settings?.phone || '',
     address: settings?.address || '',
