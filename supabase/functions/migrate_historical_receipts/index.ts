@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { json, razorpay } from '../_shared/razorpay.ts';
+import { sha256, verifyRecord } from '../_shared/receiptCrypto.ts';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 Deno.serve(async req => {
@@ -11,7 +12,7 @@ Deno.serve(async req => {
   if (authError || !allowed) return json({error:'UNAUTHORIZED'},401);
   let body;
   try { body = await req.json(); } catch { return json({error:'INVALID_INPUT'},400); }
-  if (!body || !['dry-run','queue'].includes(body.mode) ||
+  if (!body || !['dry-run','queue','verify'].includes(body.mode) ||
     (body.after != null && (typeof body.after !== 'string' || !uuid.test(body.after))))
     return json({error:'INVALID_INPUT'},400);
   // Small pages keep gateway lookups and Edge execution bounded.
@@ -20,7 +21,25 @@ Deno.serve(async req => {
   const counts: Record<string,number> = {};
   for (const row of rows) {
     let outcome = 'skipped', reason = '';
-    if (row.has_document) reason = 'already_registered';
+    if (body.mode === 'verify') {
+      try {
+        const {data:doc,error:docError} = await admin.from('signed_receipt_documents').select('*')
+          .eq('payment_id',row.id).eq('document_type','payment').eq('state','issued').maybeSingle();
+        if (docError) throw new Error('LOOKUP_FAILED');
+        if (!doc) reason = 'no_issued_document';
+        else {
+          const [{data:blob,error:storageError},{data:key,error:keyError}] = await Promise.all([
+            admin.storage.from('payment-receipts').download(doc.file_path),
+            admin.from('receipt_signing_keys').select('public_spki').eq('key_id',doc.key_id).single()
+          ]);
+          if (storageError || keyError || !blob || !key) throw new Error('DOCUMENT_UNAVAILABLE');
+          const hash = await sha256(new Uint8Array(await blob.arrayBuffer()));
+          if (hash !== doc.pdf_hash || !await verifyRecord(doc,doc.signature,key.public_spki)) {
+            outcome = 'failed'; reason = 'integrity_or_signature_mismatch';
+          } else { outcome = 'verified'; reason = 'pdf_and_signature'; }
+        }
+      } catch { outcome = 'failed'; reason = 'verification_unavailable'; }
+    } else if (row.has_document) reason = 'already_registered';
     else if (row.status !== 'verified') reason = 'not_verified';
     else if (row.gateway_provider && row.gateway_provider !== 'razorpay') reason = 'unsupported_provider';
     else if (!/^pay_[A-Za-z0-9]+$/.test(row.reference || '')) reason = 'no_gateway_reference';

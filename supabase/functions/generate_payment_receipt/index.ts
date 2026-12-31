@@ -50,7 +50,7 @@ Deno.serve(async req => {
           if (refundError || refund?.status !== 'REFUNDED' || Number(refund.approved_paise) !== Number(row.amount_paise))
             throw new Error('INVALID_REFUND');
         }
-        phase = 'render_and_sign';
+        phase = 'render_pdf';
         const signedAt = row.signed_at ? new Date(row.signed_at).toISOString() : new Date().toISOString();
         const keyId = row.key_id || signer.id;
         const path = 'signed/' + row.id + '/' + row.receipt_number + '.pdf';
@@ -68,13 +68,16 @@ Deno.serve(async req => {
         if (!bytes) bytes = await renderSignedReceipt(row.document_type,row.snapshot,{
           receiptNumber:row.receipt_number,token:row.verification_token,signedAt,keyId
         });
+        phase = 'hash_pdf';
         const hash = await sha256(bytes);
         if (row.pdf_hash) {
           if (hash !== row.pdf_hash) throw new Error('STAGED_DOCUMENT_MISMATCH');
         } else {
+          phase = 'sign_payload';
           const record = {...row,signed_at:signedAt,key_id:keyId,pdf_hash:hash};
           const signature = await signer.sign(record);
           if (!await verifyRecord(record,signature,signer.publicKey)) throw new Error('SIGNATURE_FAILED');
+          phase = 'stage_signature';
           const { data: staged, error: stageError } = await admin.rpc('stage_signed_document',{
             p_id:row.id,p_lease:row.lease_token,p_hash:hash,p_signature:signature,p_key:keyId,p_signed:signedAt
           });
@@ -93,9 +96,11 @@ Deno.serve(async req => {
         });
         if (finishError || !done) throw new Error('FINISH_FAILED');
         completed++;
-      } catch {
+      } catch (error) {
         await admin.rpc('retry_signed_document',{p_id:row.id,p_lease:row.lease_token});
-        await admin.from('receipt_document_events').insert({document_id:row.id,action:'issuance_failure',reason:phase});
+        const detail = error instanceof Error && ['UNSUPPORTED_RECEIPT_CHARACTER','SIGNATURE_FAILED',
+          'STAGE_FAILED','STAGED_DOCUMENT_MISMATCH','INVALID_SIGNING_RECORD'].includes(error.message) ? ':' + error.message : '';
+        await admin.from('receipt_document_events').insert({document_id:row.id,action:'issuance_failure',reason:phase+detail});
       }
     }
     return json({completed});

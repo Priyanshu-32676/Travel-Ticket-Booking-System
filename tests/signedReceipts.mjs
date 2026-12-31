@@ -21,6 +21,7 @@ const snapshot = {customerName:'Sample आशु Kumar',bookingReference:'TEST-B
   paidAt:signedAt,method:'upi',amount:110,currency:'INR'};
 const meta = {receiptNumber:'YST-RCP-20270105-000001',token,signedAt,keyId:signer.id,sample:true};
 const pdf = await renderSignedReceipt('payment',snapshot,meta);
+await renderSignedReceipt('payment',{...snapshot,customerName:'Sample\u202fName'},meta);
 const parsed = await PDFDocument.load(pdf);
 assert.equal(parsed.getPageCount(),1);
 const annotations = parsed.getPage(0).node.lookup(PDFName.of('Annots'));
