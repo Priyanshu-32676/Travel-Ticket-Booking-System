@@ -244,6 +244,7 @@ BEGIN
   FOR r IN SELECT q.id, q.status AS was, b.id AS booking_id, b.status, b.customer_id, b.assigned_admin_id, b.booking_reference
     FROM public.quotations q JOIN public.bookings b ON b.id = q.booking_id
     WHERE q.valid_until <= clock_timestamp() AND q.valid_until > now() - interval '7 days'
+      AND q.created_at > '2026-12-31 18:00:00+00' -- older bookings were made without this rule; staff decide about them
       AND ((q.status = 'sent' AND b.status = 'quotation_sent') OR (q.status = 'accepted' AND b.status = 'payment_pending'))
       AND NOT EXISTS (SELECT 1 FROM public.razorpay_orders o WHERE o.booking_id = b.id)
       AND NOT EXISTS (SELECT 1 FROM public.payments p WHERE p.booking_id = b.id AND p.status <> 'rejected')

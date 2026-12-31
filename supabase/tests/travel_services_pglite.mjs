@@ -106,6 +106,9 @@ for (const accept of [false, true]) {
 assert.equal(await val('SELECT private.expire_old_quotations()'), 0);
 await db.exec(`UPDATE public.quotations SET valid_until = now() - interval '9 days' WHERE id = '${waiting[0][1]}'`);
 assert.equal(await val('SELECT private.expire_old_quotations()'), 0); // old records are left alone
+await db.exec(`UPDATE public.quotations SET valid_until = now() - interval '1 minute', created_at = '2026-12-28' WHERE id = '${waiting[0][1]}'`);
+assert.equal(await val('SELECT private.expire_old_quotations()'), 0); // so are bookings from before this rule
+await db.exec(`UPDATE public.quotations SET created_at = now() WHERE id = '${waiting[0][1]}'`);
 await db.exec(`UPDATE public.quotations SET valid_until = now() - interval '1 minute' WHERE id IN ('${waiting[0][1]}', '${waiting[1][1]}')`);
 assert.equal(await val('SELECT private.expire_old_quotations()'), 2);
 for (const [b] of waiting) assert.equal(await state(b), 'under_review');
