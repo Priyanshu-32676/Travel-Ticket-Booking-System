@@ -46,7 +46,10 @@ describe('Phase 12C.1 Location Search, GPS & Map', () => {
   it('returns distance, time and line for a route', async () => {
     const route = { distanceMeters: 267600, durationSeconds: 14520, coordinates: [[16.5, 80.6], [17.4, 78.5]] };
     vi.stubGlobal('fetch', answer({ route }));
-    expect(await fetchRoadRoute([{ latitude: 16.5, longitude: 80.6 }, { latitude: 17.4, longitude: 78.5 }])).toEqual({ route, error: null });
+    expect(await fetchRoadRoute([{ latitude: 16.5, longitude: 80.6 }, { latitude: 17.4, longitude: 78.5 }])).toEqual({ route, others: [], error: null });
+    const others = [{ ...route, distanceMeters: 281000 }];
+    vi.stubGlobal('fetch', answer({ route, others }));
+    expect((await fetchRoadRoute([{ latitude: 16.6, longitude: 80.6 }, { latitude: 17.4, longitude: 78.5 }])).others).toEqual(others);
     expect((await fetchRoadRoute([{ latitude: 1, longitude: 1 }])).error).toMatch(/two valid/);
   });
 

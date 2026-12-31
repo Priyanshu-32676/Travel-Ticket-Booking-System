@@ -218,11 +218,30 @@ export function sample() {
       get_ride_admin_reviews: [reviewed(), reviewed({ id: 'rv2', rating: 2, comment: 'Arrived 20 minutes late.', booking_reference: 'RB-B4' })],
       get_ride_accounts: { payments: 1, collected: 27200, refunded: 0, drivers_paid: 0, drivers_due: 22500, undecided: 0, percent_fee: 4500, fixed_fee: 200, tax: 0, gateway: 642, gateway_unknown: 0, fraud_assistance: 0, net: 4058 },
       preview_ride_fare: { basis: 'fuel', energy: 'petrol', distance_meters: 135000, mileage: 15, price_paise: 10000, price_at: at(-20), cost_paise: 90000, occupants: 1, seats: 3, average_paise: 22500, min_paise: 19200, max_paise: 25800, fee_percent: 20, transaction_paise: 200, tax_percent: 0, timing: 'after' },
-      get_my_ride_payments: [{ booking_id: 'b1', booking_reference: 'RB-1042', ride_reference: 'RM-2042', status: 'COMPLETED', departure_at: at(-30), completed_at: at(-26), from: 'Vijayawada', to: 'Hyderabad', seats: 1, state: 'unpaid', test: false, enabled: true, disputed: false, share_paise: 22500, driver: 'Arjun', passenger: 'Anita', platform_fee_paise: 4500, transaction_fee_paise: 200, tax_paise: 0, amount_paise: 27200, refunded_paise: 0 }],
-      get_ride_admin_payments: [], get_ride_payment_testers: [{ user_id: 't1', name: 'Sample driver', email: 'driver@example.com' }], can_ask_ride_contribution: false, get_geo_usage: { limit: 2700, paused: false, months: [['autocomplete', 8214], ['reverse', 1906], ['route', 742]].map(([op, calls]) => ({ month: day(0).slice(0, 7), op, calls })), days: [0, 1, 2].map((n) => ({ day: day(-n), credits: [412, 1210, 980][n], cache_hits: [230, 700, 512][n], limited: n, quota_refused: 0, errors: n })) },
+      get_my_ride_payments: (a) => (a.p_role === 'driver' ? DRIVER_SHARES : [{ booking_id: 'b1', booking_reference: 'RB-1042', ride_reference: 'RM-2042', status: 'COMPLETED', departure_at: at(-30), completed_at: at(-26), from: 'Vijayawada', to: 'Hyderabad', seats: 1, state: 'unpaid', test: false, enabled: true, disputed: false, share_paise: 22500, driver: 'Arjun', passenger: 'Anita', platform_fee_paise: 4500, transaction_fee_paise: 200, tax_paise: 0, amount_paise: 27200, refunded_paise: 0 }]),
+      get_control_numbers: controlNumbers,
+      get_ride_settlements: (a) => { const rows = settlements.filter((r) => (!a.p_state ? ['payout_due', 'refund_due', 'on_hold'].includes(r.state) : a.p_state === 'all' || r.state === a.p_state) && (!a.p_search || JSON.stringify(r).toLowerCase().includes(a.p_search.toLowerCase()))); return { super: true, count: rows.length, rows, totals: { paid: 86600, fees: 14400, refunded: 27200, to_send: 22500, sent: 22500 } }; },
+      export_ride_settlements: () => settlements,
+      get_ride_payment_testers: [{ user_id: 't1', name: 'Sample driver', email: 'driver@example.com' }], can_ask_ride_contribution: false, get_geo_usage: { limit: 2700, paused: false, months: [['autocomplete', 71214], ['reverse', 1906], ['route', 742]].map(([op, calls]) => ({ month: day(0).slice(0, 7), op, calls })), types: [['autocomplete', 71214], ['reverse', 1906], ['route', 742]].map(([op, calls]) => ({ op, calls, free: 100000 })), resets_at: at(24 * 9), days: [0, 1, 2].map((n) => ({ day: day(-n), credits: [412, 1210, 980][n], cache_hits: [230, 700, 512][n], limited: n, quota_refused: 0, errors: n })) },
     },
   };
 }
+const DRIVER_SHARES = [[1, -30, 'payout_due', 1], [2, -54, 'payout_done', 2], [3, -56, 'payout_done', 1], [4, -220, 'payout_done', 2], [5, -400, 'payout_done', 1], [6, -8, 'unpaid', 1]].map(([n, h, state, seats]) => ({ booking_id: `s${n}`, booking_reference: `RB-11${n}`, ride_reference: `RM-21${n}`, status: 'COMPLETED', departure_at: at(h), completed_at: at(h + 3), from: 'Vijayawada', to: 'Hyderabad', seats, state, test: false, enabled: true, disputed: false,
+  share_paise: 22500 * seats, passenger: 'Anita', payout_paise: state === 'payout_done' ? 22500 * seats : null, payout_at: state === 'payout_done' ? at(h + 30) : null, payout_utr: state === 'payout_done' ? `41234567890${n}` : null }));
+// Made-up numbers for the overview of the administration, and made-up settlements.
+const service = (name, o) => ({ service: name, requests: 0, confirmed: 0, cancelled: 0, payments: 0, gross: 0, refunded: 0, supplier: 0, guessed: 0, fee: 0, tax: 0, gateway: 0, gateway_unknown: 0, coupon: 0, net: 0, ...o });
+const controlNumbers = (a) => ({
+  services: [service('Train', { requests: 46, confirmed: 31, cancelled: 4, payments: 33, gross: 6842000, refunded: 312000, supplier: 6105000, guessed: 2, fee: 425000, gateway_unknown: 33, coupon: 90000, net: 425000 }),
+    service('Flight', { requests: 12, confirmed: 7, cancelled: 1, payments: 8, gross: 4960000, refunded: 0, supplier: 4745000, fee: 215000, gateway_unknown: 8, coupon: 50000, net: 215000 }), service('Bus', {}),
+    service('RideMate', { requests: 86, confirmed: 71, cancelled: 6, payments: 41, gross: 1115200, refunded: 27200, supplier: 900000, fee: 188000, tax: 0, gateway: 26300, gateway_unknown: 1, coupon: 9000, net: 161700 })],
+  days: Array.from({ length: 30 }, (_, n) => ({ day: day(n - 29), gross: [0, 215000, 540000, 388000, 126000, 742000, 465000][n % 7] + (n % 4) * 31000, payments: 1 + (n % 4) })).filter((d) => d.gross > 0 && d.day >= a.p_from && d.day <= a.p_to),
+  now: { new_requests: 3, to_quote: 2, quotes_open: 4, unpaid: 1, to_book: 2, to_book_paise: 512000, refund_cases: 1, refund_cases_paise: 86000, settlements: 2, settlements_paise: 45000, on_hold: 0, ride_refunds: 0, ride_refunds_paise: 0, reports: 1 },
+});
+const settlement = (n, o) => ({ id: `st${n}`, state: 'payout_due', test: false, disputed: false, booking_id: `d${n}`, booking_reference: `RB-104${n}`, booking_status: 'COMPLETED', status_reason: null, ride_reference: `RM-204${n}`, departure_at: at(-40 - n), passenger: 'Anita Sample', driver: 'Arjun Sample', driver_id: OTHER, driver_phone: '9000000003',
+  amount_paise: 27200, share_paise: 22500, fee_paise: 4700, platform_fee_paise: 4500, transaction_fee_paise: 200, tax_paise: 0, discount_paise: 0, gateway_fee_paise: 642, refunded_paise: 0, payable_paise: 22500, gateway_payment_id: `pay_SAMPLE${n}`, method: 'upi', paid_at: at(-30 - n), payout_name: 'Arjun Sample', payout_upi: 'ar•••@okbank',
+  payout_utr: null, payout_paise: null, payout_at: null, payout_admin: null, returns: [], ...o });
+const settlements = [settlement(2, { discount_paise: 2000, platform_fee_paise: 2500, fee_paise: 2700, amount_paise: 25200 }), settlement(3, { disputed: true, state: 'on_hold', driver: 'Kiran Sample' }),
+  settlement(4, { state: 'payout_done', payout_utr: '412345678901', payout_paise: 22500, payout_at: at(-20), payout_admin: 'Sample reviewer', returns: [{ utr: '412345678000', paise: 22500, sent_at: at(-26), reason: 'The bank did not find the UPI ID.' }] }), settlement(5, { state: 'refunded', refunded_paise: 27200, payable_paise: 0, gateway_fee_paise: null })];
 export const adminSample = () => ({ ...sample(), role: 'admin', functions: { ridemate_payment: { test: 'missing', live: 'ready' } } });
 export const PLACES = { KLU, VJA, GNT, HYD };
 
@@ -252,7 +271,7 @@ export async function useBackend(page, data = sample(), { tiles = 'blank', geoDe
       if (body.op === 'reverse') return send({ results: [place(KLU)] });
       const [a, b] = [body.waypoints[0], body.waypoints.at(-1)];
       const line = Array.from({ length: 9 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / 8 + Math.sin((i / 8) * Math.PI) * 0.008, a[1] + ((b[1] - a[1]) * i) / 8 - Math.sin((i / 8) * Math.PI) * 0.012]);
-      return send({ route: { distanceMeters: 14200, durationSeconds: 1700, coordinates: line } });
+      return send({ route: { distanceMeters: 14200, durationSeconds: 1700, coordinates: line }, ...(data.otherRoads ? { others: [{ distanceMeters: 16900, durationSeconds: 1620, coordinates: line.map(([x, y], i) => [x - Math.sin((i / 8) * Math.PI) * 0.02, y]) }] } : {}) });
     }
     if (url.pathname.includes('/rpc/')) {
       const v = data.rpc[name];

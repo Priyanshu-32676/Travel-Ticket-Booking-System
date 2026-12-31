@@ -73,3 +73,12 @@ Changing `ride_lookup_key` would break the search for a licence that is used twi
 7. Everything that a real attacker or a professional tester would find beyond the audit of December 2026. An outside penetration test was not done.
 
 Related: [recovery and back-ups](docs/ridemate/RECOVERY.md), [incidents](docs/ridemate/INCIDENT_RESPONSE.md), [privacy and retention](docs/ridemate/PRIVACY_AND_RETENTION.md), [checklist before launch](docs/ridemate/PRE_LAUNCH_SECURITY_CHECKLIST.md).
+
+## Code scanning: findings that were checked
+
+| Finding | Where | Result |
+| --- | --- | --- |
+| DOM text reinterpreted as HTML | Photo preview of a receipt, a payment QR and a ticket | Not a vulnerability. The value is a `blob:` address that the browser makes for the file the person chose, and it is used only as `src` of an `<img>`, which runs nothing. All three now use `src/hooks/useImagePreview.js`, which gives an address to JPG, PNG and WebP only, so an SVG is never shown. |
+| Incomplete URL substring check | Tests of `ridemate_payment` and `send_ridemate_notices` | Test code only, never deployed. Fixed: the tests compare the exact host name. |
+
+No rule is switched off and no alert is hidden in the code.

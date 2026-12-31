@@ -3,14 +3,11 @@ import { AlertTriangle, Car, FileCheck2, FileClock, ShieldAlert, UserRoundCheck 
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { REPORT_CATEGORIES } from './RideReportForm';
-import RideAccounts from './RideAccounts';
-import { Lines } from './RideFare';
 import { Badge, Button, Card, CheckRow, Empty, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
 import {
   getGeoUsage, getRideAdminMetrics, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, setRideRegions, setRideReviewHidden, resolveRideDispute, openRideEvidence, updateRideReport,
 } from '../../services/rideBookingService';
 import { getRideReviewCounts } from '../../services/rideVerificationService';
-import { getRideAdminPayments, markRidePayoutDone, resolveRidePayment, rupees, showPayoutUpi, syncRideRefund, upiPayLink } from '../../services/ridePaymentService';
 import { INDIAN_STATES } from '../../utils/indianStates';
 import { BOOKING_STATUS, formatAgo, formatRideTime, istDate } from '../../utils/rideFormat';
 
@@ -92,6 +89,7 @@ export function RideOverviewPanel() {
 // 2. Map usage ---------------------------------------------------------------------------------------------
 // Ola Maps gives this many calls a month free for each type (price page, January 2027). Our own daily limit stays below it.
 const FREE_CALLS = 100000;
+const quota = (percent) => (percent >= 95 ? ['red', '95 % used'] : percent >= 85 ? ['red', '85 % used'] : percent >= 70 ? ['amber', '70 % used'] : ['green', 'Normal']);
 const MAP_TYPES = { autocomplete: 'Address search', reverse: 'Address of a point', route: 'Road routes' };
 const monthName = (m) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -99,7 +97,7 @@ export function RideGeoPanel() {
   const { loading, data, error, reload } = useLoad(getGeoUsage);
   if (loading) return <Skeleton n={2} />;
   if (!data) return <Failed message={error} onRetry={reload} />;
-  const { limit = 0, days = [], months = [], paused = false } = data;
+  const { limit = 0, days = [], months = [], types = [], resets_at: resetsAt, paused = false } = data;
   const month = new Date().toISOString().slice(0, 7), called = (m, op) => Number(months.find((x) => x.month === m && x.op === op)?.calls ?? 0);
   const used = Number(days.find((d) => d.day === new Date().toISOString().slice(0, 10))?.credits ?? 0); // the quota day is UTC
   const share = limit ? Math.min(100, Math.round((100 * used) / limit)) : 0;
@@ -111,18 +109,22 @@ export function RideGeoPanel() {
         <div role="meter" aria-label="Internal usage today" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used} className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-200"><div className={`h-full rounded-full ${high ? 'bg-rose-700' : 'bg-ink'}`} style={{ width: `${share}%` }} /></div>
         <p className="mt-3 text-sm text-slate-700">{high ? 'Address search stops at the limit. ' : ''}The day starts again at 5:30 am IST. This is an internal usage limit. Check Ola Maps billing for provider charges.{paused ? ' The map provider asked us to slow down for a moment.' : ''}</p>
       </Card>
-      <Card title={`Calls to Ola Maps, ${monthName(month)}`}>
+      <Card title={`Calls to Ola Maps, ${monthName(month)}`} text="Our own count, for this website only.">
         <ul className="grid gap-4 sm:grid-cols-3">{Object.entries(MAP_TYPES).map(([op, name]) => {
-          const n = called(month, op), part = Math.min(100, (100 * n) / FREE_CALLS);
+          const n = called(month, op), free = types.find((x) => x.op === op)?.free ?? FREE_CALLS, part = (100 * n) / free;
+          const [tone, label] = quota(part);
           return (
-            <li key={op}>
-              <p className="text-sm font-semibold text-slate-700">{name}</p>
-              <p className="mt-0.5 font-display text-2xl font-bold tabular-nums text-ink">{n.toLocaleString('en-IN')}</p>
-              <div role="meter" aria-label={`${name}, calls this month`} aria-valuemin={0} aria-valuemax={FREE_CALLS} aria-valuenow={Math.min(n, FREE_CALLS)} className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"><div className={`h-full rounded-full ${part >= 80 ? 'bg-rose-700' : 'bg-ink'}`} style={{ width: `${part}%` }} /></div>
+            <li key={op} className="rounded-xl border border-slate-200 p-4">
+              <p className="flex items-start justify-between gap-2 text-sm font-semibold text-slate-700">{name}<Badge tone={tone} icon={tone === 'green' ? null : AlertTriangle}>{label}</Badge></p>
+              <p className="mt-1 font-display text-2xl font-bold tabular-nums text-ink">{n.toLocaleString('en-IN')}</p>
+              <div role="meter" aria-label={`${name}, calls this month`} aria-valuemin={0} aria-valuemax={free} aria-valuenow={Math.min(n, free)} className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"><div className={`h-full rounded-full ${part >= 85 ? 'bg-rose-700' : 'bg-ink'}`} style={{ width: `${Math.min(100, part)}%` }} /></div>
+              <p className="mt-2 text-sm tabular-nums text-slate-700">{Math.max(0, free - n).toLocaleString('en-IN')} of {free.toLocaleString('en-IN')} free calls left</p>
+              <p className="text-sm text-slate-600">{n > free ? `${(n - free).toLocaleString('en-IN')} calls above the free quota` : 'Expected charge ₹0'}</p>
             </li>
           );
         })}</ul>
-        <p className="mt-4 text-sm text-slate-700">Ola Maps lists 1,00,000 free calls a month for each type. Our daily limit keeps every type below that. Compare with your Ola Maps account, because other uses of the same key are not counted here.</p>
+        <p className="mt-4 text-sm text-slate-700">The count starts again on {resetsAt ? new Date(resetsAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : 'the 1st'}. Every Super Admin gets a notice at 70, 85 and 95 percent, and the daily limit above stops calls before a type reaches its free quota.</p>
+        <p className="mt-2 text-sm text-slate-600">This is an estimate. The bill comes from your Ola Maps account: compare it there, because other uses of the same key are not counted here. The free quota is the one on the <a className="rm-link" href="https://maps.olakrutrim.com/pricing" target="_blank" rel="noreferrer">Ola Maps price page</a> in January 2027.</p>
         {months.some((m) => m.month !== month) ? <p className="mt-2 text-sm text-slate-600">Earlier: {[...new Set(months.map((m) => m.month))].filter((m) => m !== month).map((m) => `${monthName(m)} ${Object.keys(MAP_TYPES).reduce((n, op) => n + called(m, op), 0).toLocaleString('en-IN')}`).join(' · ')}</p> : null}
       </Card>
       <Card title="Last 7 days">
@@ -215,73 +217,6 @@ export function RideStatesPanel() {
           </form>
         ) : null}
       </Sheet>
-    </div>
-  );
-}
-
-// 5. Payments ---------------------------------------------------------------------------------------------------------
-const PAYMENT_STATES = [
-  ['', 'Needs action'], ['payout_due', 'Send to driver'], ['refund_due', 'Refund to passenger'], ['on_hold', 'On hold, to decide'],
-  ['paid', 'Paid, ride not finished'], ['payout_done', 'Sent to driver'], ['refunded', 'Refunded'],
-];
-const copyText = (text, done) => navigator.clipboard.writeText(text).then(() => toast.success(done), () => toast.error('Could not copy'));
-export function RidePaymentsPanel({ show = '' }) {
-  const [filter, setFilter] = useState(() => (PAYMENT_STATES.some(([k]) => k === show) ? show : ''));
-  const { loading, data, error, reload: again } = useLoad(useCallback(() => getRideAdminPayments(filter), [filter]));
-  const [version, setVersion] = useState(0);
-  const [opened, setOpened] = useState({}); // UPI IDs that were opened on this screen, and only until the list is loaded again
-  const reload = () => { setOpened({}); again(); setVersion((n) => n + 1); }; // the accounts follow every change
-
-  async function open(p) {
-    const { data: d, error: failed } = await showPayoutUpi(p.id);
-    if (failed) toast.error(failed); else setOpened((o) => ({ ...o, [p.id]: d }));
-  }
-  async function paidOut(p) {
-    const utr = await ask({ title: `Record the payout of ${rupees(p.payable_paise)}`, text: p.test ? 'This is a sandbox payment. Do not send real money. Write any reference, for example SANDBOX0001.' : `Only after you have sent ${rupees(p.payable_paise)} to ${opened[p.id].upi} (${p.payout_name}).`, input: { label: 'UTR of the UPI payment', min: 6, max: 40 }, confirm: 'Record payout' });
-    if (utr) act(markRidePayoutDone(p, utr, opened[p.id].ref), 'Payout recorded', reload);
-  }
-  async function resolve(p, to) {
-    const refund = to === 'refund_due';
-    const note = await ask({ title: refund ? 'Refund the passenger?' : 'Pay the driver?', input: { label: refund ? 'Why should the passenger be refunded?' : 'Why should the driver be paid?', min: 5 }, confirm: refund ? 'Refund passenger' : 'Pay driver', danger: refund });
-    if (note) act(resolveRidePayment(p.id, to, note), 'Payment updated', reload);
-  }
-  async function checkRefund(p) {
-    const { data: r, error: failed } = await syncRideRefund(p.id);
-    if (failed) { toast.error(failed); return; }
-    if (r.refunded_paise >= p.amount_paise) toast.success('Refund confirmed by Razorpay');
-    else toast(`Razorpay shows ${rupees(r.refunded_paise)} refunded so far.`);
-    reload();
-  }
-  return (
-    <div className="space-y-4">
-      <RideAccounts version={version} />
-      <Field label="Show" className="max-w-xs"><select value={filter} onChange={(e) => setFilter(e.target.value)} className="rm-input">{PAYMENT_STATES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-      <p className="text-sm text-slate-600">Open the UPI ID of the driver first; the audit log notes who opened it. Then pay with the UPI button: on a phone it opens your UPI app with the amount filled in. Send it when the money has reached your bank account, then record the UTR here. Make refunds in the Razorpay Dashboard; they appear here within 5 minutes. The oldest 30 are shown.</p>
-      {loading ? <Skeleton n={2} /> : error ? <Failed message={error} onRetry={reload} /> : !data.length ? <Empty title="No payments here." /> : data.map((p) => (
-        <article key={p.id} className="rm-card p-4 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-base text-ink">{PAYMENT_STATES.find(([k]) => k === p.state)?.[1] ?? p.state}: {rupees(p.payable_paise)}{p.test ? <> <Badge tone="blue">Sandbox, no real money</Badge></> : null}</strong><span className="text-slate-600">{p.booking_reference} &middot; Ride {p.ride_reference} &middot; {formatRideTime(p.departure_at)}</span></div>
-          <p className="mt-2 text-slate-700">Passenger {p.passenger} &middot; Driver {p.driver}{p.driver_phone ? ` (${p.driver_phone})` : ''}</p>
-          <div className="my-3 max-w-md rounded-xl bg-slate-50 p-3"><Lines rows={[['Fuel share for the driver', rupees(p.share_paise)], ['Platform fee', rupees(p.platform_fee_paise)], ['Fixed fee', rupees(p.transaction_fee_paise)], p.tax_paise ? ['Tax on the fees', rupees(p.tax_paise)] : null, p.refunded_paise ? ['Refunded', `− ${rupees(p.refunded_paise)}`] : null, ['Razorpay charge', p.gateway_fee_paise == null ? 'Not reported yet' : rupees(p.gateway_fee_paise)]]} total={['Passenger paid', rupees(p.amount_paise)]} /></div>
-          {p.disputed ? <Notice tone="amber" className="mb-3" title="This booking is being questioned">Decide the report first. Until then nothing can be sent to the driver.</Notice> : null}
-          <p className="text-slate-700">Driver UPI <strong>{opened[p.id]?.upi ?? (p.payout_upi || 'not added')}</strong>{p.payout_name ? `, ${p.payout_name}` : ''}</p>
-          <p className="break-words text-slate-600">Razorpay payment {p.gateway_payment_id}</p>
-          {p.payout_utr ? <p className="break-words text-slate-700">Sent to the driver by hand, UTR <strong className="text-ink">{p.payout_utr}</strong>. You recorded this; no bank has confirmed it to the website.</p> : null}
-          {p.status_reason ? <p className="text-slate-600">Reason: {p.status_reason}</p> : null}
-          <div className="mt-3 flex flex-wrap gap-2">
-            {p.state === 'payout_due' && p.payout_upi && !p.disputed && !opened[p.id] ? <Button small variant="dark" onClick={() => open(p)}>Show UPI ID</Button> : null}
-            {p.state === 'payout_due' && opened[p.id] && !p.disputed ? (
-              <>
-                {p.test ? null : <Button small variant="dark" href={upiPayLink(p, opened[p.id].upi)}>Pay {rupees(p.payable_paise)} by UPI</Button>}
-                {p.test ? null : <><Button small variant="secondary" onClick={() => copyText(opened[p.id].upi, 'UPI ID copied')}>Copy UPI ID</Button><Button small variant="secondary" onClick={() => copyText((p.payable_paise / 100).toFixed(2), 'Amount copied')}>Copy amount</Button></>}
-                <Button small variant="secondary" onClick={() => paidOut(p)}>Record payout</Button>
-              </>
-            ) : null}
-            {p.state === 'on_hold' ? <Button small variant="dark" onClick={() => resolve(p, 'payout_due')}>Pay driver</Button> : null}
-            {['on_hold', 'payout_due'].includes(p.state) ? <Button small variant="secondary" className="!text-rose-700" onClick={() => resolve(p, 'refund_due')}>Refund passenger</Button> : null}
-            {p.state === 'refund_due' ? <Button small variant="secondary" onClick={() => checkRefund(p)}>Check refund in Razorpay</Button> : null}
-          </div>
-        </article>
-      ))}
     </div>
   );
 }

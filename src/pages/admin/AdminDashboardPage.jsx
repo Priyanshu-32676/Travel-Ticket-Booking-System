@@ -1,151 +1,29 @@
 import PaymentMonitoring from '../../components/payment/PaymentMonitoring';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Inbox, Ticket } from 'lucide-react';
-import ErrorState from '../../components/common/ErrorState';
-import LoadingState from '../../components/common/LoadingState';
+import ControlCentre from '../../components/admin/ControlCentre';
 import AdminAnnouncementForm from '../../components/announcements/AdminAnnouncementForm';
 import RailRadarUsageCard from '../../components/train/RailRadarUsageCard';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import {
-  getAdminDashboardStats,
-  listAdminFeedback,
-} from '../../services/adminService';
+import { listAdminFeedback } from '../../services/adminService';
 import { getFeedbackRatingMeta } from '../../utils/feedback';
 import { formatDateTime } from '../../utils/formatters';
-
-const STAT_CARDS = [
-  { key: 'totalBookings', label: 'Total bookings' },
-  { key: 'pendingRequests', label: 'Pending requests' },
-  { key: 'quotationsSent', label: 'Quotations sent' },
-  { key: 'confirmedBookings', label: 'Confirmed bookings' },
-];
 
 export default function AdminDashboardPage() {
   useDocumentTitle('Admin dashboard');
   const { user } = useAuth();
   const adminName = user?.user_metadata?.full_name || '';
-  const [stats, setStats] = useState(null);
   const [recentFeedback, setRecentFeedback] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  async function loadStats() {
-    setLoading(true);
-    setError('');
-    const [result, feedbackResult] = await Promise.all([
-      getAdminDashboardStats(),
-      listAdminFeedback({ limit: 3 }),
-    ]);
-    if (result.error) {
-      setError(result.error);
-    } else {
-      setStats(result.data);
-    }
-    setRecentFeedback(feedbackResult.data || []);
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    loadStats();
-  }, []);
-
-  const needsActionItems = stats
-    ? [
-        {
-          label: 'New requests',
-          count: stats.newRequests ?? 0,
-          to: '/admin/requests',
-          icon: Inbox,
-        },
-        {
-          label: 'Under review',
-          count: stats.underReview ?? 0,
-          to: '/admin/bookings?status=under_review',
-          icon: Inbox,
-        },
-        {
-          label: 'Bookings needing tickets',
-          count: stats.ticketsNeeded ?? 0,
-          to: '/admin/tickets?filter=needs_ticket',
-          icon: Ticket,
-        },
-      ]
-    : [];
+  useEffect(() => { listAdminFeedback({ limit: 3 }).then(({ data }) => setRecentFeedback(data || [])); }, []);
 
   return (
     <div className="animate-page-fade space-y-8">
       <div>
-        <p className="text-slate-600">
-          Welcome, Admin{adminName ? ` — ${adminName}` : ''}
-        </p>
         <h1 className="text-3xl font-bold text-ink">Dashboard</h1>
-        <p className="mt-1 text-slate-600">
-          Review items that need action and track overall booking activity.
-        </p>
+        <p className="mt-1 text-slate-600">{adminName ? `Welcome, ${adminName}. ` : ''}What waits for you, and how all services are doing.</p>
       </div>
-
-      {loading ? <LoadingState label="Loading dashboard..." /> : null}
-      {!loading && error ? (
-        <ErrorState message={error} onRetry={loadStats} />
-      ) : null}
-
-      {!loading && !error && stats ? (
-        <>
-          <section aria-labelledby="needs-action-heading" className="space-y-3">
-            <h2
-              id="needs-action-heading"
-              className="text-xl font-semibold text-ink"
-            >
-              Needs action
-            </h2>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {needsActionItems.map(({ label, count, to, icon: Icon }) => (
-                <Link
-                  key={label}
-                  to={to}
-                  className="card-surface flex items-center justify-between gap-4 p-5 transition-colors hover:border-ink"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className={`rounded-lg p-3 ${count > 0 ? 'bg-ink text-glow' : 'bg-slate-100 text-slate-500'}`}>
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-slate-700">
-                        {label}
-                      </p>
-                      <p className="font-display text-3xl font-bold text-ink">
-                        {count}
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight
-                    className="h-4 w-4 shrink-0 text-slate-400"
-                    aria-hidden="true"
-                  />
-                </Link>
-              ))}
-            </div>
-          </section>
-
-          <section aria-labelledby="overview-stats-heading" className="space-y-3">
-            <h2
-              id="overview-stats-heading"
-              className="text-xl font-semibold text-ink"
-            >
-              Overview
-            </h2>
-            <dl className="card-surface grid grid-cols-2 gap-y-6 p-5 sm:p-6 lg:grid-cols-4 lg:divide-x lg:divide-slate-200">
-              {STAT_CARDS.map(({ key, label }) => (
-                <div key={key} className="lg:px-6 lg:first:pl-0">
-                  <dt className="text-sm text-slate-600">{label}</dt>
-                  <dd className="mt-1 font-display text-3xl font-bold text-ink">{stats[key] ?? 0}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
+      <ControlCentre />
           <PaymentMonitoring />
           <section aria-labelledby="latest-feedback-heading" className="space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -204,8 +82,6 @@ export default function AdminDashboardPage() {
               </div>
             )}
           </section>
-        </>
-      ) : null}
       <details className="card-surface p-4">
         <summary className="cursor-pointer font-semibold text-slate-900">Customer announcements</summary>
         <div className="mt-4"><AdminAnnouncementForm /></div>

@@ -1,3 +1,4 @@
+import { downloadCsv } from '../../utils/csv';
 import { useEffect, useMemo, useState } from 'react';
 import { BarChart3, Download } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
@@ -111,37 +112,23 @@ export default function AdminReportsPage() {
       'Agency Earning (INR)',
     ];
 
-    const lines = [
-      headers.join(','),
-      ...revenueRows.map((r) =>
-        [
-          formatIndiaDate(r.journeyDate),
-          r.bookingReference,
-          r.bookingStatus,
-          r.ticketNumber,
-          r.passengerCount,
-          r.travelType,
-          r.collectingAdminName,
-          r.grossPaid,
-          r.refundedAmount,
-          r.totalPaid,
-          r.actualTicketCost ?? '',
-          r.agencyEarning ?? '',
-        ]
-          .map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`)
-          .join(',')
-      ),
-    ];
-
-    const blob = new Blob([lines.join('\n')], {
-      type: 'text/csv;charset=utf-8;',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `revenue-report-${fromDate || 'all'}-to-${toDate || 'all'}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`revenue-report-${fromDate || 'all'}-to-${toDate || 'all'}.csv`, [
+      headers,
+      ...revenueRows.map((r) => [
+        formatIndiaDate(r.journeyDate),
+        r.bookingReference,
+        r.bookingStatus,
+        r.ticketNumber,
+        r.passengerCount,
+        r.travelType,
+        r.collectingAdminName,
+        r.grossPaid,
+        r.refundedAmount,
+        r.totalPaid,
+        r.actualTicketCost,
+        r.agencyEarning,
+      ]),
+    ]);
   }
 
   return (

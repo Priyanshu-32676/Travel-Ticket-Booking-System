@@ -120,11 +120,21 @@ export async function payRideShare(bookingId) {
   });
 }
 
+export const OPEN_PAYMENT = ['unpaid', 'creating', 'ready'];
+export const sumOf = (rows, key) => rows.reduce((n, r) => n + (r[key] ?? 0), 0);
+// What comes back to a driver, without tests. The part a passenger still owes is not certain until they pay.
+export const driverTotals = (rows) => [
+  ['Waiting for the passenger', sumOf(rows.filter((r) => OPEN_PAYMENT.includes(r.state)), 'share_paise')],
+  ['On its way to you', sumOf(rows.filter((r) => ['payout_due', 'paid'].includes(r.state)), 'share_paise')],
+  ['Sent to you', sumOf(rows, 'payout_paise')],
+];
+
 // Reviewers only: the database checks the reviewer list on every call.
-export async function getRideAdminPayments(state) {
-  const { data, error } = await rideRpc('get_ride_admin_payments', { p_state: state || null });
-  return { data: data ?? [], error };
-}
+// Filters: { state, from, to, search }. An empty state means everything that waits for a decision or a transfer.
+const settlementArgs = ({ state, from, to, search }) => ({ p_state: state || null, p_from: from || null, p_to: to || null, p_search: search || null });
+export const getRideSettlements = (filters, offset = 0) => rideRpc('get_ride_settlements', { ...settlementArgs(filters), p_offset: offset });
+export const exportRideSettlements = (filters) => rideRpc('export_ride_settlements', settlementArgs(filters));
+export const returnRidePayout = (id, reason) => rideRpc('return_ride_payout', { p_payment_id: id, p_reason: reason });
 // Opens the reviewer's own UPI app with everything filled in. The app itself moves no money.
 export const upiPayLink = (p, upi) => `upi://pay?${new URLSearchParams({ pa: upi, pn: p.payout_name || p.driver || 'Driver', am: (p.payable_paise / 100).toFixed(2), cu: 'INR', tn: `RideMate ${p.booking_reference}` }).toString().replace(/\+/g, '%20')}`;
 export const resolveRidePayment = (id, state, note) => rideRpc('resolve_ride_payment', { p_payment_id: id, p_state: state, p_note: note });

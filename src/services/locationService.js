@@ -79,5 +79,5 @@ export async function fetchRoadRoute(waypoints, { signal } = {}) {
     return { route: null, error: 'At least two valid locations are required.' };
   }
   const { data, error } = await ask({ op: 'route', waypoints: waypoints.map((w) => [Number(w.latitude), Number(w.longitude)]) }, signal);
-  return { route: data?.route ?? null, error };
+  return { route: data?.route ?? null, others: data?.others ?? [], error };
 }

@@ -21,11 +21,11 @@ async function run(jobs: unknown[], { brevo = 201, configured = true, secret = '
   const calls: Array<{ url: string; body: string }> = [], real = globalThis.fetch;
   let left = [jobs, []];
   globalThis.fetch = async (input, init) => {
-    const req = new Request(input, init), url = decodeURIComponent(req.url);
+    const req = new Request(input, init), url = decodeURIComponent(req.url), host = new URL(req.url).hostname;
     calls.push({ url, body: await req.clone().text().catch(() => '') });
     if (url.includes('statistics/events')) return Response.json({ events });
-    if (url.includes('api.brevo.com')) return Response.json({ messageId: '<m1>' }, { status: brevo });
-    if (url.includes('fcm.googleapis.com')) return new Response(null, { status: 201 });
+    if (host === 'api.brevo.com') return Response.json({ messageId: '<m1>' }, { status: brevo });
+    if (host === 'fcm.googleapis.com') return new Response(null, { status: 201 });
     if (url.includes('claim_ride_deliveries')) { const now = left[0]; left = [left[1], []]; return Response.json(now); }
     if (url.includes('claim_ride_email_checks')) return Response.json(checks);
     if (url.includes('get_ride_push_key')) return Response.json(key);

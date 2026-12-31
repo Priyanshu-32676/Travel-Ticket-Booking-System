@@ -14,6 +14,7 @@ import {
   uploadConfirmedTicket,
 } from '../../services/adminService';
 import { formatDate, formatDateTime } from '../../utils/formatters';
+import { useImagePreview } from '../../hooks/useImagePreview';
 
 export default function AdminTicketsPage() {
   useDocumentTitle('Tickets');
@@ -29,7 +30,7 @@ export default function AdminTicketsPage() {
   const [ticketNumber, setTicketNumber] = useState('');
   const [actualTicketCost, setActualTicketCost] = useState('');
   const [file, setFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const previewUrl = useImagePreview(file);
   const [uploading, setUploading] = useState(false);
   const [confirmBookingId, setConfirmBookingId] = useState(null);
   const [confirming, setConfirming] = useState(false);
@@ -52,16 +53,6 @@ export default function AdminTicketsPage() {
   useEffect(() => {
     loadTickets();
   }, []);
-
-  useEffect(() => {
-    if (!file || !file.type.startsWith('image/')) {
-      setPreviewUrl('');
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
 
   const selectedBooking = pendingBookings.find(
     (b) => b.id === selectedBookingId

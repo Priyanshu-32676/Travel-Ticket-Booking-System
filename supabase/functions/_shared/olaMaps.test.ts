@@ -47,5 +47,16 @@ Deno.test('decodes route geometry and rejects malformed responses', () => {
   }] });
   equal(result?.route?.distanceMeters, 300);
   equal(result?.route?.durationSeconds, 30);
+  equal(result && 'others' in result, false);
   equal(compactOlaAnswer('route', { status: 'SUCCESS', routes: [] }), null);
+});
+
+Deno.test('keeps the road Ola suggests first and offers only real other roads', () => {
+  const road = (distance: number) => ({ legs: [{ distance, duration: 60 }], overview_polyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' });
+  // deno-lint-ignore no-explicit-any
+  const km = (...m: number[]) => { const a: any = compactOlaAnswer('route', { status: 'SUCCESS', routes: m.map(road) }); return [a.route, ...(a.others ?? [])].map(r => r.distanceMeters); };
+  equal(km(20000, 18000, 25000), [20000, 18000, 25000]); // never sorted: a shorter road is not put first
+  equal(km(20000, 20100, 31000), [20000]); // the same road, and one half as long again
+  equal(km(20000, 21000, 22000, 23000), [20000, 21000, 22000]);
+  equal(km(20000, 0), [20000]);
 });

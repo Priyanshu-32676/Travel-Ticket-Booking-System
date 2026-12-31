@@ -5,7 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 import RideBookingForm from '../components/ridemate/RideBookingForm';
 import { AskHost } from '../components/ridemate/ui';
 import RidePaymentPanel from '../components/ridemate/RidePaymentPanel';
-import { RidePaymentsPanel, RideStatesPanel } from '../components/ridemate/RideAdminPanels';
+import { RideStatesPanel } from '../components/ridemate/RideAdminPanels';
+import RideSettlements from '../components/ridemate/RideSettlements';
 import RideSettingsPanel from '../components/ridemate/RideAdminSettings';
 import RideMatePaymentsPage from '../pages/ridemate/RideMatePaymentsPage';
 import { payRideShare, rideCostPaise, rideFees, shareWith } from '../services/ridePaymentService';
@@ -167,10 +168,11 @@ describe('seat request', () => {
   });
 });
 
+const list = (...rows) => ({ super: true, count: rows.length, rows, totals: { paid: 30200, fees: 5200, refunded: 0, to_send: 25000, sent: 0 } });
 const ACCOUNTS = { payments: 1, collected: 30200, refunded: 0, drivers_paid: 0, drivers_due: 25000, undecided: 0, percent_fee: 5000, fixed_fee: 200, tax: 0, gateway: 713, gateway_unknown: 0, fraud_assistance: 0, net: 4487 };
 it('admin records a payout with the amount and UPI ID shown on screen', async () => {
-  rpc({ get_ride_accounts: ACCOUNTS, get_ride_admin_payments: [{ id: 'p1', state: 'payout_due', amount_paise: 30200, fee_paise: 5200, share_paise: 25000, platform_fee_paise: 5000, transaction_fee_paise: 200, tax_paise: 0, gateway_fee_paise: 713, ride_reference: 'RM-1', payable_paise: 25000, refunded_paise: 0, payout_upi: 'de•••@okbank', payout_name: 'Dev', booking_reference: 'RB-1', driver: 'Dev', passenger: 'Anita' }] });
-  render(<><RidePaymentsPanel /><AskHost /></>);
+  rpc({ get_ride_accounts: ACCOUNTS, get_ride_settlements: list({ id: 'p1', state: 'payout_due', amount_paise: 30200, fee_paise: 5200, share_paise: 25000, platform_fee_paise: 5000, transaction_fee_paise: 200, tax_paise: 0, gateway_fee_paise: 713, ride_reference: 'RM-1', payable_paise: 25000, refunded_paise: 0, payout_upi: 'de•••@okbank', payout_name: 'Dev', booking_reference: 'RB-1', driver: 'Dev', passenger: 'Anita' }) });
+  render(<><RideSettlements /><AskHost /></>);
   expect((await screen.findByText('Passenger paid')).nextSibling).toHaveTextContent('₹302');
   for (const [label, amount] of [['Fuel share for the driver', '₹250'], ['Razorpay charge', '₹7.13'], ['Drivers: still to send', '₹250'], ['Left for YatraSetu', '₹44.87']]) expect((await screen.findByText(label)).nextSibling).toHaveTextContent(amount);
   // The full UPI ID is opened on request, and nothing can be paid or recorded before that.
@@ -190,8 +192,8 @@ it('admin records a payout with the amount and UPI ID shown on screen', async ()
 });
 
 it('admin cannot pay a driver while the booking is questioned', async () => {
-  rpc({ get_ride_accounts: ACCOUNTS, get_ride_admin_payments: [{ id: 'p1', state: 'payout_due', disputed: true, amount_paise: 30200, payable_paise: 25000, payout_upi: 'dev@okbank', booking_reference: 'RB-1' }] });
-  render(<><RidePaymentsPanel /><AskHost /></>);
+  rpc({ get_ride_accounts: ACCOUNTS, get_ride_settlements: list({ id: 'p1', state: 'payout_due', disputed: true, amount_paise: 30200, payable_paise: 25000, payout_upi: 'dev@okbank', booking_reference: 'RB-1' }) });
+  render(<><RideSettlements /><AskHost /></>);
   expect(await screen.findByText('This booking is being questioned')).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /by UPI/ })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Record payout' })).not.toBeInTheDocument();

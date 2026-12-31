@@ -15,6 +15,7 @@ export function olaUrl(req: GeoRequest, key: string) {
     const w = req.request.w;
     url.searchParams.set('origin', w[0].join(','));
     url.searchParams.set('destination', w[w.length - 1].join(','));
+    url.searchParams.set('alternatives', 'true');
     if (w.length > 2) url.searchParams.set('waypoints', w.slice(1, -1).map(p => p.join(',')).join('|'));
   }
   url.searchParams.set('api_key', key);
@@ -84,21 +85,35 @@ function place(p: any, prediction: boolean) {
     countryCode: 'in', placeId: text(p.place_id), source: 'ola' };
 }
 
+type Road = { distanceMeters: number; durationSeconds: number; coordinates: Point[] };
+// deno-lint-ignore no-explicit-any
+function road(route: any): Road | null {
+  if (!Array.isArray(route?.legs) || !route.legs.length) return null;
+  const distanceMeters = Math.round(route.legs.reduce((n: number, l: {distance: number}) => n + Number(l.distance), 0));
+  const durationSeconds = Math.round(route.legs.reduce((n: number, l: {duration: number}) => n + Number(l.duration), 0));
+  const full = decodeOlaPolyline(route.overview_polyline);
+  if (!(distanceMeters > 0) || !(durationSeconds > 0) || full.length < 2) return null;
+  let tolerance = 0.00005, coordinates = simplifyLine(full, tolerance);
+  while (coordinates.length > 4000) coordinates = simplifyLine(coordinates, tolerance *= 2);
+  return { distanceMeters, durationSeconds, coordinates };
+}
+
 // deno-lint-ignore no-explicit-any
 export function compactOlaAnswer(op: GeoRequest['op'], data: any) {
   const status = String(data?.status || '').toLowerCase();
   if (status === 'zero_results' && op !== 'route') return { results: [] };
   if (status && status !== 'ok' && status !== 'success') return null;
   if (op === 'route') {
-    const route = data?.routes?.[0];
-    if (!Array.isArray(route?.legs) || !route.legs.length) return null;
-    const distanceMeters = Math.round(route.legs.reduce((n: number, l: {distance: number}) => n + Number(l.distance), 0));
-    const durationSeconds = Math.round(route.legs.reduce((n: number, l: {duration: number}) => n + Number(l.duration), 0));
-    const full = decodeOlaPolyline(route.overview_polyline);
-    if (!(distanceMeters > 0) || !(durationSeconds > 0) || full.length < 2) return null;
-    let tolerance = 0.00005, coordinates = simplifyLine(full, tolerance);
-    while (coordinates.length > 4000) coordinates = simplifyLine(coordinates, tolerance *= 2);
-    return { route: { distanceMeters, durationSeconds, coordinates } };
+    // The first road is the one Ola suggests. Its other roads are kept for a driver who really takes one of them;
+    // a road half as long again, or one that looks the same, is no choice.
+    const all: unknown[] = Array.isArray(data?.routes) ? data.routes.slice(0, 4) : [];
+    const route = road(all[0]);
+    if (!route) return null;
+    const others: Road[] = [];
+    for (const r of all.slice(1).map(road)) {
+      if (r && others.length < 2 && r.distanceMeters <= route.distanceMeters * 1.5 && [route, ...others].every(o => Math.abs(o.distanceMeters - r.distanceMeters) >= 500)) others.push(r);
+    }
+    return others.length ? { route, others } : { route };
   }
   const items = op === 'autocomplete' ? data?.predictions : data?.results;
   if (!Array.isArray(items)) return null;

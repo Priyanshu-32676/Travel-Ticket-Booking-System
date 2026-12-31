@@ -1,6 +1,6 @@
 import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BadgePercent,
   BarChart3,
@@ -22,6 +22,19 @@ import {
   Ticket,
   Users,
   X,
+  Banknote,
+  BellRing,
+  Bus,
+  Gauge,
+  Gavel,
+  HeartPulse,
+  IdCard,
+  LifeBuoy,
+  Plane,
+  Search,
+  Settings2,
+  TrainFront,
+  UserRoundCheck,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import logoImg from '../../assets/logo.png';
@@ -29,7 +42,55 @@ import InactivityWarningBanner from '../common/InactivityWarningBanner';
 import { getAdminActionCounts } from '../../services/adminService';
 import { refundCaseAction } from '../../services/refundCaseService';
 
-function sidebarLinkClass({ isActive }) {
+// Every page of the administration, in the groups an administrator looks for. `find`: other words that lead to it.
+const ride = (section) => `/admin/ridemate?section=${section}`;
+const GROUPS = [
+  ['Overview', [
+    { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true, find: 'overview money revenue analytics' },
+    { to: '/admin/reports', label: 'Reports', icon: BarChart3, find: 'revenue earnings csv' },
+    { to: '/admin/history', label: 'History and records', icon: History, find: 'audit log' },
+  ]],
+  ['Bookings', [
+    { to: '/admin/requests', label: 'New requests', icon: Inbox, badge: 'newRequests', find: 'booking' },
+    { to: '/admin/bookings', label: 'All bookings', icon: FileText },
+    { to: '/admin/bookings?type=Train', label: 'Train', icon: TrainFront, find: 'railway' },
+    { to: '/admin/bookings?type=Flight', label: 'Flight', icon: Plane, find: 'air' },
+    { to: '/admin/bookings?type=Bus', label: 'Bus', icon: Bus, find: 'coming soon' },
+    { to: '/admin/quotations', label: 'Quotations', icon: FileSpreadsheet, find: 'price quote' },
+    { to: '/admin/tickets', label: 'Tickets', icon: Ticket, badge: 'ticketsNeeded', find: 'upload pdf' },
+  ]],
+  ['Money', [
+    { to: '/admin/payments', label: 'Payments', icon: CreditCard, find: 'history razorpay receipts' },
+    { to: '/admin/refunds', label: 'Refunds', icon: RotateCcw, badge: 'refunds' },
+    { to: ride('payments'), label: 'Settlements', icon: Banknote, find: 'driver payout utr upi ridemate' },
+  ]],
+  ['RideMate', [
+    { to: '/admin/ridemate', label: 'RideMate', icon: Car, find: 'overview pooling' },
+    { to: ride('drivers'), label: 'Drivers', icon: UserRoundCheck },
+    { to: ride('identity'), label: 'Verification', icon: IdCard, find: 'documents licence kyc check' },
+    { to: ride('settings'), label: 'RideMate settings', icon: Settings2, find: 'payment switch fee fuel' },
+  ]],
+  ['Customers', [
+    { to: '/admin/customers', label: 'Customers', icon: Users, find: 'users accounts' },
+    { to: '/admin/feedback', label: 'Feedback', icon: MessageSquare, find: 'ratings reviews' },
+    { to: ride('reports'), label: 'Customer support', icon: LifeBuoy, find: 'complaints safety reports help' },
+    { to: ride('communication'), label: 'Notifications', icon: BellRing, find: 'email push messages communication' },
+  ]],
+  ['Promotion', [
+    { to: '/admin/coupons', label: 'Coupons', icon: BadgePercent, find: 'discount offers codes' },
+    { to: '/admin/campaigns', label: 'Campaigns', icon: PartyPopper, find: 'festival banner season' },
+  ]],
+  ['System', [
+    { to: '/admin/website', label: 'Website and app', icon: Globe, find: 'announcement contact social' },
+    { to: '/admin/settings', label: 'Settings', icon: Settings, find: 'policies bus flight admins agency' },
+    { to: '/admin/security', label: 'Security', icon: ShieldCheck, find: 'sign-in authenticator mfa password' },
+    { to: ride('legal'), label: 'Legal and compliance', icon: Gavel, find: 'policies approval' },
+    { to: ride('maps'), label: 'API usage', icon: Gauge, find: 'ola maps quota' },
+    { to: ride('health'), label: 'System health', icon: HeartPulse, find: 'status errors backup' },
+  ]],
+];
+
+function sidebarLinkClass(isActive) {
   return `flex items-center justify-between gap-2 min-h-[42px] rounded-lg px-3 py-2 text-[15px] font-medium transition-colors ${
     isActive
       ? 'bg-white text-ink [&_svg]:text-action-700'
@@ -41,6 +102,8 @@ export default function AdminSidebarLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [refundCount, setRefundCount] = useState(0);
   const location = useLocation();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
   const [counts, setCounts] = useState({
     newRequests: 0,
     paymentsToVerify: 0,
@@ -66,62 +129,14 @@ export default function AdminSidebarLayout() {
     return () => { active = false; };
   }, [location.pathname]);
 
+  const all = { ...counts, refunds: refundCount };
   const adminName =
     user?.user_metadata?.full_name || user?.email || 'Administrator';
 
-  const groups = [
-    {
-      label: 'Overview',
-      items: [
-        { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-        { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
-        { to: '/admin/history', label: 'History & records', icon: History },
-      ],
-    },
-    {
-      label: 'Operations',
-      items: [
-        {
-          to: '/admin/requests',
-          label: 'Booking Requests',
-          icon: Inbox,
-          count: counts.newRequests,
-        },
-        { to: '/admin/bookings', label: 'All Bookings', icon: FileText },
-        {
-          to: '/admin/payments',
-          label: 'Payment history',
-          icon: CreditCard,
-        },
-        { to: '/admin/refunds', label: 'Refund Management', icon: RotateCcw, count: refundCount },
-        {
-          to: '/admin/tickets',
-          label: 'Tickets',
-          icon: Ticket,
-          count: counts.ticketsNeeded,
-        },
-      ],
-    },
-    {
-      label: 'Promotion',
-      items: [
-        { to: '/admin/coupons', label: 'Coupons', icon: BadgePercent },
-        { to: '/admin/campaigns', label: 'Campaigns', icon: PartyPopper },
-        { to: '/admin/website', label: 'Website and app', icon: Globe },
-      ],
-    },
-    {
-      label: 'Manage',
-      items: [
-        { to: '/admin/customers', label: 'Customers', icon: Users },
-        { to: '/admin/quotations', label: 'Quotations', icon: FileSpreadsheet },
-        { to: '/admin/feedback', label: 'Feedback', icon: MessageSquare },
-        ...(isRideMateEnabled() ? [{ to: '/admin/ridemate', label: 'RideMate', icon: Car }] : []),
-        { to: '/admin/settings', label: 'Settings', icon: Settings },
-        { to: '/admin/security', label: 'Sign-in security', icon: ShieldCheck },
-      ],
-    },
-  ];
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const groups = GROUPS.map(([label, items]) => ({ label, items: items.filter((i) => (isRideMateEnabled() || !i.to.startsWith('/admin/ridemate')) && words.every((w) => `${i.label} ${label} ${i.find ?? ''}`.toLowerCase().includes(w))) })).filter((g) => g.items.length);
+  const here = `${location.pathname}${location.search}`;
+  const exact = GROUPS.some(([, items]) => items.some((i) => i.to === here)); // "Train" is open, not also "All bookings"
 
   return (
     <div className="min-h-[100dvh] bg-[#F5F7FB] text-slate-900">
@@ -172,19 +187,25 @@ export default function AdminSidebarLayout() {
           aria-label="Admin navigation"
           className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
         >
+          <label className="relative block">
+            <span className="sr-only">Find a page</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-300" aria-hidden="true" />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && words.length && groups.length) { navigate(groups[0].items[0].to); setQuery(''); setSidebarOpen(false); } }} placeholder="Find a page" className="h-11 w-full rounded-lg border border-ink-line bg-ink-soft pl-9 pr-3 text-[15px] text-white placeholder:text-slate-300" />
+          </label>
+          {groups.length ? null : <p className="px-3 text-sm text-slate-300">No page with this name.</p>}
           {groups.map((group) => (
             <div key={group.label}>
               <p className="mb-1.5 px-3 text-sm font-medium text-slate-400">
                 {group.label}
               </p>
               <div className="space-y-0.5">
-                {group.items.map(({ to, label, icon: Icon, end, count }) => (
-                  <NavLink
+                {group.items.map(({ to, label, icon: Icon, end, badge }) => { const count = badge ? all[badge] : 0; const active = to.includes('?') ? to === here : end ? location.pathname === to : !exact && (location.pathname === to || location.pathname.startsWith(`${to}/`)); return (
+                  <Link
                     key={to}
                     to={to}
-                    end={end}
-                    className={sidebarLinkClass}
-                    onClick={() => setSidebarOpen(false)}
+                    aria-current={active ? 'page' : undefined}
+                    className={sidebarLinkClass(active)}
+                    onClick={() => { setSidebarOpen(false); setQuery(''); }}
                   >
                     <span className="flex items-center gap-2.5">
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -195,8 +216,8 @@ export default function AdminSidebarLayout() {
                         {count}
                       </span>
                     ) : null}
-                  </NavLink>
-                ))}
+                  </Link>
+                ); })}
               </div>
             </div>
           ))}

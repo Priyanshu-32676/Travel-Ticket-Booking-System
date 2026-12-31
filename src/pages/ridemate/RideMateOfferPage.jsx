@@ -28,7 +28,7 @@ const NO_ROUTE = { distanceMeters: null, durationSeconds: null, routeStatus: 'id
 const EXTRAS = [['ac', 'AC'], ['smoking', 'Smoking allowed'], ['pets', 'Pets allowed']];
 const EMPTY_FORM = {
   pickup: null, destination: null, stops: [], journeyDate: '', departureTime: '', waitingMinutes: 10,
-  vehicleId: '', occupants: 1, seats: 1, maxDetour: 0, luggage: 'Small Backpack', helmet: true, instant: false, ac: false, smoking: false, pets: false, notes: '', community: '',
+  vehicleId: '', occupants: 1, seats: 1, maxDetour: 0, luggage: 'Small Backpack', helmet: true, instant: false, ac: false, smoking: false, pets: false, notes: '', community: '', road: null, // the road the driver chose: { key, meters }
 };
 
 function startingForm(key, chosen) {
@@ -41,13 +41,15 @@ function startingForm(key, chosen) {
   return form;
 }
 
+const routeKeyOf = (points) => points.filter((p) => p?.latitude != null).map((p) => `${p.latitude.toFixed(5)},${p.longitude.toFixed(5)}`).join('|');
 // An existing ride back in the form. A copy of an old ride gets the next day on which its time is still ahead.
 function formFromRide(r, copy) {
   const place = (p) => ({ displayName: p.name, formattedAddress: p.address, state: p.state, latitude: p.lat, longitude: p.lon, countryCode: 'in' });
   let at = new Date(r.departure_at).getTime();
   while (copy && at < Date.now() + 30 * 60000) at += 86400000;
   const [journeyDate, departureTime] = istInput(at).split('T');
-  return { pickup: place(r.pickup), destination: place(r.destination), stops: r.stops.map(place), journeyDate, departureTime, waitingMinutes: r.waiting_minutes, vehicleId: r.vehicle_id, occupants: r.occupants, seats: r.seats,
+  const road = r.route_meters ? { key: routeKeyOf([r.pickup, ...r.stops, r.destination].map(place)), meters: r.route_meters } : null;
+  return { road, pickup: place(r.pickup), destination: place(r.destination), stops: r.stops.map(place), journeyDate, departureTime, waitingMinutes: r.waiting_minutes, vehicleId: r.vehicle_id, occupants: r.occupants, seats: r.seats,
     maxDetour: r.max_detour, luggage: LUGGAGE_LABELS[r.luggage], helmet: r.helmet, instant: r.instant, ac: r.ac, smoking: r.smoking, pets: r.pets, notes: r.notes ?? '', community: r.community_id ?? '' };
 }
 
@@ -124,8 +126,9 @@ function OfferForm() {
   const maxSeats = computeMaxOfferableSeats(vehicle, occupants);
   const twoWheeler = isTwoWheeler(vehicle?.vehicle_type);
 
-  const routeKey = useMemo(() => [pickup, ...stops, destination].filter((p) => p?.latitude != null).map((p) => `${p.latitude.toFixed(5)},${p.longitude.toFixed(5)}`).join('|'), [pickup, stops, destination]);
+  const routeKey = useMemo(() => routeKeyOf([pickup, ...stops, destination]), [pickup, stops, destination]);
   const onRoute = useCallback((next) => { if (!next.routeKey || next.routeKey === routeKey) setRoute(next); }, [routeKey]);
+  const onPick = useCallback((road) => setForm((f) => ({ ...f, road })), []);
   const goodPlaces = Boolean(pickup?.latitude != null && destination?.latitude != null && !isSameLocation(pickup, destination));
   const routeReady = route.routeStatus === 'success' && route.routeKey === routeKey;
   const waiting = goodPlaces && !routeReady ? (route.routeStatus === 'error' ? 'Unavailable' : 'Calculating...') : '—';
@@ -210,6 +213,7 @@ function OfferForm() {
         stops: stops.map((s) => ({ name: s.displayName, address: s.formattedAddress, lat: s.latitude, lon: s.longitude })),
         pickup_state: pickup.state ?? null, destination_state: destination.state ?? null, luggage_allowance: luggageCode(form.luggage), waiting_time_minutes: form.waitingMinutes, notes: form.notes,
         instant_booking: form.instant, ac_available: form.ac, smoking_allowed: form.smoking, pets_allowed: form.pets,
+        ...(form.road?.key === routeKey ? { route_meters: route.distanceMeters } : {}), // only a road the server fetched counts
       });
       if (e) { stop(e); return; }
       if (paying) {
@@ -396,7 +400,7 @@ function OfferForm() {
         <aside aria-label="Your ride so far" className="space-y-4 lg:sticky lg:top-24 lg:col-span-5">
           {goodPlaces ? (
             <Suspense fallback={<Skeleton n={1} className="h-72" />}>
-              <RideRouteMap pickup={pickup} destination={destination} stops={stops} onRouteStateChange={onRoute} summary={false} className="h-56 sm:h-72" />
+              <RideRouteMap pickup={pickup} destination={destination} stops={stops} onRouteStateChange={onRoute} summary={false} near={form.road?.key === routeKey ? form.road.meters : null} onPick={onPick} className="h-56 sm:h-72" />
             </Suspense>
           ) : <div className="grid h-40 place-items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 text-center text-sm text-slate-600 lg:h-72"><span><MapPinned className="mx-auto mb-2 h-6 w-6 text-slate-500" aria-hidden="true" />Choose a pickup and a destination to see the route here.</span></div>}
           <Card>

@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { CarFront, CirclePlus, Inbox, Star, Wallet } from 'lucide-react';
+import { CarFront, CirclePlus, Inbox, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideBookingCard from '../../components/ridemate/RideBookingCard';
 import RideChecklist from '../../components/ridemate/RideChecklist';
 import { RideNearbyPassengers, RideSentOffers } from '../../components/ridemate/RideDriverRequests';
+import RideDriverShares from '../../components/ridemate/RideDriverShares';
 import RideOfferedCard from '../../components/ridemate/RideOfferedCard';
 import { useRide } from '../../components/ridemate/rideContext';
 import { Badge, Button, Card, Empty, Failed, Notice, PageTitle, Person, RouteLine, Skeleton, ask, useLoad } from '../../components/ridemate/ui';
 import { getMyRideBookings, getMyRideReviews, respondRideBooking } from '../../services/rideBookingService';
 import { getMyRideVerification } from '../../services/rideMemberService';
+import { getMyRidePayments } from '../../services/ridePaymentService';
 import { getMyRides } from '../../services/rideService';
 import { ACTIVE_BOOKING, formatClock, formatDay } from '../../utils/rideFormat';
 import { formatRegistrationNumber } from '../../utils/rideOffer';
@@ -16,8 +18,8 @@ import { ITEMS, driverSteps, expiryWarnings, progress } from '../../utils/rideOn
 
 const P = '/customer/ridemate';
 const load = async () => {
-  const [v, r, b, s] = await Promise.all([getMyRideVerification(), getMyRides(), getMyRideBookings('driver'), getMyRideReviews()]);
-  return { data: { verification: v.data, rides: r.data, bookings: b.data, reviews: s.data }, error: v.error || r.error || b.error };
+  const [v, r, b, s, p] = await Promise.all([getMyRideVerification(), getMyRides(), getMyRideBookings('driver'), getMyRideReviews(), getMyRidePayments('driver')]);
+  return { data: { verification: v.data, rides: r.data, bookings: b.data, reviews: s.data, payments: p.data }, error: v.error || r.error || b.error };
 };
 
 function SeatRequest({ booking: b, onDone }) {
@@ -46,7 +48,7 @@ export default function RideMateDriverPage() {
   const { loading, data, error, reload } = useLoad(load);
   if (loading) return <Skeleton n={3} className="h-44" />;
   if (!data) return <Failed message={error} onRetry={reload} />;
-  const { verification, rides, bookings, reviews } = data;
+  const { verification, rides, bookings, reviews, payments } = data;
   if (!verification?.profile?.membership_status) return <Empty icon={CarFront} title="Share your empty seats" text="Join RideMate, then add your licence and your vehicle. We check both before your first ride." action={<Button to={`${P}/join`}>Join RideMate</Button>} />;
 
   const steps = driverSteps(verification);
@@ -69,6 +71,9 @@ export default function RideMateDriverPage() {
           <ul>{warnings.map((w) => <li key={`${w.item}${w.vehicle?.id ?? ''}`}>{ITEMS[w.item].label}{w.vehicle ? ` of ${w.vehicle.manufacturer} ${w.vehicle.model}` : ''}: {w.status === 'expired' ? 'expired' : `${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'} left`}. <Button variant="quiet" small className="!-my-2 !min-h-0 !px-0 !py-2 underline" to={w.to}>Send the new one</Button></li>)}</ul>
         </Notice>
       ) : null}
+      <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[['Seat requests', requests.length], ['Passengers accepted', accepted.reduce((n, b) => n + b.seats, 0)], ['Rides I offer', offered.length], ['Rides completed', done]].map(([k, v]) => <div key={k} className="rm-card p-4"><dt className="text-sm text-slate-600">{k}</dt><dd className="font-display text-2xl font-bold tabular-nums text-ink">{v}</dd></div>)}
+      </dl>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="min-w-0 space-y-6 lg:col-span-8">
           {ready ? null : <Card title="Before your first ride" text="Each point is checked by a person in our team."><RideChecklist steps={steps} /></Card>}
@@ -91,7 +96,7 @@ export default function RideMateDriverPage() {
             </dl>
             <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3"><Button small variant="secondary" to={`${P}/rides?tab=history`}>Ride history</Button><Button small variant="quiet" to={`${P}/account#reviews`}>Reviews</Button></div>
           </Card>
-          {flags?.payments_enabled ? <Card title="Fuel share"><p className="flex gap-2 text-sm text-slate-700"><Wallet className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />See what each passenger paid and when it was sent to you.</p><Button small variant="secondary" className="mt-3" to={`${P}/payments?as=driver`}>My payments</Button></Card> : null}
+          {payments?.length || flags?.payments_enabled ? <RideDriverShares rows={payments ?? []} /> : null}
         </div>
       </div>
     </>
