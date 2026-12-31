@@ -6,8 +6,9 @@ Object.defineProperty(Deno, 'serve', { value: (h: typeof handler) => { handler =
 let turn: unknown, provider: () => Response, calls: { url: string; body: string }[] = [];
 globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => {
   const url = String(input instanceof Request ? input.url : input);
+  const parsed = new URL(url);
   calls.push({ url, body: String(init?.body ?? '') });
-  if (url.includes('api.olamaps.io')) return provider();
+  if (parsed.hostname === 'api.olamaps.io') return provider();
   if (url.endsWith('/auth/v1/user')) return Response.json({ id: 'user-1', aud: 'authenticated' });
   if (url.endsWith('/rpc/geo_begin')) return turn ? Response.json(turn) : Response.json({ message: 'down' }, { status: 500 });
   if (url.endsWith('/rpc/geo_finish')) return Response.json({});
