@@ -1,23 +1,26 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Activity, ArrowLeft, Ban, Banknote, BarChart3, CalendarRange, Camera, Car, ClipboardList, Clock, Copy, FileCheck2, Files, Gauge, GraduationCap, History, IdCard, MapPinned, Megaphone, Menu, RotateCcw, School, Settings2, ShieldAlert, ShieldCheck, Star, TicketCheck, TriangleAlert, UserRoundCheck, UserRoundX, Users,
+  Activity, ArrowLeft, Ban, Banknote, BarChart3, CalendarRange, Camera, Car, ClipboardList, Clock, Copy, FileCheck2, Files, Gauge, Gavel, GraduationCap, HandHeart, History, IdCard, MapPinned, Megaphone, Menu, RotateCcw, Scale, School, Settings2, ShieldAlert, ShieldCheck, Star, TicketCheck, TriangleAlert, UserRoundCheck, UserRoundX, Users,
 } from 'lucide-react';
 import RideAdminCommunities from '../../components/ridemate/RideAdminCommunities';
 import RideAdminList from '../../components/ridemate/RideAdminList';
+import { RideAppealsPanel } from '../../components/ridemate/RideAdminConduct';
+import { RideFraudPanel, RideLegalPanel } from '../../components/ridemate/RideAdminLegal';
 import RideAdminMember from '../../components/ridemate/RideAdminMember';
-import { RideGeoPanel, RideOverviewPanel, RidePaymentsPanel, RideReportsPanel, RideReviewsPanel, RideSettingsPanel, RideStatesPanel } from '../../components/ridemate/RideAdminPanels';
+import { RideGeoPanel, RideOverviewPanel, RidePaymentsPanel, RideReportsPanel, RideReviewsPanel, RideStatesPanel } from '../../components/ridemate/RideAdminPanels';
+import RideSettingsPanel from '../../components/ridemate/RideAdminSettings';
 import { AskHost, Sheet } from '../../components/ridemate/ui';
 import { getRideReviewCounts } from '../../services/rideVerificationService';
 
 const GROUPS = [
   ['', [['overview', 'Overview', Gauge]]],
   ['Documents to check', [['corrected', 'Corrected, check first', RotateCcw, 'corrected'], ['identity', 'Identity and photo', IdCard, 'identity'], ['student', 'Students', GraduationCap, 'student'], ['driver', 'Driving licences', FileCheck2, 'driver'], ['photos', 'Vehicle photos', Camera, 'photos'], ['papers', 'RC and other papers', FileCheck2, 'papers'], ['insurance', 'Insurance', ShieldCheck, 'insurance']]],
-  ['To decide', [['check-members', 'Members', UserRoundCheck, 'members'], ['check-vehicles', 'Vehicles', Car, 'vehicles'], ['conflicts', 'Same number plate', Copy, 'conflicts'], ['flagged', 'Rides without valid papers', TriangleAlert, 'rides'], ['reports', 'Safety reports', ShieldAlert, 'reports']]],
+  ['To decide', [['check-members', 'Members', UserRoundCheck, 'members'], ['check-vehicles', 'Vehicles', Car, 'vehicles'], ['conflicts', 'Same number plate', Copy, 'conflicts'], ['flagged', 'Rides without valid papers', TriangleAlert, 'rides'], ['reports', 'Safety reports', ShieldAlert, 'reports'], ['appeals', 'Asked to look again', Scale, 'appeals'], ['claims', 'Fraud assistance', HandHeart, 'claims']]],
   ['Follow-up', [['expired', 'Expired documents', Clock, ''], ['resubmission', 'Sent back', RotateCcw, ''], ['suspended', 'Suspended documents', Ban, ''], ['suspended-members', 'Suspended members', UserRoundX, ''], ['suspended-vehicles', 'Suspended vehicles', Ban, '']]],
   ['People', [['members', 'Members', Users], ['drivers', 'Drivers', UserRoundCheck], ['vehicles', 'Vehicles', Car], ['documents', 'All documents', Files], ['communities', 'Communities', School], ['reviews', 'Ratings and reviews', Star]]],
   ['Rides', [['active', 'Active rides', Activity], ['rides', 'Published rides', CalendarRange], ['requests', 'Ride requests', Megaphone], ['bookings', 'Bookings', TicketCheck], ['payments', 'Payments', Banknote]]],
-  ['Control', [['maps', 'Geoapify usage', BarChart3], ['states', 'State configuration', MapPinned], ['settings', 'Settings', Settings2], ['audit', 'Audit log', History]]],
+  ['Control', [['maps', 'Geoapify usage', BarChart3], ['legal', 'Legal requirements', Gavel], ['states', 'State configuration', MapPinned], ['settings', 'Settings', Settings2], ['audit', 'Audit log', History]]],
 ];
 const ALL = GROUPS.flatMap(([, items]) => items);
 
@@ -63,7 +66,7 @@ export default function AdminRideMatePage() {
     ...Object.fromEntries(['corrected', 'identity', 'student', 'driver', 'photos', 'papers', 'insurance', 'expired', 'resubmission', 'suspended'].map((q) => [q, () => list('queue', { queue: q })])),
     conflicts: () => list('conflicts', { queue: 'conflicts' }), flagged: () => list('flagged', { queue: 'rides' }), 'suspended-members': () => list('members', { fixed: 'suspended' }), 'suspended-vehicles': () => list('vehicles', { fixed: 'suspended' }), documents: () => list('documents'),
     members: () => list('members'), drivers: () => list('drivers'), vehicles: () => list('vehicles'), active: () => list('rides', { fixed: 'IN_PROGRESS' }), rides: () => list('rides'), requests: () => list('requests'), bookings: () => list('bookings'), audit: () => list('audit'),
-    reports: () => <RideReportsPanel onMember={openMember} />, communities: () => <RideAdminCommunities onMember={openMember} />, reviews: () => <RideReviewsPanel />, payments: () => <RidePaymentsPanel />, maps: () => <RideGeoPanel />, states: () => <RideStatesPanel />, settings: () => <RideSettingsPanel />,
+    reports: () => <RideReportsPanel onMember={openMember} />, communities: () => <RideAdminCommunities onMember={openMember} />, reviews: () => <RideReviewsPanel />, appeals: () => <RideAppealsPanel />, claims: () => <RideFraudPanel />, legal: () => <RideLegalPanel />, payments: () => <RidePaymentsPanel key={params.get('show') ?? ''} show={params.get('show') ?? ''} />, maps: () => <RideGeoPanel />, states: () => <RideStatesPanel />, settings: () => <RideSettingsPanel />,
   }[id];
 
   return (

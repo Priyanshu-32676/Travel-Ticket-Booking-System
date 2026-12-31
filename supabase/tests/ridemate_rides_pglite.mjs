@@ -33,7 +33,7 @@ for (const [i, [u, name]] of Object.entries(people).entries()) {
   await db.exec(memberPapers(u));
 }
 await root(`INSERT INTO public.user_roles (user_id, role) VALUES ($1, 'admin') ON CONFLICT (user_id) DO UPDATE SET role = 'admin'`, [ADMIN]);
-await root('INSERT INTO public.ride_reviewers (user_id) VALUES ($1)', [ADMIN]);
+await root('INSERT INTO public.ride_reviewers (user_id, is_super_admin) VALUES ($1, true)', [ADMIN]);
 await root(`UPDATE public.ride_feature_flags SET membership_enabled = true, vehicle_registration_enabled = true, public_rides_enabled = true, bookings_enabled = true, chat_enabled = true`);
 await root(`INSERT INTO public.ride_regions (state, is_enabled, motorcycle_enabled, scooter_enabled, car_enabled, compliance_note, updated_by) VALUES ('andhra pradesh', true, true, true, true, 'test', '${ADMIN}'), ('telangana', true, true, true, true, 'test', '${ADMIN}')
   ON CONFLICT (state) DO UPDATE SET is_enabled = true, motorcycle_enabled = true, scooter_enabled = true, car_enabled = true`);

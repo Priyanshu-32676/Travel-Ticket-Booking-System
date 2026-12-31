@@ -88,12 +88,13 @@ export default function RideMateRequestPage() {
     setSentId(''); setAgreed(false); go(1);
   }
 
-  if (flags && !flags.public_rides_enabled) return <RideClosed />;
+  if (flags && !flags.public_rides_enabled) return <RideClosed paused={flags.maintenance_mode ? 'maintenance' : ''} />;
   const requests = mine.data?.requests ?? [];
   const card = (q) => <li key={q.id} id={`request-${q.id}`} className="scroll-mt-24"><RideRequestCard request={q} invites={(mine.data?.invites ?? []).filter((v) => v.request_id === q.id)} onChange={mine.reload} /></li>;
   const open = requests.filter((q) => requestStatus(q) === 'OPEN' && q.id !== sentId);
   const ended = requests.filter((q) => requestStatus(q) !== 'OPEN' && q.id !== sentId).slice(0, 5);
   const sent = requests.find((q) => q.id === sentId);
+  if (flags?.passenger_requests_enabled === false && !sentId) return <><RideClosed paused="requests" />{open.length ? <section className="mx-auto mt-8 max-w-2xl"><h2 className="rm-h2 mb-3">Your open requests</h2><ul className="space-y-4">{open.map(card)}</ul></section> : null}</>;
 
   const rows = [['When', `${formatISTDateTime(form.date, form.time)}, up to ${FLEX[form.flex]} earlier or later`, 2], ['Seats', seats, 2], ['Vehicle', VEHICLES[vehicle], 3], ['Luggage', LUGGAGE_LABELS[form.luggage], 3], ['Walk to the pickup', `Up to ${formatKm(form.walk)}`, 3]];
   return (

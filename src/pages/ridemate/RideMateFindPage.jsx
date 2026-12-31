@@ -36,7 +36,7 @@ function Filters({ value, onChange }) {
         <CheckRow checked={value.ac} onChange={set('ac')} label="AC" />
         <CheckRow checked={value.helmet} onChange={set('helmet')} label="Helmet provided on bikes" />
       </div>
-      <p className="text-sm text-slate-600">Every driver here has an approved identity, licence, registration certificate and insurance.</p>
+      <p className="text-sm text-slate-600">A person has read the ID, licence, registration and insurance document of every driver here. That is no guarantee. Compare the number plate before you get in.</p>
     </div>
   );
 }
@@ -83,7 +83,7 @@ export default function RideMateFindPage() {
   const rides = useMemo(() => sortRides(filterRides(result.rides, filters, search.requiredSeats), sort), [result.rides, filters, search.requiredSeats, sort]);
   const active = countFilters(filters);
   const request = () => navigate('/customer/ridemate/request', { state: search });
-  if (flags && !flags.public_rides_enabled) return <RideClosed />;
+  if (flags && !flags.public_rides_enabled) return <RideClosed paused={flags.maintenance_mode ? 'maintenance' : ''} />;
 
   const mapPanel = (
     <Suspense fallback={<Skeleton n={1} className="h-80" />}>

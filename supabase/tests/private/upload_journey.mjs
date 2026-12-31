@@ -1,7 +1,7 @@
 // The twenty steps of document verification with real sign-in, the real upload functions and real private storage.
 //   node supabase/tests/private/gateway.mjs &  node supabase/tests/private/upload_journey.mjs
 import assert from 'node:assert/strict';
-import { cleanup, day, person, preview, specimens, sql, upload } from './world.mjs';
+import { accept, cleanup, day, person, preview, specimens, sql, upload } from './world.mjs';
 
 const ok = (n, m) => console.log(`PASS ${String(n).padStart(2)}: ${m}`);
 sql('UPDATE public.ride_feature_flags SET membership_enabled = true, vehicle_registration_enabled = true');
@@ -15,7 +15,7 @@ const notices = async (p) => (await p.client.from('ride_notifications').select('
 const sent = async (p, d, f) => { const r = await upload(p, d, f); assert.equal(r.status, 201, JSON.stringify(r)); return r.body.document_id; };
 
 const details = { date_of_birth: '1996-04-04', city: 'Vijayawada', state: 'Andhra Pradesh', accept_safety: true };
-const join = (p, d) => p.rpc('register_ride_member', { p_display_name: 'Test', p_terms_version: 'v1', p_accept_terms: true, p_accept_privacy: true, p_details: { ...details, legal_name: p.name, ...d } });
+const join = async (p, d) => { await accept(p, 'join'); return p.rpc('register_ride_member', { p_display_name: 'Test', p_terms_version: 'v1', p_accept_terms: true, p_accept_privacy: true, p_details: { ...details, legal_name: p.name, ...d } }); };
 await join(dev, { member_category: 'working_professional' });
 await assert.rejects(join(other, { member_category: 'working_professional', date_of_birth: day(-6000) }), /18 or older/);
 assert.equal((await mine(dev)).profile.membership_status, 'pending');
@@ -47,7 +47,7 @@ assert.equal((await upload(dev, { ...lic, expires_at: day(-3) }, await docs.phot
 const licence = await sent(dev, lic, await docs.photo('Driving licence'));
 await sent(dev, { doc_category: 'driving_licence', side: 'back' }, await docs.photo('Driving licence, back'));
 ok(7, 'the driving licence is stored with number, classes and end date; an expired one is refused');
-const addBike = (p, plate) => p.rpc('register_ride_vehicle', { p_vehicle_type: 'motorcycle', p_manufacturer: 'Honda', p_model: 'Shine', p_registration_number: plate, p_vehicle_colour: 'Black', p_fuel_type: 'Petrol', p_registered_seating_capacity: 2, p_details: { manufacturing_year: 2020 } });
+const addBike = async (p, plate) => { await accept(p, 'vehicle'); return p.rpc('register_ride_vehicle', { p_vehicle_type: 'motorcycle', p_manufacturer: 'Honda', p_model: 'Shine', p_registration_number: plate, p_vehicle_colour: 'Black', p_fuel_type: 'Petrol', p_registered_seating_capacity: 2, p_details: { manufacturing_year: 2020 } }); };
 const plate = `AP39TT${String(Math.floor(Math.random() * 9000) + 1000)}`;
 await assert.rejects(addBike(dev, 'HELLO'), /number plate/);
 const { vehicle_id: bike } = await addBike(dev, plate.toLowerCase());
@@ -109,6 +109,8 @@ await reviewer.rpc('confirm_ride_member_phone', { p_user_id: dev.id, p_note: 'Ca
 await reviewer.rpc('review_ride_membership', { p_user_id: dev.id, p_decision: 'active' });
 assert.deepEqual([(await eligible()).passenger_eligible, (await eligible()).driver_eligible], [true, false]);
 for (const d of [rc, insurance, puc, licence, ...photos]) await review(d, 'approved');
+await assert.rejects(dev.rpc('accept_ride_driver_rules'), /accept the RideMate policies/);
+await accept(dev, 'driver');
 await dev.rpc('accept_ride_driver_rules');
 assert.equal((await eligible()).driver_eligible, false, 'the vehicle itself is not approved yet');
 await reviewer.rpc('review_ride_vehicle', { p_vehicle_id: bike, p_decision: 'approved' });

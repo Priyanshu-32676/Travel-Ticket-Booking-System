@@ -3,7 +3,7 @@
 //   npx vite preview --outDir <dir> --port 5188 &  node supabase/tests/private/browser_journey.mjs
 import assert from 'node:assert/strict';
 import { chromium, devices } from 'playwright';
-import { PASSWORD, cleanup, day, person, specimens, sql } from './world.mjs';
+import { PASSWORD, cleanup, day, person, specimens, sql, tick } from './world.mjs';
 
 const SITE = process.env.SITE || 'http://localhost:5188';
 const shots = process.env.SHOTS;
@@ -61,6 +61,7 @@ await send('Identity and age proof', await docs.photo('Voter ID', 'Asha Testpers
 await send('College ID', await docs.photo('College ID', 'T-100'), async (s) => { const d = s.locator('input[type=date]'); if (await d.count()) await d.fill(day(300)); });
 await send('Driving licence', await docs.photo('Driving licence'), async (s) => { await s.getByLabel('Licence number').fill('AP3920110099999'); await s.getByRole('checkbox', { name: /MCWOG/ }).check(); await s.locator('input[type=date]').fill(day(500)); });
 await phone.getByRole('button', { name: 'Read', exact: true }).click();
+await tick(phone.getByRole('dialog'));
 await phone.getByRole('button', { name: 'I accept these rules' }).click();
 await phone.getByText('You accepted them.').waitFor();
 await phone.waitForTimeout(300);
@@ -77,6 +78,7 @@ await phone.getByLabel('Year made').fill('2021');
 const plate = `AP39UI${String(Math.floor(Math.random() * 9000) + 1000)}`;
 await phone.getByLabel('Number plate').fill(plate);
 await snap(phone, 'p-vehicle');
+await tick(phone.getByRole('group', { name: 'Please confirm' }));
 await phone.getByRole('button', { name: 'Save and continue' }).click();
 for (const side of ['Front', 'Rear', 'Side']) await send(`${side} photo`, await docs.photo(`${side} of vehicle`, plate));
 for (const [name, until] of [['Registration', 2000], ['Insurance', 200], ['Pollution', 100]]) await send(name, await docs.scan(name, plate), (s) => s.locator('input[type=date]').fill(day(until)));
@@ -134,7 +136,7 @@ await approve(/^Identity & Age Proof \(corrected\)/); await approve(/^Photo of t
 await sheet.getByRole('button', { name: 'Confirm phone' }).click(); await answer('Confirm number', 'Called, the member answered');
 await sheet.getByText('Phone confirmed').first().waitFor();
 await sheet.getByRole('button', { name: 'Approve member' }).click(); await answer('Yes, approve');
-await sheet.getByText('Suspend member').waitFor();
+await sheet.getByRole('button', { name: 'Take a decision' }).waitFor();
 for (const [label, dated] of [[/Photograph, front/], [/Photograph, rear/], [/Photograph, side/], [/Registration/, true], [/Insurance/, true], [/Pollution/, true]]) await approve(label, dated);
 await sheet.getByRole('button', { name: 'Approve vehicle' }).click(); await answer('Yes, approve');
 await sheet.getByText(/The approved licence has no class for this vehicle/).waitFor();

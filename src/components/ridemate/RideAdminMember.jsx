@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ExternalLink, FileText, Phone } from 'lucide-react';
 import toast from 'react-hot-toast';
+import RideAdminConduct from './RideAdminConduct';
 import { ReviewBadge, sayAction } from './RideAdminList';
 import { MEMBER_CATEGORY } from './RideDetailsForm';
 import { Badge, Button, CheckRow, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
 import { confirmRideMemberPhone, getRideAdminMember } from '../../services/rideBookingService';
 import { ID_TYPES, formatDocCategory, getRideDocSignedUrl } from '../../services/rideDocumentService';
-import { cancelRideDocumentRequest, claimRideDocument, reinstateRideMember, requestRideDocument, reviewRideDocument, reviewRideMembership, reviewRideVehicle, suspendRideMember } from '../../services/rideVerificationService';
+import { cancelRideDocumentRequest, claimRideDocument, reinstateRideMember, requestRideDocument, reviewRideDocument, reviewRideMembership, reviewRideVehicle } from '../../services/rideVerificationService';
 import { VEHICLE_LABELS, formatDay, formatRideTime, istDate } from '../../utils/rideFormat';
 import { formatRegistrationNumber } from '../../utils/rideOffer';
 import { CHECK_STATUS, ITEMS } from '../../utils/rideOnboarding';
@@ -137,9 +138,9 @@ export default function RideAdminMember({ userId, documentId, onClose, onChange 
     const reason = decision === 'approved' ? await ask({ title, text: 'Compare the plate, model, colour and seats of all papers and photos once more.', confirm }) : await reasonFor(title, confirm);
     if (reason) run(() => reviewRideVehicle(v.id, decision, decision === 'approved' ? 'Approved' : reason), 'Decision saved');
   }
-  async function suspend(on) {
-    const reason = await ask(on ? { title: `Suspend ${m.name}?`, text: 'Their rides are cancelled and they cannot use RideMate until you bring them back.', input: { label: 'Reason', min: 5 }, confirm: 'Suspend', danger: true } : { title: `Bring back ${m.name}?`, text: 'If anything is missing or has ended, they are pending again.', input: { label: 'Reason', min: 5 }, confirm: 'Bring back' });
-    if (reason) run(() => (on ? suspendRideMember : reinstateRideMember)(m.user_id, reason), on ? 'Member suspended' : 'Member is back');
+  async function bringBack() {
+    const reason = await ask({ title: 'Bring this member back?', input: { label: 'Why?', min: 5 }, confirm: 'Bring back' });
+    if (reason) run(() => reinstateRideMember(m.user_id, reason), 'Member is back');
   }
 
   const open = m ? [...missing(m.checks.filter((c) => ['profile', 'identity', 'profile_photo', 'phone'].includes(c.item))), ...(m.requests.some((r) => !r.vehicle_id) ? ['a document you asked for'] : [])] : [];
@@ -184,8 +185,9 @@ export default function RideAdminMember({ userId, documentId, onClose, onChange 
               </section>
             );
           })}
+          <RideAdminConduct member={m} onChange={() => { reload(); onChange(); }} />
           {m.history.length ? <section><h3 className="font-semibold text-ink">History</h3><ul className="mt-2 space-y-2 text-sm">{m.history.map((h) => <li key={`${h.action}${h.item}${h.created_at}`} className="flex flex-wrap justify-between gap-x-4"><span className="text-ink">{sayAction(h.action)}{h.item ? ` (${(ITEMS[h.item]?.label ?? formatDocCategory(h.item)).toLowerCase()})` : ''}{h.previous_status && h.new_status && h.previous_status !== h.new_status ? <span className="text-slate-600"> {sayAction(h.previous_status).toLowerCase()} → {sayAction(h.new_status).toLowerCase()}</span> : null}{h.reason ? <span className="text-slate-600">: {h.reason}</span> : null}</span><span className="text-slate-600">{h.actor ?? 'System'}, {formatRideTime(h.created_at)}</span></li>)}</ul></section> : null}
-          {m.status === 'suspended' ? <Button variant="secondary" busy={busy} onClick={() => suspend(false)}>Bring member back</Button> : m.status === 'active' ? <Button variant="quiet" className="!text-rose-700" disabled={busy} onClick={() => suspend(true)}>Suspend member</Button> : null}
+          {m.status === 'suspended' ? <Button variant="secondary" busy={busy} onClick={bringBack}>Bring member back</Button> : null}
         </div>
       )}
     </Sheet>

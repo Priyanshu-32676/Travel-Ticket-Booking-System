@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { withAcceptance } from './ridePolicyService';
 import { rideRpc } from './rideRpc';
 import { TWO_WHEELER_TYPES } from './rideVehicleService';
 
@@ -75,6 +76,8 @@ function loadCheckout() {
 // Opens Razorpay's own checkout (UPI QR, UPI apps, cards). Resolves with
 // { status: 'paid' | 'pending' | 'closed' } or { error }.
 export async function payRideShare(bookingId) {
+  const agreed = await withAcceptance('payment', bookingId, () => ({ error: null }));
+  if (agreed.error) return { error: agreed.error };
   try { await loadCheckout(); } catch { return { error: 'Razorpay could not be opened. Check your connection and try again.' }; }
   const { data: order, error, code } = await invoke({ action: 'create', id: bookingId });
   if (code === 'ALREADY_PAID') return { status: 'paid' };
@@ -108,6 +111,7 @@ export const markRidePayoutDone = (p, utr) => rideRpc('mark_ride_payout_done', {
 export const setPlatformFee = (car, twoWheeler, transactionRupees, note) => rideRpc('set_ride_platform_fee', {
   p_car: car, p_two_wheeler: twoWheeler, p_transaction_paise: Math.round(transactionRupees * 100), p_note: note,
 });
+export const setPaymentTiming = (timing, note) => rideRpc('set_ride_payment_timing', { p_timing: timing, p_note: note });
 export const setContributionRates = (car, twoWheeler, note) => rideRpc('set_ride_contribution_rates', {
   p_car: Math.round(car * 100), p_two_wheeler: Math.round(twoWheeler * 100), p_note: note,
 });

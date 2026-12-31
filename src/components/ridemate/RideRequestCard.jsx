@@ -4,6 +4,7 @@ import { Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideStatusBadge from './RideStatusBadge';
 import { Badge, Button, Counter, Person, RouteLine, Sheet, ask } from './ui';
+import { consentPoints } from '../../content/ridemate/consent';
 import { acceptRideInvite, cancelPassengerRideRequest, declineRideInvite, updatePassengerRideRequest } from '../../services/rideService';
 import { VEHICLE_LABELS, formatClock, formatDay, formatKm } from '../../utils/rideFormat';
 
@@ -34,7 +35,7 @@ export default function RideRequestCard({ request: q, invites, onChange }) {
   }
   async function accept(v) {
     const places = [v.suggested_pickup ? `You get in at ${v.suggested_pickup}.` : 'You get in at the pickup of your request.', v.suggested_drop ? `You get off at ${v.suggested_drop}.` : 'You get off at the destination of your request.'].join(' ');
-    if (!await ask({ title: `Take the seat with ${v.driver?.name ?? 'this driver'}?`, text: `${formatDay(v.departure_at)}, ${formatClock(v.departure_at)}, ${q.required_seats} seat${q.required_seats > 1 ? 's' : ''}. ${places} This shares a trip, it does not hire a taxi. Check the driver and the number plate before you get in.`, confirm: 'Take this seat' })) return;
+    if (!await ask({ title: `Take the seat with ${v.driver?.name ?? 'this driver'}?`, text: `${formatDay(v.departure_at)}, ${formatClock(v.departure_at)}, ${q.required_seats} seat${q.required_seats > 1 ? 's' : ''}. ${places} This shares a trip, it does not hire a taxi. You can cancel free of charge until the ride starts.`, points: consentPoints('booking'), confirm: 'Take this seat' })) return;
     keys.current[v.ride_id] ??= crypto.randomUUID();
     setBusy(true);
     const { data, error } = await acceptRideInvite(q.id, v.ride_id, keys.current[v.ride_id]);

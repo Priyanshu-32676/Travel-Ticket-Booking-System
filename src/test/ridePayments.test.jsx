@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { tickAll } from './tickAll';
 import { MemoryRouter } from 'react-router-dom';
 import RideBookingForm from '../components/ridemate/RideBookingForm';
 import { AskHost } from '../components/ridemate/ui';
 import RidePaymentPanel from '../components/ridemate/RidePaymentPanel';
-import { RidePaymentsPanel, RideSettingsPanel, RideStatesPanel } from '../components/ridemate/RideAdminPanels';
+import { RidePaymentsPanel, RideStatesPanel } from '../components/ridemate/RideAdminPanels';
+import RideSettingsPanel from '../components/ridemate/RideAdminSettings';
 import { maxContributionRupees, payRideShare } from '../services/ridePaymentService';
 import * as bookings from '../services/rideBookingService';
 
@@ -22,7 +24,7 @@ const rpc = (map) => db.rpc.mockImplementation(async (name) => ({ data: map[name
 const share = (over) => ({ amount_paise: 25000, state: 'unpaid', enabled: true, refunded_paise: 0, ...over });
 const panel = (payment, booking, onPaid) => {
   rpc({ get_ride_booking_payment: payment });
-  return render(<RidePaymentPanel booking={{ id: 'b1', role: 'passenger', status: 'CONFIRMED', ...booking }} onPaid={onPaid} />);
+  return render(<RidePaymentPanel booking={{ id: 'b1', role: 'passenger', status: 'COMPLETED', ...booking }} onPaid={onPaid} />);
 };
 
 it('divides the running cost between everyone in the vehicle', () => {
@@ -38,15 +40,25 @@ describe('booking page', () => {
     db.functions.invoke.mockResolvedValueOnce({ data: { key_id: 'k', order_id: 'order_1', amount: 25000, currency: 'INR', reference: 'RB-1' } })
       .mockResolvedValueOnce({ data: { status: 'paid' } });
     panel(share(), {}, onPaid);
-    fireEvent.click(await screen.findByRole('button', { name: 'Pay ₹250 with Razorpay' }));
+    const pay = await screen.findByRole('button', { name: 'Pay ₹250 with Razorpay' });
+    tickAll(() => pay);
+    fireEvent.click(pay);
     await waitFor(() => expect(checkout?.order_id).toBe('order_1'));
     expect(onPaid).not.toHaveBeenCalled();
+    expect(db.rpc).toHaveBeenCalledWith('accept_ride_policies', expect.objectContaining({ p_context: 'payment', p_subject_id: 'b1' }));
     await act(() => checkout.handler({ razorpay_payment_id: 'pay_1', razorpay_signature: 's' }));
     expect(db.functions.invoke).toHaveBeenLastCalledWith('ridemate_payment', { body: { action: 'verify', id: 'b1', razorpay_payment_id: 'pay_1', razorpay_signature: 's' } });
     await waitFor(() => expect(onPaid).toHaveBeenCalled());
   });
 
+  it('opens no payment when the confirmation could not be saved', async () => {
+    db.rpc.mockResolvedValue({ data: null, error: { message: 'POLICY_CHANGED: The policies have changed. Load this page again' } });
+    expect((await payRideShare('b1')).error).toMatch(/policies have changed/);
+    expect(db.functions.invoke).not.toHaveBeenCalled();
+  });
+
   it('never says a payment failed when only the check failed', async () => {
+    rpc({});
     db.functions.invoke.mockResolvedValueOnce({ data: { order_id: 'order_1' } }).mockResolvedValueOnce({ data: null, error: { context: {} } });
     const result = payRideShare('b1');
     await waitFor(() => expect(checkout?.order_id).toBe('order_1'));
@@ -55,11 +67,34 @@ describe('booking page', () => {
     expect(await result).toEqual({ status: 'pending' });
   });
 
-  it('asks for money only from the passenger, and only after the driver accepts', async () => {
-    const first = panel(share(), { status: 'REQUESTED' });
-    await screen.findByText(/only after the driver accepts/i);
+  it.each(['REQUESTED', 'CONFIRMED', 'DRIVER_ARRIVED', 'IN_PROGRESS'])('shows the total but takes no money while the booking is %s', async (status) => {
+    panel(share(), { status });
+    expect(await screen.findByText('You pay this after the ride. Nothing is charged now.')).toBeInTheDocument();
+    expect(screen.getByText('₹250')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('asks for nothing when the ride did not take place, or while payments are switched off', async () => {
+    const first = panel(share(), { status: 'CANCELLED_BY_DRIVER' });
+    await screen.findByText('Nothing was charged in the app.');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     first.unmount();
+    panel(share({ enabled: false }));
+    await screen.findByText(/Payments are paused at the moment. You can pay here when they are open again/);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('asks for the money first when the booking was made with payment before the ride', async () => {
+    const first = panel(share({ timing: 'before' }), { status: 'CONFIRMED' });
+    expect(await screen.findByRole('button', { name: 'Pay ₹250 with Razorpay' })).toBeInTheDocument();
+    expect(screen.getByText(/Pay now to get your start code/)).toBeInTheDocument();
+    first.unmount();
+    panel(share({ timing: 'before' }), { status: 'COMPLETED' });
+    await screen.findByText('Nothing was charged in the app.');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('asks only the passenger for money', async () => {
     panel(share(), { role: 'driver' });
     await screen.findByText(/has not paid yet/i);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
@@ -90,6 +125,7 @@ describe('seat request', () => {
     form();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText(/You pay after the ride, on your booking page/)).toBeInTheDocument();
     expect(screen.getByText('At most ₹482')).toBeInTheDocument(); // two seats, transaction fee once
     expect(screen.getByText(/₹400 petrol and toll share for the driver, ₹80 platform fee and ₹2 transaction fee/)).toBeInTheDocument();
     expect(bookings.requestRideBooking).not.toHaveBeenCalled();
@@ -117,13 +153,70 @@ it('admin records a payout with the amount and UPI ID shown on screen', async ()
 });
 
 describe('admin settings', () => {
-  const overview = { flags: { payments_enabled: false, car_paise_per_km: 800, two_wheeler_paise_per_km: 250, car_fee_percent: 20, two_wheeler_fee_percent: 8, transaction_fee_paise: 200 }, metrics: {}, phone_pending: [],
+  const overview = { is_super_admin: true, flags: { payments_enabled: false, bookings_enabled: true, payment_timing: 'after', fraud_assistance_max_paise: 100000, car_paise_per_km: 800, two_wheeler_paise_per_km: 250, car_fee_percent: 20, two_wheeler_fee_percent: 8, transaction_fee_paise: 200 }, metrics: {}, phone_pending: [],
     regions: [{ state: 'kerala', is_enabled: true, motorcycle_enabled: false, scooter_enabled: false, car_enabled: true, updated_at: '2027-01-01' }] };
   beforeEach(() => { bookings.getRideAdminOverview.mockResolvedValue({ data: overview, error: null }); bookings.getRideCleanup.mockResolvedValue({ data: { enabled: false, jobs: [], runs: [] }, error: null }); });
 
+  const items = [
+    { key: 'payment_provider', title: 'Payment provider approval', basis: 'provider', status: 'open', needed_for: ['payments_enabled'], detail: 'Collecting for drivers.', evidence: 'A written answer.', steps: 'Write to Razorpay support.' },
+    { key: 'aggregator_position', title: 'State licence', basis: 'law', status: 'open', needed_for: ['bookings_enabled'], detail: 'Section 93.', evidence: 'The licence.', steps: 'Ask an advocate.' },
+    { key: 'tax_position', title: 'Tax position', basis: 'duty', status: 'open', needed_for: [], detail: 'GST.', evidence: 'Advice.', steps: 'Ask.' }];
+  const settings = () => render(<MemoryRouter><RideSettingsPanel /><AskHost /></MemoryRouter>);
+
+  it('says why a switch is locked, what is needed and how to get it, and opens once it is on record', async () => {
+    rpc({ get_ride_compliance: { items } });
+    const first = settings();
+    expect(await screen.findByRole('switch', { name: 'Razorpay payments' })).toBeDisabled();
+    for (const text of ['Collecting for drivers.', 'A written answer.', 'Write to Razorpay support.']) expect(screen.getByText(text, { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText('Tax position')).not.toBeInTheDocument(); // a duty is no lock
+    expect(screen.getByRole('switch', { name: 'Fraud assistance' })).toBeEnabled();
+    first.unmount();
+    rpc({ get_ride_compliance: { items: items.map((i) => ({ ...i, status: 'documented' })) } });
+    bookings.setRideFeatureFlag.mockResolvedValue({ data: {}, error: null });
+    settings();
+    fireEvent.click(await screen.findByRole('switch', { name: 'Razorpay payments' }));
+    const box = await screen.findByRole('dialog');
+    fireEvent.change(within(box).getByRole('textbox'), { target: { value: 'Decided by the owner' } });
+    fireEvent.click(within(box).getByRole('button', { name: 'Turn on' }));
+    await waitFor(() => expect(bookings.setRideFeatureFlag).toHaveBeenCalledWith('payments_enabled', true, 'Decided by the owner'));
+  });
+
+  it('warns before something is switched off that cannot be switched on again yet', async () => {
+    rpc({ get_ride_compliance: { items } });
+    settings();
+    fireEvent.click(await screen.findByRole('switch', { name: 'Seat bookings' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('only when this is on record: State licence.');
+  });
+
+  it('changes the time of payment and the highest fraud assistance with a reason', async () => {
+    rpc({});
+    settings();
+    expect(await screen.findByRole('radio', { name: /After the ride/ })).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: /Before the ride/ }));
+    const box = await screen.findByRole('dialog');
+    fireEvent.change(within(box).getByRole('textbox'), { target: { value: 'Decided by the owner' } });
+    fireEvent.click(within(box).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_ride_payment_timing', { p_timing: 'before', p_note: 'Decided by the owner' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Change amount' }));
+    fireEvent.change(screen.getByLabelText(/Highest amount for one incident/), { target: { value: '500' } });
+    fireEvent.change(screen.getByLabelText('Who approved this, and why?'), { target: { value: 'Decided by the owner' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save limit' }));
+    await waitFor(() => expect(db.rpc).toHaveBeenCalledWith('set_ride_fraud_maximum', { p_paise: 50000, p_note: 'Decided by the owner' }));
+  });
+
+  it('shows the settings to other reviewers, but lets them change nothing', async () => {
+    bookings.getRideAdminOverview.mockResolvedValue({ data: { ...overview, is_super_admin: false }, error: null });
+    rpc({});
+    settings();
+    expect(await screen.findByText(/Only a Super Admin can change them/)).toBeInTheDocument();
+    for (const s of screen.getAllByRole('switch')) expect(s).toBeDisabled();
+    for (const r of screen.getAllByRole('radio')) expect(r).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /^Change/ })).not.toBeInTheDocument();
+  });
+
   it('changes the platform fee with a reason', async () => {
     rpc({});
-    render(<RideSettingsPanel />);
+    settings();
     fireEvent.click(await screen.findByRole('button', { name: 'Change fee' }));
     fireEvent.change(screen.getByLabelText('Two-wheelers (% of the share)'), { target: { value: '9.5' } });
     fireEvent.change(screen.getByLabelText('Who approved this, and why?'), { target: { value: 'Decided by the owner' } });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { tickAll } from './tickAll';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import RideRequestCard from '../components/ridemate/RideRequestCard';
 import RideTripShare from '../components/ridemate/RideTripShare';
@@ -61,6 +62,7 @@ it('takes an offered seat with the same key on a second try', async () => {
   for (const last of [false, true]) {
     fireEvent.click(screen.getByRole('button', { name: 'Take this seat' }));
     const buttons = await screen.findAllByRole('button', { name: 'Take this seat' });
+    tickAll(() => buttons.at(-1));
     fireEvent.click(buttons.at(-1));
     if (last) await screen.findByText('Booking opened');
     else await waitFor(() => expect(rides.acceptRideInvite).toHaveBeenCalledTimes(1));

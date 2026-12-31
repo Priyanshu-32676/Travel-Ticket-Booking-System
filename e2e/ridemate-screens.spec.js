@@ -4,9 +4,9 @@ import { TOKEN, adminSample, flagsOn, sample, signIn, useBackend } from './suppo
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const P = '/customer/ridemate';
-const MEMBER = ['/ridemate', `/trip#${TOKEN}`, P, `${P}/drive`, `${P}/verification`, `${P}/vehicles`, `${P}/vehicles/new`, `${P}/offer`, `${P}/find`, `${P}/request`, `${P}/rides`, `${P}/rides?tab=offered`, `${P}/rides/c1`, `${P}/bookings/b1`, `${P}/bookings/d1`,
+const MEMBER = ['/ridemate', '/ridemate/policies', '/ridemate/policies/terms', '/ridemate/policies/fraud-assistance', `/trip#${TOKEN}`, P, `${P}/drive`, `${P}/verification`, `${P}/vehicles`, `${P}/vehicles/new`, `${P}/offer`, `${P}/find`, `${P}/request`, `${P}/rides`, `${P}/rides?tab=offered`, `${P}/rides/c1`, `${P}/bookings/b1`, `${P}/bookings/d1`,
   `${P}/messages`, `${P}/messages?with=b1`, `${P}/notifications`, `${P}/safety`, `${P}/account`];
-const ADMIN = ['overview', 'corrected', 'driver', 'photos', 'papers', 'insurance', 'check-members', 'check-vehicles', 'conflicts', 'flagged', 'expired', 'documents', 'reports', 'members', 'drivers', 'vehicles', 'communities', 'reviews', 'active', 'rides', 'requests', 'bookings', 'payments', 'maps', 'states', 'settings', 'audit'].map((s) => `/admin/ridemate?section=${s}`)
+const ADMIN = ['overview', 'corrected', 'driver', 'photos', 'papers', 'insurance', 'check-members', 'check-vehicles', 'conflicts', 'flagged', 'expired', 'documents', 'reports', 'appeals', 'claims', 'legal', 'members', 'drivers', 'vehicles', 'communities', 'reviews', 'active', 'rides', 'requests', 'bookings', 'payments', 'maps', 'states', 'settings', 'audit'].map((s) => `/admin/ridemate?section=${s}`)
   .concat('/admin/ridemate?section=check-documents&member=x&document=doc-10');
 
 async function visit(page, url) {

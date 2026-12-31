@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import RideLocationSelector from './RideLocationSelector';
-import { Button, Card, CheckRow, Counter, Field, Notice, RouteLine, Skeleton, Steps } from './ui';
+import { Button, Card, CheckList, Counter, Field, Notice, RouteLine, Skeleton, Steps, everyPoint } from './ui';
+import { consentPoints } from '../../content/ridemate/consent';
 import { getRideFlags, requestRideBooking } from '../../services/rideBookingService';
 import { getRideContributions, rideCostPaise, rupees } from '../../services/ridePaymentService';
 import { formatClock, formatDay, isTwoWheeler } from '../../utils/rideFormat';
 
+const POINTS = consentPoints('booking');
+const INSURANCE = {
+  not_confirmed: 'Insurance: a person has read the driver’s policy document. We have not confirmed the cover with the insurer, and it may not cover passengers.',
+  confirmed: 'Insurance: the insurer has confirmed to us that the vehicle’s policy is valid. This is no promise that a claim is paid.',
+};
 const STEPS = ['Pickup and drop', 'Seats', 'Review'];
 
 export default function RideBookingForm({ ride, initial = {} }) {
@@ -16,7 +22,7 @@ export default function RideBookingForm({ ride, initial = {} }) {
   const [drop, setDrop] = useState(initial.destination || null);
   const [seats, setSeats] = useState(Math.min(maxSeats, initial.requiredSeats || 1));
   const [note, setNote] = useState('');
-  const [agreed, setAgreed] = useState(false);
+  const [ticked, setTicked] = useState([]);
   const [step, setStep] = useState(1);
   const [open, setOpen] = useState(null);
   const [share, setShare] = useState(undefined);
@@ -40,7 +46,7 @@ export default function RideBookingForm({ ride, initial = {} }) {
   }
   async function submit() {
     if (busy) return;
-    if (!agreed) { setError('Please confirm the safety points first.'); return; }
+    if (!everyPoint(POINTS, ticked)) { setError('Please read and confirm every point.'); return; }
     setBusy(true);
     setError('');
     const { data, error: err } = await requestRideBooking({ rideId: ride.id, seats, pickup, drop, note, idempotencyKey: key.current });
@@ -80,9 +86,18 @@ export default function RideBookingForm({ ride, initial = {} }) {
               <div><dt className="text-slate-600">Ride starts</dt><dd className="font-semibold text-ink">{ride.departure_at ? `${formatDay(ride.departure_at)}, ${formatClock(ride.departure_at)}` : '—'}</dd></div>
               <div><dt className="text-slate-600">Seats</dt><dd className="font-semibold text-ink">{seats}</dd></div>
               <div className="col-span-2"><dt className="text-slate-600">Cost</dt>
-                <dd className="text-slate-700">{share ? <><strong className="text-ink">At most {rupees(rideCostPaise(share, seats))}</strong>: {rupees(share.share_paise * seats)} petrol and toll share for the driver, {rupees(share.fee_paise * seats)} platform fee and {rupees(share.transaction_paise)} transaction fee. If you travel only part of the route, you pay less. You pay on your booking page after your seat is confirmed.</> : <strong className="text-ink">Free</strong>}</dd></div>
+                <dd className="text-slate-700">{share ? <><strong className="text-ink">At most {rupees(rideCostPaise(share, seats))}</strong>: {rupees(share.share_paise * seats)} petrol and toll share for the driver, {rupees(share.fee_paise * seats)} platform fee and {rupees(share.transaction_paise)} transaction fee. If you travel only part of the route, you pay less. {share.timing === 'before' ? 'You pay on your booking page after your seat is confirmed.' : 'You pay after the ride, on your booking page.'}</> : <strong className="text-ink">Free</strong>}</dd></div>
             </dl>
-            <CheckRow checked={agreed} onChange={setAgreed} label="I will check the vehicle and its number plate before I get in" text="I will not pay for this ride through any outside link." />
+            <div className="rounded-2xl p-4 text-sm ring-1 ring-inset ring-slate-200">
+              <h3 className="font-semibold text-ink">If plans change</h3>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-slate-700">
+                <li>You can cancel until the ride starts. There is no cancellation fee.</li>
+                <li>{share ? share.timing === 'before' ? 'If you paid and the ride does not take place, you get back everything, with our fees.' : 'You pay after the ride. If the ride does not take place, you pay nothing.' : 'Nothing is charged for this ride.'}</li>
+                <li>If you do not come, the driver can mark a no-show. You can question it for 14 days.</li>
+              </ul>
+              <p className="mt-2 text-slate-700">{INSURANCE[ride.insurance?.cover] ?? INSURANCE.not_confirmed}</p>
+            </div>
+            <CheckList points={POINTS} ticked={ticked} onChange={setTicked} label="Before you ask for a seat" />
             <p className="text-sm text-slate-600">{ride.instant_booking ? 'Your seat is confirmed at once if your points are close to the route. Otherwise the driver decides.' : 'This is a request. Your seat is confirmed only when the driver accepts it.'}</p>
           </>
         ) : null}

@@ -73,6 +73,7 @@ const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage')
 const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage'));
 const loadLanding = () => import('../pages/ridemate/RideMateLandingPage');
 const RideMateLandingPage = lazy(loadLanding);
+const RideMatePoliciesPage = lazy(() => import('../pages/ridemate/RideMatePoliciesPage'));
 // On the public page the frame and its content are fetched together, not one after the other.
 const RideMateLayout = lazy(() => {
   if (window.location.pathname === '/ridemate') loadLanding().catch(() => {});
@@ -178,6 +179,8 @@ export default function AppRoutes() {
         {/* RideMate Routes (Feature-flagged) */}
         <Route element={<RideFeatureGuard landing><RideMateLayout landing /></RideFeatureGuard>}>
           <Route path="/ridemate" element={<RideMateLandingPage />} />
+          <Route path="/ridemate/policies" element={<RideMatePoliciesPage />} />
+          <Route path="/ridemate/policies/:slug" element={<RideMatePoliciesPage />} />
         </Route>
         <Route path="/trip" element={<RideFeatureGuard landing><SharedTripPage /></RideFeatureGuard>} />
         <Route element={<ProtectedRoute />}>

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
-import { memberPapers, vehiclePapers } from './ridemate_bootstrap.mjs';
+import { ACCEPTED, LEGAL_BASIS, memberPapers, vehiclePapers } from './ridemate_bootstrap.mjs';
 
 const db = new PGlite({ extensions: { postgis } });
 await db.exec(`
@@ -25,6 +25,7 @@ assert.ok(files.includes('20261230164348_ridemate_core_rides.sql'));
 for (const f of files) {
   await db.exec(fs.readFileSync(path.join(migDir, f), 'utf8'));
 }
+await db.exec(LEGAL_BASIS + ACCEPTED); // these two rules have their own tests
 console.log(`PASS: Loaded all ${files.length} migrations`);
 
 const custId = '11111111-1111-1111-1111-111111111111';
@@ -41,7 +42,7 @@ await db.exec(`
     ('${unverifiedId}', 'Unverified', '9999999992'),
     ('${adminId}', 'Admin One', '9999999993') ON CONFLICT (id) DO UPDATE SET phone = EXCLUDED.phone;
   UPDATE public.user_roles SET role = 'admin' WHERE user_id = '${adminId}';
-  INSERT INTO public.ride_reviewers (user_id, is_active) VALUES ('${adminId}', true);
+  INSERT INTO public.ride_reviewers (user_id, is_active, is_super_admin) VALUES ('${adminId}', true, true);
 `);
 
 // 1. Feature flag disabled by default

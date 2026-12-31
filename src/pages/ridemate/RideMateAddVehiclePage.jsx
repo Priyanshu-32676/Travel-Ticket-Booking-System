@@ -3,10 +3,13 @@ import toast from 'react-hot-toast';
 import RideDocUpload from '../../components/ridemate/RideDocUpload';
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
 import RideVehicleFields, { cleanPlate, vehicleProblem } from '../../components/ridemate/RideVehicleFields';
-import { Button, Card, Notice, PageTitle, Skeleton, Steps, useLoad } from '../../components/ridemate/ui';
+import { Button, Card, CheckList, Notice, PageTitle, Skeleton, Steps, everyPoint, useLoad } from '../../components/ridemate/ui';
+import { consentPoints } from '../../content/ridemate/consent';
 import { getMyRideVerification } from '../../services/rideMemberService';
 import { TWO_WHEELER_TYPES, VEHICLE_CATEGORIES, registerRideVehicle } from '../../services/rideVehicleService';
 import { formatRegistrationNumber } from '../../utils/rideOffer';
+
+const POINTS = consentPoints('vehicle');
 
 export default function RideMateAddVehiclePage() {
   const [step, setStep] = useState(1);
@@ -15,6 +18,7 @@ export default function RideMateAddVehiclePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState('');
+  const [ticked, setTicked] = useState([]);
   const { data: v, reload } = useLoad(useCallback(() => getMyRideVerification(), []));
   const plate = cleanPlate(form.registrationNumber);
   const saved = v?.vehicles?.find((x) => x.id === vehicle);
@@ -26,7 +30,7 @@ export default function RideMateAddVehiclePage() {
   }
   async function save(e) {
     e.preventDefault();
-    const wrong = vehicleProblem(form);
+    const wrong = vehicleProblem(form) || (everyPoint(POINTS, ticked) ? '' : 'Please read and confirm every point.');
     if (wrong) { setError(wrong); return; }
     setBusy(true);
     const { data, error: failed } = await registerRideVehicle({ ...form, registrationNumber: plate });
@@ -62,6 +66,7 @@ export default function RideMateAddVehiclePage() {
         <Card title="Details" text="Write them as they are on the registration certificate.">
           <form noValidate onSubmit={save} className="space-y-4">
             <RideVehicleFields form={form} setForm={setForm} />
+            <CheckList points={POINTS} ticked={ticked} onChange={setTicked} />
             {conflict ? <Notice tone="amber" role="alert" title="This number plate is already in use">{conflict}</Notice> : null}
             {error ? <Notice tone="red" role="alert">{error}</Notice> : null}
             <div className="flex gap-3"><Button variant="secondary" onClick={() => setStep(1)}>Back</Button><Button type="submit" busy={busy} className="flex-1">Save and continue</Button></div>

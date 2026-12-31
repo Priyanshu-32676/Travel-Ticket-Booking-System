@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { tickAll } from './tickAll';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import RideBookingForm from '../components/ridemate/RideBookingForm';
@@ -8,7 +9,8 @@ import RideAdminCleanup from '../components/ridemate/RideAdminCleanup';
 import { AskHost } from '../components/ridemate/ui';
 import RideMateBookingPage from '../pages/ridemate/RideMateBookingPage';
 import RideMateMyRidesPage from '../pages/ridemate/RideMateMyRidesPage';
-import { RideGeoPanel, RideReportsPanel, RideReviewsPanel, RideSettingsPanel } from '../components/ridemate/RideAdminPanels';
+import { RideGeoPanel, RideReportsPanel, RideReviewsPanel } from '../components/ridemate/RideAdminPanels';
+import RideSettingsPanel from '../components/ridemate/RideAdminSettings';
 import * as service from '../services/rideBookingService';
 import * as payments from '../services/ridePaymentService';
 import * as rideService from '../services/rideService';
@@ -79,9 +81,14 @@ describe('seat request form', () => {
     fireEvent.click(next);
     const send = screen.getByRole('button', { name: 'Send request' });
     fireEvent.click(send);
-    expect(screen.getByRole('alert')).toHaveTextContent('confirm the safety points');
+    expect(screen.getByRole('alert')).toHaveTextContent('confirm every point');
     expect(service.requestRideBooking).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('checkbox'));
+    const boxes = screen.getAllByRole('checkbox');
+    boxes.forEach((b) => expect(b).not.toBeChecked());
+    fireEvent.click(boxes[0]);
+    fireEvent.click(send);
+    expect(service.requestRideBooking).not.toHaveBeenCalled(); // one point is not enough
+    boxes.slice(1).forEach((b) => fireEvent.click(b));
     fireEvent.click(send);
     await screen.findByText('Network problem');
     fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
@@ -133,6 +140,8 @@ describe('booking page', () => {
     openBooking({ status: 'NO_SHOW', departure_at: new Date(Date.now() - 3600000).toISOString() });
     render(<AskHost />);
     fireEvent.click(await screen.findByRole('button', { name: 'This result is wrong' }));
+    await screen.findByRole('dialog');
+    tickAll(() => screen.getByRole('button', { name: 'Send' }));
     await answer('I waited at the gate', 'Send');
     await waitFor(() => expect(service.openRideDispute).toHaveBeenCalledWith('b1', 'I waited at the gate'));
     cleanup();
@@ -196,10 +205,10 @@ it('the clean-up shows what is due, counts on request, and deletes only after a 
 
 it('admin switches need a written reason', async () => {
   service.getGeoUsage.mockResolvedValue({ data: { limit: 2700, paused: false, days: [{ day: new Date().toISOString().slice(0, 10), credits: 2200, cache_hits: 40, limited: 3, quota_refused: 0, errors: 1 }] }, error: null });
-  service.getRideAdminOverview.mockResolvedValue({ data: { flags: { bookings_enabled: false }, metrics: {}, regions: [], phone_pending: [] }, error: null });
+  service.getRideAdminOverview.mockResolvedValue({ data: { is_super_admin: true, flags: { bookings_enabled: false }, metrics: {}, regions: [], phone_pending: [] }, error: null });
   service.setRideFeatureFlag.mockResolvedValue({ data: {}, error: null });
   service.getRideCleanup.mockResolvedValue({ data: { enabled: false, jobs: [], runs: [] }, error: null });
-  render(<><RideSettingsPanel /><AskHost /></>);
+  render(<MemoryRouter><RideSettingsPanel /><AskHost /></MemoryRouter>);
   const toggle = await screen.findByRole('switch', { name: 'Seat bookings' });
   fireEvent.click(toggle);
   await answer('', 'Back');

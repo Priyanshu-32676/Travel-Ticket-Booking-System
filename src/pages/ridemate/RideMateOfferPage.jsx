@@ -11,7 +11,8 @@ import RideLocationSelector from '../../components/ridemate/RideLocationSelector
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
 import RideSavedRoutes from '../../components/ridemate/RideSavedRoutes';
 import { useRide } from '../../components/ridemate/rideContext';
-import { Badge, Button, Card, CheckRow, Counter, Empty, Failed, Field, Notice, PageTitle, RouteLine, Skeleton, Steps, ask } from '../../components/ridemate/ui';
+import { Badge, Button, Card, CheckList, CheckRow, Counter, Empty, Failed, Field, Notice, PageTitle, RouteLine, Skeleton, Steps, ask, everyPoint } from '../../components/ridemate/ui';
+import { consentPoints } from '../../content/ridemate/consent';
 import { getMyRideVerification } from '../../services/rideMemberService';
 import { getPayoutAccount, getRidePaymentSettings, maxContributionRupees, savePayoutAccount, setRideContribution } from '../../services/ridePaymentService';
 import { changeRideDraft, computeMaxOfferableSeats, configureRide, createRide, getRideForEdit, publishRide, reopenRide, updateRide } from '../../services/rideService';
@@ -62,6 +63,8 @@ function Review({ title, onEdit, rows }) {
 }
 
 // A fresh form for each ride that is opened, also when the page is open already.
+const POINTS = consentPoints('publish');
+
 export default function RideMateOfferPage() {
   const { state } = useLocation();
   return <OfferForm key={`${state?.rideId ?? ''}${state?.copy ?? ''}`} />;
@@ -85,7 +88,7 @@ function OfferForm() {
   const [settings, setSettings] = useState({ payments_enabled: false });
   const [share, setShare] = useState(0);
   const [payout, setPayout] = useState({ upi: '', name: '' });
-  const [declared, setDeclared] = useState(false);
+  const [ticked, setTicked] = useState([]);
   const [draft, setDraft] = useState({ id: null, live: false }); // the ride in the database, and whether passengers can see it
   const [saving, setSaving] = useState('');
   const [published, setPublished] = useState('');
@@ -214,11 +217,12 @@ function OfferForm() {
     const soon = getDefaultFutureIST(30);
     setForm({ ...EMPTY_FORM, journeyDate: soon.date, departureTime: soon.time });
     setDraft({ id: null, live: false });
-    setDeclared(false);
+    setTicked([]);
     go(1);
   }
 
-  if (flags && !flags.public_rides_enabled) return <RideClosed driver />;
+  if (flags && !flags.public_rides_enabled) return <RideClosed driver paused={flags.maintenance_mode ? 'maintenance' : ''} />;
+  if (flags?.ride_publishing_enabled === false && !rideId) return <RideClosed driver paused="publishing" />;
   if (opened.loading) return <Skeleton n={3} className="h-44" />;
   if (rideId && !opened.ride) return <Failed message={opened.error} onRetry={openRide} />;
   const editing = Boolean(rideId && !copy);
@@ -234,7 +238,7 @@ function OfferForm() {
         <p className="mx-auto mt-5 max-w-sm text-sm text-slate-600">We tell you when a passenger asks for a seat. You can repeat this ride, change its time or cancel it under My rides.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3 pb-2">
           <Button to="/customer/ridemate/rides?tab=offered">My rides</Button>
-          {editing ? null : <Button variant="secondary" onClick={() => { setPublished(''); setForm({ ...form, pickup: null, destination: null, stops: [] }); setDeclared(false); go(1); }}>Offer another ride</Button>}
+          {editing ? null : <Button variant="secondary" onClick={() => { setPublished(''); setForm({ ...form, pickup: null, destination: null, stops: [] }); setTicked([]); go(1); }}>Offer another ride</Button>}
         </div>
       </Card>
     );
@@ -351,7 +355,7 @@ function OfferForm() {
                 twoWheeler ? ['Helmet', form.helmet ? 'You bring one' : 'Passenger brings one'] : null, ['In the vehicle', EXTRAS.filter(([k]) => form[k]).map(([, l]) => l).join(', ') || 'Nothing added'],
                 settings.payments_enabled ? ['Petrol and toll share', share ? `₹${share} per seat` : 'Free'] : null, form.community ? ['Who can see it', `Only ${communities.find((c) => c.id === form.community)?.name ?? 'your community'}`] : null, form.notes ? ['Notes', form.notes, true] : null]} />
               {route.routeStatus === 'error' ? <Notice tone="amber" title="The road route is not ready">You can save a draft now. Use Try again on the map before you publish.</Notice> : null}
-              <CheckRow checked={declared} onChange={setDeclared} label="I confirm this is a trip I am making myself, not a paid service" text="My licence, registration certificate and insurance are valid, and I will drive safely." />
+              <CheckList points={POINTS} ticked={ticked} onChange={setTicked} label="Before you publish" />
             </>
           ) : null}
 
@@ -362,7 +366,7 @@ function OfferForm() {
             {step < 5 ? <Button className="flex-1" onClick={next}>{['Continue to Schedule', 'Continue to Vehicle', 'Continue to Preferences', 'Review & Publish'][step - 1]}</Button> : (
               <>
                 {draft.live ? null : <Button variant="secondary" busy={saving === 'draft'} disabled={Boolean(saving)} onClick={() => save(false)}>Save as Draft</Button>}
-                <Button className="flex-1" busy={saving === 'publish'} disabled={!routeReady || !declared || Boolean(saving) || Boolean(problem(4))} onClick={() => save(true)}>{saving === 'publish' ? 'Publishing…' : draft.live ? 'Save and publish' : 'Publish Ride'}</Button>
+                <Button className="flex-1" busy={saving === 'publish'} disabled={!routeReady || !everyPoint(POINTS, ticked) || Boolean(saving) || Boolean(problem(4))} onClick={() => save(true)}>{saving === 'publish' ? 'Publishing…' : draft.live ? 'Save and publish' : 'Publish Ride'}</Button>
               </>
             )}
           </div>

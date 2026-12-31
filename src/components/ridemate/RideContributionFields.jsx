@@ -14,7 +14,7 @@ export default function RideContributionFields({ max, value, onChange, payout, o
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Your UPI ID"><input value={payout.upi} autoComplete="off" autoCapitalize="none" onChange={(e) => onPayoutChange({ ...payout, upi: e.target.value })} placeholder="name@bank" className="rm-input" /></Field>
           <Field label="Name on that account"><input value={payout.name} autoComplete="name" onChange={(e) => onPayoutChange({ ...payout, name: e.target.value })} className="rm-input" /></Field>
-          <p className="text-sm text-slate-600 sm:col-span-2">Passengers pay YatraSetu. YatraSetu sends your full share to this UPI ID after the ride is completed.{feePercent || transactionPaise ? ` On top of your share, passengers pay YatraSetu a ${feePercent}% platform fee${transactionPaise ? ` and a ${rupees(transactionPaise)} transaction fee` : ''}.` : ''}</p>
+          <p className="text-sm text-slate-600 sm:col-span-2">Passengers pay YatraSetu. After the ride, and when the payment has arrived, YatraSetu sends your full share to this UPI ID.{feePercent || transactionPaise ? ` On top of your share, passengers pay YatraSetu a ${feePercent}% platform fee${transactionPaise ? ` and a ${rupees(transactionPaise)} transaction fee` : ''}.` : ''}</p>
         </div>
       ) : null}
     </fieldset>

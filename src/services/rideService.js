@@ -1,3 +1,4 @@
+import { withAcceptance } from './ridePolicyService';
 import { rideRpc } from './rideRpc';
 import { TWO_WHEELER_TYPES } from './rideVehicleService';
 
@@ -44,7 +45,7 @@ export const reopenRide = (rideId) => rideRpc('reopen_ride', { p_ride_id: rideId
 export const getRideForEdit = (rideId) => rideRpc('get_ride_for_edit', { p_ride_id: rideId });
 
 export async function publishRide(rideId) {
-  return rideRpc('publish_ride', { p_ride_id: rideId });
+  return withAcceptance('publish', rideId, () => rideRpc('publish_ride', { p_ride_id: rideId }));
 }
 
 export async function getRideDetails(rideId) {
@@ -107,7 +108,7 @@ export async function getRequestsForRide(rideId) {
 // `suggest` may hold { pickup, drop, note }: a better meeting point on the route, and a few words.
 export const inviteRideRequest = (rideId, requestId, suggest = null) => rideRpc('invite_ride_request', { p_ride_id: rideId, p_request_id: requestId, p_suggest: suggest });
 export const withdrawRideInvite = (requestId, rideId) => rideRpc('withdraw_ride_invite', { p_request_id: requestId, p_ride_id: rideId });
-export const acceptRideInvite = (requestId, rideId, idempotencyKey) => rideRpc('accept_ride_invite', { p_request_id: requestId, p_ride_id: rideId, p_idempotency_key: idempotencyKey });
+export const acceptRideInvite = (requestId, rideId, idempotencyKey) => withAcceptance('booking', rideId, () => rideRpc('accept_ride_invite', { p_request_id: requestId, p_ride_id: rideId, p_idempotency_key: idempotencyKey }));
 export async function getMySentRideInvites() {
   const { data, error } = await rideRpc('get_my_sent_ride_invites');
   return { data: data ?? [], error };
@@ -121,7 +122,7 @@ export async function getMyRideInvites() {
   return { data: data ?? [], error };
 }
 
-export const repeatRide = (rideId, departures) => rideRpc('repeat_ride', { p_ride_id: rideId, p_departures: departures });
+export const repeatRide = (rideId, departures) => withAcceptance('publish', rideId, () => rideRpc('repeat_ride', { p_ride_id: rideId, p_departures: departures }));
 
 export async function getMyRides() {
   const { data, error } = await rideRpc('get_my_rides');
