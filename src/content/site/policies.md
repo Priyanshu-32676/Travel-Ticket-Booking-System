@@ -1,6 +1,6 @@
 # terms | Terms and Conditions | How ticket requests, quotations and payments work.
 ## Who we are
-Yaarido is run by [registered business name], [address]. Yaarido was called YatraSetu Travels until the end of 2026. Only the name changed. Bookings, payments and agreements made under the former name stay valid.
+Yaarido is run by Om Prakhar, [address]. Yaarido was called YatraSetu Travels until the end of 2026. Only the name changed. Bookings, payments and agreements made under the former name stay valid.
 We are independent. We are not Indian Railways or IRCTC, and we do not represent an airline, a bus operator or a government body.
 ## What these terms cover
 These terms cover requests for train and flight tickets and the use of your account. Shared rides have their own rules: see the RideMate policies. Bus tickets are not available yet.
@@ -31,7 +31,7 @@ If these terms change, the new text applies to requests made after that day.
 
 # privacy | Privacy Policy | Which data we keep, why, and what you can ask for.
 ## Who is responsible
-[registered business name], [address], runs Yaarido, called YatraSetu Travels until the end of 2026, and is responsible for your data. Contact for questions about data: [name, e-mail and phone to be added]. Until then, use the contact page.
+Om Prakhar, [address], runs Yaarido, called YatraSetu Travels until the end of 2026, and is responsible for your data. Contact for questions about data: [name, e-mail and phone to be added]. Until then, use the contact page.
 This policy covers your account and train and flight tickets. RideMate keeps more data and has its own privacy policy.
 ## What we use and why
 - Name, e-mail address and phone number: for your account and to reach you about a trip
