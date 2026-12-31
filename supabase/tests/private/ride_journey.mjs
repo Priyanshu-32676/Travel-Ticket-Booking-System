@@ -187,6 +187,9 @@ await snap(m, 'r-share');
 await m.keyboard.press('Escape');
 const family = await (await browser.newContext(phone)).newPage();
 await watch(family);
+await family.goto(`${SITE}/ridemate`); // the public page, without an account and without a refused call
+await family.getByRole('heading', { level: 1 }).waitFor();
+await family.waitForLoadState('networkidle');
 await family.goto(link);
 await family.getByRole('heading', { name: /Meera.s trip/ }).waitFor();
 await family.getByText(/No position is shared/).waitFor(); // the driver is still on the way from home

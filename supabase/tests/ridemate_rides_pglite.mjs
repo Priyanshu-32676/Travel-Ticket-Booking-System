@@ -2,6 +2,7 @@
 // Every call runs as the real `authenticated` or `anon` role, so missing grants fail here.
 import { postgis } from '@electric-sql/pglite-postgis';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { BOOTSTRAP, cacheRoute, licence, memberPapers, migrations, vehiclePapers } from './ridemate_bootstrap.mjs';
 
@@ -310,6 +311,12 @@ assert.equal((await rows(DRIVER, 'public.get_requests_for_ride($1)', [inside])).
 await fails(ANITA, `public.submit_college_verification($1, 'X1')`, /permission denied/, [office]);
 for (const f of ['public.get_ride_communities()', `public.create_ride_trip_share('${a1.booking_id}')`, 'public.get_my_sent_ride_invites()']) await fails(null, f, /permission denied/);
 ok('community rides and requests exist only for approved members, are refused by the database for others, and vanish when switched off');
+
+// The website asks for its switches in one question. One column without a right refuses all of them, so ask with the website's own list.
+const asked = readFileSync(new URL('../../src/services/rideBookingService.js', import.meta.url), 'utf8').match(/from\('ride_feature_flags'\)\.select\('([^']+)'\)/)[1];
+for (const u of [null, BALA]) assert.equal((await as(u, `SELECT ${asked} FROM public.ride_feature_flags WHERE id = 1`)).length, 1);
+for (const c of ['payments_enabled', 'car_paise_per_km', 'updated_by']) await assert.rejects(() => as(null, `SELECT ${c} FROM public.ride_feature_flags`), /permission denied/);
+ok('a visitor can read the switches that the website shows, and nothing else from that table');
 
 await db.close();
 console.log('ALL RIDEMATE RIDE TESTS PASSED');
