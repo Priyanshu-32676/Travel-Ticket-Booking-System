@@ -42,7 +42,7 @@ function earlyRideMate() {
 }
 
 // Every RideMate page needs these. Together they are one request in place of about 35 small ones.
-const SHARED = /\/src\/(components\/ridemate\/(ui|rideContext|RideMateLayout|RideMateArtwork|RideSearchForm|RideLocationSelector)|services\/(rideRpc|rideService|rideBookingService|rideVehicleService|geoapifyService)|utils\/(rideFormat|rideSearch|rideOffer|rideHero|rideHeroSizes))\.jsx?$/;
+const SHARED = /\/src\/(components\/ridemate\/(ui|rideContext|RideMateLayout|RideMateArtwork|RideSearchForm|RideLocationSelector)|services\/(rideRpc|rideService|rideBookingService|rideVehicleService|locationService)|utils\/(rideFormat|rideSearch|rideOffer|rideHero|rideHeroSizes))\.jsx?$/;
 function manualChunks(id) {
   if (id.includes('/lucide-react/')) return 'icons';
   return SHARED.test(id) ? 'ridemate' : undefined;

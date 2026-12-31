@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { autocompleteLocation, fetchRoadRoute, reverseGeocodeLocation } from '../services/geoapifyService';
+import { autocompleteLocation, fetchRoadRoute, reverseGeocodeLocation } from '../services/locationService';
 import { useState } from 'react';
 import RideLocationAutocomplete from '../components/ridemate/RideLocationAutocomplete';
 import RideMapPicker from '../components/ridemate/RideMapPicker';

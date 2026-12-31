@@ -111,7 +111,7 @@ If the event lasts more than 30 days, you or we can end what is affected by it.
 - Hosting of the website: Netlify
 - Accounts, database, files and functions: Supabase
 - Payment, when it is open: Razorpay
-- Address search and routes: Geoapify
+- Address search and routes: Ola Maps
 - Map pictures: OpenStreetMap
 - E-mail: Brevo
 We may change a provider. The Privacy Policy is updated when that affects your data.

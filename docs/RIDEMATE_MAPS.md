@@ -1,34 +1,48 @@
 # RideMate maps
 
-## What is used today
+Address search, reverse geocoding and road routes use Ola Maps through the
+`ridemate_geo` Supabase Edge Function. Set `OLA_MAPS_API_KEY` as a Supabase
+function secret. The browser never receives this key.
 
-| Part | Service | How it is protected |
-| --- | --- | --- |
-| Address search, "use my location", routes | Geoapify, only through the Supabase function `ridemate_geo` | Key is a Supabase secret. Allowed website addresses, a limit per person, a cache and a daily credit limit apply. The browser never calls Geoapify. |
-| Map picture (tiles) | `tile.openstreetmap.org` | No key. The OpenStreetMap community pays for this server and its [usage policy](https://operations.osmfoundation.org/policies/tiles/) allows light, normal use only. |
+The map background continues to use OpenStreetMap tiles by default. The browser
+loads tiles for the visible area and displays OpenStreetMap attribution. See the
+[OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
+Ola Maps attribution is shown for location services.
 
-The map keeps to that policy: it loads tiles only for the part of the map a person looks at, never in advance, lets the browser cache them, and shows the credit "© OpenStreetMap contributors". The offline copy of the website does not store tiles.
+## Local configuration
 
-If tiles cannot load, the map says so. The route line, markers, distance and time still work, because they do not come from the tile server.
+Put `OLA_MAPS_API_KEY` in the ignored `supabase/functions/.env` file. Do not
+commit it or prefix it with `VITE_`. Run local Supabase and serve
+`ridemate_geo` with that env file.
 
-## When to change the tile provider
+## Production rollout
 
-Change it before any of these is true:
+1. Apply the new database migration with the Supabase CLI. It versions the
+   shared cache so Geoapify answers are not reused as Ola answers. Existing
+   drafts may need their route recalculated.
+2. Set the `OLA_MAPS_API_KEY` secret in the target Supabase project.
+3. Deploy the `ridemate_geo` Edge Function to that project. Verify a new address
+   search, reverse lookup and route on the website.
 
-- public rides open in a whole state, or more than a few hundred people open a map each day;
-- the map often shows "The map picture could not load";
-- OpenStreetMap asks us to.
+These steps change the live backend. Coordinate the migration and function
+deployment together. No Netlify map key is needed for location services.
 
-## How to change it
+The database counters are internal request limits, not an estimate of Ola Maps
+billing. Check the Ola Maps dashboard for actual usage and current plan limits.
+The existing daily cap is 2,700 requests and the shared per-minute cap is 240.
 
-No code change is needed. Set these in Netlify, then deploy again:
+## Map background
+
+To change the tile provider independently, set these variables in Netlify and
+rebuild the website.
 
 | Variable | Example |
 | --- | --- |
 | `VITE_MAP_TILE_URL` | `https://tiles.example.com/{z}/{x}/{y}.png` |
-| `VITE_MAP_TILE_CREDIT` | `© Example Maps © OpenStreetMap contributors` (this text replaces the credit on the map, so name everyone the provider asks for) |
+| `VITE_MAP_TILE_CREDIT` | `© Example Maps © OpenStreetMap contributors` |
 
-A tile address is public, because every browser loads it. If the provider needs a key in the address, use a **separate** key that works for tiles only and is limited to `yatrasetu-travels.netlify.app`. Never use the `yatrasetu-server` Geoapify key here.
+Tile URLs are public. Use a separately restricted browser key if the tile
+provider requires one. Never put the server-side Ola Maps key in a tile URL.
 
 ## Options
 
@@ -37,7 +51,7 @@ Compare current prices and terms on each provider's own page before choosing. No
 | Option | Good | To consider |
 | --- | --- | --- |
 | Our own tile file (Protomaps PMTiles) on file storage | No cost per map view, no key, India only is enough | Needs a small code change (vector tiles), storage and traffic cost, someone to update the file |
-| A hosted tile plan (for example MapTiler, Stadia Maps or Geoapify) | Works by setting the two variables | Monthly limit or bill, needs a restricted browser key |
+| A hosted tile plan (for example MapTiler or Stadia Maps) | Works by setting the two variables | Monthly limit or bill, needs a restricted browser key |
 | Stay on OpenStreetMap | Free | Only for light use. It can be blocked without notice |
 
 Recommendation: stay on OpenStreetMap for the test group. Choose a hosted plan with a hard spending limit before many members open the map every day.

@@ -89,7 +89,7 @@ export function RideOverviewPanel() {
   );
 }
 
-// 2. Geoapify usage ---------------------------------------------------------------------------------------------
+// 2. Map usage ---------------------------------------------------------------------------------------------
 export function RideGeoPanel() {
   const { loading, data, error, reload } = useLoad(getGeoUsage);
   if (loading) return <Skeleton n={2} />;
@@ -100,15 +100,15 @@ export function RideGeoPanel() {
   const high = share >= 80;
   return (
     <div className="space-y-5">
-      <Card title="Credits used today" action={high ? <Badge tone="red" icon={AlertTriangle}>Close to the limit</Badge> : <Badge tone="green">Normal</Badge>}>
-        <p className="font-display text-3xl font-bold tabular-nums text-ink">{used.toLocaleString('en-IN')} <span className="font-sans text-base font-normal text-slate-600">of {limit.toLocaleString('en-IN')} credits ({share}%)</span></p>
-        <div role="meter" aria-label="Credits used today" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used} className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-200"><div className={`h-full rounded-full ${high ? 'bg-rose-700' : 'bg-ink'}`} style={{ width: `${share}%` }} /></div>
-        <p className="mt-3 text-sm text-slate-700">{high ? 'Address search stops at the limit. ' : ''}The day starts again at 5:30 am IST. The limit is set below the free plan, so there is no bill.{paused ? ' Geoapify asked us to slow down for a moment.' : ''}</p>
+      <Card title="Internal usage today" action={high ? <Badge tone="red" icon={AlertTriangle}>Close to the limit</Badge> : <Badge tone="green">Normal</Badge>}>
+        <p className="font-display text-3xl font-bold tabular-nums text-ink">{used.toLocaleString('en-IN')} <span className="font-sans text-base font-normal text-slate-600">of {limit.toLocaleString('en-IN')} usage units ({share}%)</span></p>
+        <div role="meter" aria-label="Internal usage today" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used} className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-200"><div className={`h-full rounded-full ${high ? 'bg-rose-700' : 'bg-ink'}`} style={{ width: `${share}%` }} /></div>
+        <p className="mt-3 text-sm text-slate-700">{high ? 'Address search stops at the limit. ' : ''}The day starts again at 5:30 am IST. This is an internal usage limit. Check Ola Maps billing for provider charges.{paused ? ' The map provider asked us to slow down for a moment.' : ''}</p>
       </Card>
       <Card title="Last 7 days">
         {days.length ? (
-          <div role="region" aria-label="Map credits by day" tabIndex={0} className="overflow-x-auto"><table className="w-full min-w-[34rem] text-left text-sm">
-            <thead><tr className="border-b border-slate-200 text-slate-600">{['Day', 'Credits (estimate)', 'Answered from cache', 'Too many requests', 'Refused at limit', 'Errors'].map((h) => <th key={h} scope="col" className="py-2 pr-3 font-semibold">{h}</th>)}</tr></thead>
+          <div role="region" aria-label="Map usage by day" tabIndex={0} className="overflow-x-auto"><table className="w-full min-w-[34rem] text-left text-sm">
+            <thead><tr className="border-b border-slate-200 text-slate-600">{['Day', 'Usage units', 'Answered from cache', 'Too many requests', 'Refused at limit', 'Errors'].map((h) => <th key={h} scope="col" className="py-2 pr-3 font-semibold">{h}</th>)}</tr></thead>
             <tbody>{days.map((d) => <tr key={d.day} className="border-b border-slate-100 tabular-nums">{['day', 'credits', 'cache_hits', 'limited', 'quota_refused', 'errors'].map((k) => <td key={k} className="py-2.5 pr-3">{d[k]}</td>)}</tr>)}</tbody>
           </table></div>
         ) : <p className="text-sm text-slate-600">No searches in the last 7 days.</p>}

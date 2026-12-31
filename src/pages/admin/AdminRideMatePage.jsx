@@ -22,7 +22,7 @@ const GROUPS = [
   ['Follow-up', [['expired', 'Expired documents', Clock, ''], ['resubmission', 'Sent back', RotateCcw, ''], ['suspended', 'Suspended documents', Ban, ''], ['suspended-members', 'Suspended members', UserRoundX, ''], ['suspended-vehicles', 'Suspended vehicles', Ban, '']]],
   ['People', [['members', 'Members', Users], ['drivers', 'Drivers', UserRoundCheck], ['vehicles', 'Vehicles', Car], ['documents', 'All documents', Files], ['communities', 'Communities', School], ['reviews', 'Ratings and reviews', Star]]],
   ['Rides', [['active', 'Active rides', Activity], ['rides', 'Published rides', CalendarRange], ['requests', 'Ride requests', Megaphone], ['bookings', 'Bookings', TicketCheck], ['payments', 'Payments', Banknote]]],
-  ['Control', [['health', 'System health', HeartPulse], ['communication', 'Communication', BellRing], ['maps', 'Geoapify usage', BarChart3], ['legal', 'Legal requirements', Gavel], ['states', 'State configuration', MapPinned], ['settings', 'Settings', Settings2], ['audit', 'Audit log', History]]],
+  ['Control', [['health', 'System health', HeartPulse], ['communication', 'Communication', BellRing], ['maps', 'Map usage', BarChart3], ['legal', 'Legal requirements', Gavel], ['states', 'State configuration', MapPinned], ['settings', 'Settings', Settings2], ['audit', 'Audit log', History]]],
 ];
 const ALL = GROUPS.flatMap(([, items]) => items);
 

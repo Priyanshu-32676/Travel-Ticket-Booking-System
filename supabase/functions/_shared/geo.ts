@@ -43,68 +43,13 @@ export function parseGeoRequest(body: unknown): GeoRequest {
     only('waypoints');
     if (!Array.isArray(b.waypoints) || b.waypoints.length < 2 || b.waypoints.length > 5) throw new Error('INVALID_INPUT');
     const w = b.waypoints.map((p) => point(p, 5));
-    let credits = 0;
     for (let i = 1; i < w.length; i++) {
       const km = kmBetween(w[i - 1], w[i]);
       if (km < 0.01) throw new Error('INVALID_INPUT');
-      credits += Math.max(1, Math.ceil(km * 1.3 / 500)); // estimate: roads are longer than the straight line
     }
-    return { op: 'route', request: { w }, credits };
+    return { op: 'route', request: { w }, credits: 1 };
   }
   throw new Error('INVALID_INPUT');
-}
-
-export function providerUrl(req: GeoRequest, key: string) {
-  const url = new URL('https://api.geoapify.com');
-  if (req.op === 'autocomplete') {
-    url.pathname = '/v1/geocode/autocomplete';
-    url.searchParams.set('text', req.request.t);
-    url.searchParams.set('filter', 'countrycode:in');
-    url.searchParams.set('limit', '8');
-  } else if (req.op === 'reverse') {
-    url.pathname = '/v1/geocode/reverse';
-    url.searchParams.set('lat', String(req.request.p[0]));
-    url.searchParams.set('lon', String(req.request.p[1]));
-  } else {
-    url.pathname = '/v1/routing';
-    url.searchParams.set('waypoints', req.request.w.map((p) => p.join(',')).join('|'));
-    url.searchParams.set('mode', 'drive');
-  }
-  url.searchParams.set('apiKey', key);
-  return url;
-}
-
-// deno-lint-ignore no-explicit-any
-// Rides open state by state, so the name has to be today's. Some places still carry an old one.
-const OLD_STATES: Record<string, string> = {
-  'dadra and nagar haveli': 'Dadra and Nagar Haveli and Daman and Diu', 'daman and diu': 'Dadra and Nagar Haveli and Daman and Diu',
-  'orissa': 'Odisha', 'pondicherry': 'Puducherry', 'uttaranchal': 'Uttarakhand', 'national capital territory of delhi': 'Delhi',
-};
-function stateToday(p: { state?: string; postcode?: string; city?: string }) {
-  if (!p.state) return null;
-  // Telangana left Andhra Pradesh in 2014. Its PIN codes are 500 to 509.
-  if (p.state === 'Andhra Pradesh' && (/^50\d/.test(p.postcode ?? '') || (!p.postcode && p.city === 'Hyderabad'))) return 'Telangana';
-  return OLD_STATES[p.state.toLowerCase()] ?? p.state;
-}
-
-export function normalizePlace(feature: any) {
-  const p = feature?.properties ?? {};
-  const coords = feature?.geometry?.coordinates ?? [];
-  const lat = Number(p.lat ?? coords[1]);
-  const lon = Number(p.lon ?? coords[0]);
-  return {
-    displayName: p.name || p.address_line1 || p.formatted || '',
-    formattedAddress: p.formatted || [p.address_line1, p.address_line2].filter(Boolean).join(', '),
-    latitude: Number.isFinite(lat) ? lat : null,
-    longitude: Number.isFinite(lon) ? lon : null,
-    city: p.city || p.town || p.village || null,
-    district: p.county || p.state_district || null,
-    state: stateToday(p),
-    postcode: p.postcode || null,
-    countryCode: p.country_code || 'in',
-    placeId: p.place_id || null,
-    source: 'geoapify',
-  };
 }
 
 // Drops points that lie within `tolerance` degrees of the line (Douglas-Peucker, without recursion).
@@ -126,30 +71,6 @@ export function simplifyLine(line: Point[], tolerance: number): Point[] {
     if (far > tolerance * tolerance) { keep[at] = 1; stack.push([a, at], [at, b]); }
   }
   return line.filter((_, i) => keep[i]);
-}
-
-// deno-lint-ignore no-explicit-any
-export function compactAnswer(op: GeoRequest['op'], data: any): { results: unknown[] } | { route: Record<string, unknown> } | null {
-  const features = Array.isArray(data?.features) ? data.features : [];
-  if (op === 'route') {
-    const f = features[0];
-    const parts = f?.geometry?.type === 'MultiLineString' ? f.geometry.coordinates.flat() : f?.geometry?.coordinates;
-    const distanceMeters = Math.round(Number(f?.properties?.distance));
-    const durationSeconds = Math.round(Number(f?.properties?.time));
-    if (!Array.isArray(parts) || parts.length < 2 || !(distanceMeters > 0) || !(durationSeconds > 0)) return null;
-    const full: Point[] = parts.map(([lon, lat]: number[]) => [round(lat, 5), round(lon, 5)]);
-    let tolerance = 0.00005, coordinates = simplifyLine(full, tolerance); // starts at about 5 metres
-    while (coordinates.length > MAX_POINTS) coordinates = simplifyLine(coordinates, tolerance *= 2);
-    return { route: { distanceMeters, durationSeconds, coordinates } };
-  }
-  const seen = new Set();
-  const results = features.map(normalizePlace).filter((p: ReturnType<typeof normalizePlace>) => {
-    const id = p.placeId || p.formattedAddress;
-    if (!id || seen.has(id) || p.latitude === null || p.longitude === null) return false;
-    seen.add(id);
-    return true;
-  });
-  return { results: op === 'reverse' ? results.slice(0, 1) : results };
 }
 
 const ORIGINS = ['https://yatrasetu-travels.netlify.app', 'http://localhost:5173'];

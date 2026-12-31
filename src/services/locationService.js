@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabase';
 
 // Address search, address lookup and road routes. The browser asks our own Edge Function (ridemate_geo),
-// which holds the Geoapify key, the limits and the shared cache.
+// which holds the Ola Maps key, the limits and the shared cache.
 const CACHE = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const CACHE_MAX = 200;

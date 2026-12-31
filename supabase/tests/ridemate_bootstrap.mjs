@@ -28,7 +28,7 @@ export function migrations({ strict = false } = {}) {
   return strict ? all : [...all, LEGAL_BASIS + ACCEPTED];
 }
 
-// Puts a route in the server's cache, as the ridemate_geo function does after asking Geoapify.
+// Puts a route in the server's cache, as the ridemate_geo function does after asking Ola Maps.
 export async function cacheRoute(db, line, { seconds = 16200, metres = 275000, waypoints = [line[0], line.at(-1)] } = {}) {
   const w = waypoints.map((p) => p.map((n) => Number(n.toFixed(5))));
   await db.query(`SELECT public.geo_finish('route', $1, $2, 200)`, [{ w }, { route: { distanceMeters: metres, durationSeconds: seconds, coordinates: line } }]);
