@@ -22,6 +22,8 @@ const doc = (id, o) => ({
   id, owner_id: ME, vehicle_id: null, doc_category: 'identity_age', file_name: 'aadhaar-masked.pdf', mime_type: 'application/pdf', file_size: 240000,
   status: 'approved', expires_at: null, rejection_reason: null, created_at: at(-700), reviewed_at: at(-600), ...o,
 });
+const check = (item, status = 'approved', o = {}) => ({ item, status, required: true, reason: null, expires_at: null, document_id: status === 'not_submitted' ? null : `doc-${item}`, sent_at: at(-700), renewal: null, ...o });
+const papers = (o = {}) => ['details', 'photo_front', 'photo_rear', 'photo_side', 'rc', 'insurance', 'pollution'].map((k) => check(k, 'approved', { expires_at: ['rc', 'insurance', 'pollution'].includes(k) ? day(200) : null, ...o[k] }));
 const booking = (id, o) => ({
   id, booking_reference: `RB-${id.toUpperCase()}`, ride_id: `ride-${id}`, ride_reference: `RM-${id.toUpperCase()}`, role: 'passenger', status: 'CONFIRMED', status_reason: null,
   note: null, seats: 1, pickup_name: KLU.name, drop_name: VJA.name, pickup_lat: KLU.lat, pickup_lon: KLU.lon, drop_lat: VJA.lat, drop_lon: VJA.lon,
@@ -68,6 +70,18 @@ export function sample() {
     doc('doc-6', { doc_category: 'insurance', vehicle_id: 'veh-3', file_name: 'nexon-policy.jpg', status: 'rejected', rejection_reason: 'The expiry date is blurred. Please send a clear photo.', expires_at: day(90) }),
   ];
   const member = { id: 'm1', user_id: ME, display_name: 'Priya Sample', membership_status: 'active', identity_verification_status: 'approved', adult_verified_at: at(-600), phone_verified_at: at(-600), suspended_at: null, suspension_reason: null, created_at: at(-900) };
+  const verification = {
+    profile: { ...member, legal_name: 'Priya Sample', date_of_birth: '2003-05-05', city: 'Vijayawada', state: 'Andhra Pradesh', member_category: 'college_student', safety_accepted_at: at(-900), driver_guidelines_accepted_at: at(-600) }, phone: '9000000001', email: 'sample@example.com',
+    student: { college_name: 'Sample College of Engineering', roll_number: 'S-1024', course: 'B.Tech CSE', academic_year: 3, graduation_year: 2028, college_email: null },
+    badges: { member: true, student: false, driver: true },
+    member: [check('profile'), check('identity'), check('profile_photo'), check('phone'), check('membership')], student_checks: [check('student_details'), check('college_id', 'rejected', { reason: 'The year is not readable' })],
+    driver: [check('driving_licence', 'approved', { expires_at: day(18) }), check('driver_guidelines')], licence_classes: ['MCWG', 'LMV'],
+    vehicles: [{ ...vehicles[0], checks: papers(), ready: true }, { ...vehicles[1], checks: papers({ details: { status: 'pending' }, rc: { status: 'under_review' }, photo_side: { status: 'not_submitted', document_id: null } }), ready: false },
+      { ...vehicles[2], checks: papers({ details: { status: 'rejected', reason: 'The number plate photo is not readable' }, photo_front: { status: 'resubmission_required', reason: 'The number plate is not readable' }, insurance: { status: 'expired', expires_at: day(-3) } }), ready: false }]
+      .map((v) => ({ manufacturing_year: 2021, has_ac: true, boot_space: 'small', ...v })),
+    requests: [{ id: 'rq1', vehicle_id: 'veh-3', category: 'vehicle_photo', side: 'front', instructions: 'Send a new front photo with today\'s code.', needs_code: true, created_at: at(-10) }], conflicts: 0, rides_to_fix: 0,
+    history: [{ action: 'REVIEW_DOCUMENT_REJECTED', item: 'college_id', previous_status: 'under_review', new_status: 'rejected', reason: 'The year is not readable', created_at: at(-20) }, { action: 'SEND_DOCUMENT', item: 'college_id', previous_status: 'not_submitted', new_status: 'pending', reason: null, created_at: at(-40) }],
+  };
   const request = (id, o) => ({ id, passenger_id: ME, pickup_name: KLU.name, pickup_address: KLU.address, pickup_lat: KLU.lat, pickup_lon: KLU.lon, destination_name: GNT.name, destination_address: GNT.address, destination_lat: GNT.lat, destination_lon: GNT.lon,
     desired_departure_at: at(30), flex_minutes: 60, required_seats: 1, preferred_vehicle_category: 'any', max_walking_meters: 1000, luggage_allowance: 'small', visibility: 'PUBLIC', notes: null, status: 'OPEN', expires_at: at(32), created_at: at(-5), ...o });
   const trip = { pickup_name: KLU.name, destination_name: VJA.name };
@@ -102,7 +116,8 @@ export function sample() {
       ride_payout_accounts: [],
     },
     rpc: {
-      get_my_ride_profile: member, get_ride_eligibility: { passenger_eligible: true, college_verified: false, membership_status: 'active' },
+      get_my_ride_profile: verification.profile, get_ride_eligibility: { passenger_eligible: true, college_verified: false, membership_status: 'active' },
+      get_my_ride_verification: verification, start_ride_photo_code: { code: 'YS4821', expires_at: at(0.5) },
       get_my_ride_vehicles: vehicles, get_my_ride_documents: documents, get_my_rides: rides, get_available_ride_colleges: [],
       get_my_ride_bookings: (a) => (a.p_booking_id ? [...mine, ...incoming].filter((b) => b.id === a.p_booking_id) : a.p_as === 'driver' ? incoming : mine),
       get_my_passenger_ride_requests: [request('q1'), request('q2', { status: 'CANCELLED', desired_departure_at: at(-90) })],
@@ -127,11 +142,23 @@ export function sample() {
       get_nearby_rides: [{ ride_id: 'c1', pickup_name: KLU.name, destination_name: VJA.name, departure_at: at(20), remaining_seats: 2, pickup_walk_meters: 1500, vehicle_type: 'hatchback', manufacturer: 'Maruti Suzuki', model: 'Swift', driver: person('Arjun') }],
       get_popular_ride_routes: [{ pickup_name: KLU.name, destination_name: VJA.name, rides: 41, pickup_lat: 16.44, pickup_lon: 80.62, dest_lat: 16.52, dest_lon: 80.62 }],
       get_ride_admin_metrics: { waiting: { members: 3, vehicles: 1, documents: 5, expiring: 2, reports: 2, urgent: 1, oldest_document_at: at(-52) }, period: { new_members: 38, rides: 64, completed_rides: 41, cancelled_rides: 6, requests: 22, bookings: 86, accepted: 71, reports: 3 } },
+      get_ride_review_counts: { corrected: 1, identity: 2, student: 1, driver: 1, photos: 3, papers: 2, insurance: 0, members: 3, vehicles: 1, conflicts: 1, rides: 1, reports: 2, urgent: 1, expired: 1, resubmission: 1, suspended: 0, suspended_members: 0, suspended_vehicles: 0 },
+      get_ride_review_queue: (a) => {
+        const row = (id, category, o) => ({ id, user_id: OTHER, owner: 'Ravi Kumar', applicant_category: 'working_professional', category, side: null, status: 'pending', reason: null, expires_at: null, created_at: at(-50), vehicle: null, registration: null, reviewer: null, earlier_decisions: 1, corrected: false, missing: ['phone', 'membership'], ...o });
+        const bike = { vehicle: 'Maruti Suzuki Swift', registration: 'AP39GH7890', missing: ['insurance', 'photo_side'] };
+        return { driver: [row('doc-10', 'driving_licence', { side: 'front', expires_at: day(400) })], papers: [row('doc-11', 'rc', bike)], photos: [row('doc-12', 'vehicle_photo', { ...bike, side: 'front', status: 'under_review', reviewer: 'Team Reviewer', corrected: true })],
+          conflicts: [{ id: 'pc1', user_id: OTHER, registration: 'AP39GH7890', owner: 'Ravi', claimant: 'Meera', claimant_id: ME, vehicle: 'Maruti Suzuki Swift', status: 'open', created_at: at(-5) }],
+          rides: [{ id: 'a1', user_id: OTHER, reference: 'RM-A1', status: 'PUBLISHED', driver: 'Arjun', ...trip, departure_at: at(26), seats_offered: 3, reserved_seats: 1, note: 'The driver or vehicle papers no longer cover this date.' }] }[a.p_queue] ?? [];
+      },
       get_ride_admin_list: (a) => adminLists[a.p_kind].filter((r) => !a.p_status || r.status === a.p_status || a.p_status === 'expiring'),
-      get_ride_admin_member: { user_id: OTHER, name: 'Ravi Kumar', phone: '9000000002', phone_verified_at: null, status: 'pending', identity: 'pending', suspension_reason: null, created_at: at(-60), person: person('Ravi', null, 0, 0, false), reports: 0,
-        documents: [{ id: 'doc-9', category: 'identity_age', status: 'approved', expires_at: null, mime_type: 'image/png', vehicle_id: null, created_at: at(-52) }, { id: 'doc-10', category: 'driving_licence', status: 'pending', expires_at: day(400), mime_type: 'image/png', vehicle_id: null, created_at: at(-50) }, { id: 'doc-11', category: 'rc', status: 'pending', expires_at: null, mime_type: 'image/png', vehicle_id: 'veh-9', created_at: at(-50) }],
-        vehicles: [{ id: 'veh-9', vehicle: 'Silver Maruti Suzuki Swift', vehicle_type: 'hatchback', registration: 'AP39GH7890', status: 'pending', is_active: true, reason: null, ready: false }],
-        history: [{ action: 'REVIEW_DOCUMENT_APPROVED', reason: null, created_at: at(-2) }] },
+      get_ride_admin_member: { user_id: OTHER, name: 'Ravi Kumar', legal_name: 'Ravi Kumar Sample', date_of_birth: '1994-02-11', city: 'Guntur', state: 'Andhra Pradesh', category: 'working_professional', email: 'ravi@example.com', phone: '9000000002', phone_verified_at: null, status: 'pending', identity: 'pending', suspension_reason: null, created_at: at(-60),
+        person: person('Ravi', null, 0, 0, false), reports: 0, student: null, checks: [check('profile'), check('identity'), check('profile_photo', 'pending'), check('phone', 'pending'), check('membership', 'pending'), check('driver_guidelines'), check('driving_licence', 'pending')],
+        documents: [{ id: 'doc-9', category: 'identity_age', doc_type: 'aadhaar_masked', status: 'approved', expires_at: null, mime_type: 'image/png', vehicle_id: null, created_at: at(-52) },
+          { id: 'doc-10', category: 'driving_licence', side: 'front', number: 'AP3920110012345', classes: ['LMV'], status: 'pending', expires_at: day(400), mime_type: 'image/png', vehicle_id: null, created_at: at(-50) },
+          { id: 'doc-11', category: 'rc', status: 'pending', expires_at: day(900), mime_type: 'image/png', vehicle_id: 'veh-9', created_at: at(-50) }, { id: 'doc-12', category: 'vehicle_photo', side: 'front', code: 'YS4821', status: 'under_review', reviewer: 'Team Reviewer', corrected: true, also_used: true, expires_at: null, mime_type: 'image/png', vehicle_id: 'veh-9', created_at: at(-40) }],
+        vehicles: [{ id: 'veh-9', vehicle: 'Silver Maruti Suzuki Swift', vehicle_type: 'hatchback', registration: 'AP39GH7890', year: 2021, fuel: 'Petrol', capacity: 5, status: 'pending', is_active: true, reason: null, ready: false, checks: papers({ rc: { status: 'pending' }, photo_front: { status: 'under_review' } }) }],
+        requests: [{ id: 'rq2', vehicle_id: null, category: 'additional', side: null, instructions: 'Send the written permission of the vehicle owner.', created_at: at(-10) }],
+        history: [{ action: 'REVIEW_DOCUMENT_APPROVED', item: 'identity_age', previous_status: 'under_review', new_status: 'approved', actor: 'Team Reviewer', reason: null, created_at: at(-2) }] },
       get_ride_admin_overview: { flags: flagsOff, regions: [{ state: 'andhra pradesh', is_enabled: false, motorcycle_enabled: false, scooter_enabled: false, car_enabled: false }], metrics: { members: 214, active_members: 131, published_rides: 18, rides_in_progress: 2, completed_rides: 322, cancelled_rides: 27, bookings: 498, open_requests: 9, bookings_30d: 86, accepted_percent_30d: 91, open_reports: 2 }, phone_pending: [{ user_id: OTHER, display_name: 'Ravi Kumar', phone: '9000000002' }] },
       get_ride_admin_reports: [{ id: 'sr1', report_reference: 'RS-1002', category: 'sos', details: 'The driver took a different road and did not stop.', status: 'OPEN', resolution_note: null, created_at: at(-1), reporter: 'Meera S', reported: 'Arjun R', reported_id: OTHER, booking_reference: 'RB-D3' }, { id: 'sr2', report_reference: 'RS-1001', category: 'no_show', details: 'I was at the pickup point on time.', status: 'IN_REVIEW', resolution_note: null, created_at: at(-20), reporter: 'Priya Sample', reported: null, reported_id: null, booking_reference: null }],
       get_ride_admin_reviews: [reviewed(), reviewed({ id: 'rv2', rating: 2, comment: 'Arrived 20 minutes late.', booking_reference: 'RB-B4' })],

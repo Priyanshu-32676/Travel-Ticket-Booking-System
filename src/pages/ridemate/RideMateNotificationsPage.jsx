@@ -11,7 +11,7 @@ const P = '/customer/ridemate';
 // Where each kind of notice leads. The first match counts.
 const KIND = [
   [/MESSAGE/, MessageSquareText, `${P}/messages`], [/INVITE_DECLINED/, CarFront, `${P}/rides?tab=offered`], [/INVITE/, UserPlus, `${P}/request`],
-  [/REVIEW|DOCUMENT|EXPIR|MEMBER|COLLEGE|PHONE/, ShieldCheck, `${P}/verification`], [/GEO/, Bell, '/admin/ridemate'],
+  [/TO_CHECK/, ShieldCheck, '/admin/ridemate'], [/REVIEW|DOCUMENT|EXPIR|MEMBER|COLLEGE|PHONE/, ShieldCheck, `${P}/verification`], [/GEO/, Bell, '/admin/ridemate'],
   [/REPORT|SAFETY/, ShieldCheck, `${P}/safety`], [/BOOKING|RIDE|PAY|REFUND/, TicketCheck, `${P}/rides`],
 ];
 const kindOf = (type) => KIND.find(([test]) => test.test(String(type).toUpperCase())) ?? [null, Bell, P];
@@ -42,7 +42,8 @@ export default function RideMateNotificationsPage() {
       ) : (
         <ul className="rm-card divide-y divide-slate-100 overflow-hidden">
           {state.items.map((u) => {
-            const [, Icon, to] = kindOf(u.event_type);
+            const [, Icon, page] = kindOf(u.event_type);
+            const to = u.link || page;
             return (
               <li key={u.id}>
                 <Link to={to} onClick={() => read(u.is_read ? [] : [u.id])} className={`flex gap-3 px-4 py-4 hover:bg-slate-50 ${u.is_read ? '' : 'bg-orange-50/60'}`}>

@@ -3,10 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import RideMateOfferPage from '../pages/ridemate/RideMateOfferPage';
-import { getMyRideDocuments } from '../services/rideDocumentService';
+import { getMyRideVerification } from '../services/rideMemberService';
 import { computeEstimatedArrivalIST, formatRegistrationNumber, isDepartureInPastIST } from '../utils/rideOffer';
-import { DOCUMENTS, VEHICLES } from './support/rideSamples';
-import * as rideVehicleService from '../services/rideVehicleService';
+import { VERIFIED_VEHICLES } from './support/rideSamples';
 import * as ridePayments from '../services/ridePaymentService';
 import * as rideService from '../services/rideService';
 import { AuthContext } from '../context/AuthContext';
@@ -89,15 +88,7 @@ vi.mock('../components/ridemate/RideLocationSelector', () => ({
   ),
 }));
 
-vi.mock('../services/rideDocumentService', async (importOriginal) => ({ ...(await importOriginal()), getMyRideDocuments: vi.fn() }));
-
-vi.mock('../services/rideVehicleService', async (importOriginal) => {
-  const actual = await importOriginal();
-  return {
-    ...actual,
-    getMyRideVehicles: vi.fn(),
-  };
-});
+vi.mock('../services/rideMemberService', async (importOriginal) => ({ ...(await importOriginal()), getMyRideVerification: vi.fn() }));
 
 vi.mock('../services/ridePaymentService', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -146,11 +137,7 @@ describe('RideMateOfferPage behavioral workflow', () => {
     mockUserId = 'user-1';
     ridePayments.getRidePaymentSettings.mockResolvedValue({ payments_enabled: false });
     ridePayments.getPayoutAccount.mockResolvedValue(null);
-    vi.mocked(getMyRideDocuments).mockResolvedValue({ data: DOCUMENTS, error: null });
-    vi.mocked(rideVehicleService.getMyRideVehicles).mockResolvedValue({
-      data: VEHICLES,
-      error: null,
-    });
+    vi.mocked(getMyRideVerification).mockResolvedValue({ data: { vehicles: VERIFIED_VEHICLES }, error: null });
     vi.mocked(rideService.createRide).mockResolvedValue({ data: { ride_id: 'ride-12345678' }, error: null });
     vi.mocked(rideService.updateRide).mockResolvedValue({ data: {}, error: null });
     vi.mocked(rideService.publishRide).mockResolvedValue({ data: {}, error: null });

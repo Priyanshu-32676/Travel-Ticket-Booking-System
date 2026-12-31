@@ -7,6 +7,7 @@ import { Badge, Button, Card, CheckRow, Empty, Failed, Field, Notice, Sheet, Ske
 import {
   getGeoUsage, getRideAdminMetrics, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, setRideFeatureFlag, setRideRegion, setRideReviewHidden, updateRideReport,
 } from '../../services/rideBookingService';
+import { getRideReviewCounts } from '../../services/rideVerificationService';
 import { getRideAdminPayments, markRidePayoutDone, resolveRidePayment, rupees, setContributionRates, syncRideRefund } from '../../services/ridePaymentService';
 import { formatAgo, formatRideTime, istDate } from '../../utils/rideFormat';
 
@@ -34,8 +35,9 @@ function Pages({ state, load, empty, children }) {
 
 // 1. Overview -------------------------------------------------------------------------------------------------
 const WAITING = [
-  ['urgent', 'Emergency reports', 'reports', ShieldAlert], ['reports', 'Open safety reports', 'reports', AlertTriangle], ['documents', 'Documents to check', 'check-documents', FileCheck2],
-  ['members', 'Members to approve', 'check-members', UserRoundCheck], ['vehicles', 'Vehicles to approve', 'check-vehicles', Car], ['expiring', 'Papers ending within 30 days', 'check-documents', FileClock],
+  ['urgent', 'Emergency reports', 'reports', ShieldAlert], ['reports', 'Open safety reports', 'reports', AlertTriangle], ['rides', 'Rides without valid papers', 'flagged', AlertTriangle], ['corrected', 'Corrected documents', 'corrected', FileCheck2],
+  ['identity', 'IDs and photos', 'identity', FileCheck2], ['driver', 'Driving licences', 'driver', FileCheck2], ['student', 'College IDs', 'student', FileCheck2], ['photos', 'Vehicle photos', 'photos', FileCheck2], ['papers', 'RC and other papers', 'papers', FileCheck2], ['insurance', 'Insurance', 'insurance', FileCheck2],
+  ['members', 'Members to approve', 'check-members', UserRoundCheck], ['vehicles', 'Vehicles to approve', 'check-vehicles', Car], ['conflicts', 'Number plates used twice', 'conflicts', Car], ['expiring', 'Papers ending within 30 days', 'documents', FileClock],
 ];
 const PERIOD = [['new_members', 'New members'], ['rides', 'Rides planned'], ['completed_rides', 'Rides completed'], ['cancelled_rides', 'Rides cancelled'], ['requests', 'Ride requests'], ['bookings', 'Seat requests'], ['accepted', 'Seats accepted'], ['reports', 'Safety reports']];
 const daysAgo = (n) => istDate(Date.now() - n * 86400000);
@@ -47,7 +49,9 @@ export function RideOverviewPanel() {
   const [range, setRange] = useState(() => ({ from: daysAgo(29), to: daysAgo(0) }));
   const metrics = useLoad(useCallback(() => getRideAdminMetrics(range.from, range.to), [range]));
   const now = useLoad(getRideAdminOverview);
-  const { waiting: w, period: p } = metrics.data ?? {};
+  const queues = useLoad(getRideReviewCounts);
+  const { waiting, period: p } = metrics.data ?? {};
+  const w = waiting && queues.data ? { ...waiting, ...queues.data } : null;
   const flags = now.data?.flags ?? {};
   const total = now.data?.metrics ?? {};
   const urgent = WAITING.filter(([k]) => w?.[k]);
@@ -55,10 +59,13 @@ export function RideOverviewPanel() {
     <div className="space-y-8">
       {now.data ? <Notice tone={flags.maintenance_mode ? 'red' : flags.public_rides_enabled ? 'green' : 'amber'} title={flags.maintenance_mode ? 'RideMate is paused for maintenance' : flags.public_rides_enabled ? 'Rides are open' : 'Rides are closed'}>{flags.public_rides_enabled ? `Bookings ${flags.bookings_enabled ? 'on' : 'off'}, chat ${flags.chat_enabled ? 'on' : 'off'}, live location ${flags.live_location_enabled ? 'on' : 'off'}, payments ${flags.payments_enabled ? 'on' : 'off'}.` : 'Members can register and send documents. They cannot offer, find or book rides.'}</Notice> : null}
       <section aria-labelledby="waiting"><h2 id="waiting" className="rm-h2 mb-3">Needs you now</h2>
-        {metrics.loading ? <Skeleton n={2} className="h-16" /> : !w ? <Failed message={metrics.error} onRetry={metrics.reload} /> : urgent.length ? (
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {urgent.map(([k, label, to, Icon]) => <li key={k}><Link to={`?section=${to}`} className={`rm-card rm-card-link flex items-center gap-4 p-4 ${k === 'urgent' ? '!border-rose-300 !bg-rose-50' : ''}`}><Icon className={`h-6 w-6 shrink-0 ${k === 'urgent' ? 'text-rose-700' : 'text-slate-600'}`} aria-hidden="true" /><span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{label}</span>{k === 'documents' && w.oldest_document_at ? <span className="text-sm text-slate-600">Oldest: {formatAgo(w.oldest_document_at)}</span> : null}</span><span className="font-display text-2xl font-bold tabular-nums text-ink">{w[k]}</span></Link></li>)}
-          </ul>
+        {metrics.loading || queues.loading ? <Skeleton n={2} className="h-16" /> : !w ? <Failed message={metrics.error || queues.error} onRetry={() => { metrics.reload(); queues.reload(); }} /> : urgent.length ? (
+          <>
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {urgent.map(([k, label, to, Icon]) => <li key={k}><Link to={`?section=${to}`} className={`rm-card rm-card-link flex items-center gap-4 p-4 ${k === 'urgent' ? '!border-rose-300 !bg-rose-50' : ''}`}><Icon className={`h-6 w-6 shrink-0 ${k === 'urgent' ? 'text-rose-700' : 'text-slate-600'}`} aria-hidden="true" /><span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{label}</span></span><span className="font-display text-2xl font-bold tabular-nums text-ink">{w[k]}</span></Link></li>)}
+            </ul>
+            {w.oldest_document_at ? <p className="mt-3 text-sm text-slate-600">Oldest waiting document: {formatAgo(w.oldest_document_at)}.</p> : null}
+          </>
         ) : <p className="rm-card p-5 text-sm text-slate-700">Nothing is waiting. All documents, members, vehicles and reports are done.</p>}
       </section>
       <section aria-labelledby="period">

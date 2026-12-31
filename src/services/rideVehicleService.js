@@ -25,6 +25,7 @@ export async function registerRideVehicle(payload) {
     p_vehicle_colour: payload.vehicleColour,
     p_fuel_type: payload.fuelType,
     p_registered_seating_capacity: Number(payload.registeredSeatingCapacity),
+    p_details: { manufacturing_year: Number(payload.manufacturingYear), has_ac: Boolean(payload.hasAc), boot_space: payload.bootSpace },
   });
 }
 
@@ -32,5 +33,7 @@ export async function getMyRideVehicles() {
   const { data, error } = await rideRpc('get_my_ride_vehicles');
   return { data: data ?? [], error };
 }
-export const updateRideVehicle = (vehicleId, colour) => rideRpc('update_ride_vehicle', { p_vehicle_id: vehicleId, p_vehicle_colour: colour });
+export const updateRideVehicle = (vehicleId, details) => rideRpc('update_ride_vehicle', { p_vehicle_id: vehicleId, p_details: details });
+// A short code to write on paper and place next to the vehicle, so the photo is known to be new.
+export const startRidePhotoCode = (vehicleId) => rideRpc('start_ride_photo_code', { p_vehicle_id: vehicleId });
 export const deactivateRideVehicle = (vehicleId) => rideRpc('deactivate_ride_vehicle', { p_vehicle_id: vehicleId });

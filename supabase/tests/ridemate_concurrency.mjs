@@ -3,7 +3,7 @@
 //   RIDEMATE_TEST_PG="-h /tmp/pg -U postgres" node supabase/tests/ridemate_concurrency.mjs
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { BOOTSTRAP, migrations } from './ridemate_bootstrap.mjs';
+import { BOOTSTRAP, licence, memberPapers, migrations, vehiclePapers } from './ridemate_bootstrap.mjs';
 
 const conn = (process.env.RIDEMATE_TEST_PG || '').split(' ').filter(Boolean);
 if (!conn.length) throw new Error('Set RIDEMATE_TEST_PG to a throwaway local server');
@@ -45,15 +45,14 @@ try {
   await must(`
     INSERT INTO auth.users (id, email, email_confirmed_at)
       SELECT ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, n || '@example.com', now() FROM generate_series(1, 40) n;
-    INSERT INTO public.profiles (id, full_name) SELECT id, 'Test Member' FROM auth.users ON CONFLICT (id) DO NOTHING;
+    INSERT INTO public.profiles (id, full_name, phone) SELECT id, 'Test Member', '9999999999' FROM auth.users ON CONFLICT (id) DO UPDATE SET phone = EXCLUDED.phone;
     INSERT INTO public.ride_members (user_id, display_name, membership_status, identity_verification_status, adult_verified_at, phone_verified_at, terms_accepted_at, terms_version, privacy_consent_at)
       SELECT id, 'Test Member', 'active', 'approved', now(), now(), now(), 'v1', now() FROM auth.users;
     UPDATE public.ride_feature_flags SET membership_enabled = true, public_rides_enabled = true, bookings_enabled = true;
     INSERT INTO public.ride_vehicles (id, owner_id, vehicle_type, manufacturer, model, registration_number, vehicle_colour, fuel_type, registered_seating_capacity, verification_status)
       VALUES ('${uid(800)}', '${uid(1)}', 'sedan', 'Maruti', 'Dzire', 'AP39CD5678', 'White', 'Petrol', 5, 'approved');
-    INSERT INTO public.ride_documents (owner_id, vehicle_id, doc_category, file_path, file_name, mime_type, file_size, status, expires_at)
-      SELECT '${uid(1)}', CASE WHEN c = 'driving_licence' THEN NULL ELSE '${uid(800)}'::uuid END, c, c, 'd.pdf', 'application/pdf', 10, 'approved', CURRENT_DATE + 400
-      FROM unnest(ARRAY['driving_licence', 'rc', 'insurance']) c;
+    ${Array.from({ length: 40 }, (_, i) => memberPapers(uid(i + 1))).join('\n')}
+    ${licence(uid(1))} ${vehiclePapers(uid(1), uid(800))}
     INSERT INTO public.rides (id, rider_id, vehicle_id, pickup_name, pickup_address, pickup_lat, pickup_lon, destination_name, destination_address,
         destination_lat, destination_lon, departure_at, estimated_arrival_at, existing_occupants, seats_offered, max_detour_meters, status, instant_booking)
       SELECT r.id, '${uid(1)}', '${uid(800)}', 'Start', 'Start', 17, 80, 'End', 'End', 17, 79, r.dep, r.dep + interval '3 hours', 1, 2, 1000, 'PUBLISHED', r.instant

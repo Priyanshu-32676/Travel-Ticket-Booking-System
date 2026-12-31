@@ -5,10 +5,13 @@ import RideStatusBadge from './RideStatusBadge';
 import { Badge, Button, Empty, Failed, Field, Skeleton, ask } from './ui';
 import { adminCancelRide, getRideAdminList } from '../../services/rideBookingService';
 import { formatDocCategory } from '../../services/rideDocumentService';
+import { getRideReviewQueue, resolveRidePlateConflict } from '../../services/rideVerificationService';
 import { BOOKING_STATUS, RIDE_STATUS, VEHICLE_LABELS, formatAgo, formatDay, formatRideTime } from '../../utils/rideFormat';
 import { formatRegistrationNumber } from '../../utils/rideOffer';
+import { ITEMS } from '../../utils/rideOnboarding';
+import { MEMBER_CATEGORY } from './RideDetailsForm';
 
-const REVIEW = { pending: ['amber', 'Waiting'], approved: ['green', 'Approved'], active: ['green', 'Active'], rejected: ['red', 'Not approved'], suspended: ['red', 'Suspended'], expired: ['red', 'Expired'], replaced: ['grey', 'Replaced'], deactivated: ['grey', 'Left'] };
+const REVIEW = { pending: ['amber', 'Waiting'], under_review: ['blue', 'Being checked'], resubmission_required: ['red', 'Sent back'], approved: ['green', 'Approved'], active: ['green', 'Active'], rejected: ['red', 'Not approved'], suspended: ['red', 'Suspended'], expired: ['red', 'Expired'], replaced: ['grey', 'Replaced'], deactivated: ['grey', 'Left'] };
 export function ReviewBadge({ status }) { return <Badge tone={REVIEW[status]?.[0]}>{REVIEW[status]?.[1] ?? status}</Badge>; }
 const said = (list) => list.map((s) => [s, REVIEW[s][1]]);
 const trip = (r) => `${r.pickup_name} to ${r.destination_name}`;
@@ -27,11 +30,11 @@ const KINDS = {
     row: (r) => [['Driver', <strong key="n">{r.name}</strong>], ['Phone', r.phone || 'No number'], ['Vehicles', r.vehicles], ['May drive', r.driver_ready ? <Badge key="d" tone="green">Ready</Badge> : <Badge key="d" tone="amber">Not ready</Badge>], ['Status', <ReviewBadge key="s" status={r.status} />]],
   },
   vehicles: {
-    search: 'Owner, plate or model', status: said(['pending', 'approved', 'rejected']), empty: 'No vehicles here.',
+    search: 'Owner, plate or model', status: said(['pending', 'approved', 'rejected', 'resubmission_required', 'suspended']), empty: 'No vehicles here.',
     row: (r) => [['Vehicle', <><strong>{r.vehicle}</strong><span className="block text-slate-600">{VEHICLE_LABELS[r.vehicle_type]}, {r.capacity} seats, {r.fuel}</span></>], ['Number plate', formatRegistrationNumber(r.registration)], ['Owner', r.owner], ['Added', since(r)], ['Status', r.is_active ? <ReviewBadge key="s" status={r.status} /> : <Badge key="s">Removed</Badge>]],
   },
   documents: {
-    search: 'Owner, document or plate', status: [...said(['pending', 'approved', 'rejected', 'expired']), ['expiring', 'Ends within 30 days']], empty: 'No documents here.',
+    search: 'Owner, document or plate', status: [...said(['pending', 'under_review', 'approved', 'resubmission_required', 'rejected', 'suspended', 'expired']), ['expiring', 'Ends within 30 days']], empty: 'No documents here.',
     row: (r) => [['Document', <strong key="n">{formatDocCategory(r.category)}</strong>], ['Owner', r.owner], ['Vehicle', r.registration ? `${r.vehicle}, ${formatRegistrationNumber(r.registration)}` : 'Not for a vehicle'], ['Sent', since(r)], ['Valid until', r.expires_at ? formatDay(`${r.expires_at}T12:00:00+05:30`) : 'No date'], ['Status', <ReviewBadge key="s" status={r.status} />]],
   },
   rides: {
@@ -46,6 +49,21 @@ const KINDS = {
     search: 'Reference or name', dates: 'Booked', status: Object.entries(BOOKING_STATUS).map(([k, v]) => [k, v.label]), empty: 'No bookings here.',
     row: (r) => [['Booking', <><strong>{r.reference}</strong><span className="block text-slate-600">{trip(r)}</span></>], ['Departure', formatRideTime(r.departure_at)], ['Passenger', r.passenger], ['Driver', r.driver], ['Status', <><RideStatusBadge status={r.status} />{r.reason ? <span className="mt-1 block text-slate-600">{r.reason}</span> : null}</>]],
   },
+  // The queues of a reviewer: one document per row, oldest first.
+  queue: {
+    search: 'Name or number plate', plain: true, empty: 'All done. Nothing is waiting.',
+    row: (r) => [['Document', <><strong>{formatDocCategory(r.category, r.side)}</strong>{r.corrected ? <Badge tone="blue" className="ml-2">Corrected</Badge> : null}{r.registration ? <span className="block text-slate-600">{r.vehicle}, {formatRegistrationNumber(r.registration)}</span> : null}</>],
+      ['Member', <>{r.owner}<span className="block text-slate-600">{MEMBER_CATEGORY[r.applicant_category] ?? 'Details missing'}</span></>], ['Sent', waited(r.created_at)], ['Still open', r.missing?.length ? r.missing.map((m) => ITEMS[m]?.label ?? m).join(', ') : 'Nothing else'],
+      ['Reviewer', r.reviewer || 'Nobody yet'], ['Status', <><ReviewBadge status={r.status} />{r.reason ? <span className="mt-1 block text-slate-600">{r.reason}</span> : null}</>]],
+  },
+  conflicts: {
+    search: 'Number plate', plain: true, noSearch: true, empty: 'No number plate is used twice.',
+    row: (r) => [['Number plate', <strong key="n">{formatRegistrationNumber(r.registration)}</strong>], ['Registered by', `${r.owner}, ${r.vehicle}`], ['Also entered by', r.claimant], ['Since', waited(r.created_at)]],
+  },
+  flagged: {
+    search: '', plain: true, noSearch: true, empty: 'Every published ride has valid papers.',
+    row: (r) => [['Ride', <><strong>{r.reference}</strong><span className="block text-slate-600">{trip(r)}</span></>], ['Departure', formatRideTime(r.departure_at)], ['Driver', r.driver], ['Seats taken', `${r.reserved_seats} of ${r.seats_offered}`], ['Why', r.note], ['Status', <RideStatusBadge key="s" status={r.status} />]],
+  },
   audit: {
     search: 'Action or name', dates: 'Date', status: [], empty: 'Nothing was recorded here.',
     row: (r) => [['Action', <strong key="a">{sayAction(r.action)}</strong>], ['About', r.target || ''], ['Reason', r.reason || ''], ['By', r.actor || 'System'], ['When', formatRideTime(r.created_at)]],
@@ -55,7 +73,7 @@ function since(r) { return r.status === 'pending' ? waited(r.created_at) : forma
 
 // One list for members, vehicles, documents, rides, requests, bookings and the audit log: filters, 30 rows a page, a table on
 // wide screens and cards on phones. `fixed` locks the status (verification queues, active rides).
-export default function RideAdminList({ kind, fixed = '', onMember }) {
+export default function RideAdminList({ kind, fixed = '', queue = '', onMember }) {
   const k = KINDS[kind];
   const [form, setForm] = useState({ status: fixed, search: '', from: '', to: '' });
   const [query, setQuery] = useState(form);
@@ -65,11 +83,11 @@ export default function RideAdminList({ kind, fixed = '', onMember }) {
   const load = useCallback(async (offset = 0) => {
     const mine = ++turn.current;
     setBusy(true);
-    const { data, error } = await getRideAdminList(kind, { ...query, offset });
+    const { data, error } = await (queue ? getRideReviewQueue(queue, { search: query.search, offset }) : getRideAdminList(kind, { ...query, offset }));
     if (mine !== turn.current) return;
     setBusy(false);
     setState((s) => ({ loading: false, rows: error ? s.rows : offset ? [...s.rows, ...data] : data, more: data.length === 30, error: error || '' }));
-  }, [kind, query]);
+  }, [kind, query, queue]);
   useEffect(() => { load(); return () => { turn.current += 1; }; }, [load]);
 
   const pick = (key) => (e) => { const next = { ...form, [key]: e.target.value }; setForm(next); setQuery(next); };
@@ -79,19 +97,27 @@ export default function RideAdminList({ kind, fixed = '', onMember }) {
     const { error } = await adminCancelRide(r.id, reason);
     if (error) toast.error(error); else { toast.success('Ride cancelled'); load(); }
   }
-  const person = (r) => (['members', 'drivers', 'vehicles', 'documents'].includes(kind) ? r.user_id : null);
-  const actions = (r) => (person(r) && onMember ? <Button small variant={r.status === 'pending' ? 'primary' : 'secondary'} onClick={() => onMember(r.user_id, kind === 'documents' ? r.id : null)}>{r.status === 'pending' ? 'Check' : 'Open'}</Button>
-    : kind === 'rides' && ['PUBLISHED', 'FULL'].includes(r.status) ? <Button small variant="quiet" className="!text-rose-700" onClick={() => cancel(r)}>Cancel ride</Button> : null);
+  async function plate(r, release) {
+    const note = await ask(release ? { title: `Release ${formatRegistrationNumber(r.registration)}?`, text: `The vehicle of ${r.owner} is removed, and ${r.claimant} can register it. Check the registration certificate first.`, input: { label: 'What did you check?', min: 10, long: true }, confirm: 'Release plate', danger: true }
+      : { title: `Keep the plate with ${r.owner}?`, text: `${r.claimant} is told that the plate stays with its owner.`, input: { label: 'What did you check?', min: 10, long: true }, confirm: 'Keep' });
+    if (!note) return;
+    const { error } = await resolveRidePlateConflict(r.id, release, note);
+    if (error) toast.error(error); else { toast.success('Decided'); load(); }
+  }
+  const person = (r) => (['members', 'drivers', 'vehicles', 'documents', 'queue'].includes(kind) ? r.user_id : null);
+  const actions = (r) => (person(r) && onMember ? <Button small variant={r.status === 'pending' ? 'primary' : 'secondary'} onClick={() => onMember(r.user_id, ['documents', 'queue'].includes(kind) ? r.id : null)}>{r.status === 'pending' ? 'Check' : 'Open'}</Button>
+    : kind === 'conflicts' ? <span className="flex flex-wrap justify-end gap-2 max-md:justify-start"><Button small variant="secondary" onClick={() => onMember(r.user_id)}>Open owner</Button><Button small variant="dark" onClick={() => plate(r, false)}>Keep</Button><Button small variant="quiet" className="!text-rose-700" onClick={() => plate(r, true)}>Release</Button></span>
+    : ['rides', 'flagged'].includes(kind) && ['PUBLISHED', 'FULL'].includes(r.status) ? <Button small variant="quiet" className="!text-rose-700" onClick={() => cancel(r)}>Cancel ride</Button> : null);
   const id = (r, i) => r.id ?? r.user_id ?? i;
   const filtered = query.search || query.from || query.to || (query.status && !fixed);
   return (
     <div className="space-y-4">
-      <form role="search" onSubmit={(e) => { e.preventDefault(); setQuery({ ...form }); }} className="flex flex-wrap items-end gap-3">
+      {k.noSearch ? null : <form role="search" onSubmit={(e) => { e.preventDefault(); setQuery({ ...form }); }} className="flex flex-wrap items-end gap-3">
         <Field label={k.search} className="min-w-[14rem] flex-1 sm:max-w-sm"><span className="flex gap-2"><input type="search" value={form.search} maxLength={60} onChange={(e) => setForm({ ...form, search: e.target.value })} className="rm-input min-w-0" /><Button type="submit" variant="secondary" aria-label="Search" className="!px-3.5"><Search className="h-5 w-5" aria-hidden="true" /></Button></span></Field>
-        {!fixed && k.status.length ? <Field label="Status" className="min-w-[9rem]"><select value={form.status} onChange={pick('status')} className="rm-input"><option value="">All</option>{k.status.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field> : null}
-        <Field label={`${k.dates ?? 'Added'} from`}><input type="date" value={form.from} max={form.to || undefined} onChange={pick('from')} className="rm-input" /></Field>
-        <Field label="to"><input type="date" value={form.to} min={form.from || undefined} onChange={pick('to')} className="rm-input" /></Field>
-      </form>
+        {!fixed && k.status?.length ? <Field label="Status" className="min-w-[9rem]"><select value={form.status} onChange={pick('status')} className="rm-input"><option value="">All</option>{k.status.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field> : null}
+        {k.plain ? null : <><Field label={`${k.dates ?? 'Added'} from`}><input type="date" value={form.from} max={form.to || undefined} onChange={pick('from')} className="rm-input" /></Field>
+        <Field label="to"><input type="date" value={form.to} min={form.from || undefined} onChange={pick('to')} className="rm-input" /></Field></>}
+      </form>}
       {state.loading ? <Skeleton n={4} className="h-16" /> : state.error && !state.rows.length ? <Failed message={state.error} onRetry={() => load()} /> : !state.rows.length ? <Empty title={filtered ? 'Nothing matches these filters.' : fixed === 'pending' ? 'All done. Nothing is waiting.' : k.empty} /> : (
         <>
           {state.error ? <Failed message={state.error} onRetry={() => load()} /> : null}

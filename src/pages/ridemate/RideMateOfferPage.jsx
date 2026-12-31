@@ -10,11 +10,11 @@ import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
 import RideSavedRoutes from '../../components/ridemate/RideSavedRoutes';
 import { useRide } from '../../components/ridemate/rideContext';
 import { Badge, Button, Card, CheckRow, Counter, Empty, Failed, Field, Notice, PageTitle, RouteLine, Skeleton, Steps, ask } from '../../components/ridemate/ui';
-import { DOCUMENT_STATE, documentState, getMyRideDocuments } from '../../services/rideDocumentService';
+import { getMyRideVerification } from '../../services/rideMemberService';
 import { getPayoutAccount, getRidePaymentSettings, maxContributionRupees, savePayoutAccount, setRideContribution } from '../../services/ridePaymentService';
 import { cancelRide, computeMaxOfferableSeats, configureRide, createRide, publishRide, updateRide } from '../../services/rideService';
-import { getMyRideVehicles } from '../../services/rideVehicleService';
 import { LUGGAGE_LABELS, formatDuration, formatKm, isTwoWheeler, luggageCode } from '../../utils/rideFormat';
+import { ITEMS } from '../../utils/rideOnboarding';
 import { computeEstimatedArrivalIST, formatISTDateTime, formatRegistrationNumber, getDefaultFutureIST, isDepartureInPastIST, isSameLocation, istIso } from '../../utils/rideOffer';
 
 const RideRouteMap = lazy(() => import('../../components/ridemate/RideRouteMap'));
@@ -60,7 +60,7 @@ export default function RideMateOfferPage() {
 
   const [step, setStep] = useState(1);
   const [route, setRoute] = useState(NO_ROUTE);
-  const [garage, setGarage] = useState({ loading: true, vehicles: [], documents: [], error: '' });
+  const [garage, setGarage] = useState({ loading: true, vehicles: [], error: '' });
   const [settings, setSettings] = useState({ payments_enabled: false });
   const [share, setShare] = useState(0);
   const [payout, setPayout] = useState({ upi: '', name: '' });
@@ -73,8 +73,8 @@ export default function RideMateOfferPage() {
 
   useEffect(() => { try { sessionStorage.setItem(draftKey, JSON.stringify({ ...form, stops })); } catch { /* storage is full or blocked */ } }, [draftKey, form, stops]);
   const loadGarage = useCallback(async () => {
-    const [v, d] = await Promise.all([getMyRideVehicles(), getMyRideDocuments()]);
-    setGarage({ loading: false, vehicles: v.data, documents: d.data, error: v.error || '' });
+    const { data, error: failed } = await getMyRideVerification();
+    setGarage({ loading: false, vehicles: data?.vehicles ?? [], error: failed || '' });
   }, []);
   useEffect(() => {
     loadGarage();
@@ -82,8 +82,8 @@ export default function RideMateOfferPage() {
     getPayoutAccount().then((a) => { if (a) setPayout({ upi: a.upi_id, name: a.account_name }); });
   }, [loadGarage]);
 
-  const insurance = (v) => documentState(garage.documents, 'insurance', v.id).state;
-  const usable = (v) => v?.verification_status === 'approved' && v.is_active && insurance(v) !== 'expired';
+  const missing = (v) => v.checks.find((c) => c.required && c.status !== 'approved'); // the server decides again when publishing
+  const usable = (v) => Boolean(v) && !missing(v) && v.licence_fits !== false;
   const vehicle = garage.vehicles.find((v) => v.id === form.vehicleId) ?? null;
   const capacity = Number(vehicle?.registered_seating_capacity || 0);
   const maxSeats = computeMaxOfferableSeats(vehicle, occupants);
@@ -237,12 +237,13 @@ export default function RideMateOfferPage() {
             <>
               <h2 className="rm-h2">Select Vehicle &amp; Seats</h2>
               {garage.loading ? <Skeleton n={2} /> : garage.error ? <Failed message={garage.error} onRetry={loadGarage} /> : !garage.vehicles.length ? (
-                <Empty icon={Car} title="Add your vehicle first" text="We check its registration certificate and insurance before you can offer a ride." action={<Button to="/customer/ridemate/vehicles/new" icon={Plus}>Add a vehicle</Button>} className="border-dashed shadow-none" />
+                <Empty icon={Car} title="Add your vehicle first" text="We check its papers and photos before you can offer a ride." action={<Button to="/customer/ridemate/vehicles/new" icon={Plus}>Add a vehicle</Button>} className="border-dashed shadow-none" />
               ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {garage.vehicles.filter((v) => v.is_active).map((v) => {
+                  {garage.vehicles.map((v) => {
                     const on = v.id === form.vehicleId;
-                    const state = insurance(v) === 'expired' && v.verification_status === 'approved' ? { label: 'Expired Insurance', tone: 'red' } : v.verification_status === 'approved' ? { label: 'Approved', tone: 'green' } : DOCUMENT_STATE[v.verification_status] ?? DOCUMENT_STATE.pending;
+                    const gap = missing(v);
+                    const state = v.licence_fits === false ? { label: 'Not on your licence', tone: 'red' } : !gap ? { label: 'Verified', tone: 'green' } : gap.status === 'expired' ? { label: `Expired ${ITEMS[gap.item].label}`, tone: 'red' } : { label: 'Not verified yet', tone: 'amber' };
                     return (
                       <button key={v.id} type="button" aria-pressed={on} disabled={!usable(v)} onClick={() => { set({ vehicleId: v.id, occupants: 1, seats: Math.min(1, computeMaxOfferableSeats(v, 1)) }); setError(''); }}
                         className={`rounded-2xl border-2 p-4 text-left transition ${on ? 'border-ink bg-slate-50' : 'border-slate-200 hover:border-slate-300'} disabled:cursor-not-allowed disabled:bg-slate-50`}>

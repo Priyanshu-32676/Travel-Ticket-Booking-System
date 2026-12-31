@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Activity, ArrowLeft, Banknote, BarChart3, CalendarRange, Car, ClipboardList, FileCheck2, Gauge, History, MapPinned, Megaphone, Menu, Settings2, ShieldAlert, Star, TicketCheck, UserRoundCheck, Users,
+  Activity, ArrowLeft, Ban, Banknote, BarChart3, CalendarRange, Camera, Car, ClipboardList, Clock, Copy, FileCheck2, Files, Gauge, GraduationCap, History, IdCard, MapPinned, Megaphone, Menu, RotateCcw, Settings2, ShieldAlert, ShieldCheck, Star, TicketCheck, TriangleAlert, UserRoundCheck, UserRoundX, Users,
 } from 'lucide-react';
 import RideAdminList from '../../components/ridemate/RideAdminList';
 import RideAdminMember from '../../components/ridemate/RideAdminMember';
 import { RideGeoPanel, RideOverviewPanel, RidePaymentsPanel, RideReportsPanel, RideReviewsPanel, RideSettingsPanel, RideStatesPanel } from '../../components/ridemate/RideAdminPanels';
 import { AskHost, Sheet } from '../../components/ridemate/ui';
-import { getRideAdminMetrics } from '../../services/rideBookingService';
-import { istDate } from '../../utils/rideFormat';
+import { getRideReviewCounts } from '../../services/rideVerificationService';
 
 const GROUPS = [
   ['', [['overview', 'Overview', Gauge]]],
-  ['To check', [['check-members', 'Member verification', UserRoundCheck, 'members'], ['check-documents', 'Document verification', FileCheck2, 'documents'], ['check-vehicles', 'Vehicle verification', Car, 'vehicles'], ['reports', 'Safety reports', ShieldAlert, 'reports']]],
-  ['People', [['members', 'Members', Users], ['drivers', 'Drivers', UserRoundCheck], ['vehicles', 'Vehicles', Car], ['reviews', 'Ratings and reviews', Star]]],
+  ['Documents to check', [['corrected', 'Corrected, check first', RotateCcw, 'corrected'], ['identity', 'Identity and photo', IdCard, 'identity'], ['student', 'Students', GraduationCap, 'student'], ['driver', 'Driving licences', FileCheck2, 'driver'], ['photos', 'Vehicle photos', Camera, 'photos'], ['papers', 'RC and other papers', FileCheck2, 'papers'], ['insurance', 'Insurance', ShieldCheck, 'insurance']]],
+  ['To decide', [['check-members', 'Members', UserRoundCheck, 'members'], ['check-vehicles', 'Vehicles', Car, 'vehicles'], ['conflicts', 'Same number plate', Copy, 'conflicts'], ['flagged', 'Rides without valid papers', TriangleAlert, 'rides'], ['reports', 'Safety reports', ShieldAlert, 'reports']]],
+  ['Follow-up', [['expired', 'Expired documents', Clock, ''], ['resubmission', 'Sent back', RotateCcw, ''], ['suspended', 'Suspended documents', Ban, ''], ['suspended-members', 'Suspended members', UserRoundX, ''], ['suspended-vehicles', 'Suspended vehicles', Ban, '']]],
+  ['People', [['members', 'Members', Users], ['drivers', 'Drivers', UserRoundCheck], ['vehicles', 'Vehicles', Car], ['documents', 'All documents', Files], ['reviews', 'Ratings and reviews', Star]]],
   ['Rides', [['active', 'Active rides', Activity], ['rides', 'Published rides', CalendarRange], ['requests', 'Ride requests', Megaphone], ['bookings', 'Bookings', TicketCheck], ['payments', 'Payments', Banknote]]],
   ['Control', [['maps', 'Geoapify usage', BarChart3], ['states', 'State configuration', MapPinned], ['settings', 'Settings', Settings2], ['audit', 'Audit log', History]]],
 ];
@@ -24,14 +25,14 @@ export default function AdminRideMatePage() {
   const [menu, setMenu] = useState(false);
   const [waiting, setWaiting] = useState({});
   const [version, setVersion] = useState(0); // a decision in the side sheet refreshes the list behind it
-  const id = ALL.some(([k]) => k === params.get('section')) ? params.get('section') : 'overview';
+  const wanted = params.get('section') === 'check-documents' ? 'identity' : params.get('section'); // links in older notices
+  const id = ALL.some(([k]) => k === wanted) ? wanted : 'overview';
   const person = params.get('member');
   const label = ALL.find(([k]) => k === id)[1];
 
   const refresh = useCallback(async () => {
-    const today = istDate();
-    const { data } = await getRideAdminMetrics(today, today);
-    if (data) setWaiting(data.waiting);
+    const { data } = await getRideReviewCounts();
+    if (data) setWaiting(data);
   }, []);
   useEffect(() => { refresh(); }, [refresh, id, version]);
   const changed = useCallback(() => setVersion((v) => v + 1), []);
@@ -57,7 +58,9 @@ export default function AdminRideMatePage() {
   const list = (kind, props) => <RideAdminList key={`${id}${version}`} kind={kind} onMember={openMember} {...props} />;
   const panel = {
     overview: () => <RideOverviewPanel key={version} />,
-    'check-members': () => list('members', { fixed: 'pending' }), 'check-documents': () => list('documents', { fixed: 'pending' }), 'check-vehicles': () => list('vehicles', { fixed: 'pending' }),
+    'check-members': () => list('members', { fixed: 'pending' }), 'check-vehicles': () => list('vehicles', { fixed: 'pending' }),
+    ...Object.fromEntries(['corrected', 'identity', 'student', 'driver', 'photos', 'papers', 'insurance', 'expired', 'resubmission', 'suspended'].map((q) => [q, () => list('queue', { queue: q })])),
+    conflicts: () => list('conflicts', { queue: 'conflicts' }), flagged: () => list('flagged', { queue: 'rides' }), 'suspended-members': () => list('members', { fixed: 'suspended' }), 'suspended-vehicles': () => list('vehicles', { fixed: 'suspended' }), documents: () => list('documents'),
     members: () => list('members'), drivers: () => list('drivers'), vehicles: () => list('vehicles'), active: () => list('rides', { fixed: 'IN_PROGRESS' }), rides: () => list('rides'), requests: () => list('requests'), bookings: () => list('bookings'), audit: () => list('audit'),
     reports: () => <RideReportsPanel onMember={openMember} />, reviews: () => <RideReviewsPanel />, payments: () => <RidePaymentsPanel />, maps: () => <RideGeoPanel />, states: () => <RideStatesPanel />, settings: () => <RideSettingsPanel />,
   }[id];

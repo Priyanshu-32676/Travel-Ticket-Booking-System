@@ -7,18 +7,16 @@ import RideOfferedCard from '../../components/ridemate/RideOfferedCard';
 import { useRide } from '../../components/ridemate/rideContext';
 import { Badge, Button, Card, Empty, Failed, Notice, PageTitle, Person, RouteLine, Skeleton, ask, useLoad } from '../../components/ridemate/ui';
 import { getMyRideBookings, getMyRideReviews, respondRideBooking } from '../../services/rideBookingService';
-import { formatDocCategory, getMyRideDocuments } from '../../services/rideDocumentService';
-import { getMyRideProfile } from '../../services/rideMemberService';
+import { getMyRideVerification } from '../../services/rideMemberService';
 import { getMyRides } from '../../services/rideService';
-import { getMyRideVehicles } from '../../services/rideVehicleService';
 import { ACTIVE_BOOKING, formatClock, formatDay } from '../../utils/rideFormat';
 import { formatRegistrationNumber } from '../../utils/rideOffer';
-import { driverSteps, expiryWarnings, progress, vehicleReady } from '../../utils/rideOnboarding';
+import { ITEMS, driverSteps, expiryWarnings, progress } from '../../utils/rideOnboarding';
 
 const P = '/customer/ridemate';
 const load = async () => {
-  const [p, d, v, r, b, s] = await Promise.all([getMyRideProfile(), getMyRideDocuments(), getMyRideVehicles(), getMyRides(), getMyRideBookings('driver'), getMyRideReviews()]);
-  return { data: { profile: p.data, documents: d.data, vehicles: v.data, rides: r.data, bookings: b.data, reviews: s.data }, error: p.error || d.error || v.error || r.error || b.error };
+  const [v, r, b, s] = await Promise.all([getMyRideVerification(), getMyRides(), getMyRideBookings('driver'), getMyRideReviews()]);
+  return { data: { verification: v.data, rides: r.data, bookings: b.data, reviews: s.data }, error: v.error || r.error || b.error };
 };
 
 function SeatRequest({ booking: b, onDone }) {
@@ -47,26 +45,27 @@ export default function RideMateDriverPage() {
   const { loading, data, error, reload } = useLoad(load);
   if (loading) return <Skeleton n={3} className="h-44" />;
   if (!data) return <Failed message={error} onRetry={reload} />;
-  const { profile, documents, vehicles, rides, bookings, reviews } = data;
-  if (!profile?.membership_status) return <Empty icon={CarFront} title="Share your empty seats" text="Join RideMate, then add your licence and your vehicle. We check both before your first ride." action={<Button to={`${P}/join`}>Join RideMate</Button>} />;
+  const { verification, rides, bookings, reviews } = data;
+  if (!verification?.profile?.membership_status) return <Empty icon={CarFront} title="Share your empty seats" text="Join RideMate, then add your licence and your vehicle. We check both before your first ride." action={<Button to={`${P}/join`}>Join RideMate</Button>} />;
 
-  const steps = driverSteps(profile, documents, vehicles);
-  const ready = progress(steps) === steps.length;
+  const steps = driverSteps(verification);
+  const ready = Boolean(verification.badges.driver);
   const open = Boolean(flags?.public_rides_enabled);
-  const warnings = expiryWarnings(documents, vehicles);
+  const warnings = expiryWarnings(verification);
   const requests = bookings.filter((b) => b.status === 'REQUESTED');
   const accepted = bookings.filter((b) => ACTIVE_BOOKING.includes(b.status)).sort((a, b) => (a.departure_at < b.departure_at ? -1 : 1));
   const offered = rides.filter((r) => ['DRAFT', 'PUBLISHED', 'FULL', 'IN_PROGRESS'].includes(r.status)).sort((a, b) => (a.departure_at < b.departure_at ? -1 : 1));
-  const active = vehicles.filter((v) => v.is_active);
+  const active = verification.vehicles;
   const average = reviews.length ? (reviews.reduce((n, r) => n + r.rating, 0) / reviews.length).toFixed(1) : null;
   const done = rides.filter((r) => r.status === 'COMPLETED').length;
   return (
     <>
       <PageTitle title="Driver dashboard" action={<div className="flex flex-wrap items-center gap-3">{ready ? <Badge tone="green">Ready to drive</Badge> : <Badge tone="amber">{progress(steps)} of {steps.length} checks done</Badge>}{open && ready ? <Button small icon={CirclePlus} to={`${P}/offer`}>Offer a ride</Button> : null}</div>} />
       {error ? <div className="mb-5"><Failed message={error} onRetry={reload} /></div> : null}
+      {verification.rides_to_fix ? <Notice tone="red" className="mb-5" title={`${verification.rides_to_fix} of your rides cannot start`} action={<Button small to={`${P}/verification`}>Check my papers</Button>}>Your papers no longer cover the date of the ride.</Notice> : null}
       {warnings.length ? (
-        <Notice tone={warnings.some((w) => w.state === 'expired') ? 'red' : 'amber'} className="mb-5" title={warnings.some((w) => w.state === 'expired') ? 'A paper has expired' : 'A paper expires soon'}>
-          <ul>{warnings.map((w) => <li key={`${w.category}${w.vehicleId}`}>{formatDocCategory(w.category)}{w.vehicle ? ` of ${w.vehicle}` : ''}: {w.state === 'expired' ? 'expired' : `${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'} left`}. <Button variant="quiet" small className="!min-h-0 !p-0 underline" to={w.vehicleId ? `${P}/vehicles` : `${P}/verification#${w.category}`}>Upload the new one</Button></li>)}</ul>
+        <Notice tone={warnings.some((w) => w.status === 'expired') ? 'red' : 'amber'} className="mb-5" title={warnings.some((w) => w.status === 'expired') ? 'A paper has expired' : 'A paper expires soon'}>
+          <ul>{warnings.map((w) => <li key={`${w.item}${w.vehicle?.id ?? ''}`}>{ITEMS[w.item].label}{w.vehicle ? ` of ${w.vehicle.manufacturer} ${w.vehicle.model}` : ''}: {w.status === 'expired' ? 'expired' : `${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'} left`}. <Button variant="quiet" small className="!min-h-0 !p-0 underline" to={w.to}>Send the new one</Button></li>)}</ul>
         </Notice>
       ) : null}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
@@ -80,7 +79,7 @@ export default function RideMateDriverPage() {
         </div>
         <div className="space-y-6 lg:col-span-4">
           <Card title="My vehicles" action={<Button small variant="quiet" to={`${P}/vehicles`}>Manage</Button>}>
-            {active.length ? <ul className="divide-y divide-slate-100 text-sm">{active.map((v) => <li key={v.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"><span className="min-w-0"><span className="block truncate font-semibold text-ink">{v.manufacturer} {v.model}</span><span className="text-slate-600">{formatRegistrationNumber(v.registration_number)}</span></span>{vehicleReady(v, documents) ? <Badge tone="green">Ready</Badge> : <Badge tone={v.verification_status === 'rejected' ? 'red' : 'amber'}>{v.verification_status === 'rejected' ? 'Not approved' : 'Not ready'}</Badge>}</li>)}</ul>
+            {active.length ? <ul className="divide-y divide-slate-100 text-sm">{active.map((v) => <li key={v.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"><span className="min-w-0"><span className="block truncate font-semibold text-ink">{v.manufacturer} {v.model}</span><span className="text-slate-600">{formatRegistrationNumber(v.registration_number)}</span></span>{v.checks.every((c) => !c.required || c.status === 'approved') && v.licence_fits !== false ? <Badge tone="green">Ready</Badge> : <Badge tone={v.verification_status === 'rejected' ? 'red' : 'amber'}>{v.verification_status === 'rejected' ? 'Not approved' : 'Not ready'}</Badge>}</li>)}</ul>
               : <Button variant="secondary" className="w-full" icon={CirclePlus} to={`${P}/vehicles/new`}>Add vehicle</Button>}
           </Card>
           <Card title="My record">
