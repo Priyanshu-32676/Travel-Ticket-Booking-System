@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ArrowLeftRight, Bell, Car, CircleUserRound, FileText, Gauge, Home, LifeBuoy, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, PlusCircle, Search, ShieldCheck, WifiOff } from 'lucide-react';
+import { ArrowLeftRight, Bell, Car, CircleUserRound, FileText, Gauge, Home, LifeBuoy, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, PlusCircle, Search, ShieldCheck, Wallet, WifiOff } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { getRideCounts, getRideFlags } from '../../services/rideBookingService';
 import { RideContext } from './rideContext';
@@ -21,7 +21,7 @@ const NAV = {
 };
 const ACCOUNT = { to: `${P}/account`, label: 'Account', icon: CircleUserRound };
 const MORE = [
-  ACCOUNT, { to: `${P}/verification`, label: 'Verification', icon: ShieldCheck }, { to: `${P}/vehicles`, label: 'My vehicles', icon: Car }, { to: `${P}/safety`, label: 'Safety Centre', icon: LifeBuoy },
+  ACCOUNT, { to: `${P}/payments`, label: 'Payments', icon: Wallet }, { to: `${P}/verification`, label: 'Verification', icon: ShieldCheck }, { to: `${P}/vehicles`, label: 'My vehicles', icon: Car }, { to: `${P}/safety`, label: 'Safety Centre', icon: LifeBuoy },
 ];
 const ROLE_KEY = 'ridemate_role';
 const OPEN_KEY = 'ridemate_open'; // the last known answer, so the page does not jump while asking again

@@ -31,7 +31,7 @@ async function run(routes: Record<string, unknown>, body: unknown = {}, secret =
 }
 const OPEN = 'state=in.(creating,ready)', DUE = 'state=eq.refund_due', RECORD = 'rpc/record_ride_payment';
 const row = (n: string) => ({ id: n, amount_paise: 24200, currency: 'INR', state: 'ready', gateway_order_id: `order_${n}`, mode: 'live' });
-const paid = { id: 'pay_A', order_id: 'order_A', status: 'captured', captured: true, amount: 24200, currency: 'INR', method: 'upi', created_at: 1700000000, amount_refunded: 0 };
+const paid = { id: 'pay_A', order_id: 'order_A', status: 'captured', captured: true, amount: 24200, currency: 'INR', method: 'upi', created_at: 1700000000, amount_refunded: 0, fee: 571, tax: 88 };
 
 Deno.test('records a payment whose passenger closed the browser, and leaves an unpaid one open', async () => {
   const { status, data, calls } = await run({
@@ -40,6 +40,7 @@ Deno.test('records a payment whose passenger closed the browser, and leaves an u
   assertEquals([status, data], [200, { checked: 2, paid: 1, refunds: 0, failed: 0 }]);
   const recorded = calls.filter((c) => c.url.includes(RECORD));
   assertEquals(recorded.length, 1);
+  assertEquals(JSON.parse(recorded[0].body).p_gateway_fee_paise, 571);
   assertEquals([JSON.parse(recorded[0].body).p_order_id, JSON.parse(recorded[0].body).p_amount_paise], ['order_A', 24200]);
 });
 Deno.test('records a refund that was made in Razorpay', async () => {

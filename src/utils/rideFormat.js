@@ -95,3 +95,6 @@ export const RIDE_STATUS = {
   DRAFT: { label: 'Draft', tone: 'grey' }, PUBLISHED: { label: 'Published', tone: 'green' }, FULL: { label: 'Full', tone: 'blue' }, IN_PROGRESS: { label: 'In progress', tone: 'blue' },
   COMPLETED: { label: 'Completed', tone: 'grey' }, CANCELLED: { label: 'Cancelled', tone: 'red' }, EXPIRED: { label: 'Expired', tone: 'grey' }, OPEN: { label: 'Looking for a driver', tone: 'amber' }, MATCHED: { label: 'Seat booked', tone: 'green' },
 };
+
+// The full date, for receipts and prices that are read again much later.
+export const formatDate = (value) => new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });

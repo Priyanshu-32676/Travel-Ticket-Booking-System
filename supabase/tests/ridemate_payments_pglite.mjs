@@ -65,6 +65,8 @@ await flag('payments_enabled', true);
 await fails(share(ride, 10000), /TEST_RIDE/); // Sandbox: switched on, but only for testers
 const mode = (value, note = 'Decided by the owner') => call(ADMIN, 'public.set_ride_payment_mode($1, $2)', [value, note]);
 await mode('live');
+// These tests use many fixed amounts. ridemate_fare_pglite.mjs tests the range around the average.
+await call(ADMIN, `public.set_ride_fare_rules((SELECT mileage_limits FROM public.ride_feature_flags), 100, 0, 'Any amount up to the average')`);
 ok('contributions are off until a Super Admin switches live payments on');
 
 // --- The limit
@@ -83,7 +85,9 @@ await publish(ride);
 await fails(share(ride, 100), /only before publishing/);
 await fails(call(DRIVER, `public.update_ride('${ride}', NULL, 4)`), /CONTRIBUTION_TOO_HIGH/);
 await fails(as(DRIVER, `UPDATE public.rides SET contribution_paise = 999900 WHERE id = '${ride}'`), /permission denied/);
-assert.deepEqual(await call(ANITA, `public.get_ride_contributions(ARRAY['${ride}']::uuid[])`), { [ride]: { share_paise: cap, fee_paise: Math.ceil(cap * 0.2), transaction_paise: 200, test: false, timing: 'after' } });
+const { fare: shown, ...price } = (await call(ANITA, `public.get_ride_contributions(ARRAY['${ride}']::uuid[])`))[ride];
+assert.deepEqual(price, { share_paise: cap, fee_paise: Math.ceil(cap * 0.2), transaction_paise: 200, tax_percent: 0, travelling: 0, test: false, timing: 'after' });
+assert.deepEqual([shown.basis, shown.cost_paise, shown.occupants, shown.seats], ['rate', Math.round((metres / 1000) * 800), 1, 3]); // no fuel price entered
 ok('the share is capped by distance and people, needs a UPI ID, and is fixed once published');
 
 // --- Booking and paying
@@ -251,21 +255,22 @@ await share(old, 50000);
 await publish(old);
 await call(ADMIN, `public.set_ride_contribution_rates(100, 50, 'Lowered for this test')`);
 await call(DRIVER, `public.update_ride('${old}', NULL, 2)`);
-await fails(call(DRIVER, `public.update_ride('${old}', NULL, 3)`), /CONTRIBUTION_TOO_HIGH/);
+await call(DRIVER, `public.update_ride('${old}', NULL, 3)`); // the cost stays as published, so the same seats are fine again
+await fails(call(DRIVER, `public.update_ride('${old}', NULL, 4)`), /CONTRIBUTION_TOO_HIGH/);
 ok('lowering the limit later does not lock the driver out of a published ride');
 
 // --- Platform fee: only reviewers change it, published rides keep theirs, two-wheelers have their own rate
 await fails(call(DRIVER, `public.set_ride_platform_fee(10, 5, 100, 'Trying it out')`), /FORBIDDEN_ROLE/);
 await fails(call(ADMIN, `public.set_ride_platform_fee(101, 5, 100, 'Too much for this')`), /0 to 100 percent/);
 await call(ADMIN, `public.set_ride_platform_fee(10, 5, 100, NULL)`); // a reason is optional
-await call(ADMIN, `public.set_ride_platform_fee(10, 5.5, 100, 'Checked with the owner')`);
+await call(ADMIN, `public.set_ride_platform_fee(10, 5, 100, 'Checked with the owner', 5.5)`);
 const kept = (await call(ANITA, `public.get_ride_contributions(ARRAY['${old}']::uuid[])`))[old];
 assert.deepEqual([kept.fee_paise, kept.transaction_paise], [10000, 200]);
 await call(ADMIN, `public.set_ride_contribution_rates(800, 250, 'Back to the start')`);
 const next = await draft(350);
 await share(next, 10000);
 await publish(next);
-assert.deepEqual((await call(ANITA, `public.get_ride_contributions(ARRAY['${next}']::uuid[])`))[next], { share_paise: 10000, fee_paise: 1000, transaction_paise: 100, test: false, timing: 'after' });
+assert.deepEqual((await call(ANITA, `public.get_ride_contributions(ARRAY['${next}']::uuid[])`))[next], { share_paise: 10000, fee_paise: 1000, transaction_paise: 100, tax_percent: 0, travelling: 0, fare: (await root('SELECT fare FROM public.rides WHERE id = $1', [next]))[0].fare, test: false, timing: 'after' });
 await root(`UPDATE public.ride_vehicles SET vehicle_type = 'scooter', registered_seating_capacity = 2 WHERE id = (SELECT vehicle_id FROM public.rides WHERE id = $1)`, [next]);
 await root(`UPDATE public.rides SET status = 'DRAFT' WHERE id = $1`, [next]);
 await root(`UPDATE public.rides SET contribution_paise = 1000, seats_offered = 1, status = 'PUBLISHED' WHERE id = $1`, [next]);
@@ -376,7 +381,7 @@ await fails(tester(ADMIN, 'nobody@example.com', true), /NOT_FOUND/);
 await fails(tester(ADMIN, `${ADMIN}@example.com`, true), /NOT_FOUND/); // not a RideMate member
 await fails(mode('sometimes'), /VALIDATION_ERROR/);
 await mode('test', ''); await mode('live', '');
-assert.deepEqual((await root(`SELECT details->>'from' a, details->>'to' b, details->>'note' n, actor_id FROM public.ride_admin_audit WHERE action = 'SET_PAYMENT_MODE' ORDER BY created_at DESC LIMIT 1`))[0], { a: 'test', b: 'live', n: 'No reason given', actor_id: ADMIN });
+assert.deepEqual((await root(`SELECT details->>'from' a, details->>'to' b, details->>'note' n, actor_id FROM public.ride_admin_audit WHERE action = 'SET_PAYMENT_MODE' AND details->>'note' = 'No reason given' AND details->>'to' = 'live'`))[0], { a: 'test', b: 'live', n: 'No reason given', actor_id: ADMIN });
 const realRide = await priced(560);
 await root(`UPDATE public.ride_compliance_items SET status = 'open', reference = NULL WHERE needed_for <> '{}'`);
 await mode('test');

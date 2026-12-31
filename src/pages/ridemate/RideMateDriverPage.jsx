@@ -91,7 +91,7 @@ export default function RideMateDriverPage() {
             </dl>
             <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3"><Button small variant="secondary" to={`${P}/rides?tab=history`}>Ride history</Button><Button small variant="quiet" to={`${P}/account#reviews`}>Reviews</Button></div>
           </Card>
-          {flags?.payments_enabled ? <Card title="Petrol and toll share"><p className="flex gap-2 text-sm text-slate-700"><Wallet className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />What each passenger paid, and when it was sent to you, is shown inside that booking.</p></Card> : null}
+          {flags?.payments_enabled ? <Card title="Fuel share"><p className="flex gap-2 text-sm text-slate-700"><Wallet className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />See what each passenger paid and when it was sent to you.</p><Button small variant="secondary" className="mt-3" to={`${P}/payments?as=driver`}>My payments</Button></Card> : null}
         </div>
       </div>
     </>

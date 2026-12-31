@@ -1,10 +1,10 @@
 # RideMate implementation status
 
-Last updated: 31 December 2026 (IST). Branch: `main`. Describes Phase 4 and the central settings.
+Last updated: 31 December 2026 (IST). Branch: `main`. Describes Phase 4, the central settings and the automatic fare.
 
 ## What is switched on
 
-State of the live database on 31 December 2026, 17:15 IST:
+State of the live database on 31 December 2026, 18:50 IST:
 
 | Switch | State |
 | --- | --- |
@@ -12,14 +12,15 @@ State of the live database on 31 December 2026, 17:15 IST:
 | Offering, finding and requesting rides | **On.** Closed at 16:26 IST after the owner's brief, then switched on again by the reviewer account at 16:35 IST ("admin apprved"). |
 | Seat bookings | **On.** Switched on again by the reviewer account at 16:49 IST. |
 | Chat, live location | On, by the reviewer account at 16:41 IST. Never tested with two real phones. |
-| Petrol and toll payments | Off |
+| Razorpay payments for rides | **On in Sandbox only.** No real money. Passengers pay after the ride. |
+| Fuel prices | None entered. Until a Super Admin enters them, the limit per km (₹8 car, ₹2.50 two-wheeler) is used as the cost. |
 | Fraud assistance | Off |
 | Communities (colleges and workplaces) | Off |
 | Nightly deleting of old records | Off. It only counts. |
 
-**None of the 10 legal requirements is on record.** Two of them lock a switch: the State licence or a written legal opinion (rides, bookings, live payments), and Razorpay's written approval (live payments). A switch that was already on stays on, but cannot be switched on again without them. The other eight are duties and advice, at the owner's request. See `docs/ridemate/COMPLIANCE_CHECKLIST.md`.
+**No real document is on record.** On 31 December 2026 the reviewer account marked all 10 legal requirements as documented, with the text "admin allow for right now for checking" and no document number, date or sender. The State licence has only "admin" as its reference. That is not an approval, so Live payments were not switched on. Two of the requirements lock a switch: the State licence or a written legal opinion (rides, bookings, live payments), and Razorpay's written approval (live payments). A switch that was already on stays on, but cannot be switched on again without them. The other eight are duties and advice, at the owner's request. See `docs/ridemate/COMPLIANCE_CHECKLIST.md`.
 
-A Super Admin changes all of this in **RideMate Admin > Settings** and **State configuration**, without a developer. Every change needs a reason and goes to the audit log with the old and the new value. To stop rides at once, turn off "RideMate rides" or turn on maintenance mode.
+A Super Admin changes all of this in **RideMate Admin > Settings** and **State configuration**, without a developer. Every change goes to the audit log, with a reason if one is given, and shows the old and the new value. To stop rides at once, turn off "RideMate rides" or turn on maintenance mode.
 
 A driver can publish only with an active membership, an approved vehicle, and an approved licence, RC and insurance. So the first rides appear only after reviewers have approved drivers.
 
@@ -44,7 +45,7 @@ A driver can publish only with an active membership, an approved vehicle, and an
 
 - Chat with Realtime, live location, camera upload, evidence files: need two real phones.
 - Communities: need a real community that agrees.
-- Payments with platform fee: switched off, and no real passenger has paid with this code yet. See `docs/ridemate/CONTRIBUTION_PAYMENTS.md`.
+- Automatic fare, payment after the ride, payments pages, manual UPI payout and accounts: work in Sandbox. No payment has been made at Razorpay with this code, neither in Sandbox (no test keys are saved) nor Live. See `docs/ridemate/CONTRIBUTION_PAYMENTS.md`.
 
 **Partially implemented**
 
@@ -62,7 +63,7 @@ A driver can publish only with an active membership, an approved vehicle, and an
 
 **Not implemented**
 
-- Automatic payouts and refunds, a driver earnings page, ride e-mails, working offline, native apps.
+- Automatic payouts and refunds (no Razorpay Route or RazorpayX, on purpose), ride e-mails, working offline, native apps.
 
 ## What works
 
@@ -121,7 +122,7 @@ All RideMate screens share one design system, `src/components/ridemate/ui.jsx`: 
 
 All are applied to production. After each one the fingerprint of every ride function in production was equal to the tested private database.
 
-Scheduled jobs: close and expire rides (every 15 minutes), document expiry (twice a day), map cache (hourly), payment check with Razorpay (every 5 minutes, only when something is open), clean-up (02:40 IST), picture clean-up (02:50 IST, only when deleting is on).
+Scheduled jobs: close and expire rides (every 15 minutes), document expiry (twice a day), map cache (hourly), payment check with Razorpay (every 5 minutes, only when something is open), payment reminders (10:40 IST), clean-up (02:40 IST), picture clean-up (02:50 IST, only when deleting is on).
 
 **Speed on the live website** (phone size, processor slowed 4 times, middle of 3 runs)
 
@@ -139,7 +140,7 @@ Layout shift is 0 on both. Nobody has measured the website with thousands of vis
 
 | Part | Where |
 | --- | --- |
-| Policies | `/ridemate/policies`. Texts in `src/content/ridemate/*.md`, version `2026-12-31-draft-2`. How to change them: `docs/ridemate/LEGAL_DRAFTS.md` |
+| Policies | `/ridemate/policies`. Texts in `src/content/ridemate/*.md`, version `2026-12-31-draft-3`. How to change them: `docs/ridemate/LEGAL_DRAFTS.md` |
 | Confirmations | Joining, driver rules, vehicle, publishing, repeating, booking, accepting an offer, paying, complaining. The record is valid for one hour and one step, and cannot be changed later. |
 | Complaints, decisions, appeals | Safety Centre for members. RideMate Admin > Safety reports, Asked to look again, and the member sheet. |
 | Fraud assistance, legal requirements | RideMate Admin |
@@ -155,6 +156,19 @@ After the migration every ride function in production was equal to the tested pr
 `20270116090000_ridemate_payment_mode.sql` separates the payment switch from the choice between Sandbox (test money, chosen testers, no approval) and Live. See `docs/ridemate/CONTRIBUTION_PAYMENTS.md`.
 
 What no switch changes, with reasons shown in Settings: fraud assistance of at most ₹1,000 (published policy), no profit for drivers (permit under the Motor Vehicles Act), 14 rides in 7 days (published policy, Maharashtra's rules), cars only in Maharashtra, and checked driver papers.
+
+## Automatic fare
+
+`20270118090000_ridemate_automatic_fare.sql` adds the calculation. It deletes nothing and switches nothing on or off.
+
+- **Cost** = road distance ÷ mileage × fuel price, and never more than the limit per km. **Average** = cost ÷ everyone in the vehicle, the driver too. The driver chooses between 15% below and 15% above it (Settings), and never more than an equal share if only one passenger comes.
+- **After the ride** the share is worked out again for each part of the route from the people who really travelled. The passenger pays the lower of this and the agreed amount. The driver bears the rest.
+- **Toll** is in no amount. The pages say that everyone in the vehicle shares it equally (the owner's decision).
+- **Fees:** car 20%, bike 8%, scooty 8%, ₹2 for each booking, tax 0% until an accountant says otherwise. All in Settings.
+- **Payment:** notice when the ride is completed, reminders after 1, 3 and 7 days, no payment while a booking is questioned. Nothing is taken without the passenger.
+- **Pages:** `/customer/ridemate/payments` for passengers (due, paid, receipt, refund) and drivers (due, sent, UTR); RideMate Admin > Payments with the driver's UPI ID, copy buttons, UTR and accounts.
+
+Details: `docs/ridemate/CONTRIBUTION_PAYMENTS.md`.
 
 ## Address search
 

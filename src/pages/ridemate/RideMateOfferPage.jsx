@@ -14,7 +14,7 @@ import { useRide } from '../../components/ridemate/rideContext';
 import { Badge, Button, Card, CheckList, CheckRow, Counter, Empty, Failed, Field, Notice, PageTitle, RouteLine, Skeleton, Steps, ask, everyPoint } from '../../components/ridemate/ui';
 import { consentPoints } from '../../content/ridemate/consent';
 import { getMyRideVerification } from '../../services/rideMemberService';
-import { getPayoutAccount, getRidePaymentSettings, maxContributionRupees, savePayoutAccount, setRideContribution } from '../../services/ridePaymentService';
+import { getPayoutAccount, getRidePaymentSettings, previewRideFare, savePayoutAccount, setRideContribution } from '../../services/ridePaymentService';
 import { changeRideDraft, computeMaxOfferableSeats, configureRide, createRide, getRideForEdit, publishRide, reopenRide, updateRide } from '../../services/rideService';
 import { LUGGAGE_LABELS, formatClock, formatDuration, formatKm, isTwoWheeler, istInput, luggageCode } from '../../utils/rideFormat';
 import { ITEMS } from '../../utils/rideOnboarding';
@@ -86,7 +86,8 @@ function OfferForm() {
   const [route, setRoute] = useState(NO_ROUTE);
   const [garage, setGarage] = useState({ loading: true, vehicles: [], error: '' });
   const [settings, setSettings] = useState({ payments_enabled: false });
-  const [share, setShare] = useState(0);
+  const [chosenShare, setShare] = useState(null); // null: the average
+  const [quote, setQuote] = useState({ key: '', fare: null, error: '' });
   const [payout, setPayout] = useState({ upi: '', name: '' });
   const [ticked, setTicked] = useState([]);
   const [draft, setDraft] = useState({ id: null, live: false }); // the ride in the database, and whether passengers can see it
@@ -100,7 +101,7 @@ function OfferForm() {
   const openRide = useCallback(async () => {
     setOpened({ loading: true, ride: null, error: '' });
     const { data, error: failed } = await getRideForEdit(rideId);
-    if (data) { setForm(formFromRide(data, copy)); if (!copy) setDraft({ id: data.id, live: data.status === 'PUBLISHED' }); }
+    if (data) { setForm(formFromRide(data, copy)); if (!copy) { setDraft({ id: data.id, live: data.status === 'PUBLISHED' }); setShare((data.contribution_paise ?? 0) / 100); } }
     setOpened({ loading: false, ride: data, error: failed || '' });
   }, [rideId, copy]);
   useEffect(() => { if (rideId) openRide(); }, [rideId, openRide]);
@@ -136,7 +137,19 @@ function OfferForm() {
     const left = routeReady ? remainingOnRoute({ lat: s.latitude, lon: s.longitude }, route) : null;
     return { name: s.displayName, time: left ? `about ${formatClock(new Date(istIso(journeyDate, departureTime)).getTime() + (route.durationSeconds - left.seconds) * 1000)}` : '' };
   });
-  const maxShare = maxContributionRupees({ settings, vehicleType: vehicle?.vehicle_type, occupants, seats, distanceMeters: routeReady ? route.distanceMeters : null });
+  // The cost and the range for the share, calculated by the database whenever the route, the vehicle or the seats change.
+  const states = [pickup?.state, destination?.state].filter(Boolean).join('|');
+  const quoteKey = routeReady && vehicle ? [vehicle.id, vehicle.mileage, route.distanceMeters, occupants, seats, states].join('/') : '';
+  const loadQuote = useCallback(async (isCurrent = () => true) => {
+    if (!quoteKey) return;
+    setQuote({ key: '', fare: null, error: '' });
+    const { data, error: failed } = await previewRideFare({ vehicleId: form.vehicleId, distanceMeters: route.distanceMeters, occupants, seats, states: states.split('|') });
+    if (isCurrent()) setQuote({ key: quoteKey, fare: data, error: failed || '' });
+  }, [quoteKey, form.vehicleId, route.distanceMeters, occupants, seats, states]);
+  useEffect(() => { let current = true; loadQuote(() => current); return () => { current = false; }; }, [loadQuote]);
+  const fare = !quoteKey ? null : quote.key === quoteKey ? quote.fare : undefined; // undefined: on its way
+  const paying = Boolean(settings.payments_enabled);
+  const share = !paying ? 0 : chosenShare ?? (fare?.average_paise ?? 0) / 100;
 
   function go(next) {
     setError('');
@@ -152,7 +165,14 @@ function OfferForm() {
     if (upTo >= 2 && isDepartureInPastIST(journeyDate, departureTime)) return 'Departure date and time must be in the future (IST).';
     if (upTo >= 3 && !usable(vehicle)) return 'Please select an approved, eligible vehicle.';
     if (upTo >= 3 && (maxSeats < 1 || seats < 1 || seats > maxSeats)) return 'At least 1 passenger seat must be available to offer.';
-    if (upTo >= 4 && settings.payments_enabled && share > maxShare) return `The petrol and toll share can be at most ₹${maxShare}.`;
+    if (upTo >= 4 && paying && routeReady) {
+      if (quote.error) return quote.error;
+      if (fare === undefined) return 'The cost of the journey is being calculated. Please wait a moment.';
+      if (fare?.needs_mileage) return 'Add the mileage of your vehicle, so that we can calculate the fuel cost.';
+      if (share > 0 && share * 100 > (fare?.max_paise ?? 0)) return `The share can be at most ₹${(fare?.max_paise ?? 0) / 100}.`;
+      if (share > 0 && share * 100 < fare.min_paise) return `The share is at least ₹${fare.min_paise / 100}, or 0 for a free ride.`;
+      if (share > 0 && (!payout.upi.trim() || !payout.name.trim())) return 'Enter your UPI ID and the name on that account, or 0 for a free ride.';
+    }
     return '';
   }
   function next() {
@@ -192,7 +212,7 @@ function OfferForm() {
         instant_booking: form.instant, ac_available: form.ac, smoking_allowed: form.smoking, pets_allowed: form.pets,
       });
       if (e) { stop(e); return; }
-      if (settings.payments_enabled) {
+      if (paying) {
         const account = share > 0 ? await savePayoutAccount(payout) : { error: null };
         const result = account.error ? account : await setRideContribution(id, share);
         if (result.error) { stop(result.error); return; }
@@ -340,9 +360,8 @@ function OfferForm() {
               </div>
               <RideAudience communities={communities} value={form.community} onChange={(community) => set({ community })} label="Who can see this ride" />
               {settings.payments_enabled && settings.payment_mode === 'test' ? <Notice title="Sandbox: this is a payment test">If you ask for a share, only testers can see and book this ride, and no real money moves.</Notice> : null}
-              {settings.free_for_now ? <Notice title="This ride is free for passengers">You cannot ask for a petrol and toll share yet. Payments are being tested and open later.</Notice> : null}
-              {settings.payments_enabled ? <RideContributionFields max={maxShare} value={share} onChange={setShare} payout={payout} onPayoutChange={setPayout}
-                feePercent={Number(twoWheeler ? settings.two_wheeler_fee_percent : settings.car_fee_percent) || 0} transactionPaise={settings.transaction_fee_paise || 0} /> : null}
+              {settings.free_for_now ? <Notice title="This ride is free for passengers">You cannot ask for a share of the fuel cost yet. Payments are being tested and open later. You can see the calculation here.</Notice> : null}
+              {vehicle ? <RideContributionFields key={vehicle.id} vehicle={vehicle} fare={fare} error={quote.error} onRetry={() => loadQuote()} onMileage={loadGarage} open={paying} value={share} onChange={setShare} payout={payout} onPayoutChange={setPayout} /> : null}
               <Field label="Notes for passengers" hint="Do not write your phone number. You can chat here after a booking is confirmed."><textarea rows={3} maxLength={500} value={form.notes} onChange={(e) => set({ notes: e.target.value })} className="rm-input" placeholder="Pickup landmark or timing" /></Field>
             </>
           ) : null}
@@ -355,7 +374,7 @@ function OfferForm() {
               <Review title="Vehicle" onEdit={() => go(3)} rows={vehicle ? [['Vehicle', `${vehicle.vehicle_colour} ${vehicle.manufacturer} ${vehicle.model}`], ['Registration', formatRegistrationNumber(vehicle.registration_number)], ['Seats offered', `${seats} of ${Math.max(0, capacity - occupants)} free`]] : [['Vehicle', 'Not chosen']]} />
               <Review title="Preferences" onEdit={() => go(4)} rows={[['Booking', form.instant ? 'Confirmed at once' : 'You accept each passenger'], ['Luggage', form.luggage], ['Detour', form.maxDetour ? `Up to ${form.maxDetour / 1000} km` : 'No detour'],
                 twoWheeler ? ['Helmet', form.helmet ? 'You bring one' : 'Passenger brings one'] : null, ['In the vehicle', EXTRAS.filter(([k]) => form[k]).map(([, l]) => l).join(', ') || 'Nothing added'],
-                settings.payments_enabled ? ['Petrol and toll share', share ? `₹${share} per seat` : 'Free'] : null, form.community ? ['Who can see it', `Only ${communities.find((c) => c.id === form.community)?.name ?? 'your community'}`] : null, form.notes ? ['Notes', form.notes, true] : null]} />
+                paying ? ['Fuel share', share ? `₹${share} per seat at most, toll extra` : 'Free'] : null, form.community ? ['Who can see it', `Only ${communities.find((c) => c.id === form.community)?.name ?? 'your community'}`] : null, form.notes ? ['Notes', form.notes, true] : null]} />
               {route.routeStatus === 'error' ? <Notice tone="amber" title="The road route is not ready">You can save a draft now. Use Try again on the map before you publish.</Notice> : null}
               <CheckList points={POINTS} ticked={ticked} onChange={setTicked} label="Before you publish" />
             </>

@@ -38,17 +38,18 @@ Agree before the ride how the passenger holds on. Unwanted touching is harassmen
 ## The idea
 The driver makes the journey anyway. Passengers help with its real cost. The driver always pays a part. Nobody earns from the ride.
 ## Which costs count
-Fuel or charging, road and bridge toll, and, where the law of a State allows it, a fair part of wear and insurance for this distance. The driver's time, a loan for the vehicle, fines and repairs do not count.
+Fuel or charging, a toll that is really paid, and, where the law of a State allows it, a fair part of wear and insurance for this distance. The driver's time, a loan for the vehicle, fines and repairs do not count.
 ## The limit in the website
-- We set a running cost per kilometre for cars and another for two-wheelers.
-- The website multiplies it by the length of the road route and divides it by everyone in the vehicle, with the driver.
-- The driver can ask for this amount or less, or for nothing. The website does not accept more.
+- The website works out the fuel cost from the length of the road route, the mileage of the vehicle and the fuel price that we have entered. Where one of them is missing, it uses our running cost per kilometre. That cost per kilometre is also the most it accepts.
+- It divides the cost by everyone in the vehicle, with the driver. This is the average share.
+- The driver can ask for an amount near the average, or for nothing. The website shows the range and does not accept more. It is never more than an equal share of the real cost.
+- After the ride the share is worked out again from the people who really travelled on each part of the route. The passenger pays this amount or the agreed amount, whichever is lower.
 - Where a State sets a lower limit, that limit applies. In Maharashtra one passenger pays at most 25% and all passengers together at most 50% of the cost of the ride.
 A passenger who travels only a part of the way pays only for that part.
 ## No surge pricing
-The share does not rise with demand, time, weather or holidays. It is fixed when the ride is published. A driver cannot raise it for a passenger who has booked.
+The share does not rise with demand, time, weather or holidays. The highest amount is fixed when the ride is published. A driver cannot raise it for a passenger who has booked.
 ## No other payment
-Tips, waiting charges, luggage charges, "extra petrol" and payments in goods are not allowed. A real toll or parking cost that nobody could know is shared only if everyone agrees freely, and it is never a condition for the ride.
+Tips, waiting charges, luggage charges, "extra petrol" and payments in goods are not allowed. A toll is not part of the amount on the website. If one is really paid on the way, everyone in the vehicle, the driver too, shares it equally. A parking cost is shared only if everyone agrees freely.
 ## No income
 We never promise earnings. A driver who needs the ride to earn money needs a commercial vehicle, a permit and another platform.
 ## How we check

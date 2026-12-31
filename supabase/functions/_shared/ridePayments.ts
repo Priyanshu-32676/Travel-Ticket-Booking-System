@@ -89,6 +89,8 @@ export async function recordRidePayment(paymentId: string, orderId: string, mode
   const { error } = await adminClient().rpc('record_ride_payment', {
     p_order_id: orderId, p_payment_id: paymentId, p_amount_paise: payment.amount, p_currency: payment.currency,
     p_method: payment.method || null,
+    // The charge of Razorpay with its tax, for the books.
+    p_gateway_fee_paise: Number.isInteger(payment.fee) ? payment.fee : null,
     p_paid_at: new Date(Number.isFinite(payment.created_at) ? payment.created_at * 1000 : Date.now()).toISOString(),
   });
   if (error) throw new Error('PAYMENT_RECORD_FAILED');

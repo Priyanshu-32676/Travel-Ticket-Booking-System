@@ -3,6 +3,8 @@ import { AlertTriangle, Car, FileCheck2, FileClock, ShieldAlert, UserRoundCheck 
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { REPORT_CATEGORIES } from './RideReportForm';
+import RideAccounts from './RideAccounts';
+import { Lines } from './RideFare';
 import { Badge, Button, Card, CheckRow, Empty, Failed, Field, Notice, Sheet, Skeleton, ask, useLoad } from './ui';
 import {
   getGeoUsage, getRideAdminMetrics, getRideAdminOverview, getRideAdminReports, getRideAdminReviews, setRideRegions, setRideReviewHidden, resolveRideDispute, openRideEvidence, updateRideReport,
@@ -202,9 +204,12 @@ const PAYMENT_STATES = [
   ['', 'Needs action'], ['payout_due', 'Send to driver'], ['refund_due', 'Refund to passenger'], ['on_hold', 'On hold, to decide'],
   ['paid', 'Paid, ride not finished'], ['payout_done', 'Sent to driver'], ['refunded', 'Refunded'],
 ];
+const copyText = (text, done) => navigator.clipboard.writeText(text).then(() => toast.success(done), () => toast.error('Could not copy'));
 export function RidePaymentsPanel({ show = '' }) {
   const [filter, setFilter] = useState(() => (PAYMENT_STATES.some(([k]) => k === show) ? show : ''));
-  const { loading, data, error, reload } = useLoad(useCallback(() => getRideAdminPayments(filter), [filter]));
+  const { loading, data, error, reload: again } = useLoad(useCallback(() => getRideAdminPayments(filter), [filter]));
+  const [version, setVersion] = useState(0);
+  const reload = () => { again(); setVersion((n) => n + 1); }; // the accounts follow every change
 
   async function paidOut(p) {
     const utr = await ask({ title: `Record the payout of ${rupees(p.payable_paise)}`, text: p.test ? 'This is a sandbox payment. Do not send real money. Write any reference, for example SANDBOX0001.' : `Only after you have sent ${rupees(p.payable_paise)} to ${p.payout_upi} (${p.payout_name}).`, input: { label: 'UTR of the UPI payment', min: 6, max: 40 }, confirm: 'Record payout' });
@@ -224,21 +229,24 @@ export function RidePaymentsPanel({ show = '' }) {
   }
   return (
     <div className="space-y-4">
+      <RideAccounts version={version} />
       <Field label="Show" className="max-w-xs"><select value={filter} onChange={(e) => setFilter(e.target.value)} className="rm-input">{PAYMENT_STATES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-      <p className="text-sm text-slate-600">Pay drivers with the UPI button: on a phone it opens your UPI app with the amount filled in. Then record the UTR here. Make refunds in the Razorpay Dashboard; they appear here within 5 minutes. The oldest 30 are shown.</p>
+      <p className="text-sm text-slate-600">Pay drivers with the UPI button: on a phone it opens your UPI app with the amount filled in. Send it when the money has reached your bank account, then record the UTR here. Make refunds in the Razorpay Dashboard; they appear here within 5 minutes. The oldest 30 are shown.</p>
       {loading ? <Skeleton n={2} /> : error ? <Failed message={error} onRetry={reload} /> : !data.length ? <Empty title="No payments here." /> : data.map((p) => (
         <article key={p.id} className="rm-card p-4 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-base text-ink">{PAYMENT_STATES.find(([k]) => k === p.state)?.[1] ?? p.state}: {rupees(p.payable_paise)}{p.test ? <> <Badge tone="blue">Sandbox, no real money</Badge></> : null}</strong><span className="text-slate-600">{p.booking_reference} &middot; {formatRideTime(p.departure_at)}</span></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-base text-ink">{PAYMENT_STATES.find(([k]) => k === p.state)?.[1] ?? p.state}: {rupees(p.payable_paise)}{p.test ? <> <Badge tone="blue">Sandbox, no real money</Badge></> : null}</strong><span className="text-slate-600">{p.booking_reference} &middot; Ride {p.ride_reference} &middot; {formatRideTime(p.departure_at)}</span></div>
           <p className="mt-2 text-slate-700">Passenger {p.passenger} &middot; Driver {p.driver}{p.driver_phone ? ` (${p.driver_phone})` : ''}</p>
-          {p.fee_paise ? <p className="text-slate-700">Passenger paid {rupees(p.amount_paise)}, including {rupees(p.fee_paise)} fees for YatraSetu</p> : null}
+          <div className="my-3 max-w-md rounded-xl bg-slate-50 p-3"><Lines rows={[['Fuel share for the driver', rupees(p.share_paise)], ['Platform fee', rupees(p.platform_fee_paise)], ['Fixed fee', rupees(p.transaction_fee_paise)], p.tax_paise ? ['Tax on the fees', rupees(p.tax_paise)] : null, p.refunded_paise ? ['Refunded', `− ${rupees(p.refunded_paise)}`] : null, ['Razorpay charge', p.gateway_fee_paise == null ? 'Not reported yet' : rupees(p.gateway_fee_paise)]]} total={['Passenger paid', rupees(p.amount_paise)]} /></div>
+          {p.disputed ? <Notice tone="amber" className="mb-3" title="This booking is being questioned">Decide the report first. Until then nothing can be sent to the driver.</Notice> : null}
           <p className="text-slate-700">Driver UPI <strong>{p.payout_upi || 'not added'}</strong>{p.payout_name ? `, ${p.payout_name}` : ''}</p>
-          <p className="break-words text-slate-600">Razorpay payment {p.gateway_payment_id}{p.refunded_paise ? `, ${rupees(p.refunded_paise)} refunded` : ''}{p.payout_utr ? `, UTR ${p.payout_utr}` : ''}</p>
+          <p className="break-words text-slate-600">Razorpay payment {p.gateway_payment_id}</p>
+          {p.payout_utr ? <p className="break-words text-slate-700">Sent to the driver by hand, UTR <strong className="text-ink">{p.payout_utr}</strong>. You recorded this; no bank has confirmed it to the website.</p> : null}
           {p.status_reason ? <p className="text-slate-600">Reason: {p.status_reason}</p> : null}
           <div className="mt-3 flex flex-wrap gap-2">
-            {p.state === 'payout_due' && p.payout_upi ? (
+            {p.state === 'payout_due' && p.payout_upi && !p.disputed ? (
               <>
                 {p.test ? null : <Button small variant="dark" href={upiPayLink(p)}>Pay {rupees(p.payable_paise)} by UPI</Button>}
-                {p.test ? null : <Button small variant="secondary" onClick={() => navigator.clipboard.writeText(p.payout_upi).then(() => toast.success('UPI ID copied'), () => toast.error('Could not copy'))}>Copy UPI ID</Button>}
+                {p.test ? null : <><Button small variant="secondary" onClick={() => copyText(p.payout_upi, 'UPI ID copied')}>Copy UPI ID</Button><Button small variant="secondary" onClick={() => copyText((p.payable_paise / 100).toFixed(2), 'Amount copied')}>Copy amount</Button></>}
                 <Button small variant="secondary" onClick={() => paidOut(p)}>Record payout</Button>
               </>
             ) : null}

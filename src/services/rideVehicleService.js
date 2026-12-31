@@ -26,7 +26,7 @@ export async function registerRideVehicle(payload) {
     p_vehicle_colour: payload.vehicleColour,
     p_fuel_type: payload.fuelType,
     p_registered_seating_capacity: Number(payload.registeredSeatingCapacity),
-    p_details: { manufacturing_year: Number(payload.manufacturingYear), has_ac: Boolean(payload.hasAc), boot_space: payload.bootSpace },
+    p_details: { manufacturing_year: Number(payload.manufacturingYear), has_ac: Boolean(payload.hasAc), boot_space: payload.bootSpace, mileage: Number(payload.mileage) || null },
   }));
 }
 
@@ -35,6 +35,9 @@ export async function getMyRideVehicles() {
   return { data: data ?? [], error };
 }
 export const updateRideVehicle = (vehicleId, details) => rideRpc('update_ride_vehicle', { p_vehicle_id: vehicleId, p_details: details });
+// km per litre, per kg of CNG or per unit of electricity. The database checks that it is realistic.
+export const setRideVehicleMileage = (vehicleId, mileage) => rideRpc('set_ride_vehicle_mileage', { p_vehicle_id: vehicleId, p_mileage: Number(mileage) });
+export const mileageUnit = ({ vehicle_type: type = '', fuel_type: fuel = '' }) => (/^electric/i.test(type) || /^electric/i.test(fuel) ? 'km per unit (kWh)' : /^cng/i.test(fuel) ? 'km per kg' : 'km per litre');
 // A short code to write on paper and place next to the vehicle, so the photo is known to be new.
 export const startRidePhotoCode = (vehicleId) => rideRpc('start_ride_photo_code', { p_vehicle_id: vehicleId });
 export const deactivateRideVehicle = (vehicleId) => rideRpc('deactivate_ride_vehicle', { p_vehicle_id: vehicleId });

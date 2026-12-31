@@ -13,7 +13,7 @@ const POINTS = consentPoints('vehicle');
 
 export default function RideMateAddVehiclePage() {
   const [step, setStep] = useState(1);
-  const [form, setForm] = useState({ vehicleType: 'motorcycle', manufacturer: '', model: '', registrationNumber: '', vehicleColour: '', fuelType: 'Petrol', registeredSeatingCapacity: 2, manufacturingYear: '', hasAc: false, bootSpace: 'none' });
+  const [form, setForm] = useState({ vehicleType: 'motorcycle', manufacturer: '', model: '', registrationNumber: '', vehicleColour: '', fuelType: 'Petrol', registeredSeatingCapacity: 2, manufacturingYear: '', mileage: '', hasAc: false, bootSpace: 'none' });
   const [vehicle, setVehicle] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
