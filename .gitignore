@@ -16,3 +16,12 @@ playwright-report/
 *.spki
 receipt-signing*.env
 tmp/pdfs/
+
+# Android
+android/.gradle/
+android/**/build/
+android/local.properties
+*.jks
+*.keystore
+*.apk
+*.aab

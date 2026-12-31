@@ -1,0 +1,16 @@
+{
+  "name": "YatraSetu",
+  "company": "YatraSetu Travels",
+  "tagline": "Personal Travel Assistance",
+  "description": "Personal help for train and flight tickets in India, and shared bike and car rides. You see the full price before you pay.",
+  "domain": "yatrasetu-travels.netlify.app",
+  "colours": { "ink": "#0B1739", "accent": "#C2410C", "glow": "#FF9A5C", "surface": "#F7F9FC", "icon": "#FFFFFF" },
+  "logo": { "file": "Logo.png", "emblem": [0.145, 0.05, 0.855, 0.745] },
+  "android": {
+    "applicationId": "com.example.yatrasetu",
+    "name": "YatraSetu",
+    "versionName": "1.0.0",
+    "versionCode": 1,
+    "certificates": []
+  }
+}
