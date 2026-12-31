@@ -49,8 +49,7 @@ Last updated: 31 December 2026 (IST). Branch: `main`.
 2. **Switch rides on and open a state.** In **RideMate Admin > Settings**, a reviewer turns on public rides, bookings, chat and live location, then opens a state and records the legal basis.
 3. **Someone who reviews documents and reads safety reports daily.** One designated reviewer is set up. Document upload is now open on the website.
 4. **A map tile provider.** The maps still use the public OpenStreetMap tile server, which is not meant for production traffic.
-5. **Delete the old Geoapify key** and its Netlify variable. See "Address search" below.
-6. **A test on staging with real phones**: Realtime chat, location sharing and document upload.
+5. **A test on staging with real phones**: Realtime chat, location sharing and document upload.
 
 ## Address search
 
@@ -63,7 +62,7 @@ Last updated: 31 December 2026 (IST). Branch: `main`.
 
 **Key rotation.** On 31 December 2026 the Supabase secret `GEOAPIFY_API_KEY` was replaced with a new key, `yatrasetu-server`, that was never in the website or in Git. The function confirmed that it had started without the old key, and new searches, address lookups and routes then worked. Nothing in the website, the functions or the repository uses the old key (ending `4c27`) any more.
 
-Still to do by the owner: delete the old key in Geoapify, and delete `VITE_GEOAPIFY_API_KEY` in Netlify. No build or page reads it.
+The owner then deleted the old key in Geoapify and `VITE_GEOAPIFY_API_KEY` in Netlify. Geoapify now answers 401 to the old key, and the website still works.
 
 To rotate again: create a new key with no allowed origins, save it as `GEOAPIFY_API_KEY`, search for a place that nobody has searched for before (saved answers do not use the key), and only then delete the previous key.
 
@@ -83,7 +82,7 @@ Later migrations: `20270106090000_ridemate_contributions.sql`, `20270107090000_r
 
 | Check | Result |
 | --- | --- |
-| Unit tests (`npm test`) | 156 of 156 passed |
+| Unit tests (`npm test`) | 157 of 157 passed |
 | Browser tests (`npm run test:e2e`) | 11 of 11 passed. They cover the public site, not the ride pages. |
 | Database tests (`npm run test:db`) | Passed: refunds, payments, RideMate foundation, RideMate bookings, RideMate payments, address search |
 | Edge Function (`ridemate_geo`, Deno) | 10 of 10 passed |
@@ -107,7 +106,8 @@ The refund database test used to fail between 00:00 and 05:30 IST because it com
 - Fixed: routes over 5,000 points, such as Delhi to Chennai, were refused.
 - Fixed: a member could be approved without an approved identity document.
 - Fixed: on phones, Netlify's badge covered the button that confirms a map place.
-- Fixed: the Geoapify key was public in the website's code. The server now uses a new key that was never public. The old key still has to be deleted (see Address search).
+- Fixed: the Geoapify key was public in the website's code. The server now uses a new key that was never public, and the old key is deleted.
+- Fixed: the website waited for ever when an address request got lost. It now stops after 15 seconds and says so.
 
 ## External services
 

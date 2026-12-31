@@ -61,7 +61,25 @@ describe('Phase 12C.1 Location Search, GPS & Map', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     expect((await reverseGeocodeLocation(16.5, 80.6)).error).toMatch(/Check your connection/);
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('x', 'AbortError')));
-    await expect(autocompleteLocation('Hyderabad')).rejects.toThrow('x');
+    await expect(autocompleteLocation('Hyderabad', { signal: AbortSignal.abort() })).rejects.toThrow('x');
+  });
+
+  it('gives up on a lost request after 15 seconds, and cancels at once when asked', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn((url, { signal }) => new Promise((_, reject) => {
+      const no = () => reject(new DOMException('stopped', 'AbortError'));
+      if (signal.aborted) no();
+      signal.addEventListener('abort', no);
+    })));
+    const lost = reverseGeocodeLocation(17.1, 81.1);
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(await lost).toEqual({ location: null, error: expect.stringMatching(/Check your connection/) });
+    const ctrl = new AbortController();
+    const cancelled = expect(autocompleteLocation('Rajahmundry', { signal: ctrl.signal })).rejects.toThrow('stopped');
+    await vi.advanceTimersByTimeAsync(100);
+    ctrl.abort();
+    await cancelled;
+    vi.useRealTimers();
   });
 
   it('keeps what is typed when a chosen place is edited, and empties when the place is removed', () => {
