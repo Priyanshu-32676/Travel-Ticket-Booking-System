@@ -400,7 +400,8 @@
   .rm-h1 { @apply font-display text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]; }
   .rm-h2 { @apply font-display text-lg font-semibold tracking-tight text-ink; }
   .rm-card { @apply rounded-2xl border border-slate-200/80 bg-white shadow-card; }
-  .rm-card-link { @apply block transition duration-150 hover:border-slate-300 hover:shadow-md; }
+  .rm-card-link { @apply block; animation: fadeSlideUp var(--slow) var(--move) backwards; transition: transform var(--calm) var(--move), box-shadow var(--calm) var(--move), border-color var(--calm); }
+  .rm-card-link:active { transform: scale(0.99); }
   .rm-btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center text-sm font-semibold transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100; }
   .rm-btn-small { @apply min-h-[40px] px-3.5 py-2; }
   .rm-btn-primary { @apply bg-action-700 text-white hover:bg-action-800; }
@@ -432,6 +433,11 @@
 @media (prefers-reduced-motion: reduce) { .rm-sheet, .rm-sheet::backdrop { animation: none; } }
 /* The credit line of the map stands inside text: a link there may not differ by colour alone. */
 .leaflet-container .leaflet-control-attribution a { text-decoration: underline; }
+
+/* Until our own fonts are here, Arial takes the same room, so that no line moves when they arrive. Numbers measured from the font files. */
+@font-face { font-family: 'Hanken Fallback'; font-weight: 100 500; src: local('Arial'), local('Roboto'), local('Liberation Sans'); size-adjust: 102%; ascent-override: 98%; descent-override: 29.7%; line-gap-override: 0%; }
+@font-face { font-family: 'Hanken Fallback'; font-weight: 501 900; src: local('Arial Bold'), local('Roboto Bold'), local('Liberation Sans Bold'); size-adjust: 94.9%; ascent-override: 105.3%; descent-override: 31.9%; line-gap-override: 0%; }
+@font-face { font-family: 'Bricolage Fallback'; font-weight: 200 800; src: local('Arial Bold'), local('Roboto Bold'), local('Liberation Sans Bold'); size-adjust: 102.4%; ascent-override: 90.8%; descent-override: 26.4%; line-gap-override: 0%; }
 
 /* Motion: three lengths and one curve for the whole website. Only transform and opacity move, so nothing is measured or painted again. */
 :root { --move: cubic-bezier(0.22, 1, 0.36, 1); --quick: 140ms; --calm: 260ms; --slow: 520ms; }
@@ -507,13 +513,41 @@
 .menu-drop { animation: menuDrop var(--calm) var(--move) both; }
 @keyframes menuDrop { from { opacity: 0; transform: translateY(-10px); } }
 
+.loading-late { animation: pageFadeIn var(--calm) 150ms ease-out both; }
+.empty-art { display: grid; place-items: center; width: 116px; height: 84px; border-radius: 9999px; background: radial-gradient(closest-side, #ffedd5, transparent); }
+@layer components {
+  .dialog { @apply w-[calc(100vw-2rem)] max-w-md rounded-2xl border-0 bg-white p-6 text-slate-900 shadow-lift; }
+}
+/* Opens and closes softly where the browser can do it by itself; elsewhere it opens at once. */
+.dialog, .dialog::backdrop { opacity: 0; transition: opacity var(--quick) ease-out, transform var(--quick) ease-out, display var(--quick) allow-discrete, overlay var(--quick) allow-discrete; }
+.dialog { transform: translateY(12px) scale(0.98); }
+.dialog::backdrop { background: rgb(11 23 57 / 0.5); }
+.dialog[open], .dialog[open]::backdrop { opacity: 1; transform: none; }
+@starting-style { .dialog[open], .dialog[open]::backdrop { opacity: 0; } .dialog[open] { transform: translateY(12px) scale(0.98); } }
+
+/* The green mark of something confirmed draws itself once. */
+.tick-ring, .tick-mark { stroke-dasharray: 1; animation: draw 520ms var(--move) both; }
+.tick-ring { transform: rotate(-90deg); transform-origin: center; }
+.tick-mark { animation-duration: 320ms; animation-delay: 380ms; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+@media (hover: hover) { .rm-card-link:hover { transform: translateY(-2px); border-color: #cbd5e1; box-shadow: 0 14px 32px -20px rgb(11 23 57 / 0.4); } }
+
+.human-check { position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translateX(-50%); }
+
+/* What a fold holds appears softly when it opens. */
+details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both; }
+
+/* A page the build has finished is complete at once; see src/main.jsx. */
+.still .enter { animation: none; }
+
 /* People who ask their device for less motion get none of it, on every page. */
 @media (prefers-reduced-motion: reduce) {
-  .enter, .pop, .live-dot, .menu-drop, .bridge *, .service svg, .service-tab::after, .nav-link::after, .scene *, .reveal, .card-lift, .switch > span, .switch > span::after { animation: none !important; transition: none !important; }
+  .enter, .pop, .rm-card-link, .live-dot, .menu-drop, .loading-late, details[open] > :not(summary), .dialog, .dialog::backdrop, .success-tick *, .bridge *, .service svg, .service-tab::after, .nav-link::after, .scene *, .reveal, .card-lift, .switch > span, .switch > span::after { animation: none !important; transition: none !important; }
   .reveal-wait { opacity: 1; transform: none; }
   .bridge-train { transform: translateX(62vw); }
   .service:hover svg[class*='go-'] { transform: none; }
-  .card-lift:hover, .card-lift:active { transform: none; }
+  .card-lift:hover, .card-lift:active, .rm-card-link:hover, .rm-card-link:active { transform: none; }
 }
 
 /* Steps of a booking: many steps stand upright on a phone; a few, and all on wider screens, are side by side. */

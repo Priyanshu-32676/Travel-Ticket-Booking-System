@@ -8,9 +8,10 @@
   to = "/offline.html"
   status = 404
 
+# Finished pages (index.html, services.html and so on) are served first. Everything else starts from the empty page.
 [[redirects]]
   from = "/*"
-  to = "/index.html"
+  to = "/app.html"
   status = 200
 
 # The names of these files change with their content, so a browser may keep them.
@@ -23,14 +24,59 @@
   for = "/*"
   [headers.values]
     # frame-ancestors: nobody may show our pages inside theirs, for example under a hidden "Pay" button.
-    # Scripts, pictures and connections only from us, Supabase, Razorpay and the map. A new provider must be added here.
-    # The hash is the one small script in the page (src/utils/earlyScript.js). src/test/headers.test.js checks that it fits.
-    Content-Security-Policy = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https://*.razorpay.com; script-src 'self' 'sha256-kYH+Hlk4yFylPCobJ/eJ675wvslcRoLCvD9bOpLd6bI=' https://*.razorpay.com; style-src 'self' 'unsafe-inline' https://*.razorpay.com; font-src 'self' data: https://*.razorpay.com; img-src 'self' data: blob: https://fzrmbcinmqgiwwjirnax.supabase.co https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.razorpay.com; connect-src 'self' https://fzrmbcinmqgiwwjirnax.supabase.co wss://fzrmbcinmqgiwwjirnax.supabase.co https://*.razorpay.com; frame-src https://fzrmbcinmqgiwwjirnax.supabase.co https://*.razorpay.com; worker-src 'self'; manifest-src 'self'; media-src 'self'; upgrade-insecure-requests"
+    # Scripts, pictures and connections only from us, Supabase, Razorpay, the map and Cloudflare Turnstile (the check for robots). A new provider must be added here.
+    Content-Security-Policy = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https://*.razorpay.com; script-src 'self' https://*.razorpay.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://*.razorpay.com; font-src 'self' data: https://*.razorpay.com; img-src 'self' data: blob: https://fzrmbcinmqgiwwjirnax.supabase.co https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.razorpay.com; connect-src 'self' https://fzrmbcinmqgiwwjirnax.supabase.co wss://fzrmbcinmqgiwwjirnax.supabase.co https://*.razorpay.com; frame-src https://fzrmbcinmqgiwwjirnax.supabase.co https://*.razorpay.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; media-src 'self'; upgrade-insecure-requests"
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(self), geolocation=(self), microphone=(), usb=(), serial=(), bluetooth=(), hid=(), midi=(), display-capture=()"
     Cross-Origin-Opener-Policy = "same-origin-allow-popups"
+
+# Private pages and one-time links never belong into a search engine.
+[[headers]]
+  for = "/customer/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/trip"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/login"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/register"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/verify-email"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/forgot-password"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/reset-password"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/verify-receipt"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
 
 [context.production.environment]
   VITE_RIDEMATE_ENABLED = "true"

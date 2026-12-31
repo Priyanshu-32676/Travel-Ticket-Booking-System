@@ -1,5 +1,6 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { toFriendlyError } from '../utils/errorMessages';
+import { humanCheck } from '../utils/humanCheck';
 import { looksLikeEmail, normalizePhoneE164 } from '../utils/formatters';
 
 function assertSupabaseReady() {
@@ -28,6 +29,7 @@ export async function registerCustomer({ fullName, email, phone, password }) {
       email: email.trim().toLowerCase(),
       password,
       options: {
+        ...(await humanCheck()),
         emailRedirectTo: `${window.location.origin}/login`,
         data: {
           full_name: fullName.trim(),
@@ -54,6 +56,7 @@ export async function signInWithEmail({ email, password }) {
     const { data, error } = await supabase.auth.signInWithPassword({
       email: (email || '').trim().toLowerCase(),
       password,
+      options: await humanCheck(),
     });
     if (error) {
       return { data: null, error: toFriendlyError(error) };
@@ -85,7 +88,7 @@ export async function signInWithEmailOrPhone({ identifier, password }) {
   }
 
   try {
-    const { data, error } = await supabase.auth.signInWithPassword(credentials);
+    const { data, error } = await supabase.auth.signInWithPassword({ ...credentials, options: await humanCheck() });
     if (error) {
       return { data: null, error: toFriendlyError(error) };
     }
@@ -103,6 +106,7 @@ export async function requestPasswordReset(email) {
     const { error } = await supabase.auth.resetPasswordForEmail(
       email.trim().toLowerCase(),
       {
+        ...(await humanCheck()),
         redirectTo: `${window.location.origin}/reset-password`,
       }
     );
@@ -142,6 +146,7 @@ export async function resendVerificationEmail(email) {
       type: 'signup',
       email: email.trim().toLowerCase(),
       options: {
+        ...(await humanCheck()),
         emailRedirectTo: `${window.location.origin}/login`,
       },
     });

@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { HelpCircle, Info, Mail, MapPin, Phone } from 'lucide-react';
-import contactHero from '../../assets/contact-hero.webp';
-import LoadingState from '../../components/common/LoadingState';
+import { CONTACT_HERO } from '../../utils/heroes';
+import EmptyState from '../../components/common/EmptyState';
+import ErrorState from '../../components/common/ErrorState';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import PageHero from '../../components/layout/PageHero';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -19,7 +20,7 @@ const SUPPORT_FAQS = [
 ];
 
 export default function ContactPage() {
-  useDocumentTitle('Contact — YatraSetu Travels');
+  useDocumentTitle('Contact');
   const { settings, loading, error, retry } = useAgencySettings();
 
   const phone = settings?.phone?.trim() || '';
@@ -34,7 +35,7 @@ export default function ContactPage() {
         title="How can we"
         highlight=" help you?"
         intro={`Reach out to ${agencyName} for booking assistance, quotation queries, or refund support.`}
-        image={contactHero}
+        image={CONTACT_HERO}
         imageAlt="YatraSetu Travels customer support representative"
         action={
           <button type="button" onClick={() => scrollToElement(document.getElementById('contact-details'))} className="btn-glow">
@@ -44,23 +45,13 @@ export default function ContactPage() {
       />
 
       <section id="contact-details" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-        {loading ? (
-          <LoadingState label="Loading support details..." />
-        ) : error ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-            <p className="text-sm font-bold text-red-700">{error}</p>
-            <button type="button" onClick={retry} className="mt-3 rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white">
-              Retry
-            </button>
-          </div>
-        ) : !hasContactDetails ? (
-          <div className="card-surface p-8 text-center">
-            <Info className="mx-auto h-8 w-8 text-[#475569]" />
-            <p className="mt-3 text-sm font-semibold text-ink">No information available</p>
-          </div>
-        ) : (
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-7">
+              {loading ? (
+                <div role="status" className="grid gap-4 sm:grid-cols-2"><span className="sr-only">Loading support details...</span>{[0, 1].map((n) => <span key={n} aria-hidden="true" className="skeleton h-[132px] rounded-2xl" />)}</div>
+              ) : error ? <ErrorState title="Contact details did not load" message={error} onRetry={retry} /> : !hasContactDetails ? (
+                <EmptyState icon={Info} title="No information available" description="Our contact details are not on this page yet. You can write to us from your booking." />
+              ) : (<>
               <div className="grid gap-4 sm:grid-cols-2">
                 {phone ? (
                   <div className="card-surface p-5">
@@ -86,6 +77,7 @@ export default function ContactPage() {
                   <div className="mt-1 text-sm text-[#475569]">{address}</div>
                 </div>
               ) : null}
+            </>)}
             </div>
 
             <div className="space-y-4 lg:col-span-5">
@@ -110,7 +102,6 @@ export default function ContactPage() {
               </div>
             </div>
           </div>
-        )}
       </section>
     </div>
   );

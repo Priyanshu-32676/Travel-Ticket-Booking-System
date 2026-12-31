@@ -180,7 +180,7 @@ export default function AdminSidebarLayout() {
                       <span>{label}</span>
                     </span>
                     {count > 0 ? (
-                      <span className="rounded-full bg-glow px-2 py-0.5 text-xs font-bold text-ink">
+                      <span key={count} className="pop rounded-full bg-glow px-2 py-0.5 text-xs font-bold text-ink">
                         {count}
                       </span>
                     ) : null}

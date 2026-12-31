@@ -1,0 +1,34 @@
+// Runs during the build only (vite.config.js): turns the pages that are the same for everyone into finished HTML.
+import './prerenderBrowser';
+import { renderToString } from 'react-dom/server';
+import { StaticRouter } from 'react-router-dom';
+import { AgencyProvider } from './context/AgencyContext';
+import { AuthProvider } from './context/AuthContext';
+import { FAQS } from './pages/public/homeFaqs';
+import AppRoutes from './routes/AppRoutes';
+import { preloadPage } from './routes/publicPages';
+import { FINISHED, PAGES, SITE_NAME, SITE_URL, headFor } from './utils/seo';
+
+const facts = {
+  '/': { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'TravelAgency', '@id': `${SITE_URL}/#agency`, name: SITE_NAME, url: `${SITE_URL}/`, logo: `${SITE_URL}/icon-512.png`, image: `${SITE_URL}/og.jpg`, areaServed: 'IN' },
+    { '@type': 'WebSite', url: `${SITE_URL}/`, name: SITE_NAME, publisher: { '@id': `${SITE_URL}/#agency` } },
+    { '@type': 'FAQPage', mainEntity: FAQS.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+  ] },
+};
+
+export async function finishedPages() {
+  const out = [];
+  for (const path of Object.keys(PAGES)) {
+    let body = '';
+    if (FINISHED.includes(path)) {
+      await preloadPage(path);
+      body = renderToString(<StaticRouter location={path}><AuthProvider><AgencyProvider><AppRoutes /></AgencyProvider></AuthProvider></StaticRouter>);
+      if (!body.includes('<h1')) throw new Error(`prerender: ${path} has no heading`);
+    }
+    out.push({ path, head: headFor(path, facts[path]), body });
+  }
+  return out;
+}
+export const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(PAGES).map((p) => `  <url><loc>${SITE_URL}${p}</loc></url>`).join('\n')}\n</urlset>\n`;
+export const robots = () => `# Private pages answer with "X-Robots-Tag: noindex" (netlify.toml).\nUser-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;

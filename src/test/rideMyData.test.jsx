@@ -18,10 +18,11 @@ it('says what stops a deletion and deletes nothing', async () => {
   expect(eraseRideMember).toHaveBeenCalledTimes(1);
 });
 
+const LATER = new Date().getFullYear() + 2; // a date within this year is written without its year
 it('shows what goes and what stays, and deletes only after a reason', async () => {
-  eraseRideMember.mockResolvedValueOnce({ data: { done: false, blocks: [], files: 3, name_kept_until: '2027-11-20' }, error: null }).mockResolvedValueOnce({ data: { done: true, blocks: [], files: 3 }, error: null });
+  eraseRideMember.mockResolvedValueOnce({ data: { done: false, blocks: [], files: 3, name_kept_until: `${LATER}-11-20` }, error: null }).mockResolvedValueOnce({ data: { done: true, blocks: [], files: 3 }, error: null });
   const onDone = show();
-  expect(await screen.findByText(/3 pictures.*stay until .*2027.*cannot be undone/)).toBeInTheDocument();
+  expect(await screen.findByText(new RegExp(`3 pictures.*stay until .*${LATER}.*cannot be undone`))).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Delete for good' })).toBeDisabled();
   fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: 'YR-12' } });
   fireEvent.click(screen.getByRole('button', { name: 'Delete for good' }));

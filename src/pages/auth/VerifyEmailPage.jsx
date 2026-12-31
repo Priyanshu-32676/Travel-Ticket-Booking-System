@@ -13,7 +13,7 @@ function maskEmail(email) {
 }
 
 export default function VerifyEmailPage() {
-  useDocumentTitle('Check Your Inbox — YatraSetu Travels');
+  useDocumentTitle('Check Your Inbox');
   const location = useLocation();
   const email = location.state?.email || '';
   const masked = maskEmail(email);

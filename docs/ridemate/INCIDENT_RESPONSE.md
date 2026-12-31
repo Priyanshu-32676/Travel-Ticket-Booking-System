@@ -48,7 +48,7 @@ For the owner and the Super Admins. Print it. Nobody watches the system round th
 status.supabase.com, then [RECOVERY.md](RECOVERY.md), part 7 and part 2. Never load a back-up into the running project.
 
 ### Strange traffic
-1. System health: map credits, e-mails, connections, accounts at their limit. 2. Supabase > Logs > API: which address, which path? 3. Block accounts, lower the numbers in `public.usage_limits`, switch on the CAPTCHA in Supabase > Authentication > Attack protection (the website needs a small change first), or use maintenance mode. 4. The server's address limits stop by themselves; there is no bill on the free plans.
+1. System health: map credits, e-mails, connections, accounts at their limit. 2. Supabase > Logs > API: which address, which path? 3. Block accounts, lower the numbers in `public.usage_limits`, switch on the CAPTCHA in Supabase > Authentication > Attack protection (first the site key in Netlify, see [CUSTOM_DOMAIN_AND_CAPTCHA.md](../CUSTOM_DOMAIN_AND_CAPTCHA.md)), or use maintenance mode. 4. The server's address limits stop by themselves; there is no bill on the free plans.
 
 ### A provider is down
 | Provider | What happens | What to do |

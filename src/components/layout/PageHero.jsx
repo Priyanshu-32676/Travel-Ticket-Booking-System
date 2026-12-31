@@ -1,3 +1,4 @@
+import HeroPicture from '../common/HeroPicture';
 import SetuBridge from './SetuBridge';
 
 export default function PageHero({ title, highlight, intro, image, imageAlt, action, breadcrumb, compact = false }) {
@@ -15,11 +16,7 @@ export default function PageHero({ title, highlight, intro, image, imageAlt, act
           {action ? <div className="mt-7">{action}</div> : null}
         </div>
         <div className="flex justify-center lg:col-span-6 lg:justify-end">
-          <img
-            src={image}
-            alt={imageAlt}
-            className={`w-auto max-w-full object-contain ${compact ? 'max-h-40 sm:max-h-56' : 'max-h-64 sm:max-h-80 lg:max-h-[380px]'}`}
-          />
+          <HeroPicture hero={image} alt={imageAlt} className={`h-auto w-full ${compact ? 'max-w-[15rem] sm:max-w-[21rem]' : 'max-w-[24rem] sm:max-w-[30rem] lg:max-w-[570px]'}`} />
         </div>
       </div>
     </section>

@@ -1,4 +1,5 @@
 import { clients } from '../_shared/razorpay.ts';
+import { siteUrl } from '../_shared/site.ts';
 import { compactAnswer, networkOf, originAllowed, parseGeoRequest, providerUrl } from '../_shared/geo.ts';
 
 // Address search, address lookup and road routes for RideMate. The Geoapify key stays on the server.
@@ -27,7 +28,7 @@ async function userId(req: Request) {
 
 Deno.serve(async (req) => {
   const origin = req.headers.get('Origin');
-  const allowed = originAllowed(origin, Deno.env.get('GEO_EXTRA_ORIGINS'));
+  const allowed = originAllowed(origin, `${siteUrl()},${Deno.env.get('GEO_EXTRA_ORIGINS') ?? ''}`);
   const headers: Record<string, string> = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin' };
   if (allowed) {
     headers['Access-Control-Allow-Origin'] = origin!;

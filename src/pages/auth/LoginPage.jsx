@@ -8,7 +8,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { signInWithEmail } from '../../services/authService';
 
 export default function LoginPage() {
-  useDocumentTitle('Log In — YatraSetu Travels');
+  useDocumentTitle('Log In');
   const { isAuthenticated, role, sessionExpired, clearSessionExpired } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

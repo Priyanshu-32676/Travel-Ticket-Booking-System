@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { humanCheck } from '../../utils/humanCheck';
 import { toFriendlyError } from '../../utils/errorMessages';
 import { appsOf, onIdentityNeeded } from '../../utils/identity';
 import PasswordInput from './PasswordInput';
@@ -30,7 +31,7 @@ export default function ConfirmIdentity() {
     if (apps.length) for (const app of apps) { last = await supabase.auth.mfa.challengeAndVerify({ factorId: app.id, code: value.replace(/\s/g, '') }); if (!last.error) break; }
     else {
       const { data } = await supabase.auth.getUser();
-      last = await supabase.auth.signInWithPassword({ email: data?.user?.email ?? '', password: value });
+      last = await humanCheck().then((options) => supabase.auth.signInWithPassword({ email: data?.user?.email ?? '', password: value, options })).catch((error) => ({ error }));
     }
     const { data } = last.error ? {} : await supabase.auth.getSession();
     setBusy(false);
@@ -38,7 +39,7 @@ export default function ConfirmIdentity() {
     else { setValue(''); setError(apps.length ? 'This code is not right. Wait for the next one and try again.' : toFriendlyError(last.error, 'This password is not right.')); }
   }
   return (
-    <dialog ref={box} aria-labelledby={`${id}t`} onCancel={(e) => { e.preventDefault(); if (!busy) finish(null); }} className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 text-slate-900 shadow-lg backdrop:bg-slate-900/40">
+    <dialog ref={box} aria-labelledby={`${id}t`} onCancel={(e) => { e.preventDefault(); if (!busy) finish(null); }} className="dialog">
       {apps ? (
         <form onSubmit={submit} className="space-y-4">
           <div>

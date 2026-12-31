@@ -2,8 +2,9 @@ import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Bike, Car, CheckCircle2, Compass, Users, X } from 'lucide-react';
-import ridemateHero from '../../assets/ridemate-hero.webp';
-import ridemateHeroSmall from '../../assets/ridemate-hero-small.webp';
+import { HERO, HERO_AVIF } from '../../utils/rideHero';
+
+const WIDTH = '(min-width: 640px) 560px, 300px';
 
 export default function RideMatePromoBanner() {
   const [modalOpen, setModalOpen] = useState(false);
@@ -37,23 +38,26 @@ export default function RideMatePromoBanner() {
             </div>
           </div>
           <div className="flex justify-center lg:col-span-6">
-            <img
-              src={ridemateHero}
-              srcSet={`${ridemateHeroSmall} 640w, ${ridemateHero} 1120w`}
-              sizes="(min-width: 640px) 560px, 90vw"
-              width="1120"
-              height="747"
-              alt="YatraSetu RideMate motorcycle and car ride sharing illustration"
-              loading="lazy"
-              className="h-auto w-full max-w-[560px]"
-            />
+            <picture>
+              <source type="image/avif" srcSet={HERO_AVIF} sizes={WIDTH} />
+              <img
+                src={HERO.src}
+                srcSet={HERO.srcSet}
+                sizes={WIDTH}
+                width="1120"
+                height="747"
+                alt="YatraSetu RideMate motorcycle and car ride sharing illustration"
+                loading="lazy"
+                className="h-auto w-full max-w-[560px]"
+              />
+            </picture>
           </div>
         </div>
       </div>
 
       {modalOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="ridemate-modal-title">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 text-[#0F172A] shadow-2xl">
+          <div className="motion-enter w-full max-w-md rounded-2xl bg-white p-6 text-[#0F172A] shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="inline-block rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-[#C2410C]">Under Development</span>

@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import LoadingState from '../components/common/LoadingState';
 import PublicLayout from '../components/layout/PublicLayout';
 import ProtectedRoute from './ProtectedRoute';
+import { AboutPage, BusPage, ContactPage, RideMateLandingPage, RideMateLayout, ServicesPage, preloadPage } from './publicPages';
 import RoleRoute from './RoleRoute';
 
 import HomePage from '../pages/public/HomePage';
@@ -62,10 +63,6 @@ const AdminHistoryPage = lazy(() => import('../pages/admin/AdminHistoryPage'));
 
 import RideFeatureGuard from '../components/ridemate/RideFeatureGuard';
 
-const AboutPage = lazy(() => import('../pages/public/AboutPage'));
-const ServicesPage = lazy(() => import('../pages/public/ServicesPage'));
-const BusPage = lazy(() => import('../pages/public/BusPage'));
-const ContactPage = lazy(() => import('../pages/public/ContactPage'));
 const PolicyPage = lazy(() => import('../pages/public/PolicyPage'));
 const NotFoundPage = lazy(() => import('../pages/public/NotFoundPage'));
 const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
@@ -73,14 +70,7 @@ const RegisterPage = lazy(() => import('../pages/auth/RegisterPage'));
 const VerifyEmailPage = lazy(() => import('../pages/auth/VerifyEmailPage'));
 const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage'));
-const loadLanding = () => import('../pages/ridemate/RideMateLandingPage');
-const RideMateLandingPage = lazy(loadLanding);
 const RideMatePoliciesPage = lazy(() => import('../pages/ridemate/RideMatePoliciesPage'));
-// On the public page the frame and its content are fetched together, not one after the other.
-const RideMateLayout = lazy(() => {
-  if (window.location.pathname === '/ridemate') loadLanding().catch(() => {});
-  return import('../components/ridemate/RideMateLayout');
-});
 const RideMateHomePage = lazy(() => import('../pages/ridemate/RideMateHomePage'));
 const RideMateJoinPage = lazy(() => import('../pages/ridemate/RideMateJoinPage'));
 const RideMateVerificationPage = lazy(() => import('../pages/ridemate/RideMateVerificationPage'));
@@ -101,6 +91,9 @@ const SharedTripPage = lazy(() => import('../pages/public/SharedTripPage'));
 const RideMateRideDetailsPage = lazy(() => import('../pages/ridemate/RideMateRideDetailsPage'));
 
 const AdminRideMatePage = lazy(() => import('../pages/admin/AdminRideMatePage'));
+
+// On the public page of RideMate the frame and its content are fetched together, not one after the other.
+if (window.location.pathname === '/ridemate') preloadPage('/ridemate').catch(() => {});
 
 export default function AppRoutes() {
   return (

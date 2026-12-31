@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { withCors } from '../_shared/cors.ts';
-import { formatDateOnly, formatTrainClass, sanitizeAppUrl } from '../_shared/email/formatters.ts';
+import { formatDateOnly, formatTrainClass } from '../_shared/email/formatters.ts';
+import { siteUrl } from '../_shared/site.ts';
 import { renderTransactionalEmail } from '../_shared/email/templates.ts';
 import { AgencyBrand, EmailContext } from '../_shared/email/types.ts';
 import { isAuthorizedSchedulerRequest, timingSafeEqual } from '../_shared/scheduler.ts';
@@ -68,7 +69,7 @@ Deno.serve(withCors(async (req) => {
   const brevoKey = Deno.env.get('BREVO_API_KEY') ?? '';
   const fromEmail = Deno.env.get('EMAIL_FROM_ADDRESS') ?? '';
   const fromName = Deno.env.get('EMAIL_FROM_NAME') ?? 'YatraSetu Travels';
-  const appBaseUrl = sanitizeAppUrl(Deno.env.get('APP_BASE_URL') ?? 'https://yatrasetu-travels.netlify.app');
+  const appBaseUrl = siteUrl();
   const schedulerSecret = Deno.env.get('EMAIL_SCHEDULER_SECRET') ?? '';
 
   if (!serviceKey || !isAuthorizedSchedulerRequest(req, schedulerSecret)) {

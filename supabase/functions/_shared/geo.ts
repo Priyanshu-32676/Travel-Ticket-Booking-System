@@ -1,3 +1,4 @@
+import { NETLIFY_SITE } from './site.ts';
 // Address search, address lookup and road routes: input rules, provider requests and compact answers.
 // Everything here is pure so that it can be tested without a network.
 export type Point = [number, number]; // latitude, longitude
@@ -152,7 +153,7 @@ export function compactAnswer(op: GeoRequest['op'], data: any): { results: unkno
   return { results: op === 'reverse' ? results.slice(0, 1) : results };
 }
 
-const ORIGINS = ['https://yatrasetu-travels.netlify.app', 'http://localhost:5173'];
+const ORIGINS = [NETLIFY_SITE, 'http://localhost:5173'];
 // Whole-string comparison: a lookalike such as yatrasetu-travels.netlify.app.example.com does not pass.
 export const originAllowed = (origin: string | null, extra = '') =>
   Boolean(origin) && [...ORIGINS, ...extra.split(',').map((s) => s.trim()).filter(Boolean)].includes(origin!);
