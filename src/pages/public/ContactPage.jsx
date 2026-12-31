@@ -11,7 +11,7 @@ import { scrollToElement } from '../../utils/scroll';
 const SUPPORT_FAQS = [
   {
     q: 'How do I check my booking or quotation status?',
-    a: 'Log in to your customer dashboard and open My Bookings to view real-time status, quotations, and ticket downloads.',
+    a: 'Log in to your customer dashboard and open My Trips to view real-time status, quotations, and ticket downloads.',
   },
   {
     q: 'When should I contact support for a refund?',
@@ -103,7 +103,7 @@ export default function ContactPage() {
                 </div>
                 <div className="mt-5 border-t border-[#E2E8F0] pt-4">
                   <Link to="/customer/bookings" className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink-soft">
-                    Go to My Bookings
+                    Go to My Trips
                   </Link>
                 </div>
               </div>

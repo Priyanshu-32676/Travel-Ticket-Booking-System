@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
+import SavedPassengers from '../../components/booking/SavedPassengers';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getMyProfile, updateMyProfile } from '../../services/profileService';
@@ -178,6 +179,7 @@ export default function ProfilePage() {
           </button>
         </div>
       </form>
+      <SavedPassengers />
     </div>
   );
 }

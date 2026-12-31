@@ -37,10 +37,10 @@ describe('Phase 13D.2 Stabilization Regression Tests', () => {
     fireEvent.click(screen.getByRole('button', { name: /Increase passengers/i }));
     fireEvent.click(screen.getAllByRole('button', { name: /^Start Booking$/i })[1]);
 
-    expect(screen.getByDisplayValue('Train')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Train' })).toBeChecked();
     expect(screen.queryByText(/Tatkal/i)).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/Train/i, { selector: 'input' }), { target: { value: '12727' } });
+    fireEvent.change(screen.getByLabelText(/Train number or name/i), { target: { value: '12727' } });
     fireEvent.change(screen.getByLabelText(/Class/i), { target: { value: '3A' } });
     fireEvent.change(screen.getByLabelText(/Boarding station/i), { target: { value: 'BZA' } });
     fireEvent.click(screen.getByRole('button', { name: /Continue to passengers/i }));
@@ -57,7 +57,7 @@ describe('Phase 13D.2 Stabilization Regression Tests', () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.getByDisplayValue('Train')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Train' })).toBeChecked();
     expect(screen.queryByText(/Tatkal/i)).not.toBeInTheDocument();
   });
 

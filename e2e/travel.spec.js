@@ -11,7 +11,8 @@ test('the bus page says coming soon, takes a reminder, and never opens the form'
   await expect(page.getByRole('button', { name: 'You are on the list' })).toHaveAttribute('aria-pressed', 'true');
   expect(calls.filter((c) => c.name === 'bus_waitlist').at(-1).body).toEqual({ p_on: true });
   await page.goto('/customer/bookings/new');
-  await expect(page.getByLabel(/Travel type/i).locator('option', { hasText: 'Bus' })).toHaveCount(0);
+  await expect(page.getByRole('radiogroup', { name: 'Travel type' }).getByRole('radio')).toHaveCount(2);
+  await expect(page.getByRole('radio', { name: 'Bus' })).toHaveCount(0);
 });
 
 test('the dashboard offers train, flight, bus, bike pooling and car pooling', async ({ page }) => {

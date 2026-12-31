@@ -391,6 +391,7 @@
 
 /* Netlify's free plan adds a badge in the bottom-right corner. On small screens keep our buttons clear of it. */
 @media (max-width: 1023px) {
+  body:has(#nl-badge-frame) { --badge: 64px; }
   body:has(#nl-badge-frame), body:has(#nl-badge-frame) .badge-room { padding-bottom: 64px; }
 }
 
@@ -586,3 +587,25 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
 .spark:nth-child(3) { animation-delay: 1.8s; }
 @media (prefers-reduced-motion: reduce) { .spark { animation: none; } }
 .campaign-art { -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.35) 45%, #000 75%); mask-image: linear-gradient(to right, rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.35) 45%, #000 75%); }
+
+/* App-like pieces of the customer area */
+@layer components {
+  .trip { @apply relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card; }
+  .trip-foot { @apply relative border-t-2 border-dashed border-slate-200 bg-slate-50/70; }
+  .trip-foot::before, .trip-foot::after { content: ''; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: #f5f7fb; border: 1px solid #e2e8f0; }
+  .trip-foot::before { left: -9px; }
+  .trip-foot::after { right: -9px; }
+  .trip-way { @apply relative grid h-8 w-14 place-items-center text-action-700; }
+  .trip-way::before { content: ''; position: absolute; inset: 50% 0 auto; border-top: 2px dotted #cbd5e1; }
+  .trip-way > svg { @apply relative box-content bg-white px-1; }
+  .chip { @apply inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:border-ink/50; }
+  .chip[aria-pressed='true'], .chip[aria-checked='true'] { @apply border-ink bg-ink text-white; }
+  .chip-count { @apply rounded-full bg-slate-100 px-1.5 text-xs text-ink; }
+  .bottom-tab { @apply flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-semibold; }
+  .top-button { @apply grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink hover:bg-slate-100; }
+  /* The next step stays in reach of the thumb on a phone. */
+  .action-bar { @apply sticky bottom-0 z-10 -mx-4 mt-6 flex items-center gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:static sm:mx-0 sm:justify-between sm:border-0 sm:bg-transparent sm:p-0; padding-bottom: calc(env(safe-area-inset-bottom) + var(--badge, 0px) + 0.75rem); }
+  @media (min-width: 640px) { .action-bar { padding-bottom: 0; } }
+  .above-tabs { bottom: calc(env(safe-area-inset-bottom) + var(--badge, 0px) + 57px); }
+  .action-bar > .btn-primary { @apply flex-1 sm:flex-none; }
+}

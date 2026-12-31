@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarClock, History, LifeBuoy, Megaphone, MessageSquareText, Search, ShieldCheck, Star } from 'lucide-react';
+import { BadgePercent, ReceiptIndianRupee, CalendarClock, History, LifeBuoy, Megaphone, MessageSquareText, Search, ShieldCheck, Star } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import RideBookingCard from '../../components/ridemate/RideBookingCard';
 import RideCard from '../../components/ridemate/RideCard';
@@ -27,6 +27,7 @@ const ORDER = { IN_PROGRESS: 0, DRIVER_ARRIVED: 1, CONFIRMED: 2, REQUESTED: 3 };
 const LINKS = [
   { to: `${P}/messages`, icon: MessageSquareText, label: 'Messages', count: 'messages' }, { to: `${P}/request`, icon: Megaphone, label: 'My requests', count: 'invites' },
   { to: `${P}/rides?tab=history`, icon: History, label: 'Ride history' }, { to: `${P}/safety`, icon: LifeBuoy, label: 'Safety Centre' }, { to: `${P}/account`, icon: Star, label: 'Saved places' }, { to: `${P}/verification`, icon: ShieldCheck, label: 'Verification' },
+  { to: `${P}/payments`, icon: ReceiptIndianRupee, label: 'Payments' }, { to: '/customer/offers', icon: BadgePercent, label: 'Offers' },
 ];
 
 export default function RideMateHomePage() {

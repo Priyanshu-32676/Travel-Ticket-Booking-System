@@ -147,7 +147,7 @@ describe('Phase 13 Homepage, Navbar, Footer & Policy Loading', () => {
     fireEvent.change(screen.getByLabelText(/^To$/i), { target: { value: 'Tirupati' } });
     fireEvent.click(screen.getAllByRole('button', { name: /^Start Booking$/i })[1]);
 
-    expect(screen.getByDisplayValue('Train')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Train' })).toBeChecked();
     expect(screen.getByDisplayValue('Vijayawada')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Tirupati')).toBeInTheDocument();
   });

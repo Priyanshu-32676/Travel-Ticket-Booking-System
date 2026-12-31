@@ -225,7 +225,7 @@ export default function PublicLayout() {
               <li><Link to="/offers" className="hover:text-white">Offers</Link></li>
               <li><Link to="/about" className="hover:text-white">About Us</Link></li>
               <li><Link to="/register" className="hover:text-white">Create account</Link></li>
-              <li><Link to="/customer/bookings" className="hover:text-white">My Bookings</Link></li>
+              <li><Link to="/customer/bookings" className="hover:text-white">My Trips</Link></li>
               <li><Link to="/contact" className="hover:text-white">Contact</Link></li>
               <li><button type="button" onClick={() => scrollToSection('faq')} className="hover:text-white">FAQ</button></li>
             </ul>

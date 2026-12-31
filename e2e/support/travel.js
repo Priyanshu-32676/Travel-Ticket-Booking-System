@@ -24,6 +24,9 @@ const travel = (base, { bus = false, booking = flightBooking(), quotes = [quotat
   const data = base();
   const { user_roles: _role, ...mine } = tables(booking, quotes);
   mine.payments = payments;
+  // The list of trips asks for each booking with its prices, payments and tickets inside.
+  mine.bookings = mine.bookings.map((b) => ({ ...b, quotations: quotes.filter((q) => q.booking_id === b.id), payments: payments.filter((p) => p.booking_id === b.id), tickets: [] }));
+  mine.saved_passengers = [{ id: 's-1', full_name: 'Sample Friend', age: 31, gender: 'male', passenger_type: 'adult', berth_preference: 'Lower', saved_at: at(-24 * 400) }];
   let waiting = false;
   data.tables = { ...data.tables, ...mine };
   Object.assign(data.rpc, {

@@ -34,12 +34,12 @@ describe('flights, buses and shared rides', () => {
   it('opens the bus form once a Super Admin has opened buses', () => {
     agency.settings = { busEnabled: true };
     form({ serviceType: 'bus' });
-    expect(screen.getByDisplayValue('Bus')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Bus' })).toBeChecked();
   });
   it('shows the flight questions only for a flight', () => {
     form({ serviceType: 'train' });
     expect(screen.queryByLabelText(/Cabin class/)).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/Travel type/), { target: { value: 'Flight' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Flight' }));
     expect(screen.getByLabelText(/Cabin class/)).toHaveValue('economy');
   });
   it('gives the changed flight wish back as one object', () => {
