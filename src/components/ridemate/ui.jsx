@@ -207,10 +207,11 @@ export function Sheet({ open, title, onClose, footer, wide = false, children }) 
   useEffect(() => {
     const el = ref.current;
     if (!open || !el) return undefined;
+    const opener = document.activeElement;
     if (el.showModal) { if (!el.open) el.showModal(); } else el.setAttribute('open', '');
     const before = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = before; if (el.close && el.open) el.close(); };
+    return () => { document.body.style.overflow = before; if (el.close && el.open) el.close(); if (opener?.isConnected) opener.focus({ preventScroll: true }); }; // back to where the person was
   }, [open]);
   if (!open) return null;
   return (

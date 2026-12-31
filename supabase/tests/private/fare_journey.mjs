@@ -173,7 +173,7 @@ assert.equal(sql(`SELECT state || ' ' || amount_paise || ' ' || gateway_fee_pais
 await m.goto(`${RM}/payments`); await m.getByRole('button', { name: 'Receipt' }).click();
 await m.getByRole('dialog', { name: 'Payment receipt' }).getByText(paid.payment).waitFor();
 await snap(m, 'f-receipt');
-await m.pdf?.({ path: `${shots}/f-receipt.pdf` }).catch(() => {});
+if (shots) await m.pdf?.({ path: `${shots}/f-receipt.pdf` }).catch(() => {});
 ok('after the ride the passenger is told, pays the server’s amount and has a receipt');
 
 // 5. The admin sends the share by UPI and records it once

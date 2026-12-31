@@ -70,12 +70,28 @@ export const stopRideLocation = (rideId) => rideRpc('stop_ride_location', { p_ri
 export function subscribeToRideBooking({ bookingId, rideId, userId, onMessage, onLocation, onUpdate, onState }) {
   if (!supabase) return () => {};
   const on = (event, name, filter, handler) => [ 'postgres_changes', { event, schema: 'public', table: name, filter }, handler ];
+  let joined = false, sure = true, asking = null, was = null;
+  const report = () => {
+    const now = joined && sure;
+    if (now && was === false) { onUpdate?.(); onLocation?.(); } // what came in between
+    if (now || was !== null || !sure) was = now;
+    onState?.(now);
+  };
   const channel = supabase.channel(`ride-booking-${bookingId}`)
     .on(...on('INSERT', 'ride_messages', `booking_id=eq.${bookingId}`, onMessage))
     .on(...on('*', 'ride_live_locations', `ride_id=eq.${rideId}`, onLocation))
     .on(...on('INSERT', 'ride_notifications', `user_id=eq.${userId}`, onUpdate))
-    .subscribe((state) => onState?.(state === 'SUBSCRIBED'));
-  return () => { supabase.removeChannel(channel); };
+    .subscribe((state) => { joined = state === 'SUBSCRIBED'; if (joined) sure = navigator.onLine !== false; report(); });
+  // A line that was cut looks open for up to a minute. Believe it again only when the service has answered.
+  const lost = () => { clearInterval(asking); sure = false; report(); };
+  const back = () => {
+    clearInterval(asking);
+    supabase.realtime?.sendHeartbeat?.();
+    asking = setInterval(() => { if (!supabase.realtime?.pendingHeartbeatRef) { clearInterval(asking); sure = true; report(); } }, 1500);
+  };
+  window.addEventListener('offline', lost);
+  window.addEventListener('online', back);
+  return () => { clearInterval(asking); window.removeEventListener('offline', lost); window.removeEventListener('online', back); supabase.removeChannel(channel); };
 }
 
 // Safety

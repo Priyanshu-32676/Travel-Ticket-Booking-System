@@ -2,12 +2,13 @@
 //   Start as described in browser_journey.mjs, then: node supabase/tests/private/cleanup_journey.mjs
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
-import { GATEWAY, person, run, sql } from './world.mjs';
+import { GATEWAY, accept, person, run, sql } from './world.mjs';
 
 const admin = createClient(GATEWAY, process.env.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const bucket = admin.storage.from('ridemate-docs');
 const ok = (m) => console.log(`PASS: ${m}`);
 const who = await person('Test Cleaner');
+await accept(who, 'join');
 sql(`INSERT INTO public.ride_members (user_id, display_name, membership_status, terms_accepted_at, terms_version, privacy_consent_at) VALUES ('${who.id}', 'Test', 'active', now(), 'v1', now())`);
 const picture = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 async function document(category, status, days) {

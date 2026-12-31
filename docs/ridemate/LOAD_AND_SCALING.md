@@ -65,6 +65,19 @@ Supabase organisation: **Free plan** (checked on 31 December 2026).
 
 One traveller with an open booking page uses one live connection. So **about 200 people with a live trip or chat open at the same time** is the hard limit today, whatever the database can do.
 
+Measured on the private copy (`supabase/tests/private/realtime_load.mjs`, each member listens as the booking page does, everybody gets one chat message):
+
+| Members listening | Connected | Got the message | Half within | 95 % within |
+| --- | --- | --- | --- | --- |
+| 50 | 50 | 50 | 0.6 s | 0.6 s |
+| 100 | 100 | 100 | 0.4 s | 0.7 s |
+| 200 | 200 | 200 | 0.5 s | 0.9 s |
+| 250 | 200 | 200 | 0.7 s | 1.0 s |
+
+The 201st listener is refused. The page then shows "Reconnecting" and asks every 15 seconds instead, so chat and position still work, only later. No message arrived twice.
+
+Limits of requests: Supabase has no limit per member for the database address itself. RideMate has its own limits in the database for messages, bookings, start codes, complaints, uploads, accepted rules and announcements.
+
 ## 10,000 visitors at once
 
 **Not supported today, and not shown by any test.** What the numbers say:

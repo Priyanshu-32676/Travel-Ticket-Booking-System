@@ -33,7 +33,8 @@ async function handler(req: Request): Promise<Response> {
   async function mail(job: any): Promise<Outcome> {
     if (!brevo || !from) return { result: 'failed', error: 'EMAIL_NOT_CONFIGURED' };
     if (!hasRideEmail(job.event)) return { result: 'failed', error: 'NO_TEMPLATE' };
-    const { data } = await admin.auth.admin.getUserById(job.user_id);
+    const { data, error } = await admin.auth.admin.getUserById(job.user_id);
+    if (error && error.status !== 404) return { result: 'retry', error: 'ACCOUNT_LOOKUP_FAILED' }; // only for a moment, so the e-mail is not given up
     if (!data?.user?.email) return { result: 'failed', error: 'NO_RECIPIENT_EMAIL' };
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'api-key': brevo, 'Content-Type': 'application/json', 'X-Idempotency-Key': job.id },

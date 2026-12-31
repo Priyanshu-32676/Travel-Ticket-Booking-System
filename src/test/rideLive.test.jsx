@@ -1,0 +1,60 @@
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+const { channel, supabase } = vi.hoisted(() => {
+  const channel = { on: vi.fn(() => channel), subscribe: vi.fn((f) => { channel.say = f; return channel; }) };
+  return { channel, supabase: { channel: vi.fn(() => channel), removeChannel: vi.fn(), realtime: { sendHeartbeat: vi.fn(), pendingHeartbeatRef: null }, rpc: vi.fn(async () => ({ data: {}, error: null })) } };
+});
+vi.mock('../lib/supabase', () => ({ supabase }));
+import useRideSharing from '../components/ridemate/useRideSharing';
+import { subscribeToRideBooking } from '../services/rideBookingService';
+
+const sent = () => supabase.rpc.mock.calls.filter(([name]) => name === 'update_ride_location').length;
+const here = { coords: { latitude: 16.5, longitude: 80.6, accuracy: 10 } };
+let geo;
+beforeEach(() => {
+  vi.useFakeTimers(); vi.clearAllMocks();
+  supabase.rpc.mockImplementation(async () => ({ data: {}, error: null }));
+  // Like a phone that lies still: one reading for every new question, then silence.
+  geo = { watchPosition: vi.fn((ok) => { ok(here); return geo.watchPosition.mock.calls.length; }), clearWatch: vi.fn() };
+  Object.defineProperty(navigator, 'geolocation', { value: geo, configurable: true });
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); delete navigator.geolocation; });
+
+it('asks a phone that stands still again, so that a waiting driver stays live, and stops when told', async () => {
+  const { result } = renderHook(() => useRideSharing('r1', true));
+  await act(async () => { result.current.start(); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(65000); });
+  const before = sent();
+  expect(before).toBeGreaterThanOrEqual(2);
+  await act(async () => { result.current.stop(); await vi.advanceTimersByTimeAsync(120000); });
+  expect(sent()).toBe(before);
+  expect(result.current.sharing).toBe(false);
+});
+
+it('never disturbs a phone that is still looking for its first position', async () => {
+  geo.watchPosition.mockImplementation(() => 1);
+  const { result } = renderHook(() => useRideSharing('r1', true));
+  await act(async () => { result.current.start(); await vi.advanceTimersByTimeAsync(120000); });
+  expect(geo.watchPosition).toHaveBeenCalledTimes(1);
+});
+
+it('says at once that the line is cut, believes it only after an answer, and then fetches what was missed', async () => {
+  const seen = [], onUpdate = vi.fn(), onLocation = vi.fn();
+  const stop = subscribeToRideBooking({ bookingId: 'b', rideId: 'r', userId: 'u', onMessage: vi.fn(), onLocation, onUpdate, onState: (s) => seen.push(s) });
+  channel.say('SUBSCRIBED');
+  window.dispatchEvent(new Event('offline'));
+  expect(seen).toEqual([true, false]);
+  supabase.realtime.pendingHeartbeatRef = '7';
+  window.dispatchEvent(new Event('online'));
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(seen.at(-1)).toBe(false);
+  expect(onUpdate).not.toHaveBeenCalled();
+  supabase.realtime.pendingHeartbeatRef = null;
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(seen.at(-1)).toBe(true);
+  expect([onUpdate.mock.calls.length, onLocation.mock.calls.length]).toEqual([1, 1]);
+  stop();
+  window.dispatchEvent(new Event('offline'));
+  expect(seen.at(-1)).toBe(true);
+});
