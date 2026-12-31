@@ -3,6 +3,7 @@ import { sendRideEvidence, submitRideReport } from '../../services/rideBookingSe
 import { validateRideDocumentFile, prepareRideDocument } from '../../services/rideDocumentService';
 import { consentPoints } from '../../content/ridemate/consent';
 import { Button, CheckList, CheckRow, Field, Notice, everyPoint } from './ui';
+import { BRAND } from '../../config/brand';
 
 export const REPORT_CATEGORIES = {
   sos: 'Emergency (call 112 first)', accident: 'Accident', unsafe_driving: 'Unsafe driving', threats: 'Threats', harassment: 'Harassment', theft: 'Theft',
@@ -64,7 +65,7 @@ export default function RideReportForm({ bookingId = null, canBlock = false, onl
       {only ? <p className="text-sm text-slate-700">We hide a review that has insults, private details or a lie about what happened. A low rating alone is allowed.</p> : (
         <Field label="What happened?"><select value={category} onChange={(e) => setCategory(e.target.value)} className="rm-input"><option value="">Choose</option>{GROUPS.map(([g, keys]) => <optgroup key={g} label={g}>{keys.map((k) => <option key={k} value={k}>{REPORT_CATEGORIES[k]}</option>)}</optgroup>)}</select></Field>
       )}
-      {category === 'sos' || SERIOUS.includes(category) ? <Notice tone="red" title={category === 'sos' ? 'Call 112 first' : 'In danger, or someone is hurt? Call 112 first'} action={<Button href="tel:112" variant="danger" small>Call 112</Button>}>YatraSetu does not run an emergency service. For a crime go to the police as well. You do not have to wait for our answer.</Notice> : null}
+      {category === 'sos' || SERIOUS.includes(category) ? <Notice tone="red" title={category === 'sos' ? 'Call 112 first' : 'In danger, or someone is hurt? Call 112 first'} action={<Button href="tel:112" variant="danger" small>Call 112</Button>}>{BRAND} does not run an emergency service. For a crime go to the police as well. You do not have to wait for our answer.</Notice> : null}
       {['fraud', 'payment_dispute'].includes(category) ? <Notice tone="amber" title="Lost money in a payment fraud? Call 1930 at once" action={<Button href="tel:1930" variant="dark" small>Call 1930</Button>}>That is the national helpline for financial cyber fraud. Tell your bank too.</Notice> : null}
       <Field label="Details" hint={bookingId || only ? '' : 'About a ride? Report it from the booking, then we know which one it was.'}><textarea rows={4} maxLength={2000} value={details} onChange={(e) => setDetails(e.target.value)} className="rm-input" /></Field>
       {only ? null : <Field label="Evidence (optional)" hint={`Up to ${MAX_FILES} photos or PDF files, 5 MB each. Only our reviewers see them. Cover card and account numbers.`}><input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setFiles([...e.target.files])} className="block w-full text-sm text-slate-700 file:mr-3 file:min-h-[44px] file:rounded-xl file:border-0 file:bg-slate-100 file:px-4 file:font-semibold file:text-ink" /></Field>}

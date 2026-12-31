@@ -5,22 +5,23 @@ import { FareDetails, Lines, TOLL } from './RideFare';
 import { Button, Card, CheckList, Notice, everyPoint } from './ui';
 import CouponBox from '../offers/CouponBox';
 import { consentPoints } from '../../content/ridemate/consent';
+import { BRAND } from '../../config/brand';
 
 const POINTS = consentPoints('payment');
 
 const PASSENGER = {
   paid: 'Paid. You can now get your start code.',
   payout_due: 'Paid.', payout_done: 'Paid.',
-  on_hold: 'You were marked as a no-show. YatraSetu is checking whether to refund you.',
-  refund_due: 'This booking is closed. YatraSetu will refund you to your original payment method.',
+  on_hold: `You were marked as a no-show. ${BRAND} is checking whether to refund you.`,
+  refund_due: `This booking is closed. ${BRAND} will refund you to your original payment method.`,
   refunded: 'Refunded to your original payment method.',
 };
 const DRIVER = {
   unpaid: 'The passenger has not paid yet. They need to pay before they get a start code.',
-  paid: 'Paid. YatraSetu sends it to your UPI ID after the ride is completed.',
-  payout_due: 'The passenger has paid. YatraSetu will send this to your UPI ID.',
+  paid: `Paid. ${BRAND} sends it to your UPI ID after the ride is completed.`,
+  payout_due: `The passenger has paid. ${BRAND} will send this to your UPI ID.`,
   payout_done: 'Sent to your UPI ID.',
-  on_hold: 'YatraSetu is checking this no-show before the money is sent or refunded.',
+  on_hold: `${BRAND} is checking this no-show before the money is sent or refunded.`,
   refund_due: 'This booking is closed. The passenger will be refunded.',
   refunded: 'Refunded to the passenger.',
 };
@@ -64,8 +65,8 @@ export default function RidePaymentPanel({ booking, onPaid }) {
   const over = status === 'COMPLETED';
   if (driver && open && !ahead && !over) text = 'The ride did not take place, so nothing is due.';
   else if (driver && open && after) {
-    if (!over) text = 'The passenger pays YatraSetu after the ride. Then YatraSetu sends your share to your UPI ID.';
-    else text = payment.enabled ? 'Ride completed. The passenger has not paid yet. YatraSetu sends your share after the payment.' : 'Ride completed. Payments are paused at the moment, so the passenger cannot pay yet.';
+    if (!over) text = `The passenger pays ${BRAND} after the ride. Then ${BRAND} sends your share to your UPI ID.`;
+    else text = payment.enabled ? `Ride completed. The passenger has not paid yet. ${BRAND} sends your share after the payment.` : 'Ride completed. Payments are paused at the moment, so the passenger cannot pay yet.';
   } else if (!driver && open) {
     if (canPay) text = after ? 'Your ride is complete. Please pay the total now. If something was wrong with the ride, question the booking first.' : 'Pay now to get your start code. You are refunded in full if the ride is cancelled.';
     else if (after && ahead) text = 'You pay this after the ride. Nothing is charged now.';

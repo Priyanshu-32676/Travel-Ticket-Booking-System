@@ -15,6 +15,7 @@ import { getMyRideReviews, submitRideReport } from '../../services/rideBookingSe
 import { deactivateRideMembership, exportMyRideData, getMyRideProfile, updateRideProfile } from '../../services/rideMemberService';
 import { formatDay } from '../../utils/rideFormat';
 import { isSameLocation } from '../../utils/rideOffer';
+import { BRAND } from '../../config/brand';
 
 const P = '/customer/ridemate';
 const STATUS = { active: ['green', 'Verified member'], pending: ['amber', 'Verification pending'], rejected: ['red', 'Changes needed'], suspended: ['red', 'Suspended'], deactivated: ['grey', 'Left RideMate'] };
@@ -50,7 +51,7 @@ export default function RideMateAccountPage() {
     if (failed) toast.error(failed); else { toast.success('Name saved'); reload(); }
   }
   async function leave() {
-    if (!await ask({ title: 'Leave RideMate?', text: 'You cannot book or offer rides any more, and only our team can bring your membership back. Your YatraSetu account for trains, buses and flights stays as it is.', confirm: 'Leave RideMate', cancel: 'Stay', danger: true })) return;
+    if (!await ask({ title: 'Leave RideMate?', text: `You cannot book or offer rides any more, and only our team can bring your membership back. Your ${BRAND} account for trains, buses and flights stays as it is.`, confirm: 'Leave RideMate', cancel: 'Stay', danger: true })) return;
     const { error: failed } = await deactivateRideMembership();
     if (failed) toast.error(failed); else { toast.success('You left RideMate'); navigate('/customer'); }
   }

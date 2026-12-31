@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 import { withAcceptance } from './ridePolicyService';
 import { callFunction } from './rideDocumentService';
 import { readableRideError, rideRpc } from './rideRpc';
+import { BRAND } from '../config/brand';
 
 // RideMate fuel shares. Separate from ticket payments (razorpayService).
 export const rupees = (paise) => `₹${(Number(paise || 0) / 100).toLocaleString('en-IN', { minimumFractionDigits: Number(paise || 0) % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -108,7 +109,7 @@ export async function payRideShare(bookingId) {
     let answered = false;
     new window.Razorpay({
       key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
-      name: 'YatraSetu RideMate', description: `${order.test ? 'TEST, no real money. ' : ''}Ride ${order.reference}: fuel share with platform fee`,
+      name: `${BRAND} RideMate`, description: `${order.test ? 'TEST, no real money. ' : ''}Ride ${order.reference}: fuel share with platform fee`,
       handler: async ({ razorpay_payment_id, razorpay_signature }) => {
         answered = true;
         const { data } = await invoke({ action: 'verify', id: bookingId, razorpay_payment_id, razorpay_signature });

@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { withCors } from '../_shared/cors.ts';
+import { BRAND } from '../_shared/brand.ts';
 
 Deno.serve(withCors(async (req) => {
   if (req.method !== 'POST') {
@@ -34,7 +35,7 @@ Deno.serve(withCors(async (req) => {
     if (error || !data) return new Response(JSON.stringify({ error: 'UNAUTHORIZED_OR_NOT_FOUND' }), { status: 403 });
     bucket = 'payment-receipts';
     filePath = data.file_path;
-    if (data.receipt_number) downloadName = 'YatraSetu-Receipt-' + data.receipt_number + '.pdf';
+    if (data.receipt_number) downloadName = `${BRAND}-Receipt-` + data.receipt_number + '.pdf';
     {
       const service = createClient(supabaseUrl, serviceKey);
       const {data:doc,error:docError} = await service.from('signed_receipt_documents')
@@ -42,7 +43,7 @@ Deno.serve(withCors(async (req) => {
       if (docError) return new Response(JSON.stringify({error:'DOCUMENT_LOOKUP_FAILED'}),{status:503});
       if (doc?.file_path) {
         filePath = doc.file_path;
-        downloadName = 'YatraSetu-Receipt-' + doc.receipt_number + '.pdf';
+        downloadName = `${BRAND}-Receipt-` + doc.receipt_number + '.pdf';
       } else if (!filePath || filePath.startsWith('signed/') || (data.generation_state && data.generation_state !== 'ready')) {
         return new Response(JSON.stringify({error:'DOCUMENT_INACTIVE'}),{status:403});
       }

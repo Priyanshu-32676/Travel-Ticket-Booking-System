@@ -5,6 +5,7 @@ import AuthLayout from '../../components/auth/AuthLayout';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { requestPasswordReset } from '../../services/authService';
 import { isValidEmail } from '../../utils/validators';
+import { BRAND } from '../../config/brand';
 
 export default function ForgotPasswordPage() {
   useDocumentTitle('Forgot Password');
@@ -35,7 +36,7 @@ export default function ForgotPasswordPage() {
     <AuthLayout
       headlineStart="Reset your"
       headlineHighlight="password."
-      description="We'll help you regain access to your YatraSetu account securely."
+      description={`We'll help you regain access to your ${BRAND} account securely.`}
     >
       <div className="mx-auto w-full max-w-md">
         <h1 className="text-2xl font-bold text-ink sm:text-3xl">Forgot your password?</h1>

@@ -49,7 +49,7 @@ export const CAMPAIGN = { id: 'c-1', theme: 'new_year', title: 'New Year. New Jo
 export const SITE = { announcement: 'Our office is closed on 26 January. Bookings go on as usual.', whatsapp: '919000000000', hours: 'Monday to Saturday, 9 am to 8 pm', instagram: 'https://www.instagram.com/example' };
 export function withOffers(data, { site = SITE } = {}) {
   const quote = data.tables.quotations[0];
-  let applied = [];
+  let applied = [], deletion = null;
   const price = () => { quote.discount = applied.reduce((n, a) => n + a.discount_paise / 100, 0); quote.total_amount = quote.amount + quote.service_charge - quote.discount; };
   const coupon = (o) => ({ id: `k-${o.code}`, starts_at: at(-48), max_uses: 200, max_uses_each: 1, funding: 'fee', budget_paise: null, is_public: true, is_automatic: false, can_combine: false, is_active: true, used: 14, held: 2, given_paise: 140000, reserved_paise: 20000, back: 1, people: null, ...o });
   let coupons = [coupon(OFFERS[0]), coupon({ ...OFFERS[1], used: 6, held: 0, given_paise: 9000, reserved_paise: 0 }), coupon({ ...OFFERS[2], is_active: false, used: 0, held: 0, given_paise: 0, reserved_paise: 0 })];
@@ -61,6 +61,13 @@ export function withOffers(data, { site = SITE } = {}) {
     get_booking_offers: () => ({ open: true, why: null, total_paise: 565000, fee_paise: 25000, offers: applied.length ? [] : [{ ...OFFERS[0], discount_paise: 10000 }], applied }),
     apply_coupon: (b) => { if (b.p_code !== 'SAVE100') return { ok: false, error: 'This code does not exist' }; applied = [{ code: 'SAVE100', name: 'Welcome offer', discount_paise: 10000, automatic: false, state: 'held', ended: false }]; price(); return { ok: true, code: 'SAVE100', discount_paise: 10000 }; },
     remove_coupon: () => { applied = []; price(); return { ok: true }; },
+    get_my_account_deletion: () => deletion,
+    request_account_deletion: () => { deletion = { id: 'd-1', reference: 'DEL-0A1B2C3D', status: 'open', created_at: new Date().toISOString(), blocks: ['trip'], reason: null, note: null }; return deletion; },
+    withdraw_account_deletion: () => { deletion = { ...deletion, status: 'withdrawn' }; return deletion; },
+    get_account_deletions: () => ({ super: true, rows: [
+      { id: 'd-1', reference: 'DEL-0A1B2C3D', status: 'open', created_at: '2027-01-01T06:00:00Z', name: 'Rahul Sample', email: 'rahul@example.com', bookings: 2, ridemate: true, blocks: [], reason: 'I travel less now' },
+      { id: 'd-2', reference: 'DEL-7F3E9A10', status: 'open', created_at: '2026-12-30T06:00:00Z', name: 'Meera Sample', email: 'meera@example.com', bookings: 1, ridemate: false, blocks: ['trip', 'refund'] },
+      { id: 'd-3', reference: 'DEL-55C0B1D2', status: 'done', created_at: '2026-12-10T06:00:00Z', name: 'Deleted customer', email: null, bookings: 3, ridemate: false, blocks: [], closed_at: '2026-12-18T06:00:00Z', closed_by: 'Boss Sample' }] }),
     get_coupons: () => ({ can_change: true, coupons }),
     save_coupon: (b) => { coupons = [coupon({ ...b.p, id: 'k-new', used: 0, held: 0, given_paise: 0, reserved_paise: 0 }), ...coupons]; return { id: 'k-new', unknown: [] }; },
     set_coupon_active: (b) => { coupons = coupons.map((c) => (c.id === b.p_id ? { ...c, is_active: b.p_on } : c)); return { id: b.p_id, is_active: b.p_on }; },

@@ -31,6 +31,7 @@ import { travelServices } from '../../utils/travelServices';
 import { FAQS } from './homeFaqs';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getTodayIST } from '../../utils/istDate';
+import { BRAND, COMPANY } from '../../config/brand';
 
 const TRUST_ITEMS = [
   { icon: RefreshCw, title: 'Fast Refund Initiation', desc: 'Targeted within 1 hour of approval. Actual credit time depends on your bank or payment provider.' },
@@ -59,7 +60,7 @@ function scrollToId(id) {
 }
 
 export default function HomePage() {
-  useDocumentTitle('YatraSetu Travels — Train, Flight & Bus Booking Assistance');
+  useDocumentTitle(`${COMPANY} — Train, Flight & Bus Booking Assistance`);
   const navigate = useNavigate();
   const { hash } = useLocation();
   useEffect(() => {
@@ -141,7 +142,7 @@ export default function HomePage() {
                 srcSet={`${heroPhone} 560w, ${yatrasetuHeroSmall} 800w, ${yatrasetuHero} 1200w`}
                 sizes={HERO_WIDTH}
                 {...{ fetchpriority: 'high' }}
-                alt="YatraSetu Travels train, flight and bus booking assistance"
+                alt={`${COMPANY} train, flight and bus booking assistance`}
                 width={1200}
                 height={649}
                 className="mx-auto h-auto w-full max-w-[760px]"
@@ -177,7 +178,7 @@ export default function HomePage() {
             {!ticket ? (
               <div key={current.id} className="motion-enter flex flex-col gap-5 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="font-display text-2xl font-semibold text-ink">{current.id === 'ridemate' ? 'YatraSetu RideMate is Coming Soon' : current.soon ? 'Bus booking is coming soon' : current.title}</p>
+                  <p className="font-display text-2xl font-semibold text-ink">{current.id === 'ridemate' ? `${BRAND} RideMate is Coming Soon` : current.soon ? 'Bus booking is coming soon' : current.title}</p>
                   <p className="mt-1 max-w-xl text-slate-600">{current.text}{current.offer ? ' Members check in with identity and vehicle papers before the first ride.' : ''}</p>
                 </div>
                 {current.to ? <div className="flex shrink-0 flex-wrap gap-3"><Link to={current.to} state={current.state} className="btn-primary">{current.action}</Link>{current.offer ? <Link to={current.offer} className="btn-secondary min-h-[44px]">Offer a ride</Link> : null}</div> : null}
@@ -264,7 +265,7 @@ export default function HomePage() {
 
       <section className="border-y border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
-          <h2 className="display-title">Why Choose YatraSetu</h2>
+          <h2 className="display-title">Why Choose {BRAND}</h2>
           <dl className="mt-10 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-6">
             {TRUST_ITEMS.map((item, i) => {
               const Icon = item.icon;

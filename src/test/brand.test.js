@@ -1,0 +1,31 @@
+import { execSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import brand from '../../brand.json';
+import { BRAND, COMPANY } from '../config/brand';
+import * as mail from '../../supabase/functions/_shared/brand';
+import { assetLinks, manifest, withBrand } from '../../scripts/brandFiles.mjs';
+
+describe('the name of the service stands in one file', () => {
+  it('is the same on the website, in e-mails and receipts, and in the app', () => {
+    expect([BRAND, COMPANY]).toEqual([brand.name, brand.company]);
+    expect([mail.BRAND, mail.COMPANY]).toEqual([brand.name, brand.company]);
+    expect(manifest()).toMatchObject({ id: '/', name: brand.company, short_name: brand.name, theme_color: brand.colours.ink });
+    for (const { src } of manifest().icons) expect(existsSync(`public${src}`), src).toBe(true);
+    expect(withBrand('%BRAND_NAME%|%BRAND_COMPANY%')).toBe(`${brand.name}|${brand.company}`);
+  });
+  // The policy texts keep the name: a change there is a new version that every member has to accept (docs/REBRANDING.md).
+  it('is not written by hand in a page or an Edge Function', () => {
+    const files = execSync('git ls-files -co --exclude-standard src supabase/functions index.html public').toString().trim().split('\n')
+      .filter((f) => /\.(jsx?|ts|html)$/.test(f) && !/\/test\/|src\/content\/|\.test\.|_shared\/brand\.ts$/.test(f) && existsSync(f));
+    const found = files.flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => l.includes(brand.name) && !l.trim().startsWith('//')).map((l) => `${f}: ${l.trim()}`));
+    expect(found).toEqual([]);
+  });
+  it('links the Android app only with a complete fingerprint', () => {
+    const print = Array(32).fill('AB').join(':');
+    const made = (certificates) => assetLinks({ ...brand, android: { ...brand.android, certificates } });
+    expect(made([])).toEqual([]);
+    expect(made([print])[0].target).toEqual({ namespace: 'android_app', package_name: brand.android.applicationId, sha256_cert_fingerprints: [print] });
+    expect(() => made(['AB:CD'])).toThrow(/fingerprint/);
+  });
+});

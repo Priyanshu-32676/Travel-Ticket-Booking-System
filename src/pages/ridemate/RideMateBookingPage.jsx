@@ -19,6 +19,7 @@ import {
 import { reportDriverAbsent } from '../../services/rideNoticeService';
 import { consentPoints } from '../../content/ridemate/consent';
 import { ACTIVE_BOOKING, BOOKING_STATUS, BOOKING_STEP, VEHICLE_LABELS, formatClock, formatDay } from '../../utils/rideFormat';
+import { BRAND } from '../../config/brand';
 
 const WHAT_NEXT = {
   passenger: {
@@ -31,7 +32,7 @@ const WHAT_NEXT = {
   },
 };
 const QUESTIONABLE = ['IN_PROGRESS', 'COMPLETED', 'NO_SHOW', 'CANCELLED_BY_DRIVER', 'CANCELLED_BY_PASSENGER'];
-const BY = { you: 'you', driver: 'the driver', passenger: 'the passenger', yatrasetu: 'YatraSetu' };
+const BY = { you: 'you', driver: 'the driver', passenger: 'the passenger', yatrasetu: BRAND };
 
 export default function RideMateBookingPage() {
   const { bookingId } = useParams();
@@ -185,11 +186,11 @@ export default function RideMateBookingPage() {
             <p className="mt-4 text-sm text-slate-700">{booking.seats} seat{booking.seats > 1 ? 's' : ''}. The driver waits up to {booking.waiting_time_minutes ?? 0} minutes at the pickup.</p>
             {timeline.length ? (
               <ol aria-label="What happened" className="mt-4 space-y-2 border-t border-slate-200 pt-4 text-sm">
-                {timeline.map((t) => <li key={`${t.status}${t.at}`} className="flex justify-between gap-4"><span><strong className="font-semibold text-ink">{BOOKING_STEP[t.status] ?? BOOKING_STATUS[t.status]?.label ?? t.status}</strong> <span className="text-slate-600">by {BY[t.by] ?? 'YatraSetu'}</span></span><span className="shrink-0 text-slate-600">{formatDay(t.at)}, {formatClock(t.at)}</span></li>)}
+                {timeline.map((t) => <li key={`${t.status}${t.at}`} className="flex justify-between gap-4"><span><strong className="font-semibold text-ink">{BOOKING_STEP[t.status] ?? BOOKING_STATUS[t.status]?.label ?? t.status}</strong> <span className="text-slate-600">by {BY[t.by] ?? BRAND}</span></span><span className="shrink-0 text-slate-600">{formatDay(t.at)}, {formatClock(t.at)}</span></li>)}
               </ol>
             ) : null}
           </Card>
-          <Card title="Safety" text="In danger, call 112 first. YatraSetu does not run an emergency service.">
+          <Card title="Safety" text={`In danger, call 112 first. ${BRAND} does not run an emergency service.`}>
             <div className="flex flex-wrap gap-3">
               <Button href="tel:112" variant="danger" icon={Phone}>Call 112</Button>
               <Button variant="secondary" icon={Flag} onClick={() => setSheet('report')}>Report a problem</Button>

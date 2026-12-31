@@ -1,3 +1,5 @@
+import { BRAND } from './brand.ts';
+
 export type SigningRecord = {
   id: string; receipt_number: string; document_type: string; verification_token: string;
   verified_reference: string; amount_paise: number | string; currency: string;
@@ -26,7 +28,7 @@ export async function verifyRecord(r: SigningRecord, signature: string, spki: st
 export async function loadSigner(privateKey: string, publicKey: string, id: string) {
   if (!/^[A-Za-z0-9_-]{8,80}$/.test(id)) throw new Error('SIGNING_CONFIGURATION_REQUIRED');
   const key = await crypto.subtle.importKey('pkcs8', decode64(privateKey), algorithm, false, ['sign']);
-  const probe = encoder.encode('YatraSetu signing key self-test');
+  const probe = encoder.encode(`${BRAND} signing key self-test`);
   const verification = await crypto.subtle.importKey('spki', decode64(publicKey), algorithm, false, ['verify']);
   const signature = await crypto.subtle.sign(signing, key, probe);
   if (!await crypto.subtle.verify(signing, verification, signature, probe)) throw new Error('SIGNING_KEY_MISMATCH');

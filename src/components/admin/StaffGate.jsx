@@ -6,6 +6,7 @@ import { appsOf } from '../../utils/identity';
 import { CodeInput } from '../common/ConfirmIdentity';
 import LoadingState from '../common/LoadingState';
 import AuthenticatorSetup from './AuthenticatorSetup';
+import { COMPANY } from '../../config/brand';
 
 // Second step of signing in for staff. This is only the screen: the database and every function check it themselves.
 export default function StaffGate({ children }) {
@@ -59,7 +60,7 @@ function SecondStep({ onDone }) {
   }
   return (
     <form onSubmit={submit} className="space-y-4">
-      <div><h1 className="text-xl font-semibold text-slate-900">One more step</h1><p className="mt-1 text-sm text-slate-600">{lost ? 'Enter one of the recovery codes that you wrote down. Your old app is removed and you can set up a new one.' : 'Open your authenticator app and enter the 6 digits for YatraSetu Travels.'}</p></div>
+      <div><h1 className="text-xl font-semibold text-slate-900">One more step</h1><p className="mt-1 text-sm text-slate-600">{lost ? 'Enter one of the recovery codes that you wrote down. Your old app is removed and you can set up a new one.' : `Open your authenticator app and enter the 6 digits for ${COMPANY}.`}</p></div>
       <div>
         <label htmlFor={id} className="field-label">{lost ? 'Recovery code' : 'Code from your authenticator app'}</label>
         {lost ? <input id={id} value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off" autoCapitalize="none" maxLength={40} required className="field-input font-mono" /> : <CodeInput id={id} value={value} onChange={setValue} />}

@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { build, defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { usedCss } from './scripts/usedCss.mjs';
+import { brandFiles } from './scripts/brandFiles.mjs';
 
 // `vite preview` answers with the same security headers as the real website, so that the browser tests notice what they would block.
 function siteHeaders(backend) {
@@ -88,7 +89,7 @@ function manualChunks(id) {
 
 export default defineConfig(({ mode }) => ({
   preview: { headers: siteHeaders(process.env.VITE_SUPABASE_URL || loadEnv(mode, process.cwd()).VITE_SUPABASE_URL) },
-  plugins: [react(), finishedPages()],
+  plugins: [react(), brandFiles(), finishedPages()],
   build: { rollupOptions: { output: { onlyExplicitManualChunks: true, manualChunks } } },
   test: {
     environment: 'jsdom',

@@ -10,7 +10,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let note = {};
   try { note = e.data.json(); } catch { /* the browser wants a notice for every message */ }
-  e.waitUntil(self.registration.showNotification(note.title || 'YatraSetu RideMate', { body: note.body || 'Open RideMate to read your notice.', icon: '/icon-192.png', badge: '/icon-192.png', tag: note.tag, data: { link: note.link } }));
+  e.waitUntil(self.registration.showNotification(note.title || '%BRAND_NAME% RideMate', { body: note.body || 'Open RideMate to read your notice.', icon: '/icon-192.png', badge: '/icon-192.png', tag: note.tag, data: { link: note.link } }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

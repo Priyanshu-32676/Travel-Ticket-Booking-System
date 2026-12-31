@@ -34,13 +34,14 @@ import {
   Search,
   Settings2,
   TrainFront,
-  UserRoundCheck,
+  UserRoundCheck, UserX,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import logoImg from '../../assets/logo.png';
 import InactivityWarningBanner from '../common/InactivityWarningBanner';
 import { getAdminActionCounts } from '../../services/adminService';
 import { refundCaseAction } from '../../services/refundCaseService';
+import { COMPANY } from '../../config/brand';
 
 // Every page of the administration, in the groups an administrator looks for. `find`: other words that lead to it.
 const ride = (section) => `/admin/ridemate?section=${section}`;
@@ -72,6 +73,7 @@ const GROUPS = [
   ]],
   ['Customers', [
     { to: '/admin/customers', label: 'Customers', icon: Users, find: 'users accounts' },
+    { to: '/admin/account-deletions', label: 'Account deletions', icon: UserX, find: 'delete remove data privacy' },
     { to: '/admin/feedback', label: 'Feedback', icon: MessageSquare, find: 'ratings reviews' },
     { to: ride('reports'), label: 'Customer support', icon: LifeBuoy, find: 'complaints safety reports help' },
     { to: ride('communication'), label: 'Notifications', icon: BellRing, find: 'email push messages communication' },
@@ -166,12 +168,12 @@ export default function AdminSidebarLayout() {
           <Link to="/admin" className="flex items-center gap-2.5 font-display text-base font-bold text-white">
             <img
               src={logoImg}
-              alt="YatraSetu Travels"
+              alt={COMPANY}
               width={32}
               height={32}
               className="h-8 w-8 shrink-0 rounded bg-white object-contain p-0.5"
             />
-            <span className="truncate">YatraSetu Travels</span>
+            <span className="truncate">{COMPANY}</span>
           </Link>
           <button
             type="button"

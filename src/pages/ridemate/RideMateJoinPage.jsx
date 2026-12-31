@@ -6,10 +6,11 @@ import RideDetailsForm from '../../components/ridemate/RideDetailsForm';
 import { Skeleton, useLoad } from '../../components/ridemate/ui';
 import { getMyRideProfile, registerRideMember } from '../../services/rideMemberService';
 import { invitedBy, spendInvite } from '../../services/rideNoticeService';
+import { BRAND } from '../../config/brand';
 
 const NEXT = '/customer/ridemate/verification';
 const AFTER = [
-  [IdCard, 'Send your photo and one ID', 'Take them with your phone. Only our reviewers can see them.'], [PhoneCall, 'We confirm your phone number', 'We call the number in your YatraSetu profile.'],
+  [IdCard, 'Send your photo and one ID', 'Take them with your phone. Only our reviewers can see them.'], [PhoneCall, 'We confirm your phone number', `We call the number in your ${BRAND} profile.`],
   [CarFront, 'Want to drive? Add your licence and vehicle', 'You can do this now or later.'],
 ];
 

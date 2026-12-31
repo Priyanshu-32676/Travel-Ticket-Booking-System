@@ -5,6 +5,7 @@ import { siteUrl } from '../_shared/site.ts';
 import { renderTransactionalEmail } from '../_shared/email/templates.ts';
 import { AgencyBrand, EmailContext } from '../_shared/email/types.ts';
 import { isAuthorizedSchedulerRequest, timingSafeEqual } from '../_shared/scheduler.ts';
+import { COMPANY } from '../_shared/brand.ts';
 export { isAuthorizedSchedulerRequest, timingSafeEqual };
 
 export const MAX_ATTEMPTS = 5;
@@ -68,7 +69,7 @@ Deno.serve(withCors(async (req) => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   const brevoKey = Deno.env.get('BREVO_API_KEY') ?? '';
   const fromEmail = Deno.env.get('EMAIL_FROM_ADDRESS') ?? '';
-  const fromName = Deno.env.get('EMAIL_FROM_NAME') ?? 'YatraSetu Travels';
+  const fromName = Deno.env.get('EMAIL_FROM_NAME') ?? COMPANY;
   const appBaseUrl = siteUrl();
   const schedulerSecret = Deno.env.get('EMAIL_SCHEDULER_SECRET') ?? '';
 
@@ -87,7 +88,7 @@ Deno.serve(withCors(async (req) => {
     .maybeSingle();
 
   const brand: AgencyBrand = {
-    name: settings?.agency_name || 'YatraSetu Travels',
+    name: settings?.agency_name || COMPANY,
     tagline: 'Your journey starts here.',
     email: settings?.email || '',
     phone: settings?.phone || '',

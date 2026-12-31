@@ -10,6 +10,7 @@ import { Button, Skeleton } from '../../components/ridemate/ui';
 import { useAuth } from '../../hooks/useAuth';
 import { getPopularRideRoutes } from '../../services/rideService';
 import { startingSearch } from '../../utils/rideSearch';
+import { BRAND, COMPANY } from '../../config/brand';
 
 const P = '/customer/ridemate';
 const MODES = {
@@ -32,9 +33,9 @@ const SAFETY = [
   [HardHat, 'Helmet and seat belt', 'A condition for every ride.'], [LifeBuoy, 'Report and block', 'In danger, call 112 first. Our team reads every report.'],
 ];
 const FAQS = [
-  ['Who can join?', 'Anyone who is 18 or older and has a YatraSetu account with a confirmed email. We confirm your phone number with a call and check one ID.'],
+  ['Who can join?', `Anyone who is 18 or older and has a ${BRAND} account with a confirmed email. We confirm your phone number with a call and check one ID.`],
   ['What does it cost?', 'A ride can be free. When payment through the website is open, a driver can ask for a share of the fuel cost. It is calculated from the distance, the mileage of the vehicle and the fuel price. You see the highest total and when you pay before you book. A toll is extra and is shared equally by everyone in the vehicle.'],
-  ['Is this a taxi service?', 'No. Drivers are members who are making the journey anyway. They are not employees of YatraSetu, pay a part of the cost themselves and may not drive for profit.'],
+  ['Is this a taxi service?', `No. Drivers are members who are making the journey anyway. They are not employees of ${BRAND}, pay a part of the cost themselves and may not drive for profit.`],
   ['Am I insured during a ride?', 'RideMate gives no insurance. The driver is responsible for the insurance of the vehicle, and an insurer may refuse a claim. We show whether the insurer has confirmed the cover to us.'],
   ['Is it safe?', 'No ride is free of risk. We check documents by hand, but we cannot promise how a person drives or behaves. Nobody watches rides live. In danger, call 112.'],
   ['Do I need a college ID?', 'No. A college ID is only needed for rides that a college limits to its own students.'],
@@ -133,7 +134,7 @@ export default function RideMateLandingPage() {
       </section>
 
       <footer className="badge-room mt-16 border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-slate-600 sm:px-6"><p>&copy; {new Date().getFullYear()} YatraSetu Travels</p><nav aria-label="Legal" className="flex flex-wrap gap-x-5"><Link to="/ridemate/policies" className="inline-flex min-h-[40px] items-center font-semibold hover:text-ink">RideMate policies</Link><Link to="/terms" className="inline-flex min-h-[40px] items-center hover:text-ink">Terms</Link><Link to="/privacy" className="inline-flex min-h-[40px] items-center hover:text-ink">Privacy</Link><Link to="/contact" className="inline-flex min-h-[40px] items-center hover:text-ink">Contact</Link></nav></div>
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-slate-600 sm:px-6"><p>&copy; {new Date().getFullYear()} {COMPANY}</p><nav aria-label="Legal" className="flex flex-wrap gap-x-5"><Link to="/ridemate/policies" className="inline-flex min-h-[40px] items-center font-semibold hover:text-ink">RideMate policies</Link><Link to="/terms" className="inline-flex min-h-[40px] items-center hover:text-ink">Terms</Link><Link to="/privacy" className="inline-flex min-h-[40px] items-center hover:text-ink">Privacy</Link><Link to="/contact" className="inline-flex min-h-[40px] items-center hover:text-ink">Contact</Link></nav></div>
       </footer>
     </>
   );

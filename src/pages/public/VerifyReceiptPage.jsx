@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { ShieldCheck, FileCheck2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import logo from '../../assets/logo.png';
+import { COMPANY } from '../../config/brand';
 
 export const normalizeCode = value => {
   const text = String(value || '').trim();
@@ -48,8 +49,8 @@ export default function VerifyReceiptPage() {
     // The URL controls automatic QR verification.
   }, [token]);
   return <main className="mx-auto max-w-3xl space-y-6 px-4 py-10">
-    <header className="flex items-center gap-4"><img src={logo} alt="YatraSetu Travels" className="h-14 w-14 object-contain" />
-      <div><h1 className="page-heading">Verify a receipt</h1><p className="text-sm text-slate-600">Check a YatraSetu Travels receipt or refund acknowledgement.</p></div></header>
+    <header className="flex items-center gap-4"><img src={logo} alt={COMPANY} className="h-14 w-14 object-contain" />
+      <div><h1 className="page-heading">Verify a receipt</h1><p className="text-sm text-slate-600">Check a {COMPANY} receipt or refund acknowledgement.</p></div></header>
     <form className="card-surface space-y-4 p-5 sm:p-7" onSubmit={e => { e.preventDefault(); verify(code,file); }}>
       <label className="block"><span className="field-label">Verification code</span>
         <input className="field-input" value={code} onChange={e => setCode(e.target.value)} placeholder="Enter code from the receipt" required /></label>

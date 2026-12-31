@@ -29,7 +29,7 @@ const made = await page.evaluate(async ([jobs, logo, box]) => {
   const half = (c) => { const n = new OffscreenCanvas(c.width >> 1, c.height >> 1); const g = n.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, n.width, n.height); return n; };
   const out = [];
   for (const [file, w, h, part, share, back, single] of jobs) {
-    const [l, t, r, b] = part === 'all' ? [0, 0, 1, 0.925] : box;
+    const [l, t, r, b] = part === 'all' ? [0.04, 0.03, 0.935, 0.94] : box;
     let src = new OffscreenCanvas(Math.round((r - l) * img.width), Math.round((b - t) * img.height));
     src.getContext('2d').drawImage(img, -l * img.width, -t * img.height);
     const k = (Math.min(w, h) * share) / Math.max(src.width, src.height);

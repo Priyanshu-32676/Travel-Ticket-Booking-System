@@ -3,11 +3,12 @@ import toast from 'react-hot-toast';
 import { getMyInvite } from '../../services/rideNoticeService';
 import { whatsAppLink } from '../../utils/rideShare';
 import { Button, Card, Failed, Skeleton, useLoad } from './ui';
+import { BRAND } from '../../config/brand';
 
 export default function RideInvite() {
   const { loading, data, error, reload } = useLoad(getMyInvite);
   const link = data ? `${window.location.origin}/ridemate?invite=${data.code}` : '';
-  const text = (community) => `I use YatraSetu RideMate to share rides${community ? ` with people from ${community}. After you join, ask for the community under Account` : ' and split the fuel cost'}: ${link}`;
+  const text = (community) => `I use ${BRAND} RideMate to share rides${community ? ` with people from ${community}. After you join, ask for the community under Account` : ' and split the fuel cost'}: ${link}`;
   async function copy() { try { await navigator.clipboard.writeText(link); toast.success('Link copied'); } catch { toast.error('Select the link and copy it.'); } }
   return (
     <Card title="Invite people" text="Friends, classmates or people from your community. You send the link yourself: we message nobody, and there is no reward." id="invite" className="scroll-mt-20">

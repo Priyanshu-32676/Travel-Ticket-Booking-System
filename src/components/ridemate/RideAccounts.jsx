@@ -3,6 +3,7 @@ import { Lines } from './RideFare';
 import { Card, Failed, Field, Skeleton, useLoad } from './ui';
 import { getRideAccounts, rupees } from '../../services/ridePaymentService';
 import { istDate } from '../../utils/rideFormat';
+import { BRAND } from '../../config/brand';
 
 // Where the money went. The drivers' money is shown apart, because it is not revenue of YatraSetu.
 export default function RideAccounts({ version }) {
@@ -27,8 +28,8 @@ export default function RideAccounts({ version }) {
             <p className="mt-2 text-sm text-slate-600">What drivers get back is their fuel cost. It is not your revenue.</p>
           </div>
           <div>
-            <h3 className="mb-2 text-sm font-semibold text-ink">YatraSetu</h3>
-            <Lines rows={[['Percentage fee', rupees(a.percent_fee)], ['Fixed fee', rupees(a.fixed_fee)], ['Tax on the fees, to pay on', rupees(a.tax)], ['Razorpay charges', `− ${rupees(a.gateway)}`], ['Fraud assistance paid', `− ${rupees(a.fraud_assistance)}`]]} total={['Left for YatraSetu', rupees(a.net)]} />
+            <h3 className="mb-2 text-sm font-semibold text-ink">{BRAND}</h3>
+            <Lines rows={[['Percentage fee', rupees(a.percent_fee)], ['Fixed fee', rupees(a.fixed_fee)], ['Tax on the fees, to pay on', rupees(a.tax)], ['Razorpay charges', `− ${rupees(a.gateway)}`], ['Fraud assistance paid', `− ${rupees(a.fraud_assistance)}`]]} total={[`Left for ${BRAND}`, rupees(a.net)]} />
             <p className="mt-2 text-sm text-slate-600">{a.gateway_unknown ? `Razorpay has not reported its charge for ${a.gateway_unknown} payment${a.gateway_unknown === 1 ? '' : 's'}, so the real amount is lower. ` : ''}Refunds and the tax are already taken out of what is left.</p>
           </div>
         </div>

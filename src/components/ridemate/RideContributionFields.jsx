@@ -3,6 +3,7 @@ import { Lines, TOLL, fareRows, ByPassengers } from './RideFare';
 import { Button, Failed, Field, Notice, Skeleton } from './ui';
 import { rideFees, rupees } from '../../services/ridePaymentService';
 import { mileageUnit, setRideVehicleMileage } from '../../services/rideVehicleService';
+import { BRAND } from '../../config/brand';
 
 function MileageForm({ vehicle, onSaved }) {
   const [km, setKm] = useState('');
@@ -58,7 +59,7 @@ export default function RideContributionFields({ vehicle, fare, error, onRetry, 
                   <Field label="Your UPI ID"><input value={payout.upi} autoComplete="off" autoCapitalize="none" onChange={(e) => onPayoutChange({ ...payout, upi: e.target.value })} placeholder="name@bank" className="rm-input" /></Field>
                   <Field label="Name on that account"><input value={payout.name} autoComplete="name" onChange={(e) => onPayoutChange({ ...payout, name: e.target.value })} className="rm-input" /></Field>
                 </div>}
-                <p className="text-sm text-slate-600">{fare.timing === 'before' ? 'Passengers pay YatraSetu before the ride.' : 'Passengers pay YatraSetu after the ride.'} When the payment has arrived, YatraSetu sends your share to this UPI ID. If fewer people travel, nobody pays more than the agreed amount and you bear the rest.</p>
+                <p className="text-sm text-slate-600">{fare.timing === 'before' ? `Passengers pay ${BRAND} before the ride.` : `Passengers pay ${BRAND} after the ride.`} When the payment has arrived, {BRAND} sends your share to this UPI ID. If fewer people travel, nobody pays more than the agreed amount and you bear the rest.</p>
               </>
             ) : null}
           </>

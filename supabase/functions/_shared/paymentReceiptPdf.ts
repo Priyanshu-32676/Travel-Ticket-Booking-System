@@ -2,6 +2,7 @@ import { PDFDocument, rgb, type PDFFont } from 'npm:pdf-lib@1.17.1';
 import * as fontkit from 'npm:fontkit@2.0.4';
 import { defaultReceiptLogo } from './receiptLogo.ts';
 import { receiptFonts } from './receiptFonts.ts';
+import { COMPANY } from './brand.ts';
 
 type Snapshot = Record<string, string | number | null>;
 const navy = rgb(0.06, 0.13, 0.27), muted = rgb(0.29, 0.35, 0.43), green = rgb(0.04, 0.42, 0.28);
@@ -67,7 +68,7 @@ export async function renderReceipt(s: Snapshot, logo?: Uint8Array) {
     } catch { /* Use the application's bundled logo when a configured format is unsupported. */ }
   }
   const text = (key: string, fallback = 'Unavailable') => String(s[key] ?? fallback);
-  const header = wrap(text('agencyName', 'YatraSetu Travels').slice(0, 120), 500 - logoWidth, 19).slice(0, 2);
+  const header = wrap(text('agencyName', COMPANY).slice(0, 120), 500 - logoWidth, 19).slice(0, 2);
   header.forEach((line, i) => draw(line, 42 + logoWidth, height - 57 - i * 22, 19));
   let y = height - 106;
   for (const line of wrap([s.agencyAddress, s.agencyPhone, s.agencyEmail].filter(Boolean).join(' | '), 505, 9).slice(0, 3)) {
@@ -104,7 +105,7 @@ export async function renderReceipt(s: Snapshot, logo?: Uint8Array) {
   page.drawLine({ start: { x: 42, y }, end: { x: 553, y }, thickness: 1, color: navy });
   y -= 23; draw('Total paid', 42, y, 12); draw(money(s.amount), 355, y, 15, green);
   y = Math.min(y - 30, 90);
-  for (const line of ['Thank you for choosing YatraSetu Travels.',
+  for (const line of [`Thank you for choosing ${COMPANY}.`,
     'This is a computer-generated payment receipt. No physical signature is required.',
     'This receipt confirms payment only and does not constitute a confirmed travel ticket.']) {
     for (const part of wrap(line, 510, 8)) { draw(part, 42, y, 8, muted); y -= 11; }

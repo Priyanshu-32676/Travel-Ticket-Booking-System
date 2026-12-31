@@ -8,6 +8,7 @@ import { getRideAdminOverview, setRideFeatureFlag } from '../../services/rideBoo
 import { getRideCompliance, setFraudMaximum, setRideComplianceItem } from '../../services/ridePolicyService';
 import { formatDate } from '../../utils/rideFormat';
 import { getGatewayState, getPaymentTesters, rupees, setContributionRates, setFareRules, setFuelPrices, setPaymentMode, setPaymentTester, setPaymentTiming, setPlatformFee } from '../../services/ridePaymentService';
+import { BRAND } from '../../config/brand';
 
 const GROUPS = [
   ['Rides', 'Rides that are already booked go on when you switch something off.', [
@@ -213,7 +214,7 @@ export default function RideSettingsPanel() {
               ))}</div>
             </fieldset>
           </Card>
-          <Card title="Platform fee" text="Passengers pay this to YatraSetu on top of the driver's share. A change applies to rides published afterwards." action={change('Change fee', { kind: 'fee', car: Number(flags.car_fee_percent ?? 0), bike: Number(flags.two_wheeler_fee_percent ?? 0), scooty: Number(flags.scooter_fee_percent ?? 0), tax: Number(flags.fee_tax_percent ?? 0), transaction: (flags.transaction_fee_paise ?? 0) / 100 })}>
+          <Card title="Platform fee" text={`Passengers pay this to ${BRAND} on top of the driver's share. A change applies to rides published afterwards.`} action={change('Change fee', { kind: 'fee', car: Number(flags.car_fee_percent ?? 0), bike: Number(flags.two_wheeler_fee_percent ?? 0), scooty: Number(flags.scooter_fee_percent ?? 0), tax: Number(flags.fee_tax_percent ?? 0), transaction: (flags.transaction_fee_paise ?? 0) / 100 })}>
             {facts([['Cars', `${Number(flags.car_fee_percent ?? 0)}%`], ['Bikes', `${Number(flags.two_wheeler_fee_percent ?? 0)}%`], ['Scooties', `${Number(flags.scooter_fee_percent ?? 0)}%`], ['Fixed fee', rupees(flags.transaction_fee_paise)], ['Tax on the fees', `${Number(flags.fee_tax_percent ?? 0)}%`]])}
             <p className="mt-3 text-sm text-slate-600">{flags.payments_enabled ? 'The fixed fee is charged once per booking. Razorpay takes its own charge out of what you receive.' : 'Nothing is charged while Razorpay payments are off.'}</p>
           </Card>

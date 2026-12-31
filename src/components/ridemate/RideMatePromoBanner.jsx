@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Bike, Car, CheckCircle2, Compass, Users, X } from 'lucide-react';
 import { HERO, HERO_AVIF } from '../../utils/rideHero';
+import { BRAND, COMPANY } from '../../config/brand';
 
 const WIDTH = '(min-width: 640px) 560px, 300px';
 
@@ -15,7 +16,7 @@ export default function RideMatePromoBanner() {
         <div className="grid grid-cols-1 items-center gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:py-12 lg:pl-14">
           <div className="lg:col-span-6">
             <p className="font-semibold text-slate-300">
-              YatraSetu RideMate &middot; {isRideMateEnabled() ? 'Beta' : 'Coming Soon'}
+              {BRAND} RideMate &middot; {isRideMateEnabled() ? 'Beta' : 'Coming Soon'}
             </p>
             <h2 className="mt-3 text-4xl font-bold leading-[1.05] sm:text-5xl">
               Your journey. <span className="block text-glow">Better together.</span>
@@ -46,7 +47,7 @@ export default function RideMatePromoBanner() {
                 sizes={WIDTH}
                 width="1120"
                 height="747"
-                alt="YatraSetu RideMate motorcycle and car ride sharing illustration"
+                alt={`${BRAND} RideMate motorcycle and car ride sharing illustration`}
                 loading="lazy"
                 className="h-auto w-full max-w-[560px]"
               />
@@ -61,19 +62,19 @@ export default function RideMatePromoBanner() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="inline-block rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-[#C2410C]">Under Development</span>
-                <h3 id="ridemate-modal-title" className="mt-2 text-lg font-bold text-ink">About YatraSetu RideMate</h3>
+                <h3 id="ridemate-modal-title" className="mt-2 text-lg font-bold text-ink">About {BRAND} RideMate</h3>
               </div>
               <button type="button" onClick={() => setModalOpen(false)} aria-label="Close modal" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-600">
-              YatraSetu RideMate is an upcoming peer-to-peer ride-sharing service currently under development. It will allow verified community members to share empty seats on two-wheelers and four-wheelers for everyday commutes.
+              {BRAND} RideMate is an upcoming peer-to-peer ride-sharing service currently under development. It will allow verified community members to share empty seats on two-wheelers and four-wheelers for everyday commutes.
             </p>
             <ul className="mt-4 space-y-2 text-sm text-slate-900">
               <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#059669]" /> Verified member &amp; vehicle checks</li>
               <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#059669]" /> Privacy-safe route matching</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#059669]" /> Launching soon on YatraSetu Travels</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#059669]" /> Launching soon on {COMPANY}</li>
             </ul>
             <button type="button" onClick={() => setModalOpen(false)} className="mt-5 w-full rounded-xl bg-ink py-2.5 text-sm font-bold text-white">
               Got It

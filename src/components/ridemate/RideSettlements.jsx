@@ -7,6 +7,7 @@ import { Badge, Button, Card, Empty, Failed, Field, Notice, Skeleton, ask } from
 import { exportRideSettlements, getRideSettlements, markRidePayoutDone, resolveRidePayment, returnRidePayout, rupees, showPayoutUpi, syncRideRefund, upiPayLink } from '../../services/ridePaymentService';
 import { downloadCsv } from '../../utils/csv';
 import { formatRideTime, istDate } from '../../utils/rideFormat';
+import { BRAND } from '../../config/brand';
 
 const FILTERS = [
   ['', 'Needs action'], ['all', 'All payments'], ['payout_due', 'Send to driver'], ['payout_done', 'Sent to driver'], ['returned', 'Transfer came back'], ['disputed', 'On hold or questioned'],
@@ -97,7 +98,7 @@ export default function RideSettlements({ show = '' }) {
             <Button type="submit" variant="dark" icon={Search} aria-label="Search settlements" />
           </div>
         </form>
-        {totals ? <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-slate-200 pt-4 text-sm sm:grid-cols-5">{[['Passengers paid', 'paid'], ['Fees of YatraSetu', 'fees'], ['Refunded', 'refunded'], ['Still to send', 'to_send'], ['Sent to drivers', 'sent']].map(([label, k]) => <div key={k}><dt className="text-slate-600">{label}</dt><dd className="font-display text-xl font-bold tabular-nums text-ink">{rupees(totals[k])}</dd></div>)}</dl> : null}
+        {totals ? <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-slate-200 pt-4 text-sm sm:grid-cols-5">{[['Passengers paid', 'paid'], [`Fees of ${BRAND}`, 'fees'], ['Refunded', 'refunded'], ['Still to send', 'to_send'], ['Sent to drivers', 'sent']].map(([label, k]) => <div key={k}><dt className="text-slate-600">{label}</dt><dd className="font-display text-xl font-bold tabular-nums text-ink">{rupees(totals[k])}</dd></div>)}</dl> : null}
         {totals ? <p className="mt-3 text-sm text-slate-600">{count} payment{count === 1 ? '' : 's'} in this list. Sandbox tests are not in the totals. What drivers get is their fuel cost, not your revenue.</p> : null}
       </Card>
       <details className="rm-card p-4 text-sm"><summary className="cursor-pointer font-semibold text-ink">How to pay a driver</summary><ol className="mt-3 list-decimal space-y-1 pl-5 text-slate-700"><li>Open the UPI ID of the driver. The audit log notes who opened it.</li><li>Pay with the UPI button. On a phone it opens your UPI app with the amount filled in. Pay when the money has reached your bank account.</li><li>Record the UTR here. Make refunds in the Razorpay Dashboard; they appear here within 5 minutes.</li></ol></details>
@@ -110,7 +111,7 @@ export default function RideSettlements({ show = '' }) {
             <p className="text-right"><span className="block text-slate-600">{p.state === 'payout_done' ? 'Sent' : p.state === 'refund_due' ? 'To refund' : p.state === 'refunded' ? 'Refunded' : 'For the driver'}</span><span className="font-display text-xl font-bold tabular-nums text-ink">{rupees(p.state === 'payout_done' ? p.payout_paise : p.state === 'refunded' ? p.refunded_paise : p.payable_paise)}</span></p>
           </div>
           <div className="my-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
-            <div className="rounded-xl bg-slate-50 p-3"><Lines rows={[['Fuel share for the driver', rupees(p.share_paise)], ['Platform fee', rupees(p.platform_fee_paise + (p.discount_paise ?? 0))], p.discount_paise ? ['Coupon, paid by YatraSetu', `− ${rupees(p.discount_paise)}`] : null, ['Fixed fee', rupees(p.transaction_fee_paise)], p.tax_paise ? ['Tax on the fees', rupees(p.tax_paise)] : null]} total={[confirmed(p) ? 'Passenger paid' : 'Passenger has to pay', rupees(p.amount_paise)]} /></div>
+            <div className="rounded-xl bg-slate-50 p-3"><Lines rows={[['Fuel share for the driver', rupees(p.share_paise)], ['Platform fee', rupees(p.platform_fee_paise + (p.discount_paise ?? 0))], p.discount_paise ? [`Coupon, paid by ${BRAND}`, `− ${rupees(p.discount_paise)}`] : null, ['Fixed fee', rupees(p.transaction_fee_paise)], p.tax_paise ? ['Tax on the fees', rupees(p.tax_paise)] : null]} total={[confirmed(p) ? 'Passenger paid' : 'Passenger has to pay', rupees(p.amount_paise)]} /></div>
             <div className="space-y-1 text-slate-700">
               <p>{confirmed(p) ? <>Payment confirmed by Razorpay{p.paid_at ? `, ${formatRideTime(p.paid_at)}` : ''}</> : 'Razorpay has not confirmed a payment yet'}</p>
               {p.gateway_payment_id ? <p className="break-words text-slate-600">{p.gateway_payment_id}</p> : null}

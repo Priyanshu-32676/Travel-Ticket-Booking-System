@@ -66,6 +66,8 @@ const AdminHistoryPage = lazy(() => import('../pages/admin/AdminHistoryPage'));
 
 import RideFeatureGuard from '../components/ridemate/RideFeatureGuard';
 
+const DeleteAccountPage = lazy(() => import('../pages/public/DeleteAccountPage'));
+const AdminAccountDeletionsPage = lazy(() => import('../pages/admin/AdminAccountDeletionsPage'));
 const PolicyPage = lazy(() => import('../pages/public/PolicyPage'));
 const NotFoundPage = lazy(() => import('../pages/public/NotFoundPage'));
 const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
@@ -123,6 +125,7 @@ export default function AppRoutes() {
             element={<PolicyPage type="refund" />}
           />
 
+          <Route path="/delete-account" element={<DeleteAccountPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
@@ -178,6 +181,7 @@ export default function AppRoutes() {
               <Route path="reports" element={<AdminReportsPage />} />
               <Route path="history" element={<AdminHistoryPage />} />
               <Route path="feedback" element={<AdminFeedbackPage />} />
+              <Route path="account-deletions" element={<AdminAccountDeletionsPage />} />
             </Route>
           </Route>
         </Route>

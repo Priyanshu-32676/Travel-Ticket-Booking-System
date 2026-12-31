@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
+import { COMPANY } from '../../config/brand';
 
 export default function QuietSceneFooter() {
   const { settings } = useAgencySettings();
@@ -14,7 +15,7 @@ export default function QuietSceneFooter() {
       <div className="container-page flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="font-medium">
-            &copy; {year} YatraSetu Travels. All rights reserved.
+            &copy; {year} {COMPANY}. All rights reserved.
           </span>
           <span className="text-brand-200">
             Developed by Kumar Priyanshu and Ashu Kumar

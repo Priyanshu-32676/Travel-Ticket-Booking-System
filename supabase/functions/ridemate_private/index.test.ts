@@ -12,7 +12,8 @@ Deno.test('a sealed value opens only with its key, for its owner and unchanged',
   assertEquals(await unseal(one, a, 'upi:a'), 'dev@okbank');
   await assertRejects(() => unseal(one, a, 'upi:b'), Error, 'CANNOT_BE_OPENED');
   await assertRejects(() => unseal({ ...one, keys: { '1': key() } }, a, 'upi:a'), Error, 'CANNOT_BE_OPENED');
-  await assertRejects(() => unseal(one, a.slice(0, -1) + (a.endsWith('A') ? 'B' : 'A'), 'upi:a'), Error);
+  // Not the last letter: some of its bits stand for nothing, so the value could stay the same.
+  await assertRejects(() => unseal(one, a.slice(0, -5) + (a.at(-5) === 'A' ? 'B' : 'A') + a.slice(-4), 'upi:a'), Error);
   await assertRejects(() => unseal(one, 'dev@okbank', 'upi:a'), Error, 'NOT_SEALED');
 });
 

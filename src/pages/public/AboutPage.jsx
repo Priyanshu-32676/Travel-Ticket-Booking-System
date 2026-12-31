@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { SERVICES_HERO } from '../../utils/heroes';
 import PageHero from '../../components/layout/PageHero';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { COMPANY } from '../../config/brand';
 
 export default function AboutPage() {
   useDocumentTitle('About Us');
@@ -10,7 +11,7 @@ export default function AboutPage() {
       <PageHero
         title="About us"
         highlight=""
-        intro="YatraSetu Travels provides personal booking assistance for train, flight and bus journeys. Our team reviews your request and shares a quotation before you decide to pay."
+        intro={`${COMPANY} provides personal booking assistance for train, flight and bus journeys. Our team reviews your request and shares a quotation before you decide to pay.`}
         image={SERVICES_HERO}
         imageAlt=""
       />

@@ -7,6 +7,7 @@ host=$(python3 -c "import json; print(json.load(open('brand.json'))['domain'])")
 adb="$ANDROID_HOME/platform-tools/adb"
 shot() { "$adb" exec-out screencap -p > "shots/$1.png"; }
 front() { "$adb" shell dumpsys activity activities | grep -E 'topResumedActivity|ResumedActivity' | head -2; }
+trap 'code=$?; if [ $code != 0 ]; then echo "--- virtual phone"; tail -25 emulator.log; "$adb" devices; fi' EXIT
 timeout 300 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 "$adb" shell settings put global window_animation_scale 0
 "$adb" shell input keyevent 82

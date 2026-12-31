@@ -5,6 +5,7 @@ import { Button, Card, Notice, Skeleton } from './ui';
 import { formatClock, formatDay, formatDuration, formatKm, formatRideTime } from '../../utils/rideFormat';
 import { metersBetween, positionAge, remainingOnRoute } from '../../utils/rideTracking';
 import { keepSignedIn } from '../../utils/sessionActivity';
+import { BRAND } from '../../config/brand';
 
 const HOUR = 3600000;
 const RideRouteMap = lazy(() => import('./RideRouteMap'));
@@ -58,7 +59,7 @@ export default function RideTracking({ booking, position, enabled, connected }) 
           ) : age && !age.live ? <p className="mt-2 text-sm text-slate-600">The driver may have locked the phone or lost signal. The grey marker is the last known place.</p> : null}
         </>
       ) : null}
-      {enabled ? <p className="mt-2 text-sm text-slate-600">A position can be late, wrong or missing. Nobody at YatraSetu watches it. In danger, call 112. <a href="/ridemate/policies/gps-tracking" target="_blank" rel="noreferrer" className="rm-link">About tracking</a></p> : <p className="mt-3 text-sm text-slate-600">Live location is not switched on yet. The map shows your planned route.</p>}
+      {enabled ? <p className="mt-2 text-sm text-slate-600">A position can be late, wrong or missing. Nobody at {BRAND} watches it. In danger, call 112. <a href="/ridemate/policies/gps-tracking" target="_blank" rel="noreferrer" className="rm-link">About tracking</a></p> : <p className="mt-3 text-sm text-slate-600">Live location is not switched on yet. The map shows your planned route.</p>}
     </Card>
   );
 }
