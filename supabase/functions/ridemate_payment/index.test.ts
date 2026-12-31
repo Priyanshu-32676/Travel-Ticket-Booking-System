@@ -16,7 +16,7 @@ let calls: Array<{ url: string; body: Record<string, unknown> | null; key: strin
 globalThis.fetch = async (input, init) => {
   const req = new Request(input, init);
   const text = await req.text();
-  calls.push({ url: `${req.method} ${req.url}`, body: text ? JSON.parse(text) : null, key: req.url.includes('razorpay.com') ? atob(req.headers.get('Authorization')!.slice(6)) : '' });
+  calls.push({ url: `${req.method} ${req.url}`, body: text ? JSON.parse(text) : null, key: new URL(req.url).hostname === 'api.razorpay.com' ? atob(req.headers.get('Authorization')!.slice(6)) : '' });
   const key = Object.keys(routes).find((r) => `${req.method} ${req.url}`.includes(r));
   if (!key) return new Response(JSON.stringify({ message: `no route for ${req.url}` }), { status: 404 });
   return new Response(JSON.stringify(routes[key]), { headers: { 'Content-Type': 'application/json' } });

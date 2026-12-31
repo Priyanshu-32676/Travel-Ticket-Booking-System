@@ -9,6 +9,7 @@ import {
   updateMyPaymentDetails,
   uploadAdminPaymentQr,
 } from '../../services/adminService';
+import { useImagePreview } from '../../hooks/useImagePreview';
 
 const ALLOWED_QR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_QR_BYTES = 5 * 1024 * 1024;
@@ -20,7 +21,7 @@ export default function AdminPaymentDetailsPage() {
   const [upiId, setUpiId] = useState('');
   const [existingQrPath, setExistingQrPath] = useState('');
   const [qrFile, setQrFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const previewUrl = useImagePreview(qrFile);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState('');
@@ -43,16 +44,6 @@ export default function AdminPaymentDetailsPage() {
   useEffect(() => {
     loadDetails();
   }, []);
-
-  useEffect(() => {
-    if (!qrFile) {
-      setPreviewUrl('');
-      return;
-    }
-    const url = URL.createObjectURL(qrFile);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [qrFile]);
 
   function handleFileChange(e) {
     const selected = e.target.files?.[0] || null;

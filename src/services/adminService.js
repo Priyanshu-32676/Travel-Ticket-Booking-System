@@ -63,61 +63,6 @@ export async function getAdminActionCounts() {
   }
 }
 
-export async function getAdminDashboardStats() {
-  const notReady = assertSupabaseReady();
-  if (notReady) return { data: null, error: notReady };
-
-  try {
-    const [
-      { data: bookings, error: bErr },
-      { data: payments, error: pErr },
-      { data: tickets, error: tErr },
-      { count: underReview, error: reviewErr },
-      { count: rejectedPayments, error: rejectedErr },
-    ] = await Promise.all([
-      supabase.from('bookings').select('id, status'),
-      supabase.from('payments').select('id, status'),
-      supabase.from('tickets').select('booking_id'),
-      supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'under_review'),
-      supabase.from('payments').select('id', { count: 'exact', head: true }).eq('status', 'rejected'),
-    ]);
-
-    if (bErr) return { data: null, error: toFriendlyError(bErr) };
-    if (pErr) return { data: null, error: toFriendlyError(pErr) };
-    if (tErr) return { data: null, error: toFriendlyError(tErr) };
-    if (reviewErr || rejectedErr) return { data: null, error: toFriendlyError(reviewErr || rejectedErr) };
-
-    const bRows = bookings || [];
-    const pRows = payments || [];
-    const ticketBookingIds = new Set((tickets || []).map((t) => t.booking_id));
-
-    return {
-      data: {
-        totalBookings: bRows.length,
-        underReview: underReview || 0,
-        rejectedPayments: rejectedPayments || 0,
-        newRequests: bRows.filter((b) => b.status === 'request_submitted').length,
-        pendingRequests: bRows.filter(
-          (b) => b.status === 'request_submitted' || b.status === 'under_review'
-        ).length,
-        quotationsSent: bRows.filter((b) => b.status === 'quotation_sent').length,
-        paymentsToVerify: pRows.filter(
-          (p) => p.status === 'submitted' || p.status === 'under_verification'
-        ).length,
-        confirmedBookings: bRows.filter((b) => b.status === 'confirmed').length,
-        ticketsNeeded: bRows.filter(
-          (b) =>
-            (b.status === 'confirmed' || b.status === 'booking_in_progress') &&
-            !ticketBookingIds.has(b.id)
-        ).length,
-      },
-      error: null,
-    };
-  } catch (err) {
-    return { data: null, error: toFriendlyError(err) };
-  }
-}
-
 export async function listAdminBookings({
   search = '',
   travelType = '',

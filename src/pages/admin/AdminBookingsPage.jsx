@@ -34,7 +34,7 @@ export default function AdminBookingsPage({ requestsOnly = false }) {
     : searchParams.get('status') || '';
 
   const [search, setSearch] = useState('');
-  const [travelType, setTravelType] = useState('');
+  const [travelType, setTravelType] = useState(searchParams.get('type') || '');
   const [statusFilter, setStatusFilter] = useState(initialStatus);
   const [sort, setSort] = useState('journey_asc');
   const [bookings, setBookings] = useState([]);
@@ -45,6 +45,7 @@ export default function AdminBookingsPage({ requestsOnly = false }) {
     setStatusFilter(
       requestsOnly ? 'request_submitted' : searchParams.get('status') || ''
     );
+    setTravelType(searchParams.get('type') || '');
   }, [requestsOnly, searchParams]);
 
   async function loadBookings() {

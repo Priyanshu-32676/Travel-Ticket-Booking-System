@@ -71,7 +71,7 @@ export default function RideMateRideDetailsPage() {
         {ride.pickup_lat && ride.dest_lat ? (
           <div className="lg:col-span-7">
             <Suspense fallback={<Skeleton n={1} className="h-72" />}>
-              <RideRouteMap pickup={{ latitude: ride.pickup_lat, longitude: ride.pickup_lon, displayName: ride.pickup_name }} destination={{ latitude: ride.dest_lat, longitude: ride.dest_lon, displayName: ride.destination_name }} summary={false} />
+              <RideRouteMap pickup={{ latitude: ride.pickup_lat, longitude: ride.pickup_lon, displayName: ride.pickup_name }} destination={{ latitude: ride.dest_lat, longitude: ride.dest_lon, displayName: ride.destination_name }} summary={false} near={ride.distance_km ? ride.distance_km * 1000 : null} />
             </Suspense>
             <p className="mt-2 text-sm text-slate-600">The start and end are shown to about 1 km. Exact points are shared after confirmation.</p>
           </div>

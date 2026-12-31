@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { CheckCircle2, FileText, Upload } from 'lucide-react';
 import { submitPayment } from '../../services/paymentService';
+import { useImagePreview } from '../../hooks/useImagePreview';
 
 const ALLOWED_TYPES = [
   'image/jpeg',
@@ -20,20 +21,10 @@ export default function PaymentUploadForm({
 }) {
   const [utrNumber, setUtrNumber] = useState('');
   const [file, setFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const previewUrl = useImagePreview(file);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-
-  useEffect(() => {
-    if (!file || !file.type.startsWith('image/')) {
-      setPreviewUrl('');
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
 
   function handleFileChange(e) {
     const selected = e.target.files?.[0] || null;

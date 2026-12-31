@@ -3,12 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import { Printer, ReceiptIndianRupee, Wallet } from 'lucide-react';
 import { Lines, TOLL } from '../../components/ridemate/RideFare';
 import { Badge, Button, Card, Empty, Failed, Notice, PageTitle, Sheet, Skeleton, Tabs, useLoad } from '../../components/ridemate/ui';
-import { getMyRidePayments, rupees } from '../../services/ridePaymentService';
+import { OPEN_PAYMENT, driverTotals, getMyRidePayments, rupees, sumOf } from '../../services/ridePaymentService';
 import { formatDate } from '../../utils/rideFormat';
 
-const OPEN = ['unpaid', 'creating', 'ready'];
+const OPEN = OPEN_PAYMENT;
 const PAID = ['paid', 'payout_due', 'payout_done', 'on_hold'];
-const sum = (rows, key) => rows.reduce((n, r) => n + (r[key] ?? 0), 0);
+const sum = sumOf;
 const passengerState = (r) => (r.disputed && OPEN.includes(r.state) ? ['Being checked', 'amber'] : OPEN.includes(r.state) ? (r.state === 'unpaid' ? ['To pay', 'amber'] : ['Not completed', 'amber'])
   : { refund_due: ['Refund on its way', 'blue'], refunded: ['Refunded', 'grey'] }[r.state] ?? ['Paid', 'green']);
 const driverState = (r) => (r.disputed && r.state !== 'payout_done' ? ['Being checked', 'amber'] : OPEN.includes(r.state) ? ['Passenger has not paid yet', 'grey']
@@ -42,7 +42,7 @@ export default function RideMatePaymentsPage() {
   const real = (data ?? []).filter((r) => !r.test); // a test moves no money, so it is in no total
   const list = data ?? [];
   const totals = driver
-    ? [['Waiting for the passenger', sum(real.filter((r) => OPEN.includes(r.state)), 'share_paise')], ['On its way to you', sum(real.filter((r) => ['payout_due', 'paid'].includes(r.state)), 'share_paise')], ['Sent to you', sum(real, 'payout_paise')]]
+    ? driverTotals(real)
     : [['To pay', sum(real.filter((r) => OPEN.includes(r.state) && !r.disputed), 'amount_paise')], ['Paid', sum(real.filter((r) => PAID.includes(r.state)), 'amount_paise')], ['Refunded', sum(real, 'refunded_paise')]];
   return (
     <>
