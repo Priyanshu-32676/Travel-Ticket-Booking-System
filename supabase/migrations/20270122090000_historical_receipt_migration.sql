@@ -19,6 +19,19 @@ GRANT SELECT, INSERT, UPDATE ON public.historical_receipt_jobs TO service_role;
 GRANT SELECT, INSERT ON public.historical_receipt_events TO service_role;
 GRANT USAGE, SELECT ON SEQUENCE public.historical_receipt_events_id_seq TO service_role;
 
+-- Assigning metadata to an existing legacy upload does not publish a new file.
+CREATE OR REPLACE FUNCTION private.require_signed_payment_document() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF OLD.receipt_number IS NULL AND OLD.file_path IS NOT NULL AND NEW.file_path=OLD.file_path
+    AND NEW.receipt_number IS NOT NULL AND NEW.generation_state='ready' THEN RETURN NEW; END IF;
+  IF NEW.generation_state='ready' AND OLD.generation_state IS DISTINCT FROM 'ready' AND NOT EXISTS (
+    SELECT 1 FROM public.signed_receipt_documents d WHERE d.payment_receipt_id=NEW.id
+      AND d.state='issued' AND d.file_path=NEW.file_path
+  ) THEN RAISE EXCEPTION 'SIGNED_DOCUMENT_REQUIRED'; END IF;
+  RETURN NEW;
+END; $$;
+
 CREATE FUNCTION public.scan_historical_receipts(p_after uuid, p_limit integer)
 RETURNS TABLE(id uuid,status text,gateway_provider text,reference text,amount_paise bigint,currency text,has_document boolean)
 LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
