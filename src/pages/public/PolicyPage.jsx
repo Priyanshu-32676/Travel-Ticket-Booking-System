@@ -7,6 +7,8 @@ import PageHero from '../../components/layout/PageHero';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import NotFoundPage from './NotFoundPage';
 import { COMPANY } from '../../config/brand';
+import { parsePolicies } from '../../content/parsePolicies';
+import drafts from '../../content/site/policies.md?raw';
 
 const POLICY_CONFIG = {
   terms: {
@@ -28,6 +30,28 @@ const POLICY_CONFIG = {
     field: 'refundText',
   },
 };
+
+const DRAFTS = parsePolicies(drafts);
+// Shown until the owner saves a final text under Admin > Settings.
+function DraftText({ policy }) {
+  return (
+    <>
+      <div role="note" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+        <p className="font-semibold">Draft, waiting for review by a qualified Indian lawyer</p>
+        <p className="mt-1 text-sm">This text describes how we work today. It is not final. Places in [brackets] are still to be filled in.</p>
+      </div>
+      {policy.sections.map((s, i) => (
+        <section key={s.heading} className="pt-7">
+          <h2 className="text-xl font-semibold text-ink">{i + 1}. {s.heading}</h2>
+          <div className="mt-2 max-w-[70ch] space-y-3 leading-relaxed text-slate-700">
+            {s.blocks.map((b, k) => (b.list ? <ul key={k} className="list-disc space-y-1.5 pl-5">{b.list.map((x) => <li key={x}>{x}</li>)}</ul> : <p key={k}>{b.text}</p>))}
+          </div>
+        </section>
+      ))}
+      <p className="mt-8 border-t border-slate-200 pt-5 text-sm text-slate-600">Shared rides: <Link to="/ridemate/policies" className="font-semibold text-action-700 underline">RideMate policies</Link>. Your data: <Link to="/delete-account" className="font-semibold text-action-700 underline">Delete your account</Link>.</p>
+    </>
+  );
+}
 
 export default function PolicyPage({ type }) {
   const config = POLICY_CONFIG[type];
@@ -87,25 +111,6 @@ export default function PolicyPage({ type }) {
     />
   );
 
-  if (!content) {
-    return (
-      <div className="bg-[#F5F7FB]">
-        {policyHeroSection}
-        <div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6">
-          <div className="card-surface p-8">
-            <h2 className="text-lg font-bold text-ink">Policy Not Yet Published</h2>
-            <p className="mt-2 text-sm text-[#475569]">
-              This policy has not been configured yet. Please contact customer support for assistance.
-            </p>
-            <Link to="/contact" className="mt-5 inline-flex min-h-[44px] items-center rounded-xl bg-action-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-action-800">
-              Contact Customer Support
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="bg-[#F5F7FB]">
       {policyHeroSection}
@@ -139,7 +144,7 @@ export default function PolicyPage({ type }) {
         </aside>
 
         <article id="policy-content" className="card-surface p-6 sm:p-8 lg:col-span-8">
-          <p className="whitespace-pre-line max-w-[70ch] text-base leading-8 text-slate-700">{content}</p>
+          {content?.trim() ? <p className="whitespace-pre-line max-w-[70ch] text-base leading-8 text-slate-700">{content}</p> : <DraftText policy={DRAFTS.find((p) => p.slug === type)} />}
         </article>
       </div>
     </div>

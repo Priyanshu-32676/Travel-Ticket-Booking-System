@@ -8,7 +8,7 @@ import SiteNotice from '../common/SiteNotice';
 import { useAuth } from '../../hooks/useAuth';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { scrollToElement } from '../../utils/scroll';
-import { BRAND, COMPANY } from '../../config/brand';
+import { BRAND, COMPANY, TAGLINE } from '../../config/brand';
 
 const SOCIAL = [['app_url', 'Android app'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['x', 'X'], ['youtube', 'YouTube'], ['linkedin', 'LinkedIn']];
 
@@ -59,21 +59,14 @@ export default function PublicLayout() {
             <img src={logo} alt={COMPANY} width="36" height="36" className="h-9 w-9 rounded-lg object-contain" />
             <div className="leading-tight">
               <span className="block font-display text-lg font-bold tracking-tight text-ink">
-                {BRAND} <span className="text-action-700">{COMPANY.replace(BRAND, '').trim()}</span>
+                {BRAND}
               </span>
-              <span className="block text-xs text-slate-600">Personal Travel Assistance</span>
+              <span className="block text-xs text-slate-600" lang="hi-Latn">{TAGLINE}</span>
             </div>
           </Link>
 
           <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Primary navigation">
             <NavLink to="/" end className={navLinkClass}>Home</NavLink>
-            <NavLink to="/services" className={navLinkClass}>Services</NavLink>
-            <a href="/live-train-status" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 px-3 text-[15px] font-semibold text-slate-700 hover:text-ink">
-              <TrainFront className="h-4 w-4" aria-hidden="true" /> Live Train Status
-            </a>
-            <NavLink to="/offers" className={navLinkClass}>Offers</NavLink>
-            <NavLink to="/about" className={navLinkClass}>About Us</NavLink>
-            <NavLink to="/contact" className={navLinkClass}>Contact Us</NavLink>
             {isRideMateEnabled() ? <NavLink to="/ridemate" className={navLinkClass}>RideMate</NavLink> : (<button
               type="button"
               onClick={() => scrollToSection('ridemate-promo')}
@@ -84,6 +77,13 @@ export default function PublicLayout() {
                 Coming Soon
               </span>
             </button>)}
+            <NavLink to="/services" className={navLinkClass}>Services</NavLink>
+            <a href="/live-train-status" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 px-3 text-[15px] font-semibold text-slate-700 hover:text-ink">
+              <TrainFront className="h-4 w-4" aria-hidden="true" /> Live Train Status
+            </a>
+            <NavLink to="/offers" className={navLinkClass}>Offers</NavLink>
+            <NavLink to="/about" className={navLinkClass}>About Us</NavLink>
+            <NavLink to="/contact" className={navLinkClass}>Contact Us</NavLink>
             <button
               type="button"
               onClick={() => scrollToSection('how-it-works')}
@@ -128,7 +128,7 @@ export default function PublicLayout() {
                   to="/#booking-panel"
                   className="inline-flex min-h-[44px] items-center rounded-lg bg-action-700 px-4 py-2 text-sm font-bold text-white hover:bg-action-800"
                 >
-                  Book Now
+                  {isRideMateEnabled() ? 'Find a ride' : 'Book Now'}
                 </Link>
               </>
             )}
@@ -149,13 +149,6 @@ export default function PublicLayout() {
           <div className="menu-drop border-t border-[#E2E8F0] bg-white px-4 py-4 xl:hidden">
             <div className="flex flex-col gap-1">
               <NavLink to="/" end className={navLinkClass}>Home</NavLink>
-              <NavLink to="/services" className={navLinkClass}>Services</NavLink>
-              <a href="/live-train-status" target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="inline-flex min-h-[44px] items-center gap-2 px-3 text-[15px] font-semibold text-slate-700">
-                <TrainFront className="h-4 w-4" aria-hidden="true" /> Live Train Status
-              </a>
-              <NavLink to="/offers" className={navLinkClass}>Offers</NavLink>
-              <NavLink to="/about" className={navLinkClass}>About Us</NavLink>
-              <NavLink to="/contact" className={navLinkClass}>Contact Us</NavLink>
               {isRideMateEnabled() ? <NavLink to="/ridemate" className={navLinkClass}>RideMate</NavLink> : (<button
                 type="button"
                 onClick={() => scrollToSection('ridemate-promo')}
@@ -164,6 +157,13 @@ export default function PublicLayout() {
                 <span>RideMate</span>
                 <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-action-700">Coming Soon</span>
               </button>)}
+              <NavLink to="/services" className={navLinkClass}>Services</NavLink>
+              <a href="/live-train-status" target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="inline-flex min-h-[44px] items-center gap-2 px-3 text-[15px] font-semibold text-slate-700">
+                <TrainFront className="h-4 w-4" aria-hidden="true" /> Live Train Status
+              </a>
+              <NavLink to="/offers" className={navLinkClass}>Offers</NavLink>
+              <NavLink to="/about" className={navLinkClass}>About Us</NavLink>
+              <NavLink to="/contact" className={navLinkClass}>Contact Us</NavLink>
               <button
                 type="button"
                 onClick={() => scrollToSection('how-it-works')}
@@ -180,7 +180,7 @@ export default function PublicLayout() {
                 ) : (
                   <>
                     <Link to="/login" className="flex-1 rounded-lg border border-[#E2E8F0] py-2.5 text-center text-sm font-semibold text-ink">Login</Link>
-                    <Link to="/#booking-panel" className="flex-1 rounded-lg bg-action-700 py-2.5 text-center text-sm font-bold text-white">Book Now</Link>
+                    <Link to="/#booking-panel" className="flex-1 rounded-lg bg-action-700 py-2.5 text-center text-sm font-bold text-white">{isRideMateEnabled() ? 'Find a ride' : 'Book Now'}</Link>
                   </>
                 )}
               </div>
@@ -201,7 +201,7 @@ export default function PublicLayout() {
               <span className="font-display text-lg font-bold text-white">{COMPANY}</span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
-              Personal help with train and flight tickets, clear quotations before you pay, and shared bike and car rides with RideMate.
+              Shared bike and car rides for every day, and personal help with train and flight tickets.
             </p>
             {SOCIAL.some(([k]) => site[k]) ? <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">{SOCIAL.filter(([k]) => site[k]).map(([k, name]) => <li key={k}><a href={site[k]} target="_blank" rel="noopener noreferrer" className="hover:text-white">{name}</a></li>)}</ul> : null}
           </div>
@@ -209,10 +209,10 @@ export default function PublicLayout() {
           <div>
             <h3 className="text-base font-semibold text-white">Services</h3>
             <ul className="mt-4 space-y-3 text-sm">
+              <li>{isRideMateEnabled() ? <Link to="/ridemate" className="hover:text-white">RideMate</Link> : (<button type="button" onClick={() => scrollToSection('ridemate-promo')} className="hover:text-white">RideMate (Coming Soon)</button>)}</li>
               <li><Link to="/services" className="hover:text-white">Train Tickets</Link></li>
               <li><Link to="/services" className="hover:text-white">Flight Tickets</Link></li>
               <li><Link to="/bus" className="hover:text-white">Bus Tickets{settings?.busEnabled === true ? '' : ' (coming soon)'}</Link></li>
-              <li>{isRideMateEnabled() ? <Link to="/ridemate" className="hover:text-white">RideMate</Link> : (<button type="button" onClick={() => scrollToSection('ridemate-promo')} className="hover:text-white">RideMate (Coming Soon)</button>)}</li>
               <li><button type="button" onClick={() => scrollToSection('how-it-works')} className="hover:text-white">How It Works</button></li>
             </ul>
           </div>

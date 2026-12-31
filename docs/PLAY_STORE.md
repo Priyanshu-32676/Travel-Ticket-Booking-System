@@ -5,7 +5,7 @@ Prepared, not submitted. Nothing here means that Google has approved anything. L
 ## Still needed from the owner
 | | What | Why |
 |---|---|---|
-| 1 | Final name, checked at IP India, and `applicationId` | Cannot be changed after the first upload (docs/REBRANDING.md) |
+| 1 | Your yes to the package name `in.yaarido.app`, and `yaarido.in` working | The package name can never be changed after the first upload. The app opens the address in `brand.json` |
 | 2 | Upload key and environment `play-store` | docs/ANDROID_APP.md, "Signing" |
 | 3 | Fingerprints in `brand.json` | Otherwise an address bar stays visible |
 | 4 | Developer account verified, with a public address and phone number if it is an organisation | Google checks it |
@@ -15,14 +15,19 @@ Prepared, not submitted. Nothing here means that Google has approved anything. L
 | 8 | Reviewer account (below) | The review cannot sign in otherwise |
 
 ## Listing
-**App name** (30 at most): `Yaarido: Tickets and Rides` (28). Change it with the final name.
+**App name** (30 at most): `Yaarido – Rides & Travel` (24). Under the icon on the phone stands only `Yaarido`.
 **Category**: Travel and Local. **Free**. **Contains ads**: no. **Countries**: India.
 
 **Short description** (80 at most):
-> Personal help with train and flight tickets, and shared bike and car rides.
+> Share bike and car rides every day. Train and flight tickets too.
 
 **Full description** (4,000 at most):
-> Ask for a train or flight ticket and see the full price before you pay.
+> Har Safar, Yaari Ke Saath. Every journey, together.
+>
+> Share a bike or car ride with people going your way: to college, to work or to another city. Ask for train and flight tickets in the same app.
+>
+> RIDEMATE: SHARED RIDES
+> Find a ride, offer your empty seats or ask for a ride. Drivers can repeat a ride on other days. Members who travel the same way share the fuel cost. Our team checks one identity document of each member, and licence, registration and insurance of each driver. The driver pays a part too. It is not a taxi service.
 >
 > TRAIN AND FLIGHT TICKETS
 > Tell us where and when you travel. Our team checks the request and sends you a quotation with the fare and our service fee. You pay only if you accept it. Your ticket and receipt are then in the app.
@@ -30,16 +35,13 @@ Prepared, not submitted. Nothing here means that Google has approved anything. L
 > MY TRIPS
 > All your bookings in one place: status, price, ticket, receipt, and the state of a refund.
 >
-> RIDEMATE: SHARE A BIKE OR CAR RIDE
-> Members who travel the same way share the fuel cost. Our team checks one identity document of each member, and licence, registration and insurance of each driver. The driver pays a part too. It is not a taxi service.
->
 > SAFETY
 > Share your trip with family by link, see the driver's position while it is shared, and call 112 from the app. We are not an emergency service.
 >
 > CLEAR PAYMENT
 > Pay with UPI, card or net banking through Razorpay. We show the fee before you pay.
 >
-> We are an independent travel agency. We are not Indian Railways or IRCTC, and we do not represent an airline or a government body. Bus tickets are not available yet.
+> We are independent. We are not Indian Railways or IRCTC, and we do not represent an airline or a government body. Bus tickets are not available yet.
 
 Do not add numbers of customers, ratings, "official", "cheapest" or awards.
 
@@ -50,10 +52,10 @@ Do not add numbers of customers, ratings, "official", "cheapest" or awards.
 | `feature-1024x500.png` | 1024 x 500, JPEG or PNG without transparency |
 | `screens/*.png` | 1080 x 1920, 9:16, 2 to 8 pictures. Real pages with sample data |
 
-**Addresses** (with the final domain): privacy `/privacy`, terms `/terms`, account deletion `/delete-account`, RideMate policies `/ridemate/policies`. The deletion page works without the app and without signing in; in the app it is under Profile.
+**Addresses** (on https://yaarido.in, until then on https://yatrasetu-travels.netlify.app): privacy `/privacy`, terms `/terms`, account deletion `/delete-account`, RideMate policies `/ridemate/policies`. The deletion page works without the app and without signing in; in the app it is under Profile.
 
 **Release notes 1.0.0**
-> First version: train and flight requests with quotations, My Trips, tickets and receipts, and RideMate for shared rides.
+> First version: find, offer and request shared bike and car rides, train and flight requests with quotations, My Trips, tickets and receipts.
 
 ## Payments
 Tickets and rides are physical services, for which Google Play's billing is not used ([Google](https://support.google.com/googleplay/android-developer/answer/10281818?hl=en)). Razorpay stays. Nothing digital is sold in the app.

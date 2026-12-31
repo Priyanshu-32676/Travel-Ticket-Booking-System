@@ -17,8 +17,9 @@ test.describe('Phase 13D.4 Responsive & Public/Auth E2E Verification', () => {
 
   test('verifies homepage booking panel, Services, Contact, and Auth flows', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Your journey');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Har safar');
     await expect(page.getByText(/Tatkal/i)).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Train' }).click();
     await page.getByLabel(/^From$/i).fill('Vijayawada');
     await page.getByLabel(/^To$/i).fill('Hyderabad');
     await page.getByRole('button', { name: /Increase passengers/i }).click();

@@ -9,10 +9,10 @@ export function manifest(b = readBrand()) {
   const icon = (src, sizes, purpose) => ({ src, sizes, type: 'image/png', purpose });
   const shortcut = (name, url) => ({ name, url, icons: [icon('/icon-192.png', '192x192', 'any')] });
   return {
-    id: '/', name: b.company, short_name: b.name, description: b.description, lang: 'en-IN', categories: ['travel'], start_url: '/', scope: '/', display: 'standalone',
+    id: '/', name: b.android.name, short_name: b.name, description: b.description, lang: 'en-IN', categories: ['travel'], start_url: '/', scope: '/', display: 'standalone',
     background_color: b.colours.surface, theme_color: b.colours.ink,
     icons: [icon('/icon-192.png', '192x192', 'any'), icon('/icon-512.png', '512x512', 'any'), icon('/icon-maskable-512.png', '512x512', 'maskable')],
-    shortcuts: [shortcut('New booking', '/customer/bookings/new'), shortcut('My trips', '/customer/bookings'), shortcut('Find a ride', '/customer/ridemate/find')],
+    shortcuts: [shortcut('Find a ride', '/customer/ridemate/find'), shortcut('Offer a ride', '/customer/ridemate/offer'), shortcut('Train or flight ticket', '/customer/bookings/new'), shortcut('My trips', '/customer/bookings')],
   };
 }
 

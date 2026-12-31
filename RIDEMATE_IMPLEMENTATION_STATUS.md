@@ -141,7 +141,7 @@ Layout shift is 0 on both. Nobody has measured the website with thousands of vis
 
 | Part | Where |
 | --- | --- |
-| Policies | `/ridemate/policies`. Texts in `src/content/ridemate/*.md`, version `2027-01-01-draft-5`. How to change them: `docs/ridemate/LEGAL_DRAFTS.md` |
+| Policies | `/ridemate/policies`. Texts in `src/content/ridemate/*.md`, version `2027-01-01-draft-6`. How to change them: `docs/ridemate/LEGAL_DRAFTS.md` |
 | Confirmations | Joining, driver rules, vehicle, publishing, repeating, booking, accepting an offer, paying, complaining. The record is valid for one hour and one step, and cannot be changed later. |
 | Complaints, decisions, appeals | Safety Centre for members. RideMate Admin > Safety reports, Asked to look again, and the member sheet. |
 | Fraud assistance, legal requirements | RideMate Admin |

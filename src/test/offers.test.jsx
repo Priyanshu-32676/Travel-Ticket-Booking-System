@@ -21,6 +21,6 @@ describe('offers', () => {
     const ids = travelServices(false, { featured: ['flight', 'train', 'bus', 'ridemate'], bus_text: 'Buses start in March.' });
     expect(ids.slice(0, 2).map((s) => s.id)).toEqual(['flight', 'train']);
     expect(ids.find((s) => s.id === 'bus')).toMatchObject({ text: 'Buses start in March.', soon: true });
-    expect(travelServices(false, {})[0].id).toBe('train');
+    expect(travelServices(false, {}).map((s) => s.id).filter((id) => id !== 'bike' && id !== 'car')).toEqual(['train', 'flight', 'bus']);
   });
 });

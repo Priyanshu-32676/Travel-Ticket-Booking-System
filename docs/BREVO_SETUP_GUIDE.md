@@ -3,7 +3,7 @@
 ## Required Supabase Edge Function Secrets
 Configure the following secrets in Supabase (never commit them to Git):
 - `BREVO_API_KEY`: Brevo transactional email API key.
-- `EMAIL_FROM_ADDRESS`: Sender email address configured in Brevo (`yatrasetutravels30@gmail.com`; must be verified in Brevo before live sending).
+- `EMAIL_FROM_ADDRESS`: Sender email address configured in Brevo (now `yatrasetutravels30@gmail.com`, planned `yaaridotravel@gmail.com`; must be verified in Brevo before live sending).
 - `APP_BASE_URL`: Production frontend URL (`https://yatrasetu-travels.netlify.app`).
 
 ## Deployment & Scheduling

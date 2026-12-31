@@ -42,7 +42,7 @@ describe('Phase 13 Homepage, Navbar, Footer & Policy Loading', () => {
         <HomePage />
       </MemoryRouter>,
     );
-    expect(screen.getByText(/Your journey,/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /Har safar, yaari ke saath/i })).toBeInTheDocument();
     expect(screen.getByText(/Fast Refund Initiation/i)).toBeInTheDocument();
     expect(screen.getByText(/Travel your way/i)).toBeInTheDocument();
     expect(screen.getByText(/Your journey\./i)).toBeInTheDocument();

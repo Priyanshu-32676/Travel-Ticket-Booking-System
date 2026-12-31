@@ -37,7 +37,7 @@ export function renderEmailLayout(opts: LayoutOptions): string {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#FFFFFF;border-radius:12px;overflow:hidden;border:1px solid #E2E8F0;">
           <!-- Header -->
           <tr>
-            <td style="background-color:#172554;padding:20px 24px;border-bottom:4px solid #F97316;">
+            <td style="background-color:#0B1739;padding:20px 24px;border-bottom:4px solid #FF9A5C;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td style="vertical-align:middle;width:56px;">

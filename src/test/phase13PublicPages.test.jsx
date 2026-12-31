@@ -81,7 +81,7 @@ describe('Phase 13C Public Pages (Services, Contact, Policy)', () => {
     expect(screen.getByRole('link', { name: /Contact Customer Support/i })).toHaveAttribute('href', '/contact');
   });
 
-  it('shows Policy Not Yet Published instead of 404 when policy text is unconfigured', () => {
+  it('shows the draft text, marked as a draft, while the owner has not saved a final one', () => {
     vi.mocked(useAgencyHook.useAgencySettings).mockReturnValue({
       loading: false,
       error: null,
@@ -93,7 +93,9 @@ describe('Phase 13C Public Pages (Services, Contact, Policy)', () => {
         <PolicyPage type="terms" />
       </MemoryRouter>,
     );
-    expect(screen.getByText(/Policy Not Yet Published/i)).toBeInTheDocument();
+    expect(screen.getByText(/Draft, waiting for review by a qualified Indian lawyer/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Request, quotation, ticket/ })).toBeInTheDocument();
+    expect(screen.getByText(/We are not Indian Railways or IRCTC/)).toBeInTheDocument();
     expect(screen.queryByText(/Page not found/i)).not.toBeInTheDocument();
   });
 
