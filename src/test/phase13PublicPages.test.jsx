@@ -115,13 +115,13 @@ describe('Phase 13C Public Pages (Services, Contact, Policy)', () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
-  it('renders Go to My Bookings shortcut on ContactPage', () => {
+  it('renders Go to My Trips shortcut on ContactPage', () => {
     render(
       <MemoryRouter>
         <ContactPage />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('link', { name: /Go to My Bookings/i })).toHaveAttribute('href', '/customer/bookings');
+    expect(screen.getByRole('link', { name: /Go to My Trips/i })).toHaveAttribute('href', '/customer/bookings');
   });
 
   it('renders hero images and scroll buttons on Services, Contact, and Policy pages', () => {

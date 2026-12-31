@@ -4,6 +4,7 @@ import StatusBadge from '../common/StatusBadge';
 import FlightDetails from '../booking/FlightDetails';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
 import { offerRows } from '../../utils/flight';
+import { timeLeft } from '../../utils/support';
 
 export default function QuotationCard({ quotation, onAccept, onReject, hideAccept = false, children }) {
   const [confirmAction, setConfirmAction] = useState(null);
@@ -41,7 +42,7 @@ export default function QuotationCard({ quotation, onAccept, onReject, hideAccep
           Quotation
         </h2>
         <StatusBadge
-          label={isExpired && isSent ? 'expired' : quotation.status}
+          label={isExpired && isSent ? 'Expired' : { sent: 'Waiting for your answer', accepted: 'Accepted', rejected: 'Rejected', expired: 'Expired' }[quotation.status] ?? quotation.status}
           variant={
             isExpired && isSent
               ? 'danger'
@@ -87,7 +88,7 @@ export default function QuotationCard({ quotation, onAccept, onReject, hideAccep
 
       {quotation.validUntil ? (
         <p className="mt-3 text-xs text-slate-600">
-          Valid until: {formatDateTime(quotation.validUntil)}
+          Valid until: {formatDateTime(quotation.validUntil)}{!isExpired && ['sent', 'accepted'].includes(quotation.status) ? ` (${timeLeft(quotation.validUntil)})` : ''}
         </p>
       ) : null}
 

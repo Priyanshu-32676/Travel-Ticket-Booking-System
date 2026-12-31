@@ -1,8 +1,10 @@
 import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import BottomNav from './BottomNav';
 import SiteNotice from '../common/SiteNotice';
 import {
+  ArrowLeft,
   BadgePercent,
   Bell,
   History,
@@ -31,7 +33,19 @@ function sidebarLinkClass({ isActive }) {
   }`;
 }
 
+// On a phone the arrow leads one level up. The five places of the bottom bar have none.
+const PLACES = ['/customer', '/customer/bookings', '/customer/offers', '/customer/profile'];
+function placeAbove(path) {
+  const here = path.replace(/\/$/, '');
+  if (PLACES.includes(here)) return null;
+  const inBooking = /^(\/customer\/bookings\/[^/]+)\/.+/.exec(here);
+  return inBooking ? inBooking[1] : /^\/customer\/bookings\/(?!new$)/.test(here) ? '/customer/bookings' : '/customer';
+}
+
 export default function CustomerLayout() {
+  const { pathname } = useLocation();
+  const above = placeAbove(pathname);
+  const filling = pathname === '/customer/bookings/new'; // the form has its own bar with the next step
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const { user, signOut } = useAuth();
@@ -46,7 +60,7 @@ export default function CustomerLayout() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [pathname]);
 
   const customerName =
     user?.user_metadata?.full_name || user?.email || 'Customer';
@@ -54,7 +68,7 @@ export default function CustomerLayout() {
   const navItems = [
     { to: '/customer', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/customer/bookings/new', label: 'New Booking', icon: PlusCircle },
-    { to: '/customer/bookings', label: 'My Bookings', icon: FileText, end: true },
+    { to: '/customer/bookings', label: 'My Trips', icon: FileText, end: true },
     { to: '/customer/live-train-status', label: 'Live Train Status', icon: TrainFront },
     { to: '/customer/tickets', label: 'My Tickets', icon: Ticket },
     { to: '/customer/payments', label: 'Payment history', icon: History, end: true },
@@ -159,28 +173,30 @@ export default function CustomerLayout() {
       </aside>
 
       <div className="flex min-h-[100dvh] flex-col lg:pl-[260px]">
-        <header className="flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(true)}
-            aria-expanded={sidebarOpen}
-            aria-controls="customer-sidebar"
-            aria-label="Open customer menu"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-200 text-slate-700 hover:bg-slate-100"
-          >
-            <Menu className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <span className="text-sm font-semibold text-brand-900">
-            Customer Portal
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-1 border-b border-slate-200 bg-white/95 px-2 backdrop-blur lg:hidden">
+          {above ? (
+            <Link to={above} aria-label="Back" className="top-button"><ArrowLeft className="h-5 w-5" aria-hidden="true" /></Link>
+          ) : null}
+          <Link to="/customer" className={`flex min-w-0 items-center gap-2 font-display text-base font-bold text-ink ${above ? '' : 'pl-2'}`}>
+            <img src={logoImg} alt="" width={28} height={28} className="h-7 w-7 shrink-0 object-contain" /><span className="truncate">YatraSetu</span>
+          </Link>
+          <span className="ml-auto flex">
+            <Link to="/customer/notifications" aria-label={unreadCount ? `Notifications, ${unreadCount} new` : 'Notifications'} className="top-button relative">
+              <Bell className="h-5 w-5" aria-hidden="true" />
+              {unreadCount > 0 ? <span aria-hidden="true" className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-action-700 px-1 text-[10px] font-bold leading-none text-white">{unreadCount > 9 ? '9+' : unreadCount}</span> : null}
+            </Link>
+            <button type="button" onClick={() => setSidebarOpen(true)} aria-expanded={sidebarOpen} aria-controls="customer-sidebar" aria-label="Open customer menu" className="top-button">
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            </button>
           </span>
         </header>
 
-        <main id="main-content" className="mx-auto w-full min-w-0 max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+        <main id="main-content" className={`mx-auto w-full min-w-0 max-w-7xl flex-1 p-4 sm:p-6 lg:p-8 ${filling ? '' : 'pb-24 sm:pb-24'}`}>
           <InactivityWarningBanner />
           <Outlet />
         </main>
       </div>
-      <SiteNotice />
+      {filling ? null : <><BottomNav /><SiteNotice high={above === '/customer/bookings'} /></>}
     </div>
   );
 }

@@ -1,24 +1,24 @@
-import { useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, UserCheck } from 'lucide-react';
 import BookingSteps from '../../components/booking/BookingSteps';
 import FlightDetails from '../../components/booking/FlightDetails';
 import FlightFields from '../../components/booking/FlightFields';
+import JourneyFields, { TravelType } from '../../components/booking/JourneyFields';
 import PassengerList from '../../components/booking/PassengerList';
 import TrainFields from '../../components/booking/TrainFields';
+import SuccessTick from '../../components/common/SuccessTick';
+import { CheckRow } from '../../components/ridemate/ui';
+import { AuthContext } from '../../context/AuthContext';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { createBookingRequest } from '../../services/bookingService';
+import { getSavedPassengers, savePassengers } from '../../services/savedPassengerService';
 import { NEW_FLIGHT, wishRows } from '../../utils/flight';
 import { formatDate } from '../../utils/formatters';
 import { getTodayIST } from '../../utils/istDate';
-
-const TRAVEL_TYPES = [
-  { value: 'Flight', label: 'Flight' },
-  { value: 'Train', label: 'Train' },
-  { value: 'Bus', label: 'Bus' },
-];
+import { addRecentRoute, clearRecentRoutes, getRecentRoutes } from '../../utils/places';
 
 const EMPTY_PASSENGER = {
   fullName: '',
@@ -33,6 +33,12 @@ const STEPS = [
   { id: 2, label: 'Passengers' },
   { id: 3, label: 'Review and submit' },
 ];
+// What follows a request. Shown before and after it is sent, so nobody waits for a payment page.
+const NEXT = [['We check fare and seats', 'Our team looks for the ticket you asked for.'], ['You receive a quotation', 'With the ticket price and our service charge. You can use a coupon.'], ['You accept and pay', 'Only then you pay, with Razorpay.'], ['Your ticket arrives', 'In My trips and by e-mail, with the PNR.']];
+const isEmpty = (p) => !p.fullName.trim() && !String(p.age).trim();
+function WhatFollows() {
+  return <ol className="space-y-3">{NEXT.map(([title, text], i) => <li key={title} className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white" aria-hidden="true">{i + 1}</span><span className="text-sm"><span className="block font-semibold text-ink">{title}</span><span className="text-slate-600">{text}</span></span></li>)}</ol>;
+}
 
 export default function NewBookingPage() {
   useDocumentTitle('New booking');
@@ -75,6 +81,11 @@ export default function NewBookingPage() {
   const [passengerErrors, setPassengerErrors] = useState({ list: '', items: [] });
   const [submitting, setSubmitting] = useState(false);
   const [submittedBooking, setSubmittedBooking] = useState(null);
+  const userId = useContext(AuthContext)?.user?.id;
+  const [recent, setRecent] = useState(() => getRecentRoutes(userId));
+  const [saved, setSaved] = useState([]);
+  const [keep, setKeep] = useState(false);
+  useEffect(() => { let live = true; getSavedPassengers().then(({ data }) => { if (live) setSaved(data); }); return () => { live = false; }; }, []);
 
   const isTrain = journey.travelType === 'Train';
   const isFlight = journey.travelType === 'Flight';
@@ -102,6 +113,8 @@ export default function NewBookingPage() {
     }
     if (!journey.destination.trim()) {
       errors.destination = 'Enter the destination.';
+    } else if (journey.source.trim().toLowerCase() === journey.destination.trim().toLowerCase()) {
+      errors.destination = 'From and to are the same place.';
     }
     if (!journey.journeyDate) {
       errors.journeyDate = 'Select a journey date.';
@@ -160,6 +173,22 @@ export default function NewBookingPage() {
     return !listError && itemErrors.every((item) => Object.keys(item).length === 0);
   }
 
+  function setPeople(n) {
+    setPassengers((prev) => {
+      const next = [...prev];
+      while (next.length < n) next.push({ ...EMPTY_PASSENGER });
+      // Places without a name go first, so nobody who was entered is lost while an empty place is left.
+      while (next.length > n) { const empty = next.findLastIndex(isEmpty); next.splice(empty < 0 ? next.length - 1 : empty, 1); }
+      return next;
+    });
+    setPassengerErrors({ list: '', items: [] });
+  }
+  // A saved person fills the first empty place, or gets a new one.
+  function handleSavedPassenger({ id: _id, ...person }) {
+    setPassengers((prev) => { const i = prev.findIndex(isEmpty); return i < 0 ? [...prev, person] : prev.map((p, n) => (n === i ? person : p)); });
+    setPassengerErrors({ list: '', items: [] });
+  }
+
   function handleAddPassenger() {
     setPassengers((prev) => [...prev, { ...EMPTY_PASSENGER }]);
   }
@@ -200,6 +229,8 @@ export default function NewBookingPage() {
       return;
     }
 
+    addRecentRoute(userId, { type: journey.travelType, from: journey.source.trim(), to: journey.destination.trim() });
+    if (keep) savePassengers(passengers, saved).then((r) => { if (r.error) toast.error(r.error); }).catch(() => {});
     setSubmittedBooking(data);
     toast.success('Booking request submitted.');
   }
@@ -209,33 +240,21 @@ export default function NewBookingPage() {
 
   if (submittedBooking) {
     return (
-      <div className="max-w-2xl">
-        <div className="card-surface space-y-4 p-6 sm:p-8">
-          <div className="flex items-center gap-2 text-emerald-700">
-            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-            <h1 className="text-3xl font-bold text-ink">
-              Booking request received
-            </h1>
+      <div className="mx-auto max-w-2xl">
+        <div className="card-surface overflow-hidden">
+          <div className="flex flex-col items-center border-b border-dashed border-slate-300 p-6 text-center sm:p-8">
+            <SuccessTick />
+            <h1 className="mt-4 text-3xl font-bold text-ink">Booking request received</h1>
+            <p className="mt-2 text-slate-600">{journey.source} to {journey.destination}, {formatDate(journey.journeyDate)}</p>
+            <p className="mt-3 rounded-lg bg-slate-100 px-4 py-2 font-mono text-sm font-bold text-ink"><span className="sr-only">Your booking reference is </span>{submittedBooking.reference}</p>
           </div>
-          <p className="text-sm text-slate-600">
-            Your booking reference is{' '}
-            <span className="font-semibold text-slate-900">
-              {submittedBooking.reference}
-            </span>
-            .
-          </p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            {submittedBooking.bookingId ? (
-              <Link
-                to={`/customer/bookings/${submittedBooking.bookingId}`}
-                className="btn-primary"
-              >
-                View booking details
-              </Link>
-            ) : null}
-            <Link to="/customer/bookings" className="btn-secondary">
-              Go to My bookings
-            </Link>
+          <div className="space-y-5 p-6 sm:p-8">
+            <h2 className="text-lg font-semibold text-ink">What happens next</h2>
+            <WhatFollows />
+            <div className="flex flex-wrap gap-3 pt-1">
+              {submittedBooking.bookingId ? <Link to={`/customer/bookings/${submittedBooking.bookingId}`} className="btn-primary">View booking details</Link> : null}
+              <Link to="/customer/bookings" className="btn-secondary min-h-[44px]">Go to My trips</Link>
+            </div>
           </div>
         </div>
       </div>
@@ -243,7 +262,7 @@ export default function NewBookingPage() {
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-ink">New booking</h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -254,7 +273,7 @@ export default function NewBookingPage() {
       {/* Step Indicator */}
       <BookingSteps steps={STEPS.map((s) => s.label)} current={step - 1} label="Booking progress" />
 
-      <form onSubmit={handleSubmit} noValidate className="card-surface p-6">
+      <form onSubmit={handleSubmit} noValidate className="card-surface p-4 sm:p-6">
         {step === 1 ? (
           <div className="enter space-y-5">
             <h2
@@ -265,23 +284,11 @@ export default function NewBookingPage() {
               Journey details
             </h2>
 
-            <div>
-              <label htmlFor="travel-type" className="field-label">
-                Travel type <span aria-hidden="true">*</span>
-              </label>
-              <select
-                id="travel-type"
-                value={journey.travelType}
-                onChange={(e) => handleJourneyChange('travelType', e.target.value)}
-                className="field-input"
-              >
-                {TRAVEL_TYPES.filter((t) => t.value !== 'Bus' || busOpen).map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <TravelType value={journey.travelType} busOpen={busOpen} onChange={(v) => handleJourneyChange('travelType', v)} />
+            <JourneyFields values={journey} errors={journeyErrors} today={todayIso} people={passengers.length} recent={recent} onChange={handleJourneyChange} onPeople={setPeople}
+              onSwap={() => { setJourney((j) => ({ ...j, source: j.destination, destination: j.source })); setJourneyErrors((e) => ({ ...e, source: '', destination: '' })); }}
+              onRecent={(r) => { setJourney((j) => ({ ...j, source: r.from, destination: r.to, travelType: r.type === 'Bus' && !busOpen ? j.travelType : r.type })); setJourneyErrors({}); }}
+              onClearRecent={() => { clearRecentRoutes(userId); setRecent([]); }} />
 
             {isTrain ? (
               <TrainFields
@@ -291,101 +298,6 @@ export default function NewBookingPage() {
               />
             ) : null}
             {isFlight ? <FlightFields values={journey.flight} onChange={handleJourneyChange} /> : null}
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="booking-source" className="field-label">
-                  From <span aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="booking-source"
-                  type="text"
-                  required
-                  value={journey.source}
-                  onChange={(e) => handleJourneyChange('source', e.target.value)}
-                  aria-invalid={journeyErrors.source ? 'true' : undefined}
-                  aria-describedby={
-                    journeyErrors.source ? 'booking-source-error' : undefined
-                  }
-                  className="field-input"
-                />
-                {journeyErrors.source ? (
-                  <p id="booking-source-error" className="field-error" role="alert">
-                    {journeyErrors.source}
-                  </p>
-                ) : null}
-              </div>
-
-              <div>
-                <label htmlFor="booking-destination" className="field-label">
-                  To <span aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="booking-destination"
-                  type="text"
-                  required
-                  value={journey.destination}
-                  onChange={(e) => handleJourneyChange('destination', e.target.value)}
-                  aria-invalid={journeyErrors.destination ? 'true' : undefined}
-                  aria-describedby={
-                    journeyErrors.destination ? 'booking-destination-error' : undefined
-                  }
-                  className="field-input"
-                />
-                {journeyErrors.destination ? (
-                  <p id="booking-destination-error" className="field-error" role="alert">
-                    {journeyErrors.destination}
-                  </p>
-                ) : null}
-              </div>
-
-              <div>
-                <label htmlFor="journey-date" className="field-label">
-                  Journey date <span aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="journey-date"
-                  type="date"
-                  min={todayIso}
-                  required
-                  value={journey.journeyDate}
-                  onChange={(e) => handleJourneyChange('journeyDate', e.target.value)}
-                  aria-invalid={journeyErrors.journeyDate ? 'true' : undefined}
-                  aria-describedby={
-                    journeyErrors.journeyDate ? 'journey-date-error' : undefined
-                  }
-                  className="field-input"
-                />
-                {journeyErrors.journeyDate ? (
-                  <p id="journey-date-error" className="field-error" role="alert">
-                    {journeyErrors.journeyDate}
-                  </p>
-                ) : null}
-              </div>
-
-              <div>
-                <label htmlFor="return-date" className="field-label">
-                  Return date (optional)
-                </label>
-                <input
-                  id="return-date"
-                  type="date"
-                  min={journey.journeyDate || todayIso}
-                  value={journey.returnDate}
-                  onChange={(e) => handleJourneyChange('returnDate', e.target.value)}
-                  aria-invalid={journeyErrors.returnDate ? 'true' : undefined}
-                  aria-describedby={
-                    journeyErrors.returnDate ? 'return-date-error' : undefined
-                  }
-                  className="field-input"
-                />
-                {journeyErrors.returnDate ? (
-                  <p id="return-date-error" className="field-error" role="alert">
-                    {journeyErrors.returnDate}
-                  </p>
-                ) : null}
-              </div>
-            </div>
 
             <div>
               <label htmlFor="special-requirements" className="field-label">
@@ -403,7 +315,7 @@ export default function NewBookingPage() {
               />
             </div>
 
-            <div className="flex justify-end">
+            <div className="action-bar sm:!justify-end">
               <button
                 type="button"
                 onClick={() => {
@@ -428,6 +340,10 @@ export default function NewBookingPage() {
               Passenger details
             </h2>
 
+            {saved.length ? (
+              <div><h3 className="text-sm font-semibold text-ink">Saved passengers</h3>
+                <ul className="mt-2 flex flex-wrap gap-2">{saved.map((p) => { const used = passengers.some((q) => q.fullName.trim().toLowerCase() === p.fullName.toLowerCase()); return <li key={p.id}><button type="button" disabled={used} onClick={() => handleSavedPassenger(p)} className="chip disabled:opacity-60">{used ? <UserCheck className="h-4 w-4" aria-hidden="true" /> : null}{p.fullName}, {p.age}</button></li>; })}</ul></div>
+            ) : null}
             <PassengerList
               passengers={passengers}
               errors={passengerErrors}
@@ -436,8 +352,9 @@ export default function NewBookingPage() {
               onRemove={handleRemovePassenger}
               onChange={handlePassengerChange}
             />
+            <CheckRow checked={keep} onChange={setKeep} label="Keep these passengers for my next booking" text="We store name, age, gender and berth wish in your account. Only you see the list, and you can delete it in your profile." />
 
-            <div className="flex flex-wrap justify-between gap-3">
+            <div className="action-bar">
               <button
                 type="button"
                 onClick={() => moveStep(1)}
@@ -528,6 +445,7 @@ export default function NewBookingPage() {
             </dl>
             {isFlight ? <FlightDetails title="Flight details" rows={wishRows(journey.flight)} className="rounded-lg border border-slate-200 bg-slate-50 p-4" /> : null}
 
+            <div className="rounded-xl border border-slate-200 p-4"><h3 className="mb-3 text-sm font-semibold text-ink">You pay nothing now. What happens next</h3><WhatFollows /></div>
             <div>
               <h3 className="text-sm font-semibold text-slate-900">
                 Passengers ({passengers.length})
@@ -550,7 +468,7 @@ export default function NewBookingPage() {
               </ul>
             </div>
 
-            <div className="flex flex-wrap justify-between gap-3">
+            <div className="action-bar">
               <button
                 type="button"
                 onClick={() => moveStep(2)}

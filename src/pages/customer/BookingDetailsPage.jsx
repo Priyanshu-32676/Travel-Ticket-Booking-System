@@ -2,12 +2,11 @@ import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Download, Mail, Phone } from 'lucide-react';
+import { ArrowLeft, Clock, Download, Mail, MessageCircle, Phone } from 'lucide-react';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import BookingSteps from '../../components/booking/BookingSteps';
 import BookingFeedbackCard from '../../components/booking/BookingFeedbackCard';
 import ErrorState from '../../components/common/ErrorState';
-import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
 import PaymentSuccess from '../../components/payment/PaymentSuccess';
 import RazorpayCheckout from '../../components/payment/RazorpayCheckout';
@@ -15,6 +14,7 @@ import QuotationCard from '../../components/payment/QuotationCard';
 import CouponBox from '../../components/offers/CouponBox';
 import FlightDetails from '../../components/booking/FlightDetails';
 import { wishRows } from '../../utils/flight';
+import { supportLink, timeLeft } from '../../utils/support';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   CANCELLABLE_BOOKING_STATUSES,
@@ -231,6 +231,17 @@ export default function BookingDetailsPage() {
     booking?.status && !booking.gatewayOrderState && CANCELLABLE_BOOKING_STATUSES.includes(booking.status)
   );
 
+  // One step for the bar at the bottom of a phone. It leads to the place on this page, where the full price stands.
+  const left = ['quotation_sent', 'payment_pending', 'payment_rejected'].includes(booking?.status) ? timeLeft(booking?.quotation?.validUntil, nowMs) : '';
+  const total = formatCurrency(booking?.quotation?.totalAmount, booking?.quotation?.currency);
+  const step = showPaymentSection ? { label: 'Go to payment', target: 'pay', note: total }
+    : booking?.status === 'quotation_sent' && !isQuotationExpired ? { label: 'See the price', target: 'quote', note: total }
+      : booking?.ticket ? { label: 'Download ticket', note: booking.ticket.ticketNumber || booking.reference } : null;
+  function takeStep() {
+    if (!step.target) { handleDownloadTicket(booking.ticket.id); return; }
+    document.getElementById(step.target)?.scrollIntoView({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
   const statusMeta = getBookingStatusMeta(booking?.status);
   const progressIdx = getProgressIndex(booking?.status);
   const whatToDoNow = getWhatToDoNow(booking);
@@ -240,16 +251,15 @@ export default function BookingDetailsPage() {
       <div>
         <Link
           to="/customer/bookings"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-800 hover:underline"
+          className="hidden items-center lg:inline-flex gap-1.5 text-sm font-medium text-brand-800 hover:underline"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Back to My bookings</span>
+          <span>Back to My trips</span>
         </Link>
         <h1 className="mt-2 text-3xl font-bold text-ink">Booking details</h1>
-        <Link className="btn-secondary mt-3 inline-flex" to={`/customer/refunds?booking=${id}`}>Request refund or payment review</Link>
       </div>
 
-      {loading ? <LoadingState label="Loading booking details..." /> : null}
+      {loading ? <div role="status" aria-label="Loading booking details" className="space-y-6"><div className="skeleton h-64 rounded-xl" /><div className="skeleton h-40 rounded-xl" /></div> : null}
       {!loading && error ? (
         <ErrorState message={error} onRetry={fetchDetails} />
       ) : null}
@@ -276,6 +286,7 @@ export default function BookingDetailsPage() {
                   {booking.reference}
                 </p>
               </div>
+              {booking.ticket?.ticketNumber ? <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">{booking.travelType === 'Flight' ? 'PNR' : 'PNR / ticket'}</p><p className="font-mono text-lg font-bold text-slate-900">{booking.ticket.ticketNumber}</p></div> : null}
               <StatusBadge label={statusMeta.label} variant={statusMeta.variant} />
             </div>
 
@@ -292,6 +303,7 @@ export default function BookingDetailsPage() {
                   What to do now
                 </p>
                 <p className="mt-1">{whatToDoNow}</p>
+                {left ? <p className="mt-2 flex items-center gap-1.5 font-semibold"><Clock className="h-4 w-4" aria-hidden="true" />Price valid: {left}</p> : null}
               </div>
             ) : null}
 
@@ -380,36 +392,14 @@ export default function BookingDetailsPage() {
             </details>
           </section>
 
-          {booking.passengers?.length ? (
-            <section className="card-surface p-6">
-              <h2 className="text-lg font-semibold text-slate-900">Passengers</h2>
-              <ul className="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200">
-                {booking.passengers.map((p, idx) => (
-                  <li
-                    key={p.id || idx}
-                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
-                  >
-                    <span className="font-medium text-slate-900">{p.fullName}</span>
-                    <span className="capitalize text-slate-600">
-                      {p.age} yrs · {p.gender} · {p.passengerType}
-                      {booking.travelType === 'Train'
-                        ? ` · Berth: ${p.berthPreference || 'Not provided'}`
-                        : ''}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-
           {booking.quotation && booking.quotation.status !== 'draft' ? (
-            <QuotationCard
+            <div id="quote" className="scroll-mt-20"><QuotationCard
               quotation={booking.quotation}
               onAccept={handleAcceptQuotation}
               onReject={handleRejectQuotation}
             >
               {['quotation_sent', 'payment_pending', 'payment_rejected'].includes(booking.status) && !isQuotationExpired ? <CouponBox key={booking.quotation.id} bookingId={booking.id} onChange={() => fetchDetails(true)} /> : null}
-            </QuotationCard>
+            </QuotationCard></div>
           ) : null}
 
           {['quotation_sent', 'payment_pending'].includes(booking.status) && isQuotationExpired ? (
@@ -424,7 +414,7 @@ export default function BookingDetailsPage() {
           ) : null}
 
           {showPaymentSection ? (
-            <section className="card-surface space-y-5 p-6">
+            <section id="pay" className="card-surface scroll-mt-20 space-y-5 p-6">
               <h2 className="text-lg font-semibold text-slate-900">Payment</h2>
               <RazorpayCheckout bookingId={booking.id} quotationId={booking.quotation.id} gatewayOrderState={booking.gatewayOrderState} onUpdate={fetchDetails} onVerified={() => navigate('/customer/bookings/' + booking.id + '/payment-success')} />
             </section>
@@ -606,45 +596,43 @@ export default function BookingDetailsPage() {
             </section>
           ) : null}
 
+          {booking.passengers?.length ? (
+            <section className="card-surface p-6">
+              <h2 className="text-lg font-semibold text-slate-900">Passengers</h2>
+              <ul className="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200">
+                {booking.passengers.map((p, idx) => (
+                  <li
+                    key={p.id || idx}
+                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
+                  >
+                    <span className="font-medium text-slate-900">{p.fullName}</span>
+                    <span className="capitalize text-slate-600">
+                      {p.age} yrs · {p.gender} · {p.passengerType}
+                      {booking.travelType === 'Train'
+                        ? ` · Berth: ${p.berthPreference || 'Not provided'}`
+                        : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           <BookingFeedbackCard
             bookingId={booking.id}
             isEligible={booking.status === 'confirmed' && Boolean(booking.ticket)}
           />
 
-          {settings?.phone || settings?.email ? (
-            <section className="card-surface space-y-3 p-6">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  Need help?
-                </h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  Contact us if you have questions about this booking.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                {settings?.phone ? (
-                  <a
-                    href={`tel:${settings.phone}`}
-                    className="btn-secondary"
-                  >
-                    <Phone className="h-4 w-4" aria-hidden="true" />
-                    <span>Call</span>
-                  </a>
-                ) : null}
-                {settings?.email ? (
-                  <a
-                    href={`mailto:${settings.email}?subject=${encodeURIComponent(
-                      `Booking Help: ${booking.reference}`
-                    )}`}
-                    className="btn-secondary"
-                  >
-                    <Mail className="h-4 w-4" aria-hidden="true" />
-                    <span>Email</span>
-                  </a>
-                ) : null}
-              </div>
-            </section>
-          ) : null}
+          <section className="card-surface space-y-4 p-6" aria-labelledby="help">
+            <div><h2 id="help" className="text-base font-semibold text-slate-900">Need help?</h2>
+              <p className="mt-1 text-sm text-slate-600">Tell us your reference {booking.reference}. Fares, cancellation charges and refunds follow the rules of the railway or airline and our <Link to="/refund-and-cancellation" className="font-semibold text-brand-800 underline">refund policy</Link>.</p></div>
+            <div className="flex flex-wrap gap-3">
+              {settings?.site?.whatsapp ? <a {...supportLink(settings, booking.reference)} className="btn-secondary min-h-[44px]"><MessageCircle className="h-4 w-4" aria-hidden="true" />WhatsApp</a> : null}
+              {settings?.phone ? <a href={`tel:${settings.phone}`} className="btn-secondary min-h-[44px]"><Phone className="h-4 w-4" aria-hidden="true" />Call</a> : null}
+              {settings?.email ? <a href={`mailto:${settings.email}?subject=${encodeURIComponent(`Booking Help: ${booking.reference}`)}`} className="btn-secondary min-h-[44px]"><Mail className="h-4 w-4" aria-hidden="true" />Email</a> : null}
+              <Link className="btn-secondary min-h-[44px]" to={`/customer/refunds?booking=${id}`}>Request refund or payment review</Link>
+            </div>
+          </section>
 
           {booking.history?.length ? (
             <section className="card-surface p-6">
@@ -711,6 +699,11 @@ export default function BookingDetailsPage() {
                 busy={cancelling}
               />
             </section>
+          ) : null}
+          {step ? (
+            <div className="above-tabs sticky z-10 -mx-4 flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-2.5 shadow-[0_-8px_24px_-16px_rgb(11_23_57/0.35)] sm:-mx-6 sm:px-6 lg:hidden">
+              <span className="min-w-0 truncate font-display text-lg font-bold tabular-nums text-ink">{step.note}</span><button type="button" onClick={takeStep} className="btn-primary shrink-0">{step.label}</button>
+            </div>
           ) : null}
         </div>
       ) : null}

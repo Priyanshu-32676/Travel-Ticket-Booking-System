@@ -15,7 +15,7 @@ export default function NotFoundPage() {
         <p className="mx-auto mt-4 max-w-xl text-lg text-slate-300">There is no page at <span className="break-all font-semibold text-white">{pathname.slice(0, 80)}</span>. The link may be old, or a letter is missing.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link to="/" className="btn-glow"><Home className="h-5 w-5" aria-hidden="true" /> Go to the home page</Link>
-          <Link to="/customer/bookings" className="btn-ghost-dark"><Ticket className="h-5 w-5" aria-hidden="true" /> My bookings</Link>
+          <Link to="/customer/bookings" className="btn-ghost-dark"><Ticket className="h-5 w-5" aria-hidden="true" /> My trips</Link>
           <Link to="/contact" className="btn-ghost-dark"><LifeBuoy className="h-5 w-5" aria-hidden="true" /> Get help</Link>
         </div>
       </div>
