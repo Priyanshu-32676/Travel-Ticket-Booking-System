@@ -1,10 +1,12 @@
 import { Check } from 'lucide-react';
 
 // The way of a booking: done steps are ticked, the line fills up to the current one. current = steps.length means all done.
-export default function BookingSteps({ steps, current, label }) {
+// slim: on a phone only a bar of parts and the name of the present step.
+export default function BookingSteps({ steps, current, label, slim = false }) {
   return (
     <nav aria-label={label}>
-      <ol className={steps.length > 4 ? 'steps' : 'steps steps-few'}>
+      {slim ? <p aria-hidden="true" className="mb-2 flex justify-between text-sm md:hidden"><span className="font-bold text-ink">{steps[Math.min(current, steps.length - 1)]}</span><span className="text-slate-600">{current >= steps.length ? 'Done' : `Step ${current + 1} of ${steps.length}`}</span></p> : null}
+      <ol className={`steps ${steps.length > 4 ? '' : 'steps-few'} ${slim ? 'steps-slim' : ''}`}>
         {steps.map((name, i) => {
           const state = i < current ? 'done' : i === current ? 'now' : 'next';
           return (

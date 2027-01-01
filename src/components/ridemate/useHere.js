@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { reverseGeocodeLocation } from '../../services/locationService';
 
 const TEXT = {
@@ -17,13 +17,25 @@ export async function locate() {
   return error || !location ? { error: error || TEXT[2] } : { location };
 }
 
-// The start of the next search, kept for this tab. It is looked up by itself only if the person has allowed it before.
+// The start of the next search, kept for this tab and the same in the header and on every page. It is looked up by itself only if the person has allowed it before.
 const KEY = 'ridemate_here';
-const read = () => { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; } };
+const listeners = new Set();
+let text = null, place = null; // the same object as long as the stored text is the same
+const read = () => {
+  let now = null;
+  try { now = sessionStorage.getItem(KEY); } catch { return place; }
+  if (now !== text) { text = now; try { place = JSON.parse(now); } catch { place = null; } }
+  return place;
+};
+const subscribe = (f) => { listeners.add(f); return () => listeners.delete(f); };
 export default function useHere() {
-  const [here, setPlace] = useState(read);
+  const here = useSyncExternalStore(subscribe, read, () => null);
   const [state, setState] = useState({ busy: false, error: '' });
-  const setHere = useCallback((p) => { setPlace(p); setState({ busy: false, error: '' }); try { sessionStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage is blocked */ } }, []);
+  const setHere = useCallback((p) => {
+    setState({ busy: false, error: '' });
+    try { sessionStorage.setItem(KEY, JSON.stringify(p)); } catch { place = p; }
+    listeners.forEach((f) => f());
+  }, []);
   const find = useCallback(async () => {
     setState({ busy: true, error: '' });
     const { location, error } = await locate();

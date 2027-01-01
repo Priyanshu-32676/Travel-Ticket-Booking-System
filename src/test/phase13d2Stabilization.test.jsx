@@ -21,7 +21,7 @@ describe('Phase 13D.2 Stabilization Regression Tests', () => {
     });
   });
 
-  it('transfers a train request and 3 independent passengers from HomePage to NewBookingPage', () => {
+  it('transfers a train request and 3 independent passengers from HomePage to NewBookingPage', async () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <Routes>
@@ -31,17 +31,22 @@ describe('Phase 13D.2 Stabilization Regression Tests', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.change(screen.getByLabelText(/^From$/i), { target: { value: 'Vijayawada' } });
-    fireEvent.change(screen.getByLabelText(/^To$/i), { target: { value: 'Hyderabad' } });
+    fireEvent.click(screen.getByRole('tab', { name: /Train/i }));
+    fireEvent.change(await screen.findByLabelText(/^From/i), { target: { value: 'Vijayawada' } });
+    fireEvent.change(screen.getByLabelText(/^To\b/i), { target: { value: 'Hyderabad' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Passengers/ }));
     fireEvent.click(screen.getByRole('button', { name: /Increase passengers/i }));
     fireEvent.click(screen.getByRole('button', { name: /Increase passengers/i }));
-    fireEvent.click(screen.getAllByRole('button', { name: /^Start Booking$/i })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
     expect(screen.getByRole('radio', { name: 'Train' })).toBeChecked();
     expect(screen.queryByText(/Tatkal/i)).not.toBeInTheDocument();
 
+    expect(screen.getByRole('button', { name: /^Journey date/ })).not.toHaveTextContent('Choose a date'); // the day from the home page
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     fireEvent.change(screen.getByLabelText(/Train number or name/i), { target: { value: '12727' } });
-    fireEvent.change(screen.getByLabelText(/Class/i), { target: { value: '3A' } });
+    fireEvent.click(screen.getByRole('radio', { name: /^3A/ }));
     fireEvent.change(screen.getByLabelText(/Boarding station/i), { target: { value: 'BZA' } });
     fireEvent.click(screen.getByRole('button', { name: /Continue to passengers/i }));
     expect(screen.getByText(/Passenger 1/i)).toBeInTheDocument();

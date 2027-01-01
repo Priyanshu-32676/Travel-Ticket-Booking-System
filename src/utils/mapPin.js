@@ -9,7 +9,7 @@ const ICONS = {
   pickup: () => make('a', pin('#C2410C', 'A'), [30, 38], [15, 37]),
   destination: () => make('b', pin('#047857', 'B'), [30, 38], [15, 37]),
   place: () => make('p', pin('#C2410C', ''), [30, 38], [15, 37]),
-  stop: () => make('s', '<span style="display:block;width:14px;height:14px;border-radius:50%;background:#fff;border:4px solid #0B1739;box-shadow:0 1px 3px rgb(0 0 0/.4)"></span>', [14, 14], [7, 7]),
+  stop: () => make('s', '<span style="display:block;width:14px;height:14px;border-radius:50%;background:#fff;border:4px solid #101D3D;box-shadow:0 1px 3px rgb(0 0 0/.4)"></span>', [14, 14], [7, 7]),
   me: () => make('m', '<span style="display:block;width:16px;height:16px;border-radius:50%;background:#1D4ED8;border:3px solid #fff;box-shadow:0 0 0 6px rgb(29 78 216/.2)"></span>', [16, 16], [8, 8]),
 };
 // Lucide "car" and "bike" outlines.
@@ -18,6 +18,6 @@ const BIKE = '<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r=
 export const mapIcon = (kind) => (ICONS[kind] ?? ICONS.place)();
 export function vehicleIcon(type, { active = false, stale = false } = {}) {
   const two = isTwoWheeler(type);
-  const color = stale ? '#64748B' : active ? '#C2410C' : '#0B1739';
-  return make(`v${two}${color}`, `<span style="display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 2px 8px rgb(11 23 57/.35)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${two ? BIKE : CAR}</svg></span>`, [40, 40], [20, 20]);
+  const color = stale ? '#667085' : active ? '#C2410C' : '#101D3D';
+  return make(`v${two}${color}`, `<span style="display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 2px 8px rgb(16 29 61/.35)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${two ? BIKE : CAR}</svg></span>`, [40, 40], [20, 20]);
 }

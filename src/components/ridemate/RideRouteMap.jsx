@@ -52,7 +52,7 @@ export default function RideRouteMap({ pickup, destination, stops = [], onRouteS
       <legend className="float-left mb-2 w-full font-semibold text-ink">Which road will you take?</legend>
       <div className="clear-both space-y-1.5">{roads.map((r, i) => (
         <label key={r.distanceMeters} className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border px-3 ${i === picked ? 'border-ink bg-slate-50' : 'border-slate-200'}`}>
-          <input type="radio" name={name} checked={i === picked} onChange={() => pick(i)} className="h-5 w-5 shrink-0 accent-[#0B1739]" />
+          <input type="radio" name={name} checked={i === picked} onChange={() => pick(i)} className="h-5 w-5 shrink-0 accent-[#101D3D]" />
           <span className="text-slate-700"><strong className="text-ink">{formatKm(r.distanceMeters)}</strong>, about {formatDuration(r.durationSeconds)}{i ? '' : ' · suggested by the map'}</span>
         </label>
       ))}</div>

@@ -16,7 +16,7 @@ export default function OffersPage({ inside = false }) {
   const offers = [...(data ?? [])].sort((a, b) => Boolean(a.problem) - Boolean(b.problem));
   return (
     <div className={inside ? '' : 'mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14'}>
-      <h1 className="text-3xl font-bold text-ink sm:text-4xl">Offers</h1>
+      <h1 className={inside ? 'page-title' : 'display-title'}>Offers</h1>
       <p className="mt-2 max-w-2xl text-slate-600">Enter a code after you receive your quotation, or when you pay for a shared ride. You see the new price before you pay.</p>
       <CampaignBanner className="mt-6" />
       <div className="mt-6">

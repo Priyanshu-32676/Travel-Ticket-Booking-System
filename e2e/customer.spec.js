@@ -2,24 +2,37 @@ import { test, expect } from '@playwright/test';
 import { signIn, useBackend } from './support/ridemate';
 import { travelSample, withOffers } from './support/travel';
 
+// On a phone a place is chosen from a list, on a computer it is typed.
+async function place(page, id, name) {
+  const field = page.locator(id);
+  if (await field.evaluate((e) => e.tagName === 'INPUT')) return field.fill(name);
+  await field.click();
+  await page.getByPlaceholder('City, station or airport').fill(name);
+  await page.getByRole('button', { name, exact: true }).click();
+  return expect(field).toContainText(name);
+}
+
 test('the dashboard shows what waits and My trips filters by service, group and words', async ({ page }) => {
   await useBackend(page, withOffers(travelSample()));
   await signIn(page);
   await page.goto('/customer');
-  await page.getByRole('region', { name: 'Waiting for you' }).getByRole('link', { name: /Your price is ready: ₹5,650.00/ }).click();
+  await page.getByRole('region', { name: 'Your journeys' }).getByRole('link', { name: /Your price is ready.*₹5,650.00/ }).click();
   await expect(page).toHaveURL(/bookings\/bk-1$/);
   await page.goto('/customer/bookings');
   const card = page.getByRole('article', { name: 'Flight, Hyderabad to Delhi' });
-  await expect(card.getByText('TRV-20270112-F1A2B3')).toBeVisible();
   await expect(card.getByText(/Price valid: \d+ h/)).toBeVisible();
+  await expect(card.locator('[inert]')).toHaveCount(1); // closed: out of reach for the keyboard and a screen reader
+  await card.getByRole('button', { expanded: false }).click(); // a tap opens the rest
+  await expect(card.getByText('TRV-20270112-F1A2B3')).toBeVisible();
   await expect(card.getByRole('link', { name: 'Get help with TRV-20270112-F1A2B3' })).toBeVisible();
-  await page.getByRole('group', { name: 'Service' }).getByRole('button', { name: 'RideMate' }).click();
+  await page.getByRole('group', { name: 'Kind of trip' }).getByRole('button', { name: 'Booked rides' }).click();
   await expect(card).toHaveCount(0);
   await expect(page.getByRole('article', { name: /pooling/ }).first()).toBeVisible();
   await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: /Cancelled/ }).click();
   await expect(page).toHaveURL(/service=RideMate&show=cancelled/);
   await expect(page.getByRole('article').getByText(/Cancelled/).first()).toBeVisible();
   await page.goto('/customer/bookings');
+  await page.getByRole('button', { name: 'Search your trips' }).click();
   await page.getByLabel(/Search by reference/).fill('nowhere at all');
   await expect(page.getByRole('heading', { name: 'No trip matches' })).toBeVisible();
   await page.getByRole('button', { name: 'Show all trips' }).click();
@@ -32,14 +45,14 @@ test('a phone has the four places at the bottom and a way back', async ({ page }
   await signIn(page);
   await page.goto('/customer');
   const bar = page.getByRole('navigation', { name: 'Main places' });
-  await expect(bar.getByRole('link')).toHaveText(['Home', 'Rides', 'My trips', 'Profile']);
+  await expect(bar.getByRole('link')).toHaveText(['Home', /^(\d+ new)?Trips$/, /^(\d+ new)?RideMate$/, 'Account']);
   await expect(page.getByRole('link', { name: 'Back', exact: true })).toHaveCount(0);
-  await bar.getByRole('link', { name: 'My trips' }).click();
-  await expect(bar.getByRole('link', { name: 'My trips' })).toHaveAttribute('aria-current', 'page');
+  await bar.getByRole('link', { name: /Trips$/ }).click();
+  await expect(bar.getByRole('link', { name: /Trips$/ })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('link', { name: 'View quotation' }).first().click();
   await expect(page.getByRole('button', { name: 'See the price' })).toBeInViewport();
   await page.getByRole('button', { name: 'See the price' }).click();
-  await expect(page.getByRole('heading', { name: 'Quotation', exact: true })).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Your price', exact: true })).toBeInViewport();
   await page.getByRole('link', { name: 'Back', exact: true }).click();
   await expect(page).toHaveURL(/customer\/bookings$/);
 });
@@ -50,16 +63,18 @@ test('the booking form swaps places, counts people, fills in a saved passenger a
   await page.route('**/rest/v1/saved_passengers**', (route) => { if (route.request().method() !== 'POST') return route.fallback(); kept.push(...route.request().postDataJSON()); return route.fulfill({ status: 201, body: '' }); });
   await signIn(page);
   await page.goto('/customer/bookings/new?travelType=Train');
-  await page.locator('#booking-source').fill('Agra');
-  await page.locator('#booking-destination').fill('agra');
+  await place(page, '#booking-source', 'Agra');
+  await place(page, '#booking-destination', 'agra');
+  await page.locator('#journey-date').click();
   await page.getByRole('button', { name: 'Tomorrow' }).click();
-  await page.getByRole('button', { name: 'Continue to passengers' }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByText('From and to are the same place.')).toBeVisible();
-  await page.locator('#booking-destination').fill('Pune');
+  await place(page, '#booking-destination', 'Pune');
   await page.getByRole('button', { name: 'Swap from and to' }).click();
   await expect(page.locator('#booking-source')).toHaveValue('Pune');
-  await page.getByRole('button', { name: 'Increase passengers' }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Continue to passengers' }).click();
+  await page.getByRole('button', { name: 'Add passenger' }).click();
   await expect(page.getByText('Passenger 2', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sample Friend, 32' }).click();
   await expect(page.getByLabel(/Full name/).first()).toHaveValue('Sample Friend');
@@ -77,7 +92,7 @@ test('the booking form swaps places, counts people, fills in a saved passenger a
   await page.goto('/customer/bookings/new');
   await page.getByRole('button', { name: 'Pune to Agra' }).click();
   await expect(page.locator('#booking-destination')).toHaveValue('Agra');
-  await page.goto('/customer/profile');
+  await page.goto('/customer/profile/edit#passengers');
   await expect(page.getByRole('button', { name: 'Remove Sample Friend' })).toBeVisible();
 });
 
@@ -106,10 +121,10 @@ test.describe('with a finger', () => {
     await expect.poll(() => asked).toBeGreaterThan(first);
     await expect(page.getByRole('article').first()).toBeVisible();
     await page.goto('/customer/bookings/new?travelType=Train');
-    await page.locator('#booking-source').fill('Agra');
+    await place(page, '#booking-source', 'Agra');
     await pull(page, 260);
     await page.waitForTimeout(300);
-    await expect(page.locator('#booking-source')).toHaveValue('Agra');
+    await expect(page.locator('#booking-source')).toContainText('Agra');
   });
 });
 
@@ -121,8 +136,8 @@ test('installed as an app: the four places are on the public pages too, and who 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(bar).toBeHidden(); // on the website
   await page.goto('/?from=app');
-  await expect(bar.getByRole('link')).toHaveText(['Home', 'Rides', 'My trips', 'Profile']);
-  await bar.getByRole('link', { name: 'My trips' }).click();
+  await expect(bar.getByRole('link')).toHaveText(['Home', /^(\d+ new)?Trips$/, /^(\d+ new)?RideMate$/, 'Account']);
+  await bar.getByRole('link', { name: /Trips$/ }).click();
   await expect(page).toHaveURL(/\/login/);
   await signIn(page);
   await page.goto('/?from=app');

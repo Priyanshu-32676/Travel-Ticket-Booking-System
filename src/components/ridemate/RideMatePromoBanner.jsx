@@ -58,7 +58,7 @@ export default function RideMatePromoBanner() {
 
       {modalOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="ridemate-modal-title">
-          <div className="motion-enter w-full max-w-md rounded-2xl bg-white p-6 text-[#0F172A] shadow-2xl">
+          <div className="motion-enter w-full max-w-md rounded-2xl bg-white p-6 text-[#101828] shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="inline-block rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-[#C2410C]">Under Development</span>

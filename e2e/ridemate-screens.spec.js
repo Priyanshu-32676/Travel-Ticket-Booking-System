@@ -25,7 +25,8 @@ for (const [who, screens, data] of [['member', MEMBER, sample], ['admin', ADMIN,
       test.setTimeout(120000);
       const faults = [];
       page.on('pageerror', (e) => faults.push(`${page.url()} ${e.message}`));
-      page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|ERR_/.test(m.text())) faults.push(`${page.url()} ${m.text().slice(0, 200)}`); });
+      // 2152398850 is Firefox's code for a font it stopped loading because the test went on to the next page. Any other font fault still counts.
+      page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|ERR_|download failed.*status=2152398850/s.test(m.text())) faults.push(`${page.url()} ${m.text().slice(0, 200)}`); });
       await page.setViewportSize({ width, height: width === 844 ? 390 : width < 768 ? 780 : 900 });
       const answers = data();
       answers.flags = flagsOn;
@@ -41,7 +42,7 @@ for (const [who, screens, data] of [['member', MEMBER, sample], ['admin', ADMIN,
         if (wide.length) faults.push(`${url} is wider than ${width}px: ${wide.join(' | ')}`);
         if ([390, 1440].includes(width)) {
           // Colours are judged when the entrance is over, not while a card is still half transparent.
-          await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+          await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect.getTiming().iterations !== Infinity).map((a) => Promise.race([a.finished.catch(() => {}), new Promise((r) => { setTimeout(r, 2000); })]))));
           await page.evaluate(AXE);
           const found = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }));
           for (const v of found.violations) faults.push(`${url} ${v.id} (${v.impact}): ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 160)).join(' || ')}`);

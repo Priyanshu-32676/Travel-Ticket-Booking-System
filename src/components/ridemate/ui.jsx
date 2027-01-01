@@ -48,13 +48,14 @@ export function Notice({ tone = 'grey', title, action, className, children, ...r
   );
 }
 
-export function PageTitle({ title, text, back, action }) {
+// keep: the title is a fact of the page (a date), so a phone shows it below the header too.
+export function PageTitle({ title, text, back, action, className, keep = false }) {
   return (
-    <div className="mb-5 sm:mb-6">
+    <div className={cx('rm-title mb-4 sm:mb-6', className)}>
       {back ? <Link to={back.to} className="-ml-1 mb-2 inline-flex max-md:hidden min-h-[36px] items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-slate-600 hover:text-ink"><ArrowLeft className="h-4 w-4" aria-hidden="true" />{back.label}</Link> : null}
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0"><h1 className="rm-h1">{title}</h1>{text ? <p className="mt-1 max-w-2xl text-sm text-slate-600 sm:text-base">{text}</p> : null}</div>
-        {action}
+        <div className="min-w-0"><h1 className={cx('rm-h1', keep && 'rm-title-more is-kept')}>{title}</h1>{text ? <p className="rm-title-more mt-1 max-w-2xl text-sm text-slate-600 sm:text-base">{text}</p> : null}</div>
+        {action ? <div className="rm-title-more contents">{action}</div> : null}
       </div>
     </div>
   );
@@ -150,23 +151,27 @@ export function Segments({ label, options, value, onChange, className }) {
   );
 }
 // Two place lines in one box, joined by a dotted way, with a button that turns them round.
-export function PlacePair({ children, onSwap }) {
+// plain: without the box, for fields that have a frame of their own.
+export function PlacePair({ children, onSwap, plain = false, label = 'Swap locations' }) {
   const [turned, setTurned] = useState(0);
   return (
-    <div className="rm-places relative rounded-2xl border border-slate-300 bg-white pr-14">
-      <div className="divide-y divide-slate-200">{children}</div>
-      <button type="button" aria-label="Swap locations" onClick={() => { setTurned((n) => n + 180); onSwap(); }} className="press absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-slate-50 text-ink"><ArrowUpDown className="h-4 w-4 transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `rotate(${turned}deg)` }} aria-hidden="true" /></button>
+    <div className={cx('relative pr-14', !plain && 'rm-places rounded-2xl border border-slate-300 bg-white')}>
+      <div className={plain ? 'space-y-2' : 'divide-y divide-slate-200'}>{children}</div>
+      <button type="button" aria-label={label} onClick={() => { setTurned((n) => n + 180); onSwap(); }} className="press absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-slate-50 text-ink"><ArrowUpDown className="h-4 w-4 transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `rotate(${turned}deg)` }} aria-hidden="true" /></button>
     </div>
   );
 }
 
+// Only the arrow on a phone, so that the next step has the room.
+export function BackButton({ onClick, disabled }) {
+  return <Button variant="secondary" disabled={disabled} onClick={onClick} className="shrink-0 max-sm:!min-h-[48px] max-sm:!w-12 max-sm:!px-0"><ArrowLeft className="h-5 w-5 sm:hidden" aria-hidden="true" /><span className="max-sm:sr-only">Back</span></Button>;
+}
 export function Steps({ steps, current, onGo }) {
   return (
     <nav aria-label="Steps" className="mb-5">
       <div className="lg:hidden">
         <p className="flex justify-between text-sm"><span className="font-semibold text-ink">{steps[current - 1]}</span><span className="text-slate-600">Step {current} of {steps.length}</span></p>
         <div className="mt-2 flex gap-1.5" aria-hidden="true">{steps.map((s, i) => <span key={s} className={cx('h-1.5 flex-1 rounded-full transition-colors', i < current ? 'bg-action-700' : 'bg-slate-200')} />)}</div>
-        {current > 1 && onGo ? <button type="button" onClick={() => onGo(current - 1)} className="mt-1 inline-flex min-h-[40px] items-center gap-1 text-sm font-semibold text-slate-600"><ArrowLeft className="h-4 w-4" aria-hidden="true" />{steps[current - 2]}</button> : null}
       </div>
       <ol className="hidden gap-2 lg:flex">
         {steps.map((s, i) => {
@@ -206,7 +211,7 @@ export function Counter({ label, text, value, min = 1, max = 9, onChange, name =
 export function CheckRow({ checked, onChange, label, text, className }) {
   return (
     <label className={cx('flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm transition-colors', checked ? 'border-ink bg-slate-50' : 'border-slate-200 hover:border-slate-300', className)}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#0B1739]" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#101D3D]" />
       <span><span className="font-semibold text-ink">{label}</span>{text ? <span className="block text-slate-600">{text}</span> : null}</span>
     </label>
   );
@@ -260,13 +265,17 @@ export function Sheet({ open, title, onClose, footer, wide = false, tall = false
 
 // Asks one question and waits for the answer: `const reason = await ask({ ... })`.
 // Resolves with the text (or true when there is nothing to type), or null when the person closes it.
-let show = null;
-export const ask = (question) => new Promise((resolve) => { if (show) show({ ...question, resolve }); else resolve(null); });
+const hosts = []; // the newest one on the page asks
+export const ask = (question) => new Promise((resolve) => { const show = hosts.at(-1); if (show) show({ ...question, resolve }); else resolve(null); });
 export function AskHost() {
   const [q, setQ] = useState(null);
   const [text, setText] = useState('');
   const [ticked, setTicked] = useState([]);
-  useEffect(() => { show = (next) => { setText(next.input?.value ?? ''); setTicked([]); setQ(next); }; return () => { show = null; }; }, []);
+  useEffect(() => {
+    const show = (next) => { setText(next.input?.value ?? ''); setTicked([]); setQ(next); };
+    hosts.push(show);
+    return () => { hosts.splice(hosts.indexOf(show), 1); };
+  }, []);
   if (!q) return null;
   const { input } = q;
   const ready = (!input || input.optional || text.trim().length >= (input.min ?? 1)) && (!q.points || everyPoint(q.points, ticked));

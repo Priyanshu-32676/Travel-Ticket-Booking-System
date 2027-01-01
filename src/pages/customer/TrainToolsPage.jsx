@@ -210,7 +210,7 @@ export default function TrainToolsPage() {
   return <div className="space-y-6">
     <header className="flex items-start gap-3">
       <TrainFront className="mt-1 h-6 w-6 text-brand-700" aria-hidden="true" />
-      <div><h1 className="text-3xl font-bold text-ink">Train tools</h1>
+      <div><h1 className="page-title">Train tools</h1>
         <p className="mt-1 text-sm text-slate-600">Track trains, review routes and check enquiries.</p></div>
     </header>
     <Tabs options={modes} selected={mode} onChange={setMode} label="Train tools" />

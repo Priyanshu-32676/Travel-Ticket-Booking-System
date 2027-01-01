@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Camera, FileText, FolderOpen, Lock, X } from 'lucide-react';
+import { Camera, Check, Clock, FileText, FolderOpen, Lock, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Badge, Button, CheckRow, Field, Notice, Sheet } from './ui';
 import { ID_TYPES, LICENCE_CLASSES, getRideDocSignedUrl, prepareRideDocument, uploadRideDocument } from '../../services/rideDocumentService';
@@ -45,6 +45,13 @@ function Pick({ label, photo, file, onPick, onRemove, facing = 'environment' }) 
       <p className="mt-1.5 text-sm text-slate-600">{photo ? 'JPG, PNG or WEBP' : 'JPG, PNG, WEBP or PDF (up to 5 MB)'}</p>
     </div>
   );
+}
+
+const MARK = { green: ['bg-emerald-700 text-white', Check], amber: ['bg-amber-100 text-amber-900', Clock], blue: ['bg-amber-100 text-amber-900', Clock], red: ['bg-rose-700 text-white', X] };
+// The state of a paper at a glance: done, with us, refused, or still to send.
+export function StateMark({ tone, icon: Icon }) {
+  const [look, Sign] = MARK[tone] ?? ['bg-slate-100 text-ink', Icon];
+  return <span aria-hidden="true" className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${look}`}><Sign className="h-[18px] w-[18px]" /></span>;
 }
 
 // One item of the verification: its state, the reason if it was refused, and everything needed to send it.
@@ -116,10 +123,10 @@ export default function RideDocUpload({ check, vehicleId = null, request = null,
   const text = check.required === false && check.status === 'not_submitted' ? 'Not required for this vehicle.' : checkText(check);
   if (import.meta.env.VITE_RIDEMATE_ENROLLMENT_ONLY === 'true') return <p className="py-3 text-sm text-slate-600">{item.label}: uploads are paused until reviewers are available.</p>;
   return (
-    <div id={id} className="flex scroll-mt-24 flex-wrap items-center gap-x-3 gap-y-2 py-3.5">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-ink">{item.photo ? <Camera className="h-5 w-5" aria-hidden="true" /> : <FileText className="h-5 w-5" aria-hidden="true" />}</span>
-      <div className="min-w-[9rem] flex-1 text-sm"><p className="font-semibold text-ink">{item.label}</p><p className={status.tone === 'red' ? 'text-rose-700' : 'text-slate-600'}>{text}</p></div>
-      <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between max-sm:pl-[3.25rem]"><Badge tone={status.tone}>{status.label}</Badge>
+    <div id={id} className="flex scroll-mt-24 items-center gap-3 py-3">
+      <StateMark tone={status.tone} icon={item.photo ? Camera : FileText} />
+      <div className="min-w-0 flex-1 text-sm"><p className="font-semibold text-ink">{item.label}</p><p className={status.tone === 'red' ? 'text-rose-700' : 'text-slate-600'}>{text}</p></div>
+      <div className="flex shrink-0 items-center gap-2"><Badge tone={status.tone} className="max-sm:sr-only">{status.label}</Badge>
         {check.status === 'suspended' ? null : <Button small variant={urgent ? 'primary' : 'secondary'} onClick={() => setOpen(true)} aria-label={`${again ? (urgent ? 'Send again' : 'Replace') : 'Add'}: ${item.label}`}>{again ? (urgent ? 'Send again' : 'Replace') : 'Add'}</Button>}</div>
       <Sheet open={open} title={item.label} onClose={() => { if (!busy) setOpen(false); }} footer={<Button className="flex-1" busy={busy} onClick={send}>{busy ? (sent < 100 ? `Sending ${sent}%` : 'Checking the file…') : retry ? 'Try again' : 'Send for checking'}</Button>}>
         <div className="space-y-4">

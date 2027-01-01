@@ -24,8 +24,7 @@
     "brand": "node scripts/brandAssets.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^6.0.3",
-    "@fontsource-variable/hanken-grotesk": "^6.0.2",
+    "@fontsource-variable/manrope": "^6.0.1",
     "@supabase/supabase-js": "^2.49.1",
     "date-fns": "^4.1.0",
     "leaflet": "^1.9.4",

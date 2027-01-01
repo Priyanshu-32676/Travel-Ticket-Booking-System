@@ -4,11 +4,9 @@ import { ChevronLeft, ChevronRight, Download, Eye } from 'lucide-react';
 import { loadPaymentHistory, PAYMENT_PAGE_SIZE } from '../../services/automatedPaymentService';
 import { formatCurrency, formatIndiaDateTime } from '../../utils/formatters';
 import { openReceipt } from './PaymentSuccess';
+import { PAYMENT_LABELS as labels } from './paymentLabels';
 
 const initial = { search: '', status: '', from: '', to: '', sort: 'newest' };
-const labels = { captured: 'Paid', authorized: 'Authorized', created: 'Created', failed: 'Failed',
-  verified: 'Paid', submitted: 'Submitted', under_verification: 'Under verification', rejected: 'Rejected',
-  partial: 'Partially refunded', refunded: 'Refunded', processing: 'Refund processing' };
 const filters = [['', 'All statuses'], ['captured', 'Paid'], ['authorized', 'Authorized'], ['created', 'Created'],
   ['failed', 'Failed'], ['partial', 'Partially refunded'], ['refunded', 'Refunded'],
   ['refund_processing', 'Refund processing'], ['refund_failed', 'Refund failed']];

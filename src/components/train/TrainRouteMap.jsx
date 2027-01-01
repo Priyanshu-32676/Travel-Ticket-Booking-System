@@ -33,7 +33,7 @@ export default function TrainRouteMap({ route, live }) {
         <FitRoute stops={stops} />
         {hasGeometry && <GeoJSON key={route.trainNumber} data={route.geojson} style={{ color: '#1d4ed8', weight: 4 }} />}
         {stops.map(s => <CircleMarker key={s.sequence} center={[s.lat, s.lng]} radius={4}
-          pathOptions={{ color: sequence != null && s.sequence < sequence ? '#059669' : '#64748b' }}>
+          pathOptions={{ color: sequence != null && s.sequence < sequence ? '#059669' : '#667085' }}>
           <Popup>{s.name} ({s.code})</Popup>
         </CircleMarker>)}
         {reported && <CircleMarker center={[reported.lat, reported.lng]} radius={9}

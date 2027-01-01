@@ -7,7 +7,7 @@
   "description": "Share a bike or car ride with people going your way, to college, to work or to another city. Train and flight tickets too.",
   "supportEmail": "yaaridotravel@gmail.com",
   "domain": "yaarido.in",
-  "colours": { "ink": "#0B1739", "accent": "#C2410C", "glow": "#FF9A5C", "surface": "#F7F9FC", "icon": "#FFFFFF" },
+  "colours": { "ink": "#101D3D", "accent": "#C2410C", "glow": "#F58236", "surface": "#F7F8FA", "icon": "#FFFFFF" },
   "android": {
     "applicationId": "in.yaarido.app",
     "name": "Yaarido",

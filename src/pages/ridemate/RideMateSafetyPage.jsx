@@ -96,7 +96,7 @@ export default function RideMateSafetyPage() {
           {blocks.length ? <ul className="divide-y divide-slate-100 text-sm">{blocks.map((b) => <li key={b.user_id} className="flex items-center gap-3 py-3"><Avatar name={b.name} className="h-10 w-10 text-sm" /><span className="min-w-0 flex-1"><span className="block truncate font-semibold text-ink">{b.name}</span><span className="text-slate-600">Since {formatDay(b.blocked_at)}</span></span><Button small variant="secondary" onClick={() => unblock(b)}>Unblock</Button></li>)}</ul>
             : <p className="text-sm text-slate-600">You have not blocked anyone. You can block a person from a booking or a chat.</p>}
         </Card>
-        <RideLimits className="lg:col-span-2" />
+        <RideLimits fold className="lg:col-span-2" />
       </div>
       <Sheet open={reporting} title="Report a problem" onClose={() => setReporting(false)}><RideReportForm onDone={reload} /></Sheet>
     </>

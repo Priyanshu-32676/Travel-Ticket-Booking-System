@@ -1,10 +1,12 @@
 # RideMate on a phone
 
-One website, two forms: below 640 px the phone form (`useMedia(PHONE)`), from 640 px the wide form. The five tabs at the bottom are shown below 768 px.
+One product, one frame: `components/layout/CustomerLayout.jsx` holds the header and the four places **Home, Trips, RideMate, Account** (`AppHeader.jsx`, `BottomNav.jsx`, below 768 px at the bottom). Inside RideMate its own row (Find ride, Offer ride, My rides, Messages) comes below the header. An inner page has a way back instead of the tabs. The public pages share `components/layout/PublicHeader.jsx`.
 
 | Part | File |
 |---|---|
-| Header, five tabs, menu, sharing bar | `components/ridemate/RideMateLayout.jsx` |
+| Row of RideMate, sharing bar | `components/ridemate/RideMateLayout.jsx` |
+| Lists: search, filters in a sheet, rows that open | `components/common/ListTools.jsx` |
+| Date, number of people, places | `components/common/PickField.jsx`, `components/booking/CityField.jsx` |
 | Top of the home page | `components/ridemate/RideHomeTop.jsx` |
 | Choosing a place (whole screen) | `components/ridemate/RidePlaceSheet.jsx`, opened by `RideLocationSelector.jsx` |
 | Search form | `components/ridemate/RideSearchForm.jsx` |

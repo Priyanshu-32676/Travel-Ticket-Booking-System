@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Compass, LocateFixed, Minus, Navigation2, Plus, Route } from 'lucide-react';
 import { AttributionControl, LngLatBounds, Map as RoadMap, Marker, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import LiveControls from './LiveControls';
 import { NO_LINE, PIN, circleOf, lineOf, loadStyle, vehicleSvg } from './mapStyle';
 import { ahead, angleGap, between } from '../../../utils/liveTrack';
 import { isTwoWheeler } from '../../../utils/rideFormat';
@@ -11,10 +11,6 @@ setWorkerUrl(workerUrl); // a file of our own, so that the security rules of the
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const turnTo = (from, to) => ((to - from + 540) % 360) - 180;
 const icon = (html, label) => { const el = document.createElement('div'); el.innerHTML = html; el.setAttribute('role', 'img'); el.setAttribute('aria-label', label); return el; };
-
-function Control({ icon: Icon, label, active, style, ...rest }) {
-  return <button type="button" aria-label={label} title={label} aria-pressed={active} className={`live-control ${active ? '!bg-ink !text-white' : ''}`} {...rest}><Icon className="h-5 w-5" style={style} aria-hidden="true" /></button>;
-}
 
 // track: the answer of useLiveTrack. places: [{ kind: 'pickup' | 'drop' | 'stop', lat, lon, label }]. room: pixels that other things cover.
 // The camera follows the vehicle until the person moves the map. Then it stays where they put it, until they ask to follow again.
@@ -54,6 +50,7 @@ export default function LiveMap({ track, places, vehicleType, turning = false, r
         m.addLayer({ id: 'route-edge', type: 'line', source: 'route', layout: round, paint: { 'line-color': '#ffffff', 'line-width': wide(10), 'line-opacity': 0.95 } }, under);
         m.addLayer({ id: 'route', type: 'line', source: 'route', layout: round, paint: { 'line-color': '#1D4ED8', 'line-width': wide(6.5), 'line-opacity-transition': { duration: 500 } } }, under);
         clearTimeout(late);
+        late = setTimeout(() => { const credit = box.current?.querySelector('.maplibregl-ctrl-attrib'); credit?.classList.remove('maplibregl-compact-show'); credit?.removeAttribute('open'); }, 6000); // the names of the map makers fold into their button, one tap opens them again
         setReady(true);
       });
       // No picture after 15 seconds, or a part of the map that cannot start: the simple map takes over.
@@ -79,6 +76,7 @@ export default function LiveMap({ track, places, vehicleType, turning = false, r
     if (!view || !fix) { car.current?.remove(); car.current = null; at.current = null; m.getSource('exact').setData(NO_LINE); return undefined; }
     if (!car.current) {
       car.current = new Marker({ element: icon(`<div class="live-car">${vehicleSvg(isTwoWheeler(vehicleType))}</div>`, 'Vehicle'), rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat([view.at[1], view.at[0]]).addTo(m);
+      at.current = view;
       setMode((now) => (now === 'overview' ? 'follow' : now));
     }
     const start = at.current ?? view, began = performance.now();
@@ -112,7 +110,7 @@ export default function LiveMap({ track, places, vehicleType, turning = false, r
     if (!ready) return;
     const m = map.current;
     m.getSource('route').setData(route ? lineOf(view?.along != null && !view.off ? ahead(route, view.along) : route.line) : NO_LINE);
-    m.setPaintProperty('route', 'line-color', off ? '#64748B' : '#1D4ED8');
+    m.setPaintProperty('route', 'line-color', off ? '#667085' : '#1D4ED8');
     m.setPaintProperty('route', 'line-opacity', off ? 0.55 : 1);
   }, [route, off, ready]);  
   useEffect(() => { if (ready) map.current.getSource('trail').setData(lineOf(view ? [...trail, view.at] : trail)); }, [trail, ready]);  
@@ -143,21 +141,13 @@ export default function LiveMap({ track, places, vehicleType, turning = false, r
       map.current.easeTo({ center: [coords.longitude, coords.latitude], zoom: 16, duration: calm() ? 0 : 700 });
     }, (e) => { setMe(e.code === 1 ? 'Location is blocked. Allow it in your browser settings.' : 'Your position could not be found.'); setTimeout(() => setMe(''), 4000); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
   }
-  const following = mode === 'follow';
   return (
     <div className="absolute inset-0 overflow-hidden bg-slate-100" aria-busy={!ready} style={{ '--low': `${room.bottom}px`, '--left': `${room.left}px` }}>
       <div ref={box} role="region" aria-label={label} className="h-full w-full" />
       {ready ? null : <div className="skeleton absolute inset-0" role="status" aria-label="Loading the map" />}
-      <div className="live-controls" style={{ bottom: room.bottom + 16, right: 12 }}>
-        {view && !following ? <button type="button" onClick={() => setMode('follow')} className="live-recenter enter"><Navigation2 className="h-4 w-4" aria-hidden="true" />Recentre</button> : null}
-        <div className="flex flex-col gap-2">
-          <Control icon={Compass} label={heading ? 'Keep north at the top' : 'Turn the map with the vehicle'} active={heading} style={{ transform: `rotate(${-angle - 45}deg)` }} onClick={() => { const next = !heading; setHeading(next); if (!next) map.current?.easeTo({ bearing: 0, pitch: 0, duration: calm() ? 0 : 400 }); if (view) setMode('follow'); }} />
-          <Control icon={Route} label="Show the whole route" active={mode === 'overview'} onClick={() => setMode('overview')} />
-          {track.mine ? null : <Control icon={LocateFixed} label="Where am I?" onClick={locate} />}
-          <span className="hidden flex-col gap-2 md:flex"><Control icon={Plus} label="Zoom in" onClick={() => { setMode('free'); map.current?.zoomIn(); }} /><Control icon={Minus} label="Zoom out" onClick={() => { setMode('free'); map.current?.zoomOut(); }} /></span>
-        </div>
-      </div>
-      {me ? <p role="status" className="live-note" style={{ bottom: room.bottom + 16 }}>{me}</p> : null}
+      <LiveControls room={room} seen={Boolean(view)} mode={mode} heading={heading} angle={angle} note={me} onFollow={() => setMode('follow')} onAll={() => setMode('overview')} onMe={track.mine ? null : locate}
+        onTurn={() => { const next = !heading; setHeading(next); if (!next) map.current?.easeTo({ bearing: 0, pitch: 0, duration: calm() ? 0 : 400 }); if (view) setMode('follow'); }}
+        onZoom={(by) => { setMode('free'); if (by > 0) map.current?.zoomIn(); else map.current?.zoomOut(); }} />
     </div>
   );
 }

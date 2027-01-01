@@ -1,42 +1,37 @@
 import { isRideMateEnabled } from '../../services/rideFeatureFlag';
-import { Suspense, useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Suspense, useEffect, useId, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import LoadingState from '../common/LoadingState';
-import { Menu, TrainFront, X } from 'lucide-react';
 import BottomNav from './BottomNav';
+import PublicHeader from './PublicHeader';
 import logo from '../../assets/logo-small.webp';
 import SiteNotice from '../common/SiteNotice';
 import { useAuth } from '../../hooks/useAuth';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { scrollToElement } from '../../utils/scroll';
-import { BRAND, COMPANY, TAGLINE } from '../../config/brand';
+import { COMPANY } from '../../config/brand';
 
+// A list of the footer. On a phone it opens with a tap, so the page ends sooner.
+function FootList({ title, children }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="max-sm:border-t max-sm:border-white/10">
+      <h2 className="text-base font-semibold text-white max-sm:hidden">{title}</h2>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="flex min-h-[52px] w-full items-center justify-between text-[15px] font-bold text-white sm:hidden">{title}<ChevronDown className={`h-5 w-5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" /></button>
+      <ul id={id} className={`space-y-3 text-sm max-sm:pb-5 sm:mt-4 ${open ? '' : 'max-sm:hidden'}`}>{children}</ul>
+    </div>
+  );
+}
 const SOCIAL = [['app_url', 'Android app'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['x', 'X'], ['youtube', 'YouTube'], ['linkedin', 'LinkedIn']];
 
-function navLinkClass({ isActive }) {
-  return `nav-link min-h-[44px] inline-flex items-center px-3 py-2 text-[15px] font-semibold transition-colors ${
-    isActive ? 'text-action-700' : 'text-slate-700 hover:text-ink'
-  }`;
-}
-
 export default function PublicLayout() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const { isAuthenticated, role, signOut } = useAuth();
+  const { isAuthenticated, role } = useAuth();
   const { settings } = useAgencySettings();
   const site = settings?.site ?? {};
   const location = useLocation();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname, location.hash]);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   // The app starts here. Who is signed in goes on to their own first page.
   useEffect(() => {
@@ -44,7 +39,6 @@ export default function PublicLayout() {
   }, [isAuthenticated, role, location.pathname, location.search, navigate]);
 
   function scrollToSection(id) {
-    setMenuOpen(false);
     if (location.pathname !== '/') {
       navigate(`/#${id}`);
       return;
@@ -54,154 +48,16 @@ export default function PublicLayout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F5F7FB] text-[#0F172A]">
-      <header
-        className={`sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur transition-shadow ${
-          scrolled ? 'shadow-card' : ''
-        }`}
-      >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5">
-            <img src={logo} alt={COMPANY} width="36" height="36" className="h-9 w-9 rounded-lg object-contain" />
-            <div className="leading-tight">
-              <span className="block font-display text-lg font-bold tracking-tight text-ink">
-                {BRAND}
-              </span>
-              <span className="block text-xs text-slate-600" lang="hi-Latn">{TAGLINE}</span>
-            </div>
-          </Link>
-
-          <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Primary navigation">
-            <NavLink to="/" end className={navLinkClass}>Home</NavLink>
-            {isRideMateEnabled() ? <NavLink to="/ridemate" className={navLinkClass}>RideMate</NavLink> : (<button
-              type="button"
-              onClick={() => scrollToSection('ridemate-promo')}
-              className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-2 text-[15px] font-semibold text-slate-700 hover:text-ink"
-            >
-              RideMate
-              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-action-700">
-                Coming Soon
-              </span>
-            </button>)}
-            <NavLink to="/services" className={navLinkClass}>Services</NavLink>
-            <a href="/live-train-status" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 px-3 text-[15px] font-semibold text-slate-700 hover:text-ink">
-              <TrainFront className="h-4 w-4" aria-hidden="true" /> Live Train Status
-            </a>
-            <NavLink to="/offers" className={navLinkClass}>Offers</NavLink>
-            <NavLink to="/about" className={navLinkClass}>About Us</NavLink>
-            <NavLink to="/contact" className={navLinkClass}>Contact Us</NavLink>
-            <button
-              type="button"
-              onClick={() => scrollToSection('how-it-works')}
-              className="inline-flex min-h-[44px] items-center px-3 py-2 text-[15px] font-semibold text-slate-700 hover:text-ink"
-            >
-              How It Works
-            </button>
-          </nav>
-
-          <div className="hidden items-center gap-2.5 xl:flex">
-            {isAuthenticated ? (
-              <>
-                <Link
-                  to={role === 'admin' ? '/admin' : '/customer'}
-                  className="inline-flex min-h-[44px] items-center rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-semibold text-ink hover:bg-slate-50"
-                >
-                  Dashboard
-                </Link>
-                <Link
-                  to={role === 'admin' ? '/admin/settings' : '/customer/profile'}
-                  className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-[15px] font-semibold text-slate-700 hover:text-ink"
-                >
-                  Profile
-                </Link>
-                <button
-                  type="button"
-                  onClick={signOut}
-                  className="inline-flex min-h-[44px] items-center rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink-soft"
-                >
-                  Logout
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="inline-flex min-h-[44px] items-center rounded-lg px-4 py-2 text-sm font-semibold text-ink hover:bg-slate-100"
-                >
-                  Login
-                </Link>
-                <Link
-                  to="/#booking-panel"
-                  className="inline-flex min-h-[44px] items-center rounded-lg bg-action-700 px-4 py-2 text-sm font-bold text-white hover:bg-action-800"
-                >
-                  {isRideMateEnabled() ? 'Find a ride' : 'Book Now'}
-                </Link>
-              </>
-            )}
-          </div>
-
-          <button
-            type="button"
-            aria-label="Toggle navigation menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((o) => !o)}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#E2E8F0] text-ink xl:hidden"
-          >
-            {menuOpen ? <X className="pop h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        </div>
-
-        {menuOpen ? (
-          <div className="menu-drop border-t border-[#E2E8F0] bg-white px-4 py-4 xl:hidden">
-            <div className="flex flex-col gap-1">
-              <NavLink to="/" end className={navLinkClass}>Home</NavLink>
-              {isRideMateEnabled() ? <NavLink to="/ridemate" className={navLinkClass}>RideMate</NavLink> : (<button
-                type="button"
-                onClick={() => scrollToSection('ridemate-promo')}
-                className="flex min-h-[44px] items-center justify-between px-3 py-2 text-left text-[15px] font-semibold text-slate-700"
-              >
-                <span>RideMate</span>
-                <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-action-700">Coming Soon</span>
-              </button>)}
-              <NavLink to="/services" className={navLinkClass}>Services</NavLink>
-              <a href="/live-train-status" target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="inline-flex min-h-[44px] items-center gap-2 px-3 text-[15px] font-semibold text-slate-700">
-                <TrainFront className="h-4 w-4" aria-hidden="true" /> Live Train Status
-              </a>
-              <NavLink to="/offers" className={navLinkClass}>Offers</NavLink>
-              <NavLink to="/about" className={navLinkClass}>About Us</NavLink>
-              <NavLink to="/contact" className={navLinkClass}>Contact Us</NavLink>
-              <button
-                type="button"
-                onClick={() => scrollToSection('how-it-works')}
-                className="min-h-[44px] px-3 py-2 text-left text-[15px] font-semibold text-slate-700"
-              >
-                How It Works
-              </button>
-              <div className="mt-3 flex gap-2 border-t border-[#E2E8F0] pt-3">
-                {isAuthenticated ? (
-                  <>
-                    <Link to={role === 'admin' ? '/admin' : '/customer'} className="flex-1 rounded-lg border border-[#E2E8F0] py-2.5 text-center text-sm font-semibold text-ink">Dashboard</Link>
-                    <button type="button" onClick={signOut} className="flex-1 rounded-lg bg-ink py-2.5 text-sm font-semibold text-white">Logout</button>
-                  </>
-                ) : (
-                  <>
-                    <Link to="/login" className="flex-1 rounded-lg border border-[#E2E8F0] py-2.5 text-center text-sm font-semibold text-ink">Login</Link>
-                    <Link to="/#booking-panel" className="flex-1 rounded-lg bg-action-700 py-2.5 text-center text-sm font-bold text-white">{isRideMateEnabled() ? 'Find a ride' : 'Book Now'}</Link>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        ) : null}
-      </header>
+    <div className="flex min-h-screen flex-col bg-[#F7F8FA] text-[#101828]">
+      <PublicHeader />
 
       <main className="flex-1">
         <Suspense fallback={<div className="min-h-[70vh]"><LoadingState label="Loading..." /></div>}><Outlet /></Suspense>
       </main>
 
       <footer className="on-dark bg-ink text-slate-300">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-14 sm:px-6 lg:grid-cols-4">
-          <div className="col-span-2 lg:col-span-1">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-x-6 px-4 py-8 sm:grid-cols-2 sm:gap-y-7 lg:py-12 sm:px-6 lg:grid-cols-4">
+          <div className="sm:col-span-2 lg:col-span-1 max-sm:pb-4">
             <div className="flex items-center gap-2.5">
               <img src={logo} alt={COMPANY} className="h-9 w-9 rounded-lg bg-white p-0.5 object-contain" />
               <span className="font-display text-lg font-bold text-white">{COMPANY}</span>
@@ -213,19 +69,17 @@ export default function PublicLayout() {
           </div>
 
           <div className="web-only">
-            <h2 className="text-base font-semibold text-white">Services</h2>
-            <ul className="mt-4 space-y-3 text-sm">
+            <FootList title="Services">
               <li>{isRideMateEnabled() ? <Link to="/ridemate" className="hover:text-white">RideMate</Link> : (<button type="button" onClick={() => scrollToSection('ridemate-promo')} className="hover:text-white">RideMate (Coming Soon)</button>)}</li>
               <li><Link to="/services" className="hover:text-white">Train Tickets</Link></li>
               <li><Link to="/services" className="hover:text-white">Flight Tickets</Link></li>
               <li><Link to="/bus" className="hover:text-white">Bus Tickets{settings?.busEnabled === true ? '' : ' (coming soon)'}</Link></li>
               <li><button type="button" onClick={() => scrollToSection('how-it-works')} className="hover:text-white">How It Works</button></li>
-            </ul>
+            </FootList>
           </div>
 
           <div className="web-only">
-            <h2 className="text-base font-semibold text-white">Quick Links</h2>
-            <ul className="mt-4 space-y-3 text-sm">
+            <FootList title="Quick Links">
               <li><Link to="/" className="hover:text-white">Home</Link></li>
               <li><Link to="/services" className="hover:text-white">Services</Link></li>
               <li><a href="/live-train-status" target="_blank" rel="noopener noreferrer" className="hover:text-white">Live Train Status</a></li>
@@ -235,12 +89,11 @@ export default function PublicLayout() {
               <li><Link to="/customer/bookings" className="hover:text-white">My Trips</Link></li>
               <li><Link to="/contact" className="hover:text-white">Contact</Link></li>
               <li><button type="button" onClick={() => scrollToSection('faq')} className="hover:text-white">FAQ</button></li>
-            </ul>
+            </FootList>
           </div>
 
-          <div className="col-span-2 lg:col-span-1">
-            <h2 className="text-base font-semibold text-white">Support &amp; Policies</h2>
-            <ul className="mt-4 space-y-3 text-sm">
+          <div className="sm:col-span-2 lg:col-span-1">
+            <FootList title="Support &amp; Policies">
               {settings?.email?.trim() ? <li><a href={`mailto:${settings.email.trim()}`} className="hover:text-white">{settings.email.trim()}</a></li> : null}
               {settings?.phone?.trim() ? <li><a href={`tel:${settings.phone.trim().replace(/\s+/g, '')}`} className="hover:text-white">{settings.phone.trim()}</a></li> : null}
               {site.whatsapp ? <li><a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener noreferrer" className="hover:text-white">WhatsApp</a></li> : null}
@@ -250,7 +103,7 @@ export default function PublicLayout() {
               <li><Link to="/privacy" className="hover:text-white">Privacy Policy</Link></li>
               <li><Link to="/refund-policy" className="hover:text-white">Refund and Cancellation Policy</Link></li>
               <li><Link to="/delete-account" className="hover:text-white">Delete your account</Link></li>
-            </ul>
+            </FootList>
           </div>
         </div>
         <div className="border-t border-white/10 px-4 py-4 text-center text-sm text-slate-400">

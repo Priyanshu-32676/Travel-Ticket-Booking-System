@@ -29,7 +29,7 @@ export default function DayChart({ days, from, to, money }) {
       <div className="mt-3 flex gap-2">
         <div className="flex h-44 w-14 shrink-0 flex-col justify-between text-right text-xs tabular-nums text-slate-600" aria-hidden="true">{[high, high / 2, 0].map((v) => <span key={v} className="-my-2">{money(v)}</span>)}</div>
         <div className="min-w-0 flex-1">
-          <div className="relative flex h-44 items-end border-b border-slate-300 [background:linear-gradient(#e2e8f0,#e2e8f0)_0_0/100%_1px_no-repeat,linear-gradient(#e2e8f0,#e2e8f0)_0_50%/100%_1px_no-repeat]" onPointerLeave={() => setAt(null)}>
+          <div className="relative flex h-44 items-end border-b border-slate-300 [background:linear-gradient(#e4e7ec,#e4e7ec)_0_0/100%_1px_no-repeat,linear-gradient(#e4e7ec,#e4e7ec)_0_50%/100%_1px_no-repeat]" onPointerLeave={() => setAt(null)}>
             {rows.map((r, i) => (
               <button key={r.title} type="button" tabIndex={r.gross ? 0 : -1} aria-label={`${r.title}: ${money(r.gross)}, ${r.payments} payments`} onPointerEnter={() => setAt(i)} onFocus={() => setAt(i)} onClick={() => setAt(i)} className={`flex h-full min-w-0 flex-1 items-end justify-center px-px ${at === i ? 'bg-slate-900/5' : ''}`}>
                 <span className="block w-full max-w-[24px] rounded-t bg-brand-600" style={{ height: `${(100 * r.gross) / high}%`, minHeight: r.gross ? 2 : 0 }} />

@@ -1,8 +1,10 @@
 import { Suspense, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUp, ArrowUpDown, Car, MapPinned, Pencil, Plus, X } from 'lucide-react';
+import { ArrowUp, Car, Check, MapPinned, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SuccessTick from '../../components/common/SuccessTick';
+import DayPicker from '../../components/common/DayPicker';
+import useMedia, { PHONE } from '../../hooks/useMedia';
 import { buzz } from '../../utils/haptics';
 import { AuthContext } from '../../context/AuthContext';
 import RideAudience, { useMyCommunities } from '../../components/ridemate/RideAudience';
@@ -13,7 +15,7 @@ import RideLocationSelector from '../../components/ridemate/RideLocationSelector
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
 import RideSavedRoutes from '../../components/ridemate/RideSavedRoutes';
 import { useRide } from '../../components/ridemate/rideContext';
-import { Badge, Button, Card, CheckList, CheckRow, Counter, Empty, Failed, Field, Notice, PageTitle, RouteLine, Skeleton, Steps, ask, everyPoint } from '../../components/ridemate/ui';
+import { BackButton, Button, Card, CheckList, CheckRow, Counter, Empty, Failed, Field, Notice, PageTitle, PlacePair, RouteLine, Skeleton, Steps, ask, everyPoint } from '../../components/ridemate/ui';
 import { consentPoints } from '../../content/ridemate/consent';
 import { getMyRideVerification } from '../../services/rideMemberService';
 import { getPayoutAccount, getRidePaymentSettings, previewRideFare, savePayoutAccount, setRideContribution, showUpiToPassengers } from '../../services/ridePaymentService';
@@ -25,7 +27,7 @@ import { remainingOnRoute } from '../../utils/rideTracking';
 
 const RideRouteMap = lazy(() => import('../../components/ridemate/RideRouteMap'));
 
-const STEPS = ['Route', 'Schedule', 'Vehicle and seats', 'Preferences', 'Review'];
+const STEPS = ['Route', 'Date and time', 'Vehicle and seats', 'Cost and preferences', 'Review'];
 const NO_ROUTE = { distanceMeters: null, durationSeconds: null, routeStatus: 'idle', routeError: '', routeKey: '' };
 const EXTRAS = [['ac', 'AC'], ['smoking', 'Smoking allowed'], ['pets', 'Pets allowed']];
 const EMPTY_FORM = {
@@ -57,10 +59,10 @@ function formFromRide(r, copy) {
 
 function Review({ title, onEdit, rows }) {
   return (
-    <section className="rounded-2xl border border-slate-200 p-4">
-      <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold text-ink">{title}</h3><Button variant="quiet" small icon={Pencil} onClick={onEdit}>Edit<span className="sr-only"> {title}</span></Button></div>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-        {rows.filter(Boolean).map(([k, v, wide]) => <div key={k} className={wide ? 'sm:col-span-2' : ''}><dt className="text-slate-600">{k}</dt><dd className="break-words font-semibold text-ink">{v}</dd></div>)}
+    <section className="border-t border-slate-200 py-4 first:border-0 first:pt-0">
+      <div className="mb-1 flex items-center justify-between gap-2"><h3 className="text-[15px] font-bold text-ink">{title}</h3><button type="button" onClick={onEdit} className="more-link">Edit<span className="sr-only"> {title}</span></button></div>
+      <dl className="grid grid-cols-2 gap-x-5 gap-y-2.5 text-sm">
+        {rows.filter(Boolean).map(([k, v, wide]) => <div key={k} className={wide ? 'col-span-2' : ''}><dt className="text-slate-500">{k}</dt><dd className="break-words font-semibold text-ink">{v}</dd></div>)}
       </dl>
     </section>
   );
@@ -98,6 +100,10 @@ function OfferForm() {
   const [saving, setSaving] = useState('');
   const [published, setPublished] = useState('');
   const [error, setError] = useState('');
+  const phone = useMedia(PHONE);
+  const [ask1, setAsk] = useState({ pickup: 0, destination: 0 }); // on a phone the next empty place opens by itself
+  const [newStop, setNewStop] = useState(-1);
+  const choose = (key, other) => (place) => { set({ [key]: place }); if (phone && place && !form[other]) setAsk((n) => ({ ...n, [other]: n[other] + 1 })); };
   const top = useRef(null);
   const wasLive = useRef(false);
 
@@ -109,7 +115,7 @@ function OfferForm() {
     setOpened({ loading: false, ride: data, error: failed || '' });
   }, [rideId, copy]);
   useEffect(() => { if (rideId) openRide(); }, [rideId, openRide]);
-  // What is typed survives a reload of the page. A ride opened from My trips does not replace it.
+  // What is typed survives a reload of the page. A ride opened from My rides does not replace it.
   useEffect(() => { if (!rideId) try { sessionStorage.setItem(draftKey, JSON.stringify({ ...form, stops })); } catch { /* storage is full or blocked */ } }, [draftKey, form, stops, rideId]);
   const loadGarage = useCallback(async () => {
     const { data, error: failed } = await getMyRideVerification();
@@ -230,7 +236,7 @@ function OfferForm() {
       const { error: e } = await updateRide(id, { waitingTimeMinutes: form.waitingMinutes, notes: form.notes, options: { luggage_allowance: luggageCode(form.luggage), instant_booking: form.instant, ac_available: form.ac, smoking_allowed: form.smoking, pets_allowed: form.pets } });
       if (e) { stop(e); return; }
     }
-    if (!publish) { setSaving(''); toast.success('Draft saved. Find it under My trips.'); return; }
+    if (!publish) { setSaving(''); toast.success('Draft saved. Find it under My rides.'); return; }
     const { data, error: e } = await publishRide(id);
     if (e) { stop(e); return; }
     setSaving('');
@@ -261,78 +267,78 @@ function OfferForm() {
     return (
       <Card className="mx-auto max-w-xl text-center">
         <SuccessTick className="mx-auto mt-4 h-20 w-20" />
-        <h1 className="rm-h1 mt-4">{editing ? 'Changes published' : 'Ride Published'}</h1>
+        <h1 className="rm-h1 mt-4">{editing ? 'Changes published' : 'Ride published'}</h1>
         <p className="mt-1 text-slate-700">{formatISTDateTime(journeyDate, departureTime)}. Reference <strong className="text-ink">{published}</strong></p>
         <RouteLine from={pickup?.displayName} to={destination?.displayName} className="mx-auto mt-5 max-w-sm text-left" />
-        <p className="mx-auto mt-5 max-w-sm text-sm text-slate-600">We tell you when a passenger asks for a seat. You can repeat this ride, change its time or cancel it under My trips.</p>
+        <p className="mx-auto mt-5 max-w-sm text-sm text-slate-600">We tell you when a passenger asks for a seat. You can repeat this ride, change its time or cancel it under My rides.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3 pb-2">
-          <Button to="/customer/ridemate/rides?tab=offered">My trips</Button>
+          <Button to="/customer/ridemate/rides?tab=offered">My rides</Button>
           {editing ? null : <Button variant="secondary" onClick={() => { setPublished(''); setForm({ ...form, pickup: null, destination: null, stops: [] }); setTicked([]); go(1); }}>Publish another ride</Button>}
         </div>
       </Card>
     );
   }
 
+  const started = !editing && Boolean(form.pickup || form.destination);
   return (
-    <div ref={top} className="scroll-mt-20">
-      <PageTitle back={editing ? { to: '/customer/ridemate/rides?tab=offered', label: 'Rides I offer' } : null} title={editing ? 'Change your ride' : 'Publish a ride'} text={editing ? `Ride ${opened.ride.ride_reference}${opened.ride.status === 'PUBLISHED' ? '. It stays in the search until you save.' : ''}` : copy ? 'Copied from an earlier ride. Check the date, then publish.' : 'For a trip you are already making. Passengers share the cost: it is no income.'} action={!editing && (form.pickup || form.destination) ? <Button variant="quiet" small onClick={startAgain}>Start again</Button> : null} />
+    <div ref={top} className="form-page scroll-mt-20">
+      <PageTitle back={editing ? { to: '/customer/ridemate/rides?tab=offered', label: 'Rides I offer' } : null} title={editing ? 'Change your ride' : 'Publish a ride'} text={editing ? `Ride ${opened.ride.ride_reference}${opened.ride.status === 'PUBLISHED' ? '. It stays in the search until you save.' : ''}` : copy ? 'Copied from an earlier ride. Check the date, then publish.' : 'For a trip you are already making. Passengers share the cost: it is no income.'} className={step > 1 ? 'max-md:hidden' : ''} action={started ? <Button variant="quiet" small className="max-md:hidden" onClick={startAgain}>Start again</Button> : null} />
       <Steps steps={STEPS} current={step} onGo={go} />
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        <Card className="space-y-5 lg:col-span-7">
+      <div className="form-grid grid grid-cols-1 items-start gap-4 lg:gap-5 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
+        <Card key={step} className="step-in space-y-5 lg:col-span-7">
           {step === 1 ? (
             <>
-              <h2 className="rm-h2">Plan Your Route</h2>
-              <RideSavedRoutes signedIn={Boolean(userId)} onPick={(r) => set({ pickup: r.from, destination: r.to, stops: [] })} />
-              <div className="space-y-3">
-                <p className="text-sm font-semibold text-ink">Pickup</p>
-                <RideLocationSelector value={pickup} onChange={(v) => set({ pickup: v })} placeholder="Pickup location" ariaLabel="Pickup location" />
+              <h2 className="rm-h2">Plan your route</h2>
+              <PlacePair plain={!phone} onSwap={() => set({ pickup: destination, destination: pickup, stops: [...form.stops].reverse() })}>
+                <RideLocationSelector bare={phone} ask={ask1.pickup} value={pickup} onChange={choose('pickup', 'destination')} placeholder="Where do you start?" ariaLabel="Pickup location" />
                 {form.stops.map((s, i) => (
-                  <div key={i} className="border-l-2 border-dashed border-slate-300 pl-3">
-                    <div className="mb-1.5 flex items-center justify-between"><p className="text-sm font-semibold text-ink">Stop {i + 1}</p>{i > 0 ? <button type="button" onClick={() => set({ stops: form.stops.map((x, n) => (n === i ? form.stops[i - 1] : n === i - 1 ? s : x)) })} className="ml-auto mr-3 inline-flex min-h-[40px] items-center gap-1 text-sm font-semibold text-ink"><ArrowUp className="h-4 w-4" aria-hidden="true" />Move up<span className="sr-only"> stop {i + 1}</span></button> : null}<button type="button" onClick={() => set({ stops: form.stops.filter((_, n) => n !== i) })} className="inline-flex min-h-[40px] items-center gap-1 text-sm font-semibold text-rose-700"><X className="h-4 w-4" aria-hidden="true" />Remove<span className="sr-only"> stop {i + 1}</span></button></div>
-                    <RideLocationSelector value={s} onChange={(v) => set({ stops: form.stops.map((x, n) => (n === i ? v : x)) })} placeholder={`Stop ${i + 1}`} ariaLabel={`Stop ${i + 1}`} kind="stop" />
+                  <div key={i} className="flex items-start">
+                    <div className="min-w-0 flex-1"><RideLocationSelector bare={phone} ask={newStop === i && phone ? 1 : 0} value={s} onChange={(v) => set({ stops: form.stops.map((x, n) => (n === i ? v : x)) })} placeholder={`Stop ${i + 1}`} ariaLabel={`Stop ${i + 1}`} kind="stop" /></div>
+                    {i > 0 ? <button type="button" aria-label={`Move up stop ${i + 1}`} onClick={() => set({ stops: form.stops.map((x, n) => (n === i ? form.stops[i - 1] : n === i - 1 ? s : x)) })} className="top-button text-slate-500"><ArrowUp className="h-4 w-4" aria-hidden="true" /></button> : null}
+                    <button type="button" aria-label={`Remove stop ${i + 1}`} onClick={() => { setNewStop(-1); set({ stops: form.stops.filter((_, n) => n !== i) }); }} className="top-button text-slate-500"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
                   </div>
                 ))}
-                <div className="flex flex-wrap gap-2">
-                  {form.stops.length < 3 ? <Button variant="secondary" small icon={Plus} onClick={() => set({ stops: [...form.stops, null] })}>Add a stop on the way</Button> : null}
-                  <Button variant="secondary" small icon={ArrowUpDown} onClick={() => set({ pickup: destination, destination: pickup, stops: [...form.stops].reverse() })}>Swap</Button>
-                </div>
-                <p className="text-sm font-semibold text-ink">Destination</p>
-                <RideLocationSelector value={destination} onChange={(v) => set({ destination: v })} placeholder="Destination location" ariaLabel="Destination location" kind="destination" />
+                <RideLocationSelector bare={phone} ask={ask1.destination} value={destination} onChange={choose('destination', 'pickup')} placeholder="Where are you going?" ariaLabel="Destination location" kind="destination" />
+              </PlacePair>
+              <div className="flex flex-wrap items-center gap-2">
+                {form.stops.length < 3 ? <button type="button" className="rm-chip press" onClick={() => { setNewStop(form.stops.length); set({ stops: [...form.stops, null] }); }}><Plus className="h-4 w-4" aria-hidden="true" />Add a stop on the way</button> : null}
+                {started ? <button type="button" className="rm-chip press md:hidden" onClick={startAgain}><RotateCcw className="h-4 w-4" aria-hidden="true" />Start again</button> : null}
+                <RideSavedRoutes signedIn={Boolean(userId)} onPick={(r) => set({ pickup: r.from, destination: r.to, stops: [] })} />
               </div>
             </>
           ) : null}
 
           {step === 2 ? (
             <>
-              <h2 className="rm-h2">Schedule Your Journey</h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Journey Date (IST)"><input type="date" min={getDefaultFutureIST(0).date} value={journeyDate} onChange={(e) => set({ journeyDate: e.target.value })} className="rm-input" /></Field>
-                <Field label="Departure Time (IST)"><input type="time" value={departureTime} onChange={(e) => set({ departureTime: e.target.value })} className="rm-input" /></Field>
+              <h2 className="rm-h2">Schedule your journey</h2>
+              <DayPicker value={journeyDate} min={getDefaultFutureIST(0).date} onChange={(d) => set({ journeyDate: d })} />
+              <div className="divide-y divide-slate-100 border-t border-slate-100">
+                <label className="flex min-h-[64px] items-center justify-between gap-4 text-[15px] font-bold text-ink"><span>Departure time<span className="block text-sm font-normal text-slate-500">Indian time (IST)</span></span><input type="time" value={departureTime} onChange={(e) => set({ departureTime: e.target.value })} className="rm-input !w-40 !text-base font-bold" /></label>
+                <label className="flex min-h-[64px] items-center justify-between gap-4 text-[15px] font-bold text-ink"><span>Waiting time<span className="block text-sm font-normal text-slate-500">For a passenger who is late</span></span>
+                  <select value={form.waitingMinutes} onChange={(e) => set({ waitingMinutes: Number(e.target.value) })} className="rm-input !w-40 shrink-0">{[0, 5, 10, 15, 20, 30].map((m) => <option key={m} value={m}>{m ? `${m} minutes` : 'I cannot wait'}</option>)}</select></label>
               </div>
-              <Field label="Waiting time at pickup" hint="How long you wait for a passenger who is late.">
-                <select value={form.waitingMinutes} onChange={(e) => set({ waitingMinutes: Number(e.target.value) })} className="rm-input">{[0, 5, 10, 15, 20, 30].map((m) => <option key={m} value={m}>{m ? `${m} minutes` : 'I cannot wait'}</option>)}</select>
-              </Field>
-              <Notice tone="grey" title={`You leave ${formatISTDateTime(journeyDate, departureTime)}`}>{arrival ? `You should arrive about ${arrival}.` : null} After publishing you can repeat this ride on other days from My trips.</Notice>
+              {arrival ? <p className="rounded-xl bg-slate-50 p-3.5 text-sm text-slate-700">You should arrive about <strong className="text-ink">{arrival}</strong>.</p> : null}
             </>
           ) : null}
 
           {step === 3 ? (
             <>
-              <h2 className="rm-h2">Select Vehicle &amp; Seats</h2>
+              <h2 className="rm-h2">Select vehicle &amp; seats</h2>
               {garage.loading ? <Skeleton n={2} /> : garage.error ? <Failed message={garage.error} onRetry={loadGarage} /> : !garage.vehicles.length ? (
                 <Empty icon={Car} title="Add your vehicle first" text="We check its papers and photos before you can offer a ride." action={<Button to="/customer/ridemate/vehicles/new" icon={Plus}>Add a vehicle</Button>} className="border-dashed shadow-none" />
               ) : (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2.5">
                   {garage.vehicles.map((v) => {
                     const on = v.id === form.vehicleId;
                     const gap = missing(v);
                     const state = v.licence_fits === false ? { label: 'Not on your licence', tone: 'red' } : !gap ? { label: 'Verified', tone: 'green' } : gap.status === 'expired' ? { label: `Expired ${ITEMS[gap.item].label}`, tone: 'red' } : { label: 'Not verified yet', tone: 'amber' };
                     return (
-                      <button key={v.id} type="button" aria-pressed={on} disabled={!usable(v)} onClick={() => { set({ vehicleId: v.id, occupants: 1, seats: Math.min(1, computeMaxOfferableSeats(v, 1)) }); setError(''); }}
-                        className={`rounded-2xl border-2 p-4 text-left transition ${on ? 'border-ink bg-slate-50' : 'border-slate-200 hover:border-slate-300'} disabled:cursor-not-allowed disabled:bg-slate-50`}>
-                        <span className="flex items-start justify-between gap-2"><VehicleCardArtwork type={v.vehicle_type} className="h-14 w-auto" /><Badge tone={on ? 'blue' : state.tone}>{on ? 'Selected' : state.label}</Badge></span>
-                        <span className="mt-2 block font-semibold text-ink">{v.manufacturer} {v.model}</span>
-                        <span className="block text-sm text-slate-600">{formatRegistrationNumber(v.registration_number)} &middot; {v.vehicle_colour}</span>
+                      <button key={v.id} type="button" aria-pressed={on} disabled={!usable(v)} onClick={() => { set({ vehicleId: v.id, occupants: 1, seats: Math.min(1, computeMaxOfferableSeats(v, 1)) }); setError(''); }} className="pick-card">
+                        <span className="pick-card-art"><VehicleCardArtwork type={v.vehicle_type} className="h-9 w-auto" /></span>
+                        <span className="min-w-0 flex-1"><span className="block truncate font-bold text-ink">{v.manufacturer} {v.model}</span>
+                          <span className="block truncate text-sm text-slate-600">{formatRegistrationNumber(v.registration_number)} &middot; {v.vehicle_colour}</span>
+                          {on ? null : <span className={`mt-0.5 block text-xs font-bold ${state.tone === 'green' ? 'text-emerald-700' : state.tone === 'red' ? 'text-rose-700' : 'text-amber-800'}`}>{state.label}</span>}</span>
+                        <span aria-hidden="true" className="pick-card-mark"><Check className="h-3.5 w-3.5" /></span>
                       </button>
                     );
                   })}
@@ -340,11 +346,11 @@ function OfferForm() {
               )}
               {garage.vehicles.length ? <Link to="/customer/ridemate/vehicles/new" className="rm-link inline-flex min-h-[40px] items-center gap-1.5 text-sm"><Plus className="h-4 w-4" aria-hidden="true" />Add another vehicle</Link> : null}
               {vehicle ? (
-                <div className="space-y-4 rounded-2xl bg-slate-50 p-4">
+                <div className="space-y-4 border-t border-slate-100 pt-4">
                   <Counter label="People already travelling" text="Count yourself." name="occupants" value={occupants} max={Math.max(1, capacity - 1)}
                     onChange={(n) => set({ occupants: n, seats: Math.max(1, Math.min(seats, computeMaxOfferableSeats(vehicle, n))) })} />
                   <Counter label="Seats you offer" name="seats offered" value={seats} max={maxSeats} onChange={(n) => set({ seats: n })} />
-                  <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-slate-200 pt-3 text-sm text-slate-700">
+                  <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
                     <span><span>Total registered capacity:</span> <strong className="text-ink">{capacity}</strong></span>
                     <span><span>Available passenger seats:</span> <strong className="text-ink">{Math.max(0, capacity - occupants)}</strong></span>
                   </p>
@@ -355,7 +361,10 @@ function OfferForm() {
 
           {step === 4 ? (
             <>
-              <h2 className="rm-h2">Ride Preferences</h2>
+              <h2 className="rm-h2">Cost and ride preferences</h2>
+              {settings.payments_enabled && settings.payment_mode === 'test' ? <Notice title="Sandbox: this is a payment test">If you ask for a share, only testers can see and book this ride, and no real money moves.</Notice> : null}
+              {settings.free_for_now ? <Notice title="This ride is free for passengers">You cannot ask for a share of the fuel cost yet. Payments are being tested and open later. You can see the calculation here.</Notice> : null}
+              {vehicle ? <RideContributionFields key={vehicle.id} vehicle={vehicle} fare={fare} error={quote.error} onRetry={() => loadQuote()} onMileage={loadGarage} open={paying} value={share} onChange={setShare} payout={payout} onPayoutChange={setPayout} /> : null}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Luggage per passenger"><select value={form.luggage} onChange={(e) => set({ luggage: e.target.value })} className="rm-input">{Object.values(LUGGAGE_LABELS).map((l) => <option key={l}>{l}</option>)}</select></Field>
                 <Field label="Longest detour"><select value={form.maxDetour} onChange={(e) => set({ maxDetour: Number(e.target.value) })} className="rm-input">{[0, 1000, 2000, 5000].map((m) => <option key={m} value={m}>{m ? `Up to ${m / 1000} km` : 'No detour'}</option>)}</select></Field>
@@ -368,22 +377,21 @@ function OfferForm() {
                 {EXTRAS.filter(([k]) => k !== 'ac' || !twoWheeler).map(([k, label]) => <button key={k} type="button" aria-pressed={form[k]} onClick={() => set({ [k]: !form[k] })} className="rm-chip">{label}</button>)}
               </div>
               <RideAudience communities={communities} value={form.community} onChange={(community) => set({ community })} label="Who can see this ride" />
-              {settings.payments_enabled && settings.payment_mode === 'test' ? <Notice title="Sandbox: this is a payment test">If you ask for a share, only testers can see and book this ride, and no real money moves.</Notice> : null}
-              {settings.free_for_now ? <Notice title="This ride is free for passengers">You cannot ask for a share of the fuel cost yet. Payments are being tested and open later. You can see the calculation here.</Notice> : null}
-              {vehicle ? <RideContributionFields key={vehicle.id} vehicle={vehicle} fare={fare} error={quote.error} onRetry={() => loadQuote()} onMileage={loadGarage} open={paying} value={share} onChange={setShare} payout={payout} onPayoutChange={setPayout} /> : null}
               <Field label="Notes for passengers" hint="Do not write your phone number. You can chat here after a booking is confirmed."><textarea rows={3} maxLength={500} value={form.notes} onChange={(e) => set({ notes: e.target.value })} className="rm-input" placeholder="Pickup landmark or timing" /></Field>
             </>
           ) : null}
 
           {step === 5 ? (
             <>
-              <h2 className="rm-h2">Review &amp; Publish Ride</h2>
+              <h2 className="rm-h2">Review &amp; publish ride</h2>
+              <div>
               <Review title="Route" onEdit={() => go(1)} rows={[['Pickup', pickup?.displayName || 'Not set'], ['Destination', destination?.displayName || 'Not set'], stops.length ? ['Stops', stopTimes.map((s) => (s.time ? `${s.name} (${s.time})` : s.name)).join(', '), true] : null, ['Distance', distance], ['Duration', duration]]} />
               <Review title="Schedule" onEdit={() => go(2)} rows={[['Departure', formatISTDateTime(journeyDate, departureTime)], ['Estimated arrival', arrival || 'Shown when the route is ready'], ['Waiting time', form.waitingMinutes ? `${form.waitingMinutes} minutes` : 'None']]} />
               <Review title="Vehicle" onEdit={() => go(3)} rows={vehicle ? [['Vehicle', `${vehicle.vehicle_colour} ${vehicle.manufacturer} ${vehicle.model}`], ['Registration', formatRegistrationNumber(vehicle.registration_number)], ['Seats offered', `${seats} of ${Math.max(0, capacity - occupants)} free`]] : [['Vehicle', 'Not chosen']]} />
               <Review title="Preferences" onEdit={() => go(4)} rows={[['Booking', form.instant ? 'Confirmed at once' : 'You accept each passenger'], ['Luggage', form.luggage], ['Detour', form.maxDetour ? `Up to ${form.maxDetour / 1000} km` : 'No detour'],
                 twoWheeler ? ['Helmet', form.helmet ? 'You bring one' : 'Passenger brings one'] : null, ['In the vehicle', EXTRAS.filter(([k]) => form[k]).map(([, l]) => l).join(', ') || 'Nothing added'],
                 paying ? ['Fuel share', share ? `₹${share} per seat at most, toll extra` : 'Free'] : null, form.community ? ['Who can see it', `Only ${communities.find((c) => c.id === form.community)?.name ?? 'your community'}`] : null, form.notes ? ['Notes', form.notes, true] : null]} />
+              </div>
               {route.routeStatus === 'error' ? <Notice tone="amber" title="The road route is not ready">You can save a draft now. Use Try again on the map before you publish.</Notice> : null}
               <CheckList points={POINTS} ticked={ticked} onChange={setTicked} label="Before you publish" />
             </>
@@ -391,30 +399,35 @@ function OfferForm() {
 
           {error ? <Notice tone="red" role="alert">{error}</Notice> : null}
 
-          <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-4">
-            {step > 1 ? <Button variant="secondary" onClick={() => go(step - 1)}>Back</Button> : null}
-            {step < 5 ? <Button className="flex-1" onClick={next}>{['Continue to Schedule', 'Continue to Vehicle', 'Continue to Preferences', 'Review & Publish'][step - 1]}</Button> : (
+        </Card>
+
+        <aside aria-label="Your ride so far" className={`space-y-3 lg:sticky lg:top-36 lg:col-span-5 lg:row-span-2 ${[1, 5].includes(step) ? '' : 'max-lg:hidden'}`}>
+          {goodPlaces ? (
+            <Suspense fallback={<Skeleton n={1} className="h-56" />}>
+              <RideRouteMap pickup={pickup} destination={destination} stops={stops} onRouteStateChange={onRoute} summary={false} near={form.road?.key === routeKey ? form.road.meters : null} onPick={onPick} className="h-52 sm:h-72" />
+            </Suspense>
+          ) : <p className="flex items-center gap-3 rounded-2xl bg-slate-100 p-4 text-sm text-slate-600"><MapPinned className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />Your road, its length and the time appear here when both places are known.</p>}
+          {goodPlaces ? (
+            <Card className="max-lg:!p-3.5">
+              {route.routeStatus === 'error' ? null : <p className="text-sm text-slate-600 lg:mb-4">{routeReady ? <><strong className="text-base text-ink">{distance}</strong> by road, about <strong className="text-base text-ink">{duration}</strong></> : 'Finding the road route…'}</p>}
+              <div className="max-lg:hidden">
+              <RouteLine from={pickup?.displayName} to={destination?.displayName} stops={stopTimes} />
+              <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-sm">
+                {[['Departure', formatISTDateTime(journeyDate, departureTime)], ['Arrival', arrival || '—'], ['Vehicle', vehicle ? `${vehicle.manufacturer} ${vehicle.model}` : 'Not chosen'], ['Seats', vehicle ? seats : '—']].map(([k, v]) => <div key={k}><dt className="text-slate-500">{k}</dt><dd className="font-semibold text-ink">{v}</dd></div>)}
+              </dl>
+              </div>
+            </Card>
+          ) : null}
+        </aside>
+          <div className="action-bar lg:col-span-7 lg:!mt-0">
+            {step > 1 ? <BackButton onClick={() => go(step - 1)} /> : null}
+            {step < 5 ? <Button className="flex-1 sm:min-w-[240px] sm:flex-none" onClick={next}>{['Continue to schedule', 'Continue to vehicle', 'Continue to preferences', 'Review & publish'][step - 1]}</Button> : (
               <>
-                {draft.live ? null : <Button variant="secondary" busy={saving === 'draft'} disabled={Boolean(saving)} onClick={() => save(false)}>Save as Draft</Button>}
-                <Button className="flex-1" busy={saving === 'publish'} disabled={!routeReady || !everyPoint(POINTS, ticked) || Boolean(saving) || Boolean(problem(4))} onClick={() => save(true)}>{saving === 'publish' ? 'Publishing…' : draft.live ? 'Save and publish' : 'Publish Ride'}</Button>
+                {draft.live ? null : <Button variant="secondary" busy={saving === 'draft'} disabled={Boolean(saving)} onClick={() => save(false)}>Save as draft</Button>}
+                <Button className="flex-1 sm:min-w-[240px] sm:flex-none" busy={saving === 'publish'} disabled={!routeReady || !everyPoint(POINTS, ticked) || Boolean(saving) || Boolean(problem(4))} onClick={() => save(true)}>{saving === 'publish' ? 'Publishing…' : draft.live ? 'Save and publish' : 'Publish ride'}</Button>
               </>
             )}
           </div>
-        </Card>
-
-        <aside aria-label="Your ride so far" className="space-y-4 lg:sticky lg:top-24 lg:col-span-5">
-          {goodPlaces ? (
-            <Suspense fallback={<Skeleton n={1} className="h-72" />}>
-              <RideRouteMap pickup={pickup} destination={destination} stops={stops} onRouteStateChange={onRoute} summary={false} near={form.road?.key === routeKey ? form.road.meters : null} onPick={onPick} className="h-56 sm:h-72" />
-            </Suspense>
-          ) : <div className="grid h-40 place-items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 text-center text-sm text-slate-600 lg:h-72"><span><MapPinned className="mx-auto mb-2 h-6 w-6 text-slate-500" aria-hidden="true" />Choose a pickup and a destination to see the route here.</span></div>}
-          <Card>
-            <RouteLine from={pickup?.displayName} to={destination?.displayName} stops={stopTimes} />
-            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-sm">
-              {[['Distance', distance], ['Duration', duration], ['Departure', formatISTDateTime(journeyDate, departureTime)], ['Arrival', arrival || '—'], ['Vehicle', vehicle ? `${vehicle.manufacturer} ${vehicle.model}` : 'Not chosen'], ['Seats', vehicle ? seats : '—']].map(([k, v]) => <div key={k}><dt className="text-slate-600">{k}</dt><dd className="font-semibold text-ink">{v}</dd></div>)}
-            </dl>
-          </Card>
-        </aside>
       </div>
     </div>
   );

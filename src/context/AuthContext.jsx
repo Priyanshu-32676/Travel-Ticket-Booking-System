@@ -142,6 +142,8 @@ export function AuthProvider({ children }) {
       inactivityWarningRef.current = false;
       try {
         localStorage.removeItem(LAST_ACTIVITY_STORAGE_KEY);
+        // Half-filled forms of this person: names of passengers and places do not stay for the next one on this device.
+        for (const k of Object.keys(sessionStorage)) if (/^(ticket|ridemate_\w+)_draft_/.test(k)) sessionStorage.removeItem(k);
       } catch {
         // Ignore storage errors
       }
@@ -208,6 +210,8 @@ export function AuthProvider({ children }) {
       setInactivityWarning(false);
       try {
         localStorage.removeItem(LAST_ACTIVITY_STORAGE_KEY);
+        // Half-filled forms of this person: names of passengers and places do not stay for the next one on this device.
+        for (const k of Object.keys(sessionStorage)) if (/^(ticket|ridemate_\w+)_draft_/.test(k)) sessionStorage.removeItem(k);
       } catch {
         // Ignore storage errors
       }

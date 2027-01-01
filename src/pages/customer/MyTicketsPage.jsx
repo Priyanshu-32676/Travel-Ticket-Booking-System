@@ -4,7 +4,6 @@ import toast from 'react-hot-toast';
 import { Download } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
-import LoadingState from '../../components/common/LoadingState';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   getConfirmedTicketSignedUrl,
@@ -53,77 +52,30 @@ export default function MyTicketsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-ink">My tickets</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Download your issued tickets using secure links once payment is verified.
-        </p>
-      </div>
-
-      {loading ? <LoadingState label="Loading tickets..." /> : null}
-      {!loading && error ? (
-        <ErrorState message={error} onRetry={fetchTickets} />
+    <div className="space-y-5">
+      <h1 className="page-title">My tickets</h1>
+      {loading ? <div role="status" aria-label="Loading tickets" className="grid gap-4 lg:grid-cols-2"><div className="skeleton h-52 rounded-2xl" /><div className="skeleton h-52 rounded-2xl max-lg:hidden" /></div> : null}
+      {!loading && error ? <ErrorState message={error} onRetry={fetchTickets} /> : null}
+      {!loading && !error && !tickets.length ? (
+        <EmptyState art="train" title="No tickets issued yet" description="Your ticket appears here as soon as our team has booked it." action={<Link to="/customer/bookings" className="btn-secondary">View my bookings</Link>} />
       ) : null}
-
-      {!loading && !error && tickets.length === 0 ? (
-        <EmptyState
-          art="train"
-          title="No tickets issued yet"
-          description="When your payment is verified and your ticket is uploaded by the agency, it will appear here for download."
-          action={
-            <Link to="/customer/bookings" className="btn-secondary">
-              View my bookings
-            </Link>
-          }
-        />
-      ) : null}
-
-      {!loading && !error && tickets.length > 0 ? (
-        <div className="grid gap-4">
-          {tickets.map((ticket) => (
-            <div
-              key={ticket.id}
-              className="card-surface flex flex-wrap items-center justify-between gap-4 p-5 text-sm"
-            >
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-slate-900">
-                    {ticket.bookingReference}
-                  </span>
-                  {ticket.ticketNumber ? (
-                    <span className="text-slate-600">
-                      · Ticket #{ticket.ticketNumber}
-                    </span>
-                  ) : null}
-                </div>
-                <p className="text-slate-700">
-                  {ticket.source} to {ticket.destination}
-                  {ticket.journeyDate ? ` · ${formatDate(ticket.journeyDate)}` : ''}
-                </p>
-                {ticket.uploadedAt ? (
-                  <p className="text-xs text-slate-500">
-                    Uploaded: {formatDateTime(ticket.uploadedAt)}
-                  </p>
-                ) : null}
+      {!loading && !error && tickets.length ? (
+        <ul className="grid items-start gap-4 lg:grid-cols-2">
+          {tickets.map((t) => (
+            <li key={t.id} className="tear">
+              <div className="p-5">
+                <p className="text-[13px] font-semibold text-slate-600">{t.journeyDate ? formatDate(t.journeyDate) : t.bookingReference}</p>
+                <h2 className="journey-way mt-2.5 text-lg"><span className="block">{t.source}</span><span className="sr-only"> to </span><span className="block">{t.destination}</span></h2>
               </div>
-
-              <button
-                type="button"
-                disabled={downloadingId === ticket.id}
-                onClick={() => handleDownload(ticket)}
-                className="btn-primary"
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  {downloadingId === ticket.id
-                    ? 'Preparing...'
-                    : 'Download ticket'}
-                </span>
-              </button>
-            </div>
+              <div className="tear-line" aria-hidden="true" />
+              <div className="p-5 pt-4">
+                <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">{[t.ticketNumber ? ['PNR / ticket', t.ticketNumber] : null, ['Booking', t.bookingReference]].filter(Boolean).map(([k, v]) => <div key={k}><dt className="text-xs text-slate-600">{k}</dt><dd className="font-extrabold tabular-nums text-ink">{v}</dd></div>)}</dl>
+                <button type="button" disabled={downloadingId === t.id} onClick={() => handleDownload(t)} className="btn-primary mt-4 min-h-[48px] w-full"><Download className="h-5 w-5" aria-hidden="true" />{downloadingId === t.id ? 'Preparing...' : 'Download ticket'}</button>
+                {t.uploadedAt ? <p className="mt-2.5 text-center text-xs text-slate-600">Issued {formatDateTime(t.uploadedAt)}</p> : null}
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : null}
     </div>
   );

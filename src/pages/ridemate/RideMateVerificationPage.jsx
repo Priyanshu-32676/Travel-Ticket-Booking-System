@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { BadgeCheck, CarFront, GraduationCap, ShieldCheck } from 'lucide-react';
+import { BadgeCheck, CarFront, ClipboardList, GraduationCap, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideChecklist from '../../components/ridemate/RideChecklist';
 import RideDetailsForm, { MEMBER_CATEGORY } from '../../components/ridemate/RideDetailsForm';
 import RidePhoneCode from '../../components/ridemate/RidePhoneCode';
-import RideDocUpload from '../../components/ridemate/RideDocUpload';
+import RideDocUpload, { StateMark } from '../../components/ridemate/RideDocUpload';
 import { Badge, Button, Card, Empty, Failed, Notice, PageTitle, Sheet, Skeleton, ask, useLoad } from '../../components/ridemate/ui';
 import { acceptRideDriverRules, getMyRideVerification, updateRideProfile } from '../../services/rideMemberService';
 import { consentPoints } from '../../content/ridemate/consent';
@@ -24,9 +24,10 @@ const NAMES = { ...ITEMS, identity_age: ITEMS.identity };
 function Row({ check, text, action }) {
   const s = CHECK_STATUS[check.status];
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5 text-sm">
-      <div className="min-w-[9rem] flex-1"><p className="font-semibold text-ink">{ITEMS[check.item].label}</p><p className="text-slate-600">{text}</p></div>
-      <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between"><Badge tone={s.tone}>{s.label}</Badge>{action}</div>
+    <div className="flex items-center gap-3 py-3 text-sm">
+      <StateMark tone={s.tone} icon={ClipboardList} />
+      <div className="min-w-0 flex-1"><p className="font-semibold text-ink">{ITEMS[check.item].label}</p><p className="text-slate-600">{text}</p></div>
+      <div className="flex shrink-0 items-center gap-2"><Badge tone={s.tone} className="max-sm:sr-only">{s.label}</Badge>{action}</div>
     </div>
   );
 }
@@ -55,7 +56,7 @@ export default function RideMateVerificationPage() {
   if (loading) return <Skeleton n={3} className="h-40" />;
   if (!v) return <Failed message={error} onRetry={reload} />;
   const { profile } = v;
-  if (!profile?.membership_status) return <Empty icon={ShieldCheck} title="You have not joined RideMate yet" text="Join first, then send your documents here." action={<Button to="/customer/ridemate/join">Join RideMate</Button>} />;
+  if (!profile?.membership_status) return <Empty icon={ShieldCheck} title="Your RideMate profile is not complete" text="Start with your name, date of birth and city. Then send a photo of you and one ID here. Our team checks them before your first ride." action={<Button to="/customer/ridemate/join">Add my details</Button>} />;
   const find = (list, item) => list.find((c) => c.item === item);
   const wanted = (category) => v.requests.find((r) => !r.vehicle_id && r.category === category);
   const closed = ['suspended', 'deactivated'].includes(profile.membership_status);
@@ -77,7 +78,7 @@ export default function RideMateVerificationPage() {
       {closed ? null : v.requests.length ? <Notice tone="amber" className="mb-5" title="Our team needs something from you"><ul className="list-disc space-y-1 pl-4">{v.requests.map((r) => <li key={r.id}>{r.instructions}{r.vehicle_id ? <> <Button variant="quiet" small className="!-my-2 !min-h-0 !px-0 !py-2 underline" to={`/customer/ridemate/vehicles#v${r.vehicle_id}`}>Open vehicle</Button></> : null}</li>)}</ul></Notice> : null}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-5">
-          <Card title="Your progress"><RideChecklist steps={steps} links={false} /></Card>
+          <Card title="Your progress"><RideChecklist steps={steps} links={false} short /></Card>
           <Notice tone="blue" title="How we confirm your phone">We call the number in your {BRAND} profile. We never ask for a code, a password or money on the phone.</Notice>
           {v.history.length ? (
             <details className="rm-card group p-4 text-sm sm:p-5"><summary className="cursor-pointer font-semibold text-ink">History</summary>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { HelpCircle, Info, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { ChevronRight, Clock, HelpCircle, Info, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { CONTACT_HERO } from '../../utils/heroes';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
@@ -9,6 +9,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { scrollToElement } from '../../utils/scroll';
 import { COMPANY } from '../../config/brand';
 
+const ROW = 'flex min-h-[72px] items-center gap-4 px-4 py-3 sm:px-5', ICON = 'h-6 w-6 shrink-0 text-action-700', SMALL = 'block text-[13px] text-slate-600';
 const SUPPORT_FAQS = [
   {
     q: 'How do I check my booking or quotation status?',
@@ -32,7 +33,7 @@ export default function ContactPage() {
   const hasContactDetails = Boolean(phone || email || address);
 
   return (
-    <div className="bg-[#F5F7FB]">
+    <div className="bg-[#F7F8FA]">
       <PageHero
         title="How can we"
         highlight=" help you?"
@@ -46,46 +47,22 @@ export default function ContactPage() {
         }
       />
 
-      <section id="contact-details" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+      <section id="contact-details" className="mx-auto max-w-6xl px-4 py-7 sm:py-12 sm:px-6">
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-7">
               {loading ? (
                 <div role="status" className="grid gap-4 sm:grid-cols-2"><span className="sr-only">Loading support details...</span>{[0, 1].map((n) => <span key={n} aria-hidden="true" className="skeleton h-[132px] rounded-2xl" />)}</div>
               ) : error ? <ErrorState title="Contact details did not load" message={error} onRetry={retry} /> : !hasContactDetails ? (
                 <EmptyState icon={Info} title="No information available" description="Our contact details are not on this page yet. You can write to us from your booking." />
-              ) : (<>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {phone ? (
-                  <div className="card-surface p-5">
-                    <Phone className="h-5 w-5 text-action-700" />
-                    <div className="mt-3 text-sm font-medium text-slate-600">Phone Support</div>
-                    <a href={`tel:${phone.replace(/\s+/g, '')}`} className="mt-1 inline-block text-lg font-semibold text-ink hover:text-action-700">{phone}</a>
-                  </div>
-                ) : null}
-                {email ? (
-                  <div className="card-surface p-5">
-                    <Mail className="h-5 w-5 text-action-700" />
-                    <div className="mt-3 text-sm font-medium text-slate-600">Email Support</div>
-                    <a href={`mailto:${email}`} className="mt-1 inline-block break-all text-lg font-semibold text-ink hover:text-action-700">{email}</a>
-                  </div>
-                ) : null}
-              </div>
-
-              {whatsapp || hours ? (
-                <div className="card-surface flex flex-wrap items-center justify-between gap-3 p-5">
-                  {hours ? <p className="text-sm text-slate-600">Working hours<span className="mt-0.5 block text-base font-semibold text-ink">{hours}</span></p> : <span />}
-                  {whatsapp ? <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn-secondary min-h-[44px]"><MessageCircle className="h-4 w-4 text-emerald-700" aria-hidden="true" />Chat on WhatsApp</a> : null}
-                </div>
-              ) : null}
-              {address ? (
-                <div className="card-surface p-5">
-                  <MapPin className="h-5 w-5 text-action-700" />
-                  <div className="mt-3 text-sm font-medium text-slate-600">Agency Address</div>
-                  <div className="mt-1 text-sm font-semibold text-ink">{agencyName}</div>
-                  <div className="mt-1 text-sm text-[#475569]">{address}</div>
-                </div>
-              ) : null}
-            </>)}
+              ) : (
+              <ul className="list-card">
+                {phone ? <li><a href={`tel:${phone.replace(/\s+/g, '')}`} className={ROW}><Phone className={ICON} aria-hidden="true" /><span className="min-w-0 flex-1"><span className={SMALL}>Phone Support</span><span className="block text-lg font-bold text-ink">{phone}</span></span><ChevronRight className="h-5 w-5 text-slate-400" aria-hidden="true" /></a></li> : null}
+                {whatsapp ? <li><a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className={ROW}><MessageCircle className={`${ICON} !text-emerald-700`} aria-hidden="true" /><span className="min-w-0 flex-1"><span className={SMALL}>WhatsApp</span><span className="block font-bold text-ink">Chat on WhatsApp</span></span><ChevronRight className="h-5 w-5 text-slate-400" aria-hidden="true" /></a></li> : null}
+                {email ? <li><a href={`mailto:${email}`} className={ROW}><Mail className={ICON} aria-hidden="true" /><span className="min-w-0 flex-1"><span className={SMALL}>Email Support</span><span className="block break-all font-bold text-ink">{email}</span></span><ChevronRight className="h-5 w-5 text-slate-400" aria-hidden="true" /></a></li> : null}
+                {hours ? <li className={ROW}><Clock className={ICON} aria-hidden="true" /><span><span className={SMALL}>Working hours</span><span className="block font-bold text-ink">{hours}</span></span></li> : null}
+                {address ? <li className={ROW}><MapPin className={ICON} aria-hidden="true" /><span className="min-w-0"><span className={SMALL}>Agency Address</span><span className="block font-bold text-ink">{agencyName}</span><span className="block text-sm text-slate-600">{address}</span></span></li> : null}
+              </ul>
+            )}
             </div>
 
             <div className="space-y-4 lg:col-span-5">
@@ -96,14 +73,14 @@ export default function ContactPage() {
                 </div>
                 <div className="mt-4 space-y-4">
                   {SUPPORT_FAQS.map((item) => (
-                    <div key={item.q} className="border-t border-[#E2E8F0] pt-3 first:border-t-0 first:pt-0">
+                    <div key={item.q} className="border-t border-[#E4E7EC] pt-3 first:border-t-0 first:pt-0">
                       <h3 className="text-base font-semibold text-ink">{item.q}</h3>
                       <p className="mt-1 text-sm leading-relaxed text-slate-600">{item.a}</p>
                     </div>
                   ))}
                 </div>
-                <div className="mt-5 border-t border-[#E2E8F0] pt-4">
-                  <Link to="/customer/bookings" className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink-soft">
+                <div className="mt-5 border-t border-[#E4E7EC] pt-4">
+                  <Link to="/customer/bookings" className="btn-secondary w-full">
                     Go to My Trips
                   </Link>
                 </div>

@@ -12,8 +12,8 @@ import { normalizePhoneE164 } from '../../utils/formatters';
 import { isValidPhone } from '../../utils/validators';
 
 export default function ProfilePage() {
-  useDocumentTitle('Profile');
-  const { user, role } = useAuth();
+  useDocumentTitle('Personal details');
+  const { user } = useAuth();
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -73,15 +73,10 @@ export default function ProfilePage() {
   if (error) return <ErrorState message={error} onRetry={loadProfile} />;
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-ink">Profile</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Update your name and mobile number.
-        </p>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <h1 className="page-title">Personal details</h1>
 
-      <form onSubmit={handleSubmit} noValidate className="card-surface space-y-4 p-6">
+      <form onSubmit={handleSubmit} noValidate className="card-surface space-y-4 p-4 sm:p-6">
         <div>
           <label htmlFor="profile-name" className="field-label">
             Full name <span aria-hidden="true">*</span>
@@ -146,37 +141,8 @@ export default function ProfilePage() {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="profile-role" className="field-label">
-              Account role
-            </label>
-            <input
-              id="profile-role"
-              type="text"
-              value={role || ''}
-              readOnly
-              disabled
-              className="field-input capitalize"
-            />
-          </div>
-          <div>
-            <label htmlFor="profile-user-id" className="field-label">
-              User ID
-            </label>
-            <input
-              id="profile-user-id"
-              type="text"
-              value={user?.id || ''}
-              readOnly
-              disabled
-              className="field-input font-mono text-xs"
-            />
-          </div>
-        </div>
-
         <div className="pt-2">
-          <button type="submit" disabled={saving} className="btn-primary">
+          <button type="submit" disabled={saving} className="btn-primary w-full sm:w-auto">
             {saving ? 'Saving...' : 'Save changes'}
           </button>
         </div>

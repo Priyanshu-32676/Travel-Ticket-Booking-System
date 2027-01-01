@@ -54,7 +54,7 @@ export default function ResetPasswordPage() {
           <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-[#12B76A]" />
             <p className="mt-3 text-sm font-bold text-ink">Password updated</p>
-            <Link to="/login" className="mt-4 inline-block rounded-lg bg-action-700 px-5 py-2.5 text-xs font-bold text-white">
+            <Link to="/login" className="mt-4 inline-block rounded-xl bg-glow px-5 py-2.5 text-xs font-bold text-ink">
               Return to Login
             </Link>
           </div>
@@ -71,7 +71,7 @@ export default function ResetPasswordPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-sm focus:border-ink focus:outline-none"
+                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-base sm:text-sm focus:border-ink focus:outline-none"
                 />
                 <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-3 rounded-lg p-1 text-slate-500">
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -90,7 +90,7 @@ export default function ResetPasswordPage() {
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-sm focus:border-ink focus:outline-none"
+                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-base sm:text-sm focus:border-ink focus:outline-none"
                 />
                 <button type="button" aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'} onClick={() => setShowConfirm((v) => !v)} className="absolute right-3 top-3 rounded-lg p-1 text-slate-500">
                   {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -107,7 +107,7 @@ export default function ResetPasswordPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-action-700 text-base font-semibold text-white hover:bg-action-800 disabled:opacity-60"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-glow text-base font-semibold text-ink hover:bg-glow-strong disabled:opacity-60"
             >
               {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Updating...</> : 'Update Password'}
             </button>

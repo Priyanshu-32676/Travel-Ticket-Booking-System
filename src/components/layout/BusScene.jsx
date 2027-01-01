@@ -25,9 +25,9 @@ const Trees = () => TREES.map((x) => <g key={x}><rect x={x + 9} y="42" width="4"
 function Wheel({ x }) {
   return (
     <g transform={`translate(${x} 142)`}>
-      <circle r="21" fill="#0A1430" /><circle r="12" fill="#CBD5E1" />
-      <g className="scene-wheel"><path d="M-9 0H9M0 -9V9" stroke="#64748B" strokeWidth="3" strokeLinecap="round" /></g>
-      <circle r="4" fill="#0B1739" />
+      <circle r="21" fill="#0A1430" /><circle r="12" fill="#D0D5DD" />
+      <g className="scene-wheel"><path d="M-9 0H9M0 -9V9" stroke="#667085" strokeWidth="3" strokeLinecap="round" /></g>
+      <circle r="4" fill="#101D3D" />
     </g>
   );
 }
@@ -60,14 +60,14 @@ export default function BusScene({ className = '' }) {
         <g className="scene-body">
           <path d="M336 112 380 100V152L336 132Z" fill="url(#bus-light)" />
           <path d="M20 30C20 18 28 10 40 10H290C314 10 326 20 332 42L340 84V130C340 137 335 142 328 142H32C25 142 20 137 20 130Z" fill="url(#bus-body)" />
-          <path d="M20 96H340V118H20Z" fill="#FF8438" /><path d="M20 118H340V124H20Z" fill="#0B1739" />
+          <path d="M20 96H340V118H20Z" fill="#E9741F" /><path d="M20 118H340V124H20Z" fill="#101D3D" />
           <path d="M36 30H262V80H36Z" fill="url(#bus-glass)" />
           <path d="M81 30V80M126 30V80M171 30V80M216 30V80" stroke="#E4EAF5" strokeWidth="5" />
           <path d="M44 36 66 36 50 74 44 74Z" fill="#fff" opacity=".28" />
-          <path d="M276 30H304C313 30 317 35 319 43L327 84H276Z" fill="url(#bus-glass)" /><path d="M276 30V138" stroke="#CBD5E1" strokeWidth="2.5" />
+          <path d="M276 30H304C313 30 317 35 319 43L327 84H276Z" fill="url(#bus-glass)" /><path d="M276 30V138" stroke="#D0D5DD" strokeWidth="2.5" />
           <rect x="328" y="100" width="12" height="12" rx="4" fill="#FFF2D8" /><rect x="18" y="100" width="7" height="14" rx="3" fill="#DC2626" />
-          <text x="40" y="113" fontSize="15" fontWeight="800" fill="#0B1739" fontFamily="'Bricolage Grotesque Variable', sans-serif">{BRAND}</text>
-          <path d="M60 4H240V12H60Z" fill="#CBD5E1" />
+          <text x="40" y="113" fontSize="15" fontWeight="800" fill="#101D3D" fontFamily="'Manrope Variable', sans-serif">{BRAND}</text>
+          <path d="M60 4H240V12H60Z" fill="#D0D5DD" />
         </g>
         <Wheel x={86} /><Wheel x={270} />
       </svg>

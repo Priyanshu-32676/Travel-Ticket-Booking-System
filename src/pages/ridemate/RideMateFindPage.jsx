@@ -1,4 +1,4 @@
-import { Suspense, lazy, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, List, Map as MapIcon, Pencil, SlidersHorizontal } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
@@ -7,7 +7,7 @@ import RideClosed from '../../components/ridemate/RideClosed';
 import RideSavedRoutes from '../../components/ridemate/RideSavedRoutes';
 import RideSearchForm, { searchProblem } from '../../components/ridemate/RideSearchForm';
 import { useRide } from '../../components/ridemate/rideContext';
-import { Button, Card, CheckRow, Empty, Failed, Field, PageTitle, Sheet, Skeleton } from '../../components/ridemate/ui';
+import { Button, Card, CheckRow, Empty, Failed, PageTitle, Sheet, Skeleton } from '../../components/ridemate/ui';
 import { getRideContributions, rideCostPaise } from '../../services/ridePaymentService';
 import { getMatchingRides } from '../../services/rideService';
 import { explainMatch, meetingAdvice } from '../../utils/rideFormat';
@@ -21,15 +21,20 @@ const options = (map) => Object.entries(map).map(([v, l]) => <option key={v} val
 let last = null;
 
 function Filters({ value, onChange }) {
+  const id = useId();
   const set = (k) => (v) => onChange({ ...value, [k]: v });
-  const pick = (k, number) => (e) => set(k)(number ? Number(e.target.value) : e.target.value);
+  const group = (k, label, list) => (
+    <fieldset><legend className="text-sm font-bold text-ink">{label}</legend>
+      <div className="mt-2 flex flex-wrap gap-2">{list.map(([v, t]) => <label key={v} className="pick-chip !min-h-[40px] !px-3.5"><input type="radio" name={`${id}-${k}`} checked={value[k] === v} onChange={() => set(k)(v)} className="sr-only" />{t}</label>)}</div>
+    </fieldset>
+  );
   return (
-    <div className="space-y-4">
-      <Field label="Vehicle Type"><select value={value.vehicle} onChange={pick('vehicle')} className="rm-input">{options(VEHICLE_FILTERS)}</select></Field>
-      <Field label="Departure"><select value={value.time} onChange={pick('time')} className="rm-input">{options(TIME_FILTERS)}</select></Field>
-      <Field label="Distance to pickup"><select value={value.walk} onChange={pick('walk', true)} className="rm-input">{[500, 1000, 2000, 5000, 10000, 20000].map((m) => <option key={m} value={m}>Up to {m < 1000 ? `${m} m` : `${m / 1000} km`}</option>)}</select></Field>
-      <Field label="Driver rating"><select value={value.rating} onChange={pick('rating', true)} className="rm-input"><option value={0}>Any, also new drivers</option><option value={4}>4 or higher</option><option value={4.5}>4.5 or higher</option></select></Field>
-      <Field label="Luggage space"><select value={value.luggage} onChange={pick('luggage')} className="rm-input"><option value="none">Any</option><option value="small">Small backpack or more</option><option value="medium">Cabin bag or more</option><option value="large">Large bag</option></select></Field>
+    <div className="space-y-5">
+      {group('vehicle', 'Vehicle Type', Object.entries(VEHICLE_FILTERS))}
+      {group('time', 'Departure', Object.entries(TIME_FILTERS))}
+      {group('walk', 'Distance to pickup', [500, 1000, 2000, 5000, 10000, 20000].map((m) => [m, m < 1000 ? `${m} m` : `${m / 1000} km`]))}
+      {group('rating', 'Driver rating', [[0, 'Any, also new'], [4, '4 or higher'], [4.5, '4.5 or higher']])}
+      {group('luggage', 'Luggage space', [['none', 'Any'], ['small', 'Small backpack'], ['medium', 'Cabin bag'], ['large', 'Large bag']])}
       <div className="grid gap-2">
         <CheckRow checked={value.free} onChange={set('free')} label="Free rides only" />
         <CheckRow checked={value.instant} onChange={set('instant')} label="Confirmed at once" />

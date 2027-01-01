@@ -1,7 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import '@fontsource-variable/hanken-grotesk';
-import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/manrope';
 import App from './App';
 import './index.css';
 import { preloadPage } from './routes/publicPages';

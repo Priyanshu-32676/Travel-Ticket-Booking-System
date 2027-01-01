@@ -9,6 +9,7 @@ import useLiveTrack from '../../components/ridemate/useLiveTrack';
 import useRideSharing, { SHARING_PROBLEM } from '../../components/ridemate/useRideSharing';
 import { BookingActions, useBooking } from '../../components/ridemate/useBooking';
 import { Avatar, Button, Empty, Notice, Person, RouteLine, Sheet, Skeleton } from '../../components/ridemate/ui';
+import { GOOGLE_KEY } from '../../components/ridemate/live/googleMaps';
 import { getMyRideBookings } from '../../services/rideBookingService';
 import { stopsChanged } from '../../services/liveSharing';
 import { metersBetween } from '../../utils/rideTracking';
@@ -19,6 +20,7 @@ import { keepSignedIn } from '../../utils/sessionActivity';
 import { BRAND } from '../../config/brand';
 
 const LiveMap = lazy(() => import('../../components/ridemate/live/LiveMap'));
+const GoogleLiveMap = lazy(() => import('../../components/ridemate/live/GoogleLiveMap')); // only with a key of the owner
 const RideMap = lazy(() => import('../../components/ridemate/RideMap'));
 const P = '/customer/ridemate';
 const ROOM = { top: 64, right: 0, bottom: 220, left: 0 };
@@ -42,8 +44,8 @@ function headline(b, track) {
   const goal = waiting ? [booking.pickup_lat, booking.pickup_lon] : [booking.drop_lat, booking.drop_lon];
   const left = track.state === 'live' || track.state === 'late' ? track.to(...goal) : null;
   const text = status === 'DRIVER_ARRIVED' ? (driver ? 'You are at the pickup' : 'Your driver is at the pickup')
-    : status === 'IN_PROGRESS' ? (driver ? `Driving to ${booking.drop_name}` : 'On the way')
-      : booking.on_the_way_at ? (driver ? `Driving to ${booking.other?.name ?? 'the passenger'}` : 'Your driver is coming') : driver ? 'Ready to go?' : 'Waiting for the driver to start';
+    : status === 'IN_PROGRESS' ? (driver ? `To ${booking.drop_name}` : 'On the way')
+      : booking.on_the_way_at ? (driver ? `To ${booking.other?.name ?? 'the passenger'}` : 'Your driver is coming') : driver ? 'Ready to go?' : 'Waiting for the driver to start';
   return { text, left: status === 'DRIVER_ARRIVED' ? null : left, place: waiting ? 'pickup' : 'drop', straight: !left && track.fix && track.state === 'live' && waiting && status !== 'DRIVER_ARRIVED' && !track.route ? metersBetween([track.fix.lat, track.fix.lon], goal) : null };
 }
 
@@ -73,7 +75,8 @@ export default function RideMateTripPage() {
   const track = useLiveTrack(booking?.ride_id, enabled);
   const sharing = useRideSharing(booking?.ride_id, flags?.live_location_enabled === false, bookingId);
   const [room, setRoom] = useState(ROOM);
-  const [plain, setPlain] = useState(false); // the simple map, when the big one cannot be shown
+  const [kind, setKind] = useState(GOOGLE_KEY ? 'google' : 'road'); // google, then the free road map, then the simple one: the next takes over when one cannot be shown
+  const plain = kind === 'plain', BigMap = kind === 'google' ? GoogleLiveMap : LiveMap;
   const [sheet, setSheet] = useState('');
   const [crewOf, setCrewOf] = useState(null);
   const others = useMemo(() => crewOf ?? [], [crewOf]);
@@ -102,7 +105,7 @@ export default function RideMateTripPage() {
   }, [booking, others, moving]);
 
   const back = <Link to={booking ? `${P}/bookings/${bookingId}` : `${P}/rides`} aria-label="Back to the booking" className="live-control pointer-events-auto"><ArrowLeft className="h-5 w-5" aria-hidden="true" /></Link>;
-  if (!booking) return error ? <div className="rm-page"><Empty icon={CarFront} title="Trip unavailable" text={error} action={<Button to={`${P}/rides`}>My trips</Button>} /></div> : <div className="fixed inset-0 z-[45] bg-slate-100 p-4"><Skeleton n={1} className="h-[calc(100dvh-14rem)]" /></div>;
+  if (!booking) return error ? <div className="rm-page"><Empty icon={CarFront} title="Trip unavailable" text={error} action={<Button to={`${P}/rides`}>My rides</Button>} /></div> : <div className="fixed inset-0 z-[45] bg-slate-100 p-4"><Skeleton n={1} className="h-[calc(100dvh-14rem)]" /></div>;
   if (!active) {
     return (
       <div className="rm-page grid min-h-[80dvh] place-items-center text-center">
@@ -128,7 +131,7 @@ export default function RideMateTripPage() {
       <h1 className="sr-only">Live trip to {booking.drop_name}</h1>
       {plain ? (
         <Suspense fallback={null}><div className="live-plain" style={{ left: room.left, bottom: room.left ? 0 : Math.max(0, room.bottom - 20) }}><RideMap label="Live map" className="h-full" line={line} vehicles={live} markers={places.map((p) => ({ kind: p.kind === 'drop' ? 'destination' : p.kind, latitude: p.lat, longitude: p.lon, label: p.label }))} /></div></Suspense>
-      ) : <Suspense fallback={<div className="skeleton absolute inset-0" />}><LiveMap track={track} places={places} vehicleType={booking.vehicle_type} turning={driver} room={room} onFail={() => setPlain(true)} label="Live map" /></Suspense>}
+      ) : <Suspense fallback={<div className="skeleton absolute inset-0" />}><BigMap track={track} places={places} vehicleType={booking.vehicle_type} turning={driver} room={room} onFail={() => setKind(kind === 'google' ? 'road' : 'plain')} label="Live map" /></Suspense>}
 
       <div className="live-top" style={{ left: room.left }}>
         {back}

@@ -28,7 +28,7 @@ test('search, look at a ride, choose seats and send one booking request', async 
   await page.goto(`${P}/find`);
   await choose(page, 'Pickup location', 'KL Univ', /KL University/);
   await choose(page, 'Destination location', 'Vijayawada', /Vijayawada/);
-  await page.getByRole('button', { name: 'Search Rides' }).click();
+  await page.getByRole('button', { name: 'Find a ride', exact: true }).click();
   await page.getByRole('link', { name: /Arjun/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Request a seat' })).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -47,12 +47,13 @@ test('filters open as a sheet on a phone, and Escape closes it', async ({ page }
   await page.goto(`${P}/find`);
   await choose(page, 'Pickup location', 'KL Univ', /KL University/);
   await choose(page, 'Destination location', 'Vijayawada', /Vijayawada/);
-  await page.getByRole('button', { name: 'Search Rides' }).click();
+  await page.getByRole('button', { name: 'Find a ride', exact: true }).click();
   await expect(page.getByRole('link', { name: /Arjun/ }).first()).toBeVisible();
   const before = await page.locator('main li a[href*="/rides/"]').count();
   await page.getByRole('button', { name: /^Filters/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Filters' });
-  await sheet.getByLabel('Vehicle Type').selectOption({ index: 1 });
+  await sheet.getByRole('group', { name: 'Vehicle Type' }).getByText('Car', { exact: true }).click();
+  await expect(sheet.getByRole('radio', { name: 'Car', exact: true })).toBeChecked();
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeVisible();
@@ -106,10 +107,9 @@ test('drivers and passengers have their own dashboard and navigation', async ({ 
   const sent = await start(page);
   await page.goto(P);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Hello');
-  await page.getByRole('button', { name: 'Toggle navigation' }).click();
-  await page.getByRole('dialog').getByRole('link', { name: 'Driver', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Driver dashboard');
-  await expect(page.getByRole('navigation').getByRole('link', { name: 'Publish ride', exact: true })).toBeVisible();
+  await page.getByRole('group', { name: 'Use RideMate as' }).getByRole('link', { name: 'Driver' }).filter({ visible: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Drive and share');
+  await expect(page.getByRole('button', { name: /^Offer/ }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Accept' }).first().click();
   await expect.poll(() => sent('respond_ride_booking').length).toBe(1);
 });

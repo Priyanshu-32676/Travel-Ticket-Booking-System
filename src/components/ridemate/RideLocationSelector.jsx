@@ -9,7 +9,7 @@ import useMedia, { PHONE } from '../../hooks/useMedia';
 
 // The map library is large: load it only when a map is opened.
 const RideMapPicker = lazy(() => import('./RideMapPicker'));
-const quick = 'inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-1.5 text-sm font-semibold text-ink hover:text-action-700 disabled:opacity-50';
+const quick = 'inline-flex min-h-[40px] items-center gap-1 rounded-lg px-1 text-[13px] font-semibold text-ink hover:text-action-700 disabled:opacity-50';
 const DOT = { pickup: 'border-action-700 bg-white', destination: 'border-emerald-600 bg-emerald-600', stop: 'border-slate-500 bg-white' };
 
 // On a phone: one line that opens a full-screen search. ask: a number that opens it when it changes, for the next step.

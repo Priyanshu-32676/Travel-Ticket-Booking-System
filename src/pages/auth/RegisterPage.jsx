@@ -106,7 +106,7 @@ export default function RegisterPage() {
                 value={form.fullName}
                 onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))}
                 placeholder="Your full name"
-                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-sm focus:border-ink focus:outline-none"
+                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-base sm:text-sm focus:border-ink focus:outline-none"
               />
             </div>
           </div>
@@ -123,7 +123,7 @@ export default function RegisterPage() {
                 value={form.email}
                 onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                 placeholder="you@example.com"
-                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-sm focus:border-ink focus:outline-none"
+                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-base sm:text-sm focus:border-ink focus:outline-none"
               />
             </div>
           </div>
@@ -135,7 +135,7 @@ export default function RegisterPage() {
                 aria-label="Country code"
                 value={countryCode}
                 onChange={(e) => setCountryCode(e.target.value)}
-                className="h-12 rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-sm font-semibold text-ink"
+                className="h-12 rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-base sm:text-sm font-semibold text-ink"
               >
                 <option value="+91">+91 (IN)</option>
                 <option value="+1">+1 (US)</option>
@@ -152,7 +152,7 @@ export default function RegisterPage() {
                   value={form.phone}
                   onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
                   placeholder="9876543210"
-                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-sm focus:border-ink focus:outline-none"
+                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-base sm:text-sm focus:border-ink focus:outline-none"
                 />
               </div>
             </div>
@@ -170,7 +170,7 @@ export default function RegisterPage() {
                 value={form.password}
                 onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                 placeholder="Minimum 8 characters"
-                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-sm focus:border-ink focus:outline-none"
+                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-base sm:text-sm focus:border-ink focus:outline-none"
               />
               <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-3 rounded-lg p-1 text-slate-500">
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -198,7 +198,7 @@ export default function RegisterPage() {
                 value={form.confirmPassword}
                 onChange={(e) => setForm((f) => ({ ...f, confirmPassword: e.target.value }))}
                 placeholder="Re-enter your password"
-                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-sm focus:border-ink focus:outline-none"
+                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-base sm:text-sm focus:border-ink focus:outline-none"
               />
               <button type="button" aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'} onClick={() => setShowConfirm((v) => !v)} className="absolute right-3 top-3 rounded-lg p-1 text-slate-500">
                 {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -235,7 +235,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-action-700 text-base font-semibold text-white shadow-sm transition hover:bg-action-800 disabled:opacity-60"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-glow text-base font-semibold text-ink shadow-sm transition hover:bg-glow-strong disabled:opacity-60"
           >
             {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating Account...</> : 'Create Account'}
           </button>
