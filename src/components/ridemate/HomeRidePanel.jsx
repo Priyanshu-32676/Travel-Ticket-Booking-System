@@ -8,7 +8,7 @@ const MODES = {
   offer: { label: 'Offer a ride', to: `${P}/offer`, submit: 'Continue', text: 'Share your empty seats and the fuel cost. Repeat it on other days.' },
   request: { label: 'Request a ride', to: `${P}/request`, submit: 'Continue', text: 'No ride yet? Tell drivers where and when you want to go.' },
 };
-const ROW = 'flex min-h-[64px] w-full items-center gap-3.5 px-3.5 text-left text-[17px] font-medium text-slate-500';
+const ROW = 'flex min-h-[64px] w-full items-center gap-3.5 px-3.5 text-left text-[17px] font-semibold text-slate-500';
 
 // The ride search on the home page. The form with the place search is fetched at the first tap, so the home page stays light.
 export default function HomeRidePanel() {
@@ -18,7 +18,7 @@ export default function HomeRidePanel() {
   const start = () => setOpen(true);
   const closed = (
     <div className="space-y-3">
-      <div className="divide-y divide-slate-200 rounded-2xl border border-slate-300 bg-white">
+      <div className="rm-places relative divide-y divide-slate-200">
         <button type="button" onClick={start} className={ROW}><span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full border-[3px] border-action-700 bg-white" />Where from?</button>
         <button type="button" onClick={start} className={ROW}><span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full bg-emerald-600" />Where to?</button>
       </div>

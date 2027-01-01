@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ShieldCheck, FileCheck2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import logo from '../../assets/logo.png';
+import PageHero from '../../components/layout/PageHero';
 import { COMPANY, FORMERLY } from '../../config/brand';
 
 export const normalizeCode = value => {
@@ -48,18 +48,18 @@ export default function VerifyReceiptPage() {
     else { setResult(null); setError(''); }
     // The URL controls automatic QR verification.
   }, [token]);
-  return <main className="mx-auto max-w-3xl space-y-6 px-4 py-10">
-    <header className="flex items-center gap-4"><img src={logo} alt={COMPANY} className="logo h-14 w-14 object-contain" />
-      <div><h1 className="page-heading">Verify a receipt</h1><p className="text-sm text-slate-600">Check a {COMPANY} receipt or refund acknowledgement. Receipts issued before 2027 carry our former name, {FORMERLY}.</p></div></header>
+  return <div>
+    <PageHero compact title="Verify a receipt" highlight="" intro={`Check a ${COMPANY} receipt or refund acknowledgement. Receipts issued before 2027 carry our former name, ${FORMERLY}.`} />
+    <div className="site-page is-lifted max-w-3xl space-y-4">
     <form className="card-surface space-y-4 p-5 sm:p-7" onSubmit={e => { e.preventDefault(); verify(code,file); }}>
       <label className="block"><span className="field-label">Verification code</span>
         <input className="field-input" value={code} onChange={e => setCode(e.target.value)} placeholder="Enter code from the receipt" required /></label>
       <label className="block"><span className="field-label">Original PDF (optional)</span>
-        <input type="file" accept="application/pdf,.pdf" className="field-input" onChange={e => setFile(e.target.files?.[0] || null)} />
+        <input type="file" accept="application/pdf,.pdf" className="file-field" onChange={e => setFile(e.target.files?.[0] || null)} />
         <span className="mt-1 block text-sm text-slate-600">The PDF is checked on this device and is never uploaded.</span></label>
-      <button className="btn-primary" disabled={busy}>{busy ? 'Verifying…' : 'Verify receipt'}</button>
+      <button className="btn-primary min-h-[54px] w-full sm:w-auto sm:px-10" disabled={busy}>{busy ? 'Verifying…' : 'Verify receipt'}</button>
     </form>
-    {error && <p role="alert" className="text-red-700">{error}</p>}
+    {error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 font-semibold text-red-700">{error}</p>}
     {result && <section aria-live="polite" className="card-surface space-y-3 p-5 sm:p-7">
       <h2 className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck className="h-5 w-5" />{labels[result.state] || 'Verification unavailable'}</h2>
       {result.receipt_number && <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -72,5 +72,6 @@ export default function VerifyReceiptPage() {
         : result.integrity === 'mismatch' ? <p className="text-red-700">PDF modified or mismatched.</p>
         : result.signature_valid && <p className="text-sm text-slate-600">The registered record was verified. To check the actual PDF, select the original PDF and verify again.</p>}
     </section>}
-  </main>;
+    </div>
+  </div>;
 }

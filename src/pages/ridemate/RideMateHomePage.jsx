@@ -90,7 +90,7 @@ export default function RideMateHomePage() {
     if (!wrong) navigate(`${P}/find`, { state: { ...s, vehicle } });
   };
 
-  const scene = (children) => <Scene short={Boolean(moving)}><div className="v-hello">{children}</div></Scene>;
+  const scene = (children) => <Scene master short={Boolean(moving)}><div className="v-hello">{children}</div></Scene>;
   if (loading) return <>{scene(<h1 className="v-h1">Going your way?</h1>)}<div className="v-lift"><div className="v-panel"><Skeleton n={2} className="h-28" /></div></div></>;
   if (!data) return <>{scene(<h1 className="v-h1">Going your way?</h1>)}<div className="v-lift"><Failed message={error} onRetry={reload} /></div></>;
   const verify = !joined ? (

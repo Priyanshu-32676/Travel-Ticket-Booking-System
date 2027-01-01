@@ -39,19 +39,19 @@ export default function ForgotPasswordPage() {
       description={`We'll help you regain access to your ${BRAND} account securely.`}
     >
       <div className="mx-auto w-full max-w-md">
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">Forgot your password?</h1>
+        <h1 className="v-form-title">Forgot your password?</h1>
         <p className="mt-1.5 text-sm text-slate-600">
           Enter your registered email address and we&apos;ll send you instructions to reset your password.
         </p>
 
         {sent ? (
-          <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
+          <div className="mt-6 rounded-3xl bg-emerald-50 p-6 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-700" />
             <p className="mt-3 text-sm font-bold text-ink">Reset link sent</p>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-sm text-slate-600">
               If an account exists for that email, you will receive password reset instructions shortly.
             </p>
-            <Link to="/login" className="mt-4 inline-block text-xs font-bold text-action-700 hover:underline">
+            <Link to="/login" className="mt-4 inline-block text-sm font-bold text-action-700 hover:underline">
               Back to Login
             </Link>
           </div>
@@ -60,7 +60,7 @@ export default function ForgotPasswordPage() {
             <div>
               <label htmlFor="forgot-email" className="block text-sm font-semibold text-ink">Email address</label>
               <div className="relative mt-1.5">
-                <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
+                <Mail className="pointer-events-none absolute left-4 top-[17px] h-5 w-5 text-action-700" />
                 <input
                   id="forgot-email"
                   type="email"
@@ -69,13 +69,13 @@ export default function ForgotPasswordPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-base sm:text-sm focus:border-ink focus:outline-none"
+                  className="field-input pl-12 pr-4"
                 />
               </div>
             </div>
 
             {error ? (
-              <div role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">
+              <div role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
                 {error}
               </div>
             ) : null}
@@ -83,7 +83,7 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-glow text-base font-semibold text-ink hover:bg-glow-strong disabled:opacity-60"
+              className="btn-primary min-h-[54px] w-full text-base"
             >
               {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending...</> : 'Send Reset Link'}
             </button>

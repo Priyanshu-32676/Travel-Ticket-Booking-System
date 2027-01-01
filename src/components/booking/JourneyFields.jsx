@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { DateField, PeopleField } from '../common/PickField';
 import { PlacePair } from '../ridemate/ui';
-import Vehicle from '../art/Vehicles';
+import Photo from '../look/Photo';
 import CityField from './CityField';
 import { PLACES } from '../../utils/places';
 
@@ -14,7 +14,7 @@ export function TravelType({ value, busOpen, onChange }) {
       {list.map((t) => (
         <label key={t.value} className={`!flex !min-h-[48px] cursor-pointer items-center justify-center gap-2.5 !text-[15px] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink ${value === t.value ? '!font-bold !text-ink' : ''}`}>
           <input type="radio" name="travel-type" value={t.value} checked={value === t.value} onChange={() => onChange(t.value)} className="absolute inset-0 cursor-pointer opacity-0" />
-          <Vehicle type={t.id} className="h-auto w-10" />{t.value}
+          <Photo type={t.id} eager className="h-auto w-12" />{t.value}
         </label>
       ))}
     </div>

@@ -90,14 +90,14 @@ export default function RegisterPage() {
       description={`One ${BRAND} account for shared rides, train and flight tickets.`}
     >
       <div className="mx-auto w-full max-w-md">
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">Create your account</h1>
+        <h1 className="v-form-title">Create your account</h1>
         <p className="mt-1 text-sm text-slate-600">Join {BRAND} and make travel planning easier.</p>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-3.5" noValidate>
           <div>
             <label htmlFor="reg-name" className="block text-sm font-semibold text-ink">Full Name</label>
             <div className="relative mt-1">
-              <User className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
+              <User className="pointer-events-none absolute left-4 top-[17px] h-5 w-5 text-action-700" />
               <input
                 id="reg-name"
                 type="text"
@@ -106,7 +106,7 @@ export default function RegisterPage() {
                 value={form.fullName}
                 onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))}
                 placeholder="Your full name"
-                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-base sm:text-sm focus:border-ink focus:outline-none"
+                className="field-input pl-12 pr-4"
               />
             </div>
           </div>
@@ -114,7 +114,7 @@ export default function RegisterPage() {
           <div>
             <label htmlFor="reg-email" className="block text-sm font-semibold text-ink">Email Address</label>
             <div className="relative mt-1">
-              <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
+              <Mail className="pointer-events-none absolute left-4 top-[17px] h-5 w-5 text-action-700" />
               <input
                 id="reg-email"
                 type="email"
@@ -123,7 +123,7 @@ export default function RegisterPage() {
                 value={form.email}
                 onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                 placeholder="you@example.com"
-                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-base sm:text-sm focus:border-ink focus:outline-none"
+                className="field-input pl-12 pr-4"
               />
             </div>
           </div>
@@ -135,7 +135,7 @@ export default function RegisterPage() {
                 aria-label="Country code"
                 value={countryCode}
                 onChange={(e) => setCountryCode(e.target.value)}
-                className="h-12 rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-base sm:text-sm font-semibold text-ink"
+                className="field-input !w-auto shrink-0 !px-3 font-semibold"
               >
                 <option value="+91">+91 (IN)</option>
                 <option value="+1">+1 (US)</option>
@@ -143,7 +143,7 @@ export default function RegisterPage() {
                 <option value="+971">+971 (AE)</option>
               </select>
               <div className="relative flex-1">
-                <Phone className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
+                <Phone className="pointer-events-none absolute left-4 top-[17px] h-5 w-5 text-action-700" />
                 <input
                   id="reg-phone"
                   type="tel"
@@ -152,7 +152,7 @@ export default function RegisterPage() {
                   value={form.phone}
                   onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
                   placeholder="9876543210"
-                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-base sm:text-sm focus:border-ink focus:outline-none"
+                  className="field-input pl-12 pr-4"
                 />
               </div>
             </div>
@@ -161,7 +161,7 @@ export default function RegisterPage() {
           <div>
             <label htmlFor="reg-password" className="block text-sm font-semibold text-ink">Password</label>
             <div className="relative mt-1">
-              <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
+              <Lock className="pointer-events-none absolute left-4 top-[17px] h-5 w-5 text-action-700" />
               <input
                 id="reg-password"
                 type={showPassword ? 'text' : 'password'}
@@ -170,10 +170,10 @@ export default function RegisterPage() {
                 value={form.password}
                 onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                 placeholder="Minimum 8 characters"
-                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-base sm:text-sm focus:border-ink focus:outline-none"
+                className="field-input pl-12 pr-11"
               />
-              <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-3 rounded-lg p-1 text-slate-500">
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((v) => !v)} className="absolute right-1.5 top-[5px] grid h-11 w-11 place-items-center rounded-xl text-slate-500">
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
               </button>
             </div>
             {strength ? (
@@ -181,7 +181,7 @@ export default function RegisterPage() {
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
                   <div className={`h-full transition-all ${strength.bar}`} />
                 </div>
-                <span className={`text-[11px] font-bold ${strength.color}`}>{strength.label}</span>
+                <span className={`text-[13px] font-bold ${strength.color}`}>{strength.label}</span>
               </div>
             ) : null}
           </div>
@@ -189,7 +189,7 @@ export default function RegisterPage() {
           <div>
             <label htmlFor="reg-confirm" className="block text-sm font-semibold text-ink">Confirm Password</label>
             <div className="relative mt-1">
-              <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
+              <Lock className="pointer-events-none absolute left-4 top-[17px] h-5 w-5 text-action-700" />
               <input
                 id="reg-confirm"
                 type={showConfirm ? 'text' : 'password'}
@@ -198,25 +198,25 @@ export default function RegisterPage() {
                 value={form.confirmPassword}
                 onChange={(e) => setForm((f) => ({ ...f, confirmPassword: e.target.value }))}
                 placeholder="Re-enter your password"
-                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-base sm:text-sm focus:border-ink focus:outline-none"
+                className="field-input pl-12 pr-11"
               />
-              <button type="button" aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'} onClick={() => setShowConfirm((v) => !v)} className="absolute right-3 top-3 rounded-lg p-1 text-slate-500">
-                {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              <button type="button" aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'} onClick={() => setShowConfirm((v) => !v)} className="absolute right-1.5 top-[5px] grid h-11 w-11 place-items-center rounded-xl text-slate-500">
+                {showConfirm ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
               </button>
             </div>
             {form.confirmPassword ? (
-              <p className={`mt-1 text-[11px] font-semibold ${passwordsMatch ? 'text-emerald-700' : 'text-red-700'}`}>
+              <p className={`mt-1 text-[13px] font-semibold ${passwordsMatch ? 'text-emerald-700' : 'text-red-700'}`}>
                 {passwordsMatch ? 'Passwords match' : 'Passwords do not match'}
               </p>
             ) : null}
           </div>
 
-          <label className="flex items-start gap-2 text-xs text-slate-600">
+          <label className="flex items-start gap-3 text-sm leading-relaxed text-slate-600">
             <input
               type="checkbox"
               checked={form.acceptedTerms}
               onChange={(e) => setForm((f) => ({ ...f, acceptedTerms: e.target.checked }))}
-              className="mt-0.5"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-ink"
             />
             <span>
               I agree to the{' '}
@@ -227,7 +227,7 @@ export default function RegisterPage() {
           </label>
 
           {error ? (
-            <div role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">
+            <div role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
               {error}
             </div>
           ) : null}
@@ -235,7 +235,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-glow text-base font-semibold text-ink shadow-sm transition hover:bg-glow-strong disabled:opacity-60"
+            className="btn-primary min-h-[54px] w-full text-base"
           >
             {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating Account...</> : 'Create Account'}
           </button>

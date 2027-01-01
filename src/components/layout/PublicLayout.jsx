@@ -2,6 +2,7 @@ import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { Suspense, useEffect, useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Hills } from '../look/Scene';
 import LoadingState from '../common/LoadingState';
 import BottomNav from './BottomNav';
 import PublicHeader from './PublicHeader';
@@ -48,19 +49,20 @@ export default function PublicLayout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <div className="site flex min-h-screen flex-col text-slate-900">
       <PublicHeader />
 
       <main className="flex-1">
         <Suspense fallback={<div className="min-h-[70vh]"><LoadingState label="Loading..." /></div>}><Outlet /></Suspense>
       </main>
 
-      <footer className="on-dark bg-hero text-slate-300">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-x-6 px-4 py-8 sm:grid-cols-2 sm:gap-y-7 lg:py-12 sm:px-6 lg:grid-cols-4">
+      <footer className="v-foot on-dark text-slate-300">
+        <Hills />
+        <div className="relative mx-auto grid max-w-[1180px] grid-cols-1 gap-x-6 px-4 py-8 sm:grid-cols-2 sm:gap-y-7 lg:py-12 sm:px-6 lg:grid-cols-4">
           <div className="sm:col-span-2 lg:col-span-1 max-sm:pb-4">
             <div className="flex items-center gap-2.5">
               <img src={logo} alt={COMPANY} className="logo h-9 w-9 rounded-lg bg-snow p-0.5 object-contain" />
-              <span className="font-display text-lg font-bold text-white">{COMPANY}</span>
+              <span className="v-display text-xl font-extrabold text-white">{COMPANY}</span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
               Shared bike and car rides for every day, and personal help with train and flight tickets.
@@ -106,7 +108,7 @@ export default function PublicLayout() {
             </FootList>
           </div>
         </div>
-        <div className="border-t border-white/10 px-4 py-4 text-center text-sm text-slate-400">
+        <div className="relative border-t border-white/10 px-4 py-4 text-center text-sm text-slate-400">
           &copy; {new Date().getFullYear()} {COMPANY}. All rights reserved. &middot; Built by Kumar Priyanshu &amp; Ashu Kumar
         </div>
       </footer>

@@ -113,7 +113,7 @@ export default function RideMateFindPage() {
 
   return (
     <>
-      <Scene compact><div className="v-hello"><h1 className="v-h1 is-page">Find a ride</h1><p className="v-hi v-wide-only">Search for members already driving your way.</p></div></Scene>
+      <Scene master compact><div className="v-hello"><h1 className="v-h1 is-page">Find a ride</h1><p className="v-hi v-wide-only">Search for members already driving your way.</p></div></Scene>
       {editing ? (
         <div className="v-find">
           <div className="mb-3 empty:hidden"><RideSavedRoutes signedIn={Boolean(userId)} onPick={(r) => { const next = { ...search, pickup: r.from, destination: r.to }; setSearch(next); run(false, next); }} /></div>

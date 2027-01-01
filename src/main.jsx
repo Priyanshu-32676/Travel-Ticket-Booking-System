@@ -4,6 +4,7 @@ import '@fontsource-variable/manrope';
 import App from './App';
 import './index.css';
 import './look.css';
+import './look-pages.css';
 import { preloadPage } from './routes/publicPages';
 import { watchTheme } from './utils/theme';
 

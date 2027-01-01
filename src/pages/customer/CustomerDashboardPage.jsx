@@ -68,7 +68,7 @@ export default function CustomerDashboardPage() {
   const offers = data?.offers ?? [];
   return (
     <>
-      <Scene art="travel"><div className="v-hello"><h1 className="v-h1"><span className="v-hi">{greeting()}{name ? `, ${name}` : ''}</span> Where to<br />next?</h1></div></Scene>
+      <Scene master art="travel"><div className="v-hello"><h1 className="v-h1"><span className="v-hi">{greeting()}{name ? `, ${name}` : ''}</span> Where to<br />next?</h1></div></Scene>
       <div className="v-lift"><div className="v-panel v-start"><GoSearch /><ServiceRow /></div></div>
       <div className="v-page">
         <div className="min-w-0 space-y-7">

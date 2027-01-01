@@ -1,23 +1,20 @@
 import HeroPicture from '../common/HeroPicture';
-import SetuBridge from './SetuBridge';
+import { Hills } from '../look/Scene';
 
-export default function PageHero({ title, highlight, intro, image, imageAlt, action, breadcrumb, compact = false }) {
+// The head of a public page: the sky of the theme from edge to edge, the words on the left and a picture that stands on the ground.
+// children: a picture of one's own instead of image. compact: a low head, for pages one comes to read.
+export default function PageHero({ title, highlight, intro, image, imageAlt, action, breadcrumb, compact = false, children }) {
   return (
-    <section className="on-dark relative overflow-hidden bg-hero text-white">
-      <SetuBridge />
-      <div className={`relative mx-auto grid max-w-6xl items-center gap-4 px-4 sm:gap-8 sm:px-6 lg:grid-cols-12 ${compact ? 'pb-14 pt-6 sm:pb-28 sm:pt-10' : 'pb-14 pt-7 sm:pb-28 sm:pt-12'}`}>
-        <div className="lg:col-span-6">
+    <section className={`v-scene v-hero ${compact ? 'is-low' : ''}`}>
+      <div className="v-sky" aria-hidden="true"><span className="v-stars" /><span className="v-orb" /><Hills /></div>
+      <div className="v-scene-in v-hero-in">
+        <div className="v-hero-words">
           {breadcrumb}
-          <h1 className={`font-bold leading-[1.05] ${compact ? 'mt-4 text-3xl sm:text-4xl' : 'text-[30px] sm:text-5xl lg:text-[54px]'}`}>
-            {title}
-            <span className={`text-glow ${compact ? '' : 'sm:block'}`}>{highlight}</span>
-          </h1>
-          <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-slate-300 sm:text-lg">{intro}</p>
-          {action ? <div className="mt-5">{action}</div> : null}
+          <h1 className="v-h1">{title}<span className="v-hot-word">{highlight}</span></h1>
+          {intro ? <p className="v-hero-text">{intro}</p> : null}
+          {action ? <div className="mt-5 flex flex-wrap gap-3">{action}</div> : null}
         </div>
-        <div className="flex justify-center lg:col-span-6 lg:justify-end">
-          <HeroPicture hero={image} alt={imageAlt} className={`h-auto w-full ${compact ? 'max-w-[12rem] sm:max-w-[21rem]' : 'max-w-[14rem] sm:max-w-[26rem] lg:max-w-[500px]'}`} />
-        </div>
+        {image ? <div className="v-hero-art"><HeroPicture hero={image} alt={imageAlt} className="h-auto w-full" /></div> : children ? <div className="v-hero-art">{children}</div> : null}
       </div>
     </section>
   );

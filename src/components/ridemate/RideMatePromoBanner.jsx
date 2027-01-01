@@ -11,14 +11,14 @@ export default function RideMatePromoBanner() {
   const [modalOpen, setModalOpen] = useState(false);
 
   return (
-    <section id="ridemate-promo" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
-      <div className="on-dark relative overflow-hidden rounded-2xl bg-hero text-white">
+    <section id="ridemate-promo" className="home-part pb-16">
+      <div className="v-night on-dark relative">
         <div className="grid grid-cols-1 items-center gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:py-12 lg:pl-14">
           <div className="lg:col-span-6">
             <p className="font-semibold text-slate-300">
               {BRAND} RideMate &middot; {isRideMateEnabled() ? 'Beta' : 'Coming Soon'}
             </p>
-            <h2 className="mt-3 text-4xl font-bold leading-[1.05] sm:text-5xl">
+            <h2 className="v-h1 mt-3 !text-white">
               Your journey. <span className="block text-glow">Better together.</span>
             </h2>
             <p className="mt-4 max-w-lg text-lg leading-relaxed text-slate-300">
@@ -58,7 +58,7 @@ export default function RideMatePromoBanner() {
 
       {modalOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="ridemate-modal-title">
-          <div className="motion-enter w-full max-w-md rounded-2xl bg-white p-6 text-slate-900 shadow-2xl">
+          <div className="motion-enter w-full max-w-md dialog p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="inline-block rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-action-700">Under Development</span>
@@ -76,7 +76,7 @@ export default function RideMatePromoBanner() {
               <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-700" /> Privacy-safe route matching</li>
               <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-700" /> Launching soon on {COMPANY}</li>
             </ul>
-            <button type="button" onClick={() => setModalOpen(false)} className="mt-5 w-full rounded-xl bg-ink py-2.5 text-sm font-bold text-white">
+            <button type="button" onClick={() => setModalOpen(false)} className="btn-primary mt-5 w-full">
               Got It
             </button>
           </div>

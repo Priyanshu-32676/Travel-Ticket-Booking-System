@@ -127,7 +127,7 @@ export default function RideMateLayout({ landing = false, children }) {
 
   return (
     <RideContext.Provider value={value}>
-      <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+      <div className="site flex min-h-screen flex-col text-slate-900">
         <a href="#main" className="sr-only z-[60] rounded-lg bg-white px-4 py-3 font-semibold text-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
         <PublicHeader from={P} />
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{page}</main>
