@@ -736,6 +736,8 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
   .top-link::after { content: ''; @apply absolute inset-x-3.5 bottom-0 h-[3px] rounded-t-full bg-glow; transform: scaleX(0); transition: transform var(--calm) var(--move); }
   .top-link[aria-current='page'] { @apply font-bold text-ink; }
   .top-link[aria-current='page']::after { transform: none; }
+  /* Every field for a file: the same button. */
+  .file-field { @apply block w-full text-sm text-slate-700 file:mr-3 file:min-h-[44px] file:cursor-pointer file:rounded-xl file:border-0 file:bg-slate-100 file:px-4 file:font-semibold file:text-ink hover:file:bg-slate-200; }
   .sub-link { @apply flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 lg:px-3.5 text-sm font-semibold text-slate-600 transition-colors hover:text-ink; }
   .sub-link[aria-current='page'] { @apply bg-slate-100 font-bold text-ink; }
 

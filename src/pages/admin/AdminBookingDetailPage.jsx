@@ -343,7 +343,7 @@ export default function AdminBookingDetailPage() {
                       accept=".jpg,.jpeg,.png,.webp"
                       disabled={busy}
                       onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                      className="block w-full text-xs text-slate-600 file:mr-2 file:rounded-lg file:border file:border-slate-300 file:bg-white file:px-2.5 file:py-1.5 file:text-xs file:font-medium"
+                      className="file-field"
                     />
                     {proofFile ? (
                       <button

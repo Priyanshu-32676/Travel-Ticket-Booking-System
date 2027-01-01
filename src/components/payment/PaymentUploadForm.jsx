@@ -134,7 +134,7 @@ export default function PaymentUploadForm({
           accept=".jpg,.jpeg,.png,.webp,.pdf"
           required
           onChange={handleFileChange}
-          className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
+          className="file-field"
         />
       </div>
 
