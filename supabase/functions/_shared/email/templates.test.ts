@@ -10,7 +10,7 @@ const BRAND: AgencyBrand = {
   phone: '+91 9142762401',
   address: 'KL University, Vijayawada',
   websiteUrl: 'https://yaarido.in',
-  logoUrl: 'https://yaarido.in/favicon.png',
+  logoUrl: 'https://yaarido.in/logo-email.png',
 };
 
 const ALL_EVENTS: EmailEventType[] = [

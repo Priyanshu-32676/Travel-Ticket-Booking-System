@@ -13,6 +13,7 @@ const jobs = [
   ['src/assets/logo.png', 256, 'emblem', 1], ['src/assets/logo-small.webp', 160, 'emblem', 1], [RECEIPT, 256, 'emblem', 1],
   ['public/icon-192.png', 192, 'icon', 0.86, brand.colours.icon], ['public/icon-512.png', 512, 'icon', 0.86, brand.colours.icon],
   ['public/icon-maskable-512.png', 512, 'icon', 0.66, brand.colours.icon], ['public/favicon.png', 96, 'icon', 1], [ICO, 48, 'icon', 1],
+  ['public/logo-email.png', 224, 'emblem', 0.92, '#FFFFFF'], // the head of every e-mail, the same logo as at the top of the website
   ['android/store/icon-512.png', 512, 'icon', 0.8, brand.colours.icon],
   ...Object.entries(DENSITY).flatMap(([d, x]) => [
     [`${R}/mipmap-${d}/ic_launcher.png`, 48 * x, 'icon', 0.86, brand.colours.icon],
