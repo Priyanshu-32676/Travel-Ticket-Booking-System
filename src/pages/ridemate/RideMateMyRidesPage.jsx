@@ -65,7 +65,7 @@ export default function RideMateMyRidesPage() {
             <ul className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
               {items.map((x) => <li key={x.id}>{tab === 'offered' ? <RideOfferedCard ride={x} onChange={reload} /> : tab === 'history' ? (x.booking ? <RideBookingCard booking={x.booking} /> : <RideOfferedCard ride={x.ride} />) : <RideBookingCard booking={x} />}</li>)}
             </ul>
-          ) : <Empty icon={empty.icon} title={empty.title} text={empty.text} action={empty.to ? <Button to={empty.to}>{empty.label}</Button> : null} />}
+          ) : <Empty icon={empty.icon} art="car" title={empty.title} text={empty.text} action={empty.to ? <Button to={empty.to}>{empty.label}</Button> : null} />}
           {tab === 'history' && mayHaveOlder ? <Button variant="secondary" busy={older.busy} onClick={loadOlder} className="mt-4 w-full">Show older rides</Button> : null}
         </>
       )}

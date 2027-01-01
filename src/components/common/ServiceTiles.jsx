@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { travelServices } from '../../utils/travelServices';
+import Vehicle from '../art/Vehicles';
 import Reveal from './Reveal';
 
 // Comes after the name for a screen reader, stands in the corner for the eye.
@@ -15,8 +16,8 @@ export function ServiceTiles() {
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {list.map((s, i) => (
         <li key={s.id} className={`enter ${i === list.length - 1 && list.length % 2 ? 'max-sm:col-span-2' : ''}`} style={{ animationDelay: `${i * 50}ms` }}>
-          <Link to={s.to} state={s.state} className="card-surface card-lift service relative flex h-full flex-col items-start gap-3 p-4">
-            <span className="icon-tile"><s.icon className={`h-6 w-6 go-${s.id}`} aria-hidden="true" /></span>
+          <Link to={s.to} state={s.state} className="card-surface card-lift service relative flex h-full flex-col justify-between gap-3 overflow-hidden p-4">
+            <span className="tile-art"><Vehicle type={s.id} className={`go-${s.id}`} /></span>
             <span><span className="block font-display text-base font-semibold text-ink">{s.name}</span><span className="mt-0.5 block text-sm text-slate-600">{s.action}</span></span>
             {s.soon ? <Soon /> : null}
           </Link>
@@ -34,9 +35,9 @@ export function ServiceCards({ ticketsOnly = false }) {
     <ul className="grid gap-5 md:grid-cols-3">
       {list.filter((s) => s.id !== 'bike' && s.id !== 'car').map((s, i) => (
         <Reveal as="li" key={s.id} order={i}>
-          <Link to={s.to} state={s.state} className="card-lift service group relative flex h-full flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-card sm:p-7">
-            <span className="icon-tile"><s.icon className={`h-6 w-6 go-${s.id}`} aria-hidden="true" /></span>
-            <span className="mt-6 block font-display text-2xl font-bold text-ink">{s.title}</span>
+          <Link to={s.to} state={s.state} className="card-lift service group ticket-card relative flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-card sm:p-7">
+            <span className="ticket-art"><Vehicle type={s.id} className={`go-${s.id} w-full max-h-full`} /></span>
+            <span className="block md:mt-5 font-display text-2xl font-bold text-ink">{s.title}</span>
             <span className="mt-2 block leading-relaxed text-slate-600">{s.text}</span>
             <span className="mt-auto flex items-center gap-1.5 pt-5 font-semibold text-action-700">{s.action}<ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" /></span>
             {s.soon ? <Soon /> : null}

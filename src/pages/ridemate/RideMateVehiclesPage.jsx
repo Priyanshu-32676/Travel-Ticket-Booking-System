@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { CarFront, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideDocUpload from '../../components/ridemate/RideDocUpload';
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
@@ -67,7 +67,7 @@ export default function RideMateVehiclesPage() {
       <PageTitle title="My vehicles" text="Keep the papers up to date. A ride cannot be published with an expired one." action={vehicles.length ? add : null} />
       {error ? <div className="mb-5"><Failed message={error} onRetry={reload} /></div> : null}
       {v?.conflicts ? <Notice tone="amber" className="mb-5" title="We are checking a number plate">You entered a number plate that another member already uses. We tell you when it is decided.</Notice> : null}
-      {!vehicles.length ? <Empty icon={CarFront} title="No vehicles registered yet." text="Add your bike, scooter or car to get ready to offer rides." action={v?.profile ? add : <Button to="/customer/ridemate/join">Join RideMate</Button>} /> : (
+      {!vehicles.length ? <Empty art="car" title="No vehicles registered yet." text="Add your bike, scooter or car to get ready to offer rides." action={v?.profile ? add : <Button to="/customer/ridemate/join">Join RideMate</Button>} /> : (
         <ul className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
           {vehicles.map((x) => {
             const status = x.verification_status;

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { List, Map as MapIcon, Pencil, SearchX, SlidersHorizontal } from 'lucide-react';
+import { List, Map as MapIcon, Pencil, SlidersHorizontal } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import RideCard from '../../components/ridemate/RideCard';
 import RideClosed from '../../components/ridemate/RideClosed';
@@ -131,7 +131,7 @@ export default function RideMateFindPage() {
             {map ? <div className="space-y-3 xl:hidden">{mapPanel}{chosen ? <ul>{card(chosen)}</ul> : rides.length ? <p className="text-center text-sm text-slate-600">Tap a vehicle to see the ride.</p> : null}</div> : null}
             <div className={map ? 'max-xl:hidden' : ''}>
               {rides.length ? <ul className="space-y-4">{rides.map(card)}</ul> : (
-                <Empty icon={SearchX} title={result.rides.length ? 'No ride fits these filters' : 'No matching rides found yet.'} text={result.rides.length ? 'Clear the filters to see every ride on this route.' : 'Save a request. Drivers going your way can then invite you.'}
+                <Empty art="bike" title={result.rides.length ? 'No ride fits these filters' : 'No matching rides found yet.'} text={result.rides.length ? 'Clear the filters to see every ride on this route.' : 'Save a request. Drivers going your way can then invite you.'}
                   action={<>{result.rides.length ? <Button variant="dark" onClick={() => setFilters(NO_FILTERS)}>Clear filters</Button> : null}<Button variant={result.rides.length ? 'secondary' : 'primary'} onClick={request}>Request a Ride</Button></>} />
               )}
               {result.more ? <Button variant="secondary" busy={loadingMore} className="mt-4 w-full" onClick={() => run(true)}>Show more rides</Button> : null}

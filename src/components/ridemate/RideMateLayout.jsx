@@ -1,10 +1,11 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ArrowLeftRight, Bell, Car, CircleUserRound, FileText, Gauge, Home, LifeBuoy, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, PlusCircle, Search, ShieldCheck, Wallet, WifiOff } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Bell, Car, CircleUserRound, FileText, Gauge, Home, LifeBuoy, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, PlusCircle, Search, ShieldCheck, Wallet, WifiOff } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { getRideCounts, getRideFlags } from '../../services/rideBookingService';
 import { rememberInvite } from '../../services/rideNoticeService';
 import { RideContext } from './rideContext';
+import PullRefresh from '../layout/PullRefresh';
 import { AskHost, Button, Sheet, Skeleton } from './ui';
 import { BRAND } from '../../config/brand';
 
@@ -25,6 +26,8 @@ const ACCOUNT = { to: `${P}/account`, label: 'Account', icon: CircleUserRound };
 const MORE = [
   ACCOUNT, { to: `${P}/payments`, label: 'Payments', icon: Wallet }, { to: `${P}/verification`, label: 'Verification', icon: ShieldCheck }, { to: `${P}/vehicles`, label: 'My vehicles', icon: Car }, { to: `${P}/safety`, label: 'Safety Centre', icon: LifeBuoy },
 ];
+// Lists that a pull from the top loads again. Not the pages with a form or a map.
+const LISTS = /^\/customer\/ridemate\/(drive|rides|messages|payments|notifications|vehicles)\/?$/;
 const ROLE_KEY = 'ridemate_role';
 const OPEN_KEY = 'ridemate_open'; // the last known answer, so the page does not jump while asking again
 const roleFor = (path) => (/ridemate\/(drive|offer|vehicles)/.test(path) ? 'driver' : /ridemate(\/(find|request))?\/?$/.test(path) && path.startsWith(P) ? 'passenger' : null);
@@ -69,6 +72,7 @@ export default function RideMateLayout({ landing = false, children }) {
   const [flags, setFlags] = useState();
   const [counts, setCounts] = useState({});
   const [menu, setMenu] = useState(false);
+  const [round, setRound] = useState(0);
   const [role, setRole] = useState(() => roleFor(pathname) ?? (localStorage.getItem(ROLE_KEY) === 'driver' ? 'driver' : 'passenger'));
   const menuRef = useRef(null);
   const member = isAuthenticated && account === 'customer';
@@ -116,14 +120,15 @@ export default function RideMateLayout({ landing = false, children }) {
       {!isAuthenticated ? <div className="mt-3 grid grid-cols-2 gap-3"><Button to="/login" state={{ from: { pathname: P } }} variant="secondary">Log in</Button><Button to={`${P}/join`}>Join RideMate</Button></div> : null}
     </>
   );
-  const page = <Suspense fallback={<div className="rm-page"><Skeleton n={3} /></div>}>{children ?? <Outlet />}</Suspense>;
+  const page = <Suspense fallback={<div className="rm-page"><Skeleton n={3} /></div>}>{children ?? <Fragment key={round}><Outlet /></Fragment>}</Suspense>;
 
   return (
     <RideContext.Provider value={value}>
       <div className={`flex min-h-screen flex-col bg-slate-50 text-slate-900 ${member ? 'pb-20 md:pb-0' : ''}`}>
         <a href="#main" className="sr-only z-[60] rounded-lg bg-white px-4 py-3 font-semibold text-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
         <header className="on-dark sticky top-0 z-40 bg-ink text-white">
-          <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-3 px-4 sm:px-6">
+          <div className={`mx-auto flex h-16 max-w-[1240px] items-center px-4 sm:px-6 ${member ? 'gap-1 md:gap-3' : 'gap-3'}`}>
+            {member ? <Link to={NAV[role][0].to === pathname.replace(/\/$/, '') ? '/customer' : NAV[role][0].to} aria-label={NAV[role][0].to === pathname.replace(/\/$/, '') ? `Back to ${BRAND}` : 'Back'} className="-ml-2 grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-white/10 md:hidden"><ArrowLeft className="h-5 w-5" aria-hidden="true" /></Link> : null}
             <Link to={member ? NAV[role][0].to : '/ridemate'} className="flex shrink-0 items-center gap-2.5" aria-label={`${BRAND} RideMate`}>
               <img src="/icon-192.png" alt="" width="36" height="36" className="h-9 w-9 rounded-lg bg-white p-0.5" />
               <span className="font-display text-lg font-bold tracking-tight">{member ? <span className="max-[380px]:sr-only">{BRAND} </span> : `${BRAND} `}<span className="text-glow">RideMate</span></span>
@@ -156,14 +161,14 @@ export default function RideMateLayout({ landing = false, children }) {
               : <p className={flags ? '' : 'invisible'}>Registration is open. <span className="font-semibold">Rides are not open yet</span>: they start after our safety and legal checks.</p>}
           </div>
         ) : null}
-        <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{landing ? page : <div className="rm-page">{page}</div>}</main>
+        <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{member ? <PullRefresh on={LISTS.test(pathname)} onRefresh={() => { refreshCounts(); setRound((n) => n + 1); }} /> : null}{landing ? page : <div className="rm-page">{page}</div>}</main>
         {member ? (
           <nav aria-label="Mobile RideMate navigation" className="badge-room rm-safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white md:hidden">
             <ul className="flex">
               {[...items.filter((i) => !i.desktop), ACCOUNT].map((i) => (
                 <li key={i.to} className="flex-1">
-                  <NavLink to={i.to} end={i.end} className={({ isActive }) => `relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-semibold ${isActive ? 'text-action-700' : 'text-slate-600'}`}>
-                    <i.icon className="h-5 w-5" aria-hidden="true" />{i.label}{counts[i.count] ? <span className="absolute left-1/2 top-1 ml-1.5"><Count n={counts[i.count]} /></span> : null}
+                  <NavLink to={i.to} end={i.end} className={({ isActive }) => `bottom-tab relative ${isActive ? 'text-action-700' : 'text-slate-600'}`}>
+                    <span className="tab-pill"><i.icon className="h-5 w-5" aria-hidden="true" /></span>{i.label}{counts[i.count] ? <span className="absolute left-1/2 top-1 ml-1.5"><Count n={counts[i.count]} /></span> : null}
                   </NavLink>
                 </li>
               ))}

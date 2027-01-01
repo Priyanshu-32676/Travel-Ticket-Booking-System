@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Luggage, PlusCircle, Search } from 'lucide-react';
+import { PlusCircle, Search } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import TripCard, { TripsLoading } from '../../components/trips/TripCard';
@@ -56,7 +56,7 @@ export default function MyBookingsPage() {
               {list.length > shown ? <div className="text-center"><button type="button" onClick={() => setShown((n) => n + PAGE)} className="btn-secondary min-h-[44px]">Show more ({list.length - shown})</button></div> : null}
             </>
           ) : trips.length ? <EmptyState icon={Search} title="No trip matches" description="Choose another filter or search for something else." action={<button type="button" className="btn-secondary" onClick={() => { setSearch(''); setParams({}, { replace: true }); }}>Show all trips</button>} />
-            : <EmptyState icon={Luggage} title="Your first trip starts here" description="Send a request for a train or flight. You get a price first and pay only if you accept it." action={<Link to="/customer/bookings/new" className="btn-primary">Request a ticket</Link>} />}
+            : <EmptyState art="bike" title="Your first trip starts here" description="Send a request for a train or flight. You get a price first and pay only if you accept it." action={<Link to="/customer/bookings/new" className="btn-primary">Request a ticket</Link>} />}
         </>
       )}
     </div>

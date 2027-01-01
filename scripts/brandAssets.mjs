@@ -7,12 +7,12 @@ import { chromium } from 'playwright';
 const brand = JSON.parse(readFileSync('brand.json', 'utf8'));
 const R = 'android/app/src/main/res';
 const DENSITY = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
-const RECEIPT = 'receipt';
+const RECEIPT = 'receipt', ICO = 'public/favicon.ico';
 // file, size, drawing, share of the picture it fills, background, one colour only
 const jobs = [
   ['src/assets/logo.png', 256, 'emblem', 1], ['src/assets/logo-small.webp', 160, 'emblem', 1], [RECEIPT, 256, 'emblem', 1],
   ['public/icon-192.png', 192, 'icon', 0.86, brand.colours.icon], ['public/icon-512.png', 512, 'icon', 0.86, brand.colours.icon],
-  ['public/icon-maskable-512.png', 512, 'icon', 0.66, brand.colours.icon], ['public/favicon.png', 64, 'icon', 1],
+  ['public/icon-maskable-512.png', 512, 'icon', 0.66, brand.colours.icon], ['public/favicon.png', 96, 'icon', 1], [ICO, 48, 'icon', 1],
   ['android/store/icon-512.png', 512, 'icon', 0.8, brand.colours.icon],
   ...Object.entries(DENSITY).flatMap(([d, x]) => [
     [`${R}/mipmap-${d}/ic_launcher.png`, 48 * x, 'icon', 0.86, brand.colours.icon],
@@ -45,6 +45,8 @@ const made = await page.evaluate(async ([jobs, art]) => {
 let receiptEmblem = '';
 for (const [file, data] of made) {
   if (file === RECEIPT) receiptEmblem = data;
+  // An .ico is a list of pictures: here one PNG of 48 pixels behind a head of 22 bytes. Search engines ask for this name first.
+  else if (file === ICO) { const png = Buffer.from(data, 'base64'), head = Buffer.alloc(22); head.writeUInt16LE(1, 2); head.writeUInt16LE(1, 4); head[6] = head[7] = 48; head.writeUInt16LE(1, 10); head.writeUInt16LE(32, 12); head.writeUInt32LE(png.length, 14); head.writeUInt32LE(22, 18); save(file, Buffer.concat([head, png])); }
   else save(file, Buffer.from(data, 'base64'));
 }
 

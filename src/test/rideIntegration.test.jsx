@@ -24,7 +24,7 @@ it('links the signed-in customer sidebar to RideMate and back to the dashboard',
     </MemoryRouter>,
   );
   const sidebar = async () => within(await screen.findByRole('navigation', { name: 'Customer navigation' }));
-  expect(within(screen.getByRole('navigation', { name: 'Main places' })).getByRole('link', { name: 'RideMate' })).toHaveAttribute('href', '/customer/ridemate');
+  expect(within(screen.getByRole('navigation', { name: 'Main places' })).getByRole('link', { name: 'Rides' })).toHaveAttribute('href', '/customer/ridemate');
   fireEvent.click((await sidebar()).getByRole('link', { name: 'RideMate' }));
   expect(screen.queryByText('Log in')).toBeNull();
   fireEvent.click(await screen.findByRole('button', { name: /menu|navigation/i }));

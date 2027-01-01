@@ -14,6 +14,9 @@ The app in `android/` opens the website in the browser engine of the phone, full
 
 ## What works how
 - **Links**: links to the website open in the app. A tap on a notice opens the page in the app.
+- **Menu of the icon** (press and hold): find a ride, offer a ride, book a ticket, my trips. The build writes the file, because it has to name the package and the address.
+- **Start**: the app opens `/?from=app`. Who is signed in goes on to their own first page. The bar with Home, Rides, My trips and Profile is there on the public pages too (class `in-app`, set in `src/main.jsx`).
+- **Pull from the top**: loads a list again (`PullRefresh.jsx`). Pages with a form or a map are left out on purpose.
 - **Back button**: goes back through the pages, then closes the app.
 - **No internet**: the website's own offline page.
 - **Payment**: Razorpay Checkout. A payment counts only after the server has checked it, so a closed app cannot make a false success.

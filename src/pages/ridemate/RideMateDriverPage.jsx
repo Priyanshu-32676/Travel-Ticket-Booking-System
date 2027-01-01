@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CarFront, CirclePlus, Inbox, Star } from 'lucide-react';
+import { CirclePlus, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideBookingCard from '../../components/ridemate/RideBookingCard';
 import RideChecklist from '../../components/ridemate/RideChecklist';
@@ -49,7 +49,7 @@ export default function RideMateDriverPage() {
   if (loading) return <Skeleton n={3} className="h-44" />;
   if (!data) return <Failed message={error} onRetry={reload} />;
   const { verification, rides, bookings, reviews, payments } = data;
-  if (!verification?.profile?.membership_status) return <Empty icon={CarFront} title="Share your empty seats" text="Join RideMate, then add your licence and your vehicle. We check both before your first ride." action={<Button to={`${P}/join`}>Join RideMate</Button>} />;
+  if (!verification?.profile?.membership_status) return <Empty art="car" title="Share your empty seats" text="Join RideMate, then add your licence and your vehicle. We check both before your first ride." action={<Button to={`${P}/join`}>Join RideMate</Button>} />;
 
   const steps = driverSteps(verification);
   const ready = Boolean(verification.badges.driver);
@@ -81,7 +81,7 @@ export default function RideMateDriverPage() {
           {accepted.length ? <section aria-labelledby="accepted"><h2 id="accepted" className="rm-h2 mb-3">{accepted.some((b) => b.status !== 'CONFIRMED') ? 'Active trips' : 'Accepted passengers'}</h2><ul className="space-y-4">{accepted.map((b) => <li key={b.id}><RideBookingCard booking={b} /></li>)}</ul></section> : null}
           {offered.length ? (
             <section aria-labelledby="offered"><div className="mb-3 flex items-center justify-between"><h2 id="offered" className="rm-h2">Rides I offer</h2>{offered.length > 3 ? <Button small variant="quiet" to={`${P}/rides?tab=offered`}>All {offered.length}</Button> : null}</div><ul className="space-y-4">{offered.slice(0, 3).map((r) => <li key={r.id}><RideOfferedCard ride={r} onChange={reload} /></li>)}</ul></section>
-          ) : ready ? <Empty icon={Inbox} title={open ? 'No rides published' : 'You are ready'} text={open ? 'Publish a journey you are making anyway. Passengers on your route can then ask for a seat.' : 'You can publish your first ride when we open your state.'} action={open ? <Button to={`${P}/offer`}>Offer a ride</Button> : null} /> : null}
+          ) : ready ? <Empty art="car" title={open ? 'No rides published' : 'You are ready'} text={open ? 'Publish a journey you are making anyway. Passengers on your route can then ask for a seat.' : 'You can publish your first ride when we open your state.'} action={open ? <Button to={`${P}/offer`}>Offer a ride</Button> : null} /> : null}
           {ready && open ? <><RideSentOffers /><RideNearbyPassengers /></> : null}
         </div>
         <div className="space-y-6 lg:col-span-4">

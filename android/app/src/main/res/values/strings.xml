@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="way_find">Find a ride</string>
+    <string name="way_offer">Offer a ride</string>
+    <string name="way_ticket">Book a ticket</string>
+    <string name="way_trips">My trips</string>
+</resources>

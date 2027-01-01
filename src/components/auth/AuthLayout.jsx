@@ -1,6 +1,8 @@
 import { Car, CreditCard, Ticket } from 'lucide-react';
 import { AUTH_HERO } from '../../utils/heroes';
 import HeroPicture from '../common/HeroPicture';
+import { RoadScene } from '../layout/BusScene';
+import Vehicle from '../art/Vehicles';
 import { COMPANY, TAGLINE_ENGLISH } from '../../config/brand';
 
 const BENEFITS = [
@@ -16,8 +18,11 @@ export default function AuthLayout({
   children,
 }) {
   return (
-    <div className="bg-[#F5F7FB] px-4 py-8 sm:px-6 sm:py-12">
-      <div className="mx-auto flex max-w-[1160px] flex-col overflow-hidden rounded-2xl bg-white shadow-lift lg:flex-row">
+    <div className="bg-[#F5F7FB] px-4 pb-8 sm:px-6 sm:pb-12 lg:pt-12">
+      <div className="relative -mx-4 h-44 overflow-hidden sm:-mx-6 sm:h-56 lg:hidden">
+        <RoadScene className="scene-fill scene-low"><span className="scene-ride"><Vehicle type="car" className="h-auto w-full" /></span></RoadScene>
+      </div>
+      <div className="relative mx-auto max-lg:-mt-6 flex max-w-[1160px] flex-col overflow-hidden rounded-2xl bg-white shadow-lift lg:flex-row">
         <div className="on-dark relative hidden flex-col justify-between bg-ink p-8 text-white lg:flex lg:w-[48%] lg:p-10">
           <div className="relative">
             <h2 className="text-4xl font-bold leading-[1.08]">
