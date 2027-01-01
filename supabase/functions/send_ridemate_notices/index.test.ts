@@ -65,10 +65,21 @@ Deno.test('makes the key pair once, and answers only to our own schedule', async
   assertEquals([stranger.status, stranger.calls.length], [401, 0]);
 });
 Deno.test('every kind that may be sent by e-mail has a template', async () => {
-  const sql = await Deno.readTextFile(new URL('../../migrations/20270119090000_ridemate_communication.sql', import.meta.url));
+  const files = ['20270119090000_ridemate_communication.sql', '20270209090000_ride_fee_first.sql'];
+  const sql = (await Promise.all(files.map((f) => Deno.readTextFile(new URL(`../../migrations/${f}`, import.meta.url))))).join('\n');
   const kinds = [...sql.matchAll(/\('([A-Z_]+)', '\w+', (?:true|false), true, (?:true|false)\)/g)].map((m) => m[1]);
-  assert(kinds.length > 30);
+  assert(kinds.length > 30 && kinds.includes('SHARE_SENT'));
   assertEquals(kinds.filter((k) => !hasRideEmail(k)), []);
+});
+Deno.test('paying the driver directly: the receipt is for the fee, and the share is named apart', () => {
+  const mail = (event: string, more = {}) => renderRideEmail({ event, title: 'Title', body: 'Body', link: '/customer/ridemate/bookings/1', name: 'Anita', facts: { ...facts, direct: true, paid_paise: 4700, ...more }, brand }).textContent;
+  assertMatch(mail('RIDE_PAID'), /Yaarido fees: [^\n]*47[\s\S]*Total: [^\n]*47[\s\S]*Paid: [^\n]*47[\s\S]*To your driver by UPI, after the ride: [^\n]*225/);
+  assertNotMatch(mail('RIDE_PAID'), /272/);
+  assertNotMatch(mail('RIDE_PAID', { driver: true }), /fees|pay_1/);
+  assertMatch(mail('PAYMENT_DUE'), /To your driver by UPI: [^\n]*225[\s\S]*Pay your driver: https/);
+  assertNotMatch(mail('PAYMENT_DUE'), /47|272|Pay only on the/);
+  assertMatch(mail('PAYMENT_FAILED'), /Total: [^\n]*47/);
+  assertMatch(mail('SHARE_SENT', { driver: true, test: true }), /No real money moves[\s\S]*No bank has confirmed/);
 });
 Deno.test('e-mails carry references and links, and nothing private', () => {
   const mail = (event: string, more = {}) => renderRideEmail({ event, title: 'Title', body: 'Body', link: '/customer/ridemate/bookings/1', name: 'Anita', facts, brand, ...more });

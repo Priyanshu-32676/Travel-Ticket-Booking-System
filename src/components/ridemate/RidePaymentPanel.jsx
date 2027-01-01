@@ -92,7 +92,7 @@ export default function RidePaymentPanel({ booking, onPaid }) {
   const now = open && ahead && payment.share_now_paise != null && payment.share_now_paise < payment.share_paise ? payment.share_now_paise : null;
 
   return (
-    <Card title={driver ? 'Fuel share' : direct ? `Fee of ${BRAND}` : 'Ride payment'} action={<span className="shrink-0 text-right">{open && ahead ? <span className="block text-xs text-slate-600">At most</span> : null}<strong className="font-display text-xl text-ink">{rupees(payment.amount_paise)}</strong></span>}>
+    <Card title={driver ? 'Fuel share' : direct ? `Fee of ${BRAND}` : 'Ride payment'} action={<span className="shrink-0 text-right">{open && ahead && !(direct && status !== 'REQUESTED') ? <span className="block text-xs text-slate-600">At most</span> : null}<strong className="font-display text-xl text-ink">{rupees(payment.amount_paise)}</strong></span>}>
       {payment.test ? <Notice className="mb-3" title="Sandbox: this is a test">No real money moves. Pay with a Razorpay test card or test UPI only.</Notice> : null}
       <p className="text-sm text-slate-700">{text}</p>
       {!driver && (direct || payment.share_paise < payment.amount_paise) ? (

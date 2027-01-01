@@ -82,9 +82,9 @@ export default function RideSharePay({ bookingId, driver, state, paise, disputed
         </div>
       ) : null}
       {error ? <Notice tone="red" role="alert" className="mt-3">{error}</Notice> : null}
-      {disputed ? null : (
+      {disputed || !showing ? null : (
         <div className="mt-4 flex flex-wrap gap-2">
-          {showing && !account ? <Button small variant={state === 'sent' ? 'secondary' : 'primary'} busy={busy === 'open'} disabled={Boolean(busy)} onClick={open}>{driver ? 'Show my QR code' : 'Show QR code'}</Button> : null}
+          {!account ? <Button small variant={state === 'sent' ? 'secondary' : 'primary'} busy={busy === 'open'} disabled={Boolean(busy)} onClick={open}>{driver ? 'Show my QR code' : 'Show QR code'}</Button> : null}
           {!driver && state === 'due' && account ? <Button small busy={busy === 'sent'} disabled={Boolean(busy)} onClick={sent}>I have paid</Button> : null}
           {driver ? <Button small variant={state === 'sent' ? 'primary' : 'secondary'} busy={busy === 'received'} disabled={Boolean(busy)} onClick={received}>Money received</Button> : null}
           {driver && state === 'sent' ? <Button small variant="secondary" busy={busy === 'missing'} disabled={Boolean(busy)} onClick={missing}>Not received</Button> : null}

@@ -279,7 +279,7 @@ export async function useBackend(page, data = sample(), { tiles = 'blank', geoDe
       if (value?.fail) return send({ message: value.fail, code: 'P0001' }, 400);
       return send(value === undefined ? null : value);
     }
-    if (name === 'ridemate_private') return send(body.action === 'show_upi' ? { upi: 'dev.kumar@okbank', ref: 'mark-1' } : { success: true });
+    if (name === 'ridemate_private') return send({ show_upi: { upi: 'dev.kumar@okbank', ref: 'mark-1' }, share_upi: { upi: 'dev.kumar@okbank', name: 'Dev Kumar', paise: 15000, reference: 'RB-B4', test: false } }[body.action] ?? { success: true });
     if (name === 'get_ridemate_doc_signed_url') return send({ signed_url: `data:image/png;base64,${TILE.toString('base64')}` });
     if (url.pathname.includes('/functions/')) return send(data.functions?.[name] ?? { ok: true });
     const tables = { user_roles: [{ role: data.role }], ride_feature_flags: [data.flags], ...data.tables };

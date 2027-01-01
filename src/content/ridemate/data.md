@@ -9,7 +9,7 @@
 - Rides, requests, bookings, places and times: to match and carry out rides
 - Position of a driver's phone, only while the driver shares it: to show it to the passenger
 - Messages, ratings, complaints and evidence: to help members and to decide complaints
-- Payment references, amounts and a driver's UPI ID, when payment is open: to pay, refund and settle
+- Payment references, amounts and a driver's UPI ID, when payment is open: to pay, refund and settle. If passengers pay the driver directly and the driver agreed to it, the passenger of a completed ride sees the driver's UPI ID and the name on that account until the payment is confirmed
 - Emergency contacts: only for you, so that you can call them quickly
 - What you accepted and when: to show later which policies applied
 - The address that your browser gives us for notices, only if you switch them on for a device: to show you notices there
