@@ -93,7 +93,7 @@ export default function HistoryBrowser({ admin = false }) {
     </nav>
     <form className="card-surface space-y-3 p-4 sm:p-5" onSubmit={apply}>
       <h2 className="font-semibold text-slate-900">Filter records</h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={`a-filter grid gap-3 sm:grid-cols-2 lg:grid-cols-3 ${admin ? 'is-all' : ''}`}>
         {!activity && <><label><span className="field-label">{admin ? 'Booking reference' : 'Reference or destination'}</span>
           <input className="field-input" value={draft.search} onChange={e => field('search', e.target.value)} /></label>
           {admin && <label><span className="field-label">Customer name</span><input className="field-input" value={draft.customer}

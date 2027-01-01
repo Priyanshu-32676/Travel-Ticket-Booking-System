@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Button, Sheet } from '../ridemate/ui';
 
@@ -54,7 +54,7 @@ export function FoldRow({ icon: Icon, title, text, side, badge, children }) {
     <details className="group">
       <summary className="v-fold flex min-h-[72px] cursor-pointer list-none items-center gap-3 px-4 py-3.5 transition-colors active:bg-slate-50 [&::-webkit-details-marker]:hidden sm:px-5">
         {Icon ? <span className="v-tile is-sun"><Icon className="h-5 w-5" aria-hidden="true" /></span> : null}
-        <span className="min-w-0 flex-1"><span className="block break-words font-bold leading-snug text-ink">{title}</span><span className="mt-0.5 block text-[13px] text-slate-600">{typeof text === 'string' ? text.split(', ').map((part, i, all) => <span key={part} className="whitespace-nowrap">{part}{i < all.length - 1 ? ',' : ''} </span>) : text}</span>{badge ? <span className="mt-1.5 flex">{badge}</span> : null}</span>
+        <span className="min-w-0 flex-1"><span className="block break-words font-bold leading-snug text-ink">{title}</span><span className="mt-0.5 block text-[13px] text-slate-600">{typeof text === 'string' ? text.split(', ').map((part, i, all) => <Fragment key={part}><span className="inline-block">{part}{i < all.length - 1 ? ',' : ''}</span>{' '}</Fragment>) : text}</span>{badge ? <span className="mt-1.5 flex">{badge}</span> : null}</span>
         {side ? <span className="v-fold-side">{side}</span> : null}
         <ChevronDown className="h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>

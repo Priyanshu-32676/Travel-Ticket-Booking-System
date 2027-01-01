@@ -125,13 +125,13 @@ export default function RefundManagement({ admin = false }) {
   return <section className="space-y-5 animate-page-fade">
     <header><h1 className="text-2xl font-bold text-slate-900">{admin ? 'Refund Management' : 'Refund History'}</h1>
       <p className="mt-1 text-sm text-slate-600">{admin ? 'Review requests and record manually processed refunds.' : 'Request a review and follow your refund progress.'}</p></header>
-    {admin && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[
+    {admin && <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{[
       ['Pending requests',pending.length],['Under review',rows.filter(r => r.status === 'UNDER_REVIEW').length],
       ['Approved',rows.filter(r => r.status === 'APPROVED').length],['Processing',rows.filter(r => r.status === 'PROCESSING').length],
       ['Completed',rows.filter(r => r.status === 'REFUNDED').length],['Rejected',rows.filter(r => r.status === 'REJECTED').length],
       ['Outstanding approved',money(pending.reduce((n,r) => n + Number(r.approved_paise || 0),0),'INR')],
       ['Total refunded',money(rows.filter(r => r.status === 'REFUNDED').reduce((n,r) => n + Number(r.approved_paise || 0),0),'INR')]
-    ].map(([title,value]) => <div className="card-surface p-4" key={title}><p className="text-sm text-slate-600">{title}</p><p className="mt-1 text-xl font-semibold">{value}</p></div>)}</div>}
+    ].map(([title,value]) => <div className="a-stat card-surface" key={title}><p className="text-sm text-slate-600">{title}</p><p className="a-n">{value}</p></div>)}</div>}
     {!admin && <form className="card-surface space-y-3 p-5" onSubmit={request}><h2 className="font-semibold">Request a refund or payment investigation</h2>
       <label className="field-label">Booking<select className="field-input" value={bookingId} onChange={e => setBookingId(e.target.value)} required><option value="">Select booking</option>
         {bookingId && !bookings.some(b => b.id === bookingId) && <option value={bookingId}>Selected booking</option>}

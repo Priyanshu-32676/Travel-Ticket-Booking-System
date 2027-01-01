@@ -43,6 +43,7 @@ export default function AdminRideMatePage() {
     if (data) setWaiting(data);
   }, []);
   useEffect(() => { refresh(); }, [refresh, id, version]);
+  useEffect(() => { document.querySelector('.a-nav .is-here')?.scrollIntoView?.({ block: 'nearest' }); }, [id]);
   const changed = useCallback(() => setVersion((v) => v + 1), []);
   const openMember = useCallback((userId, documentId) => setParams((p) => { const n = new URLSearchParams(p); n.set('member', userId); if (documentId) n.set('document', documentId); else n.delete('document'); return n; }), [setParams]);
   const closeMember = () => setParams((p) => { const n = new URLSearchParams(p); n.delete('member'); n.delete('document'); return n; });
@@ -51,11 +52,11 @@ export default function AdminRideMatePage() {
     <nav aria-label="RideMate administration" className="space-y-4 text-sm">
       {GROUPS.map(([title, items]) => (
         <div key={title || 'top'}>
-          {title ? <p className="px-3 pb-1 font-semibold text-slate-600">{title}</p> : null}
+          {title ? <p className="a-group">{title}</p> : null}
           <ul>
             {items.map(([k, l, Icon, count]) => (
-              <li key={k}><Link to={`?section=${k}`} onClick={() => setMenu(false)} aria-current={k === id ? 'page' : undefined} className={`flex min-h-[40px] items-center gap-2.5 rounded-lg px-3 font-semibold ${k === id ? 'bg-ink text-white' : 'text-ink hover:bg-slate-200/60'}`}>
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="flex-1">{l}</span>{waiting[count] ? <span className={`rounded-full px-1.5 py-0.5 text-xs font-bold leading-none text-white ${count === 'reports' && waiting.urgent ? 'bg-rose-700' : 'bg-action-700'}`}>{waiting[count]}<span className="sr-only"> waiting</span></span> : null}
+              <li key={k}><Link to={`?section=${k}`} onClick={() => setMenu(false)} aria-current={k === id ? 'page' : undefined} className={`a-link !justify-start gap-3 ${k === id ? 'is-here' : ''}`}>
+                <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" /><span className="flex-1">{l}</span>{waiting[count] ? <span className={`a-count ${count === 'reports' && waiting.urgent ? 'is-urgent' : ''}`}>{waiting[count]}<span className="sr-only"> waiting</span></span> : null}
               </Link></li>
             ))}
           </ul>
@@ -74,19 +75,19 @@ export default function AdminRideMatePage() {
   }[id];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="on-dark sticky top-0 z-40 bg-hero text-white">
+    <div className="v-admin is-rides min-h-screen text-slate-900">
+      <header className="a-head on-dark text-white">
         <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
           <button type="button" onClick={() => setMenu(true)} aria-label="Open menu" className="-ml-2 grid h-11 w-11 place-items-center rounded-full hover:bg-snow/10 lg:hidden"><Menu className="h-6 w-6" aria-hidden="true" /></button>
           <p className="flex items-center gap-2 font-display text-lg font-bold"><ClipboardList className="h-5 w-5 text-glow" aria-hidden="true" />RideMate <span className="text-glow">Admin</span></p>
           <Link to="/admin" className="ml-auto inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-slate-200 hover:text-white"><ArrowLeft className="h-4 w-4" aria-hidden="true" /><span className="max-sm:sr-only">{BRAND} Admin</span></Link>
         </div>
       </header>
-      <div className="lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
-        <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] overflow-y-auto border-r border-slate-200 p-4 lg:block">{nav}</aside>
-        <main className="badge-room min-w-0 px-4 py-6 sm:px-6 lg:px-8"><h1 className="rm-h1 mb-5">{label}</h1>{panel()}</main>
+      <div className="lg:pl-[284px]">
+        <aside className="a-side on-dark fixed inset-y-0 left-0 hidden w-[272px] pt-[68px] text-white lg:block"><div className="a-nav h-full overflow-y-auto px-3 pb-5">{nav}</div></aside>
+        <main className="badge-room mx-auto min-w-0 max-w-[1480px] px-4 py-6 sm:px-6 lg:px-8 lg:pb-12"><h1 className="rm-h1 mb-5">{label}</h1>{panel()}</main>
       </div>
-      <Sheet open={menu} title="Menu" onClose={() => setMenu(false)}>{nav}</Sheet>
+      <Sheet open={menu} title="Menu" onClose={() => setMenu(false)}><div className="a-sheet">{nav}</div></Sheet>
       {person ? <RideAdminMember key={person} userId={person} documentId={params.get('document')} onClose={closeMember} onChange={changed} /> : null}
       <AskHost />
     </div>

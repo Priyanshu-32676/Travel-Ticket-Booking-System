@@ -16,6 +16,6 @@ export function Services({ value, onChange, legend = 'Services' }) {
   return <fieldset><legend className="field-label">{legend}</legend><div className="flex flex-wrap gap-2">{['Train', 'Flight', 'RideMate'].map((s) => { const on = value.includes(s); return <label key={s} className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${on ? 'border-ink bg-ink text-white' : 'border-slate-300 bg-white text-ink'}`}><input type="checkbox" className="h-4 w-4 accent-[#F58236]" checked={on} onChange={() => onChange(on ? value.filter((x) => x !== s) : [...value, s])} />{s}</label>; })}</div></fieldset>;
 }
 export function Figure({ label, value, note }) {
-  return <div className="card-surface p-4"><p className="text-sm text-slate-600">{label}</p><p className="mt-1 font-display text-2xl font-bold tabular-nums text-ink">{value}</p>{note ? <p className="mt-0.5 text-xs text-slate-600">{note}</p> : null}</div>;
+  return <div className="a-stat card-surface"><p className="text-sm text-slate-600">{label}</p><p className="a-n">{value}</p>{note ? <p className="mt-0.5 text-xs text-slate-600">{note}</p> : null}</div>;
 }
 export const ONLY_SUPER = 'You can look at this page. Only a Super Admin can change it.';

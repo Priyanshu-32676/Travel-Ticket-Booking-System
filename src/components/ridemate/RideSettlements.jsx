@@ -90,7 +90,7 @@ export default function RideSettlements({ show = '' }) {
   return (
     <div className="space-y-5">
       <Card title="Settlements" text="What each passenger paid, and what was sent to the driver." action={<Button small variant="secondary" icon={Download} busy={exporting} disabled={!count} onClick={saveFile}>Export CSV</Button>}>
-        <form role="search" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_2fr]" onSubmit={(e) => { e.preventDefault(); set({ search: typed.trim() }); }}>
+        <form role="search" className="a-filter grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_2fr]" onSubmit={(e) => { e.preventDefault(); set({ search: typed.trim() }); }}>
           <Field label="Show"><select value={filter.state} onChange={(e) => set({ state: e.target.value })} className="rm-input">{FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <Field label="From day"><input type="date" value={filter.from} max={filter.to || istDate()} onChange={(e) => set({ from: e.target.value })} className="rm-input" /></Field>
           <Field label="To day"><input type="date" value={filter.to} min={filter.from} max={istDate()} onChange={(e) => set({ to: e.target.value })} className="rm-input" /></Field>

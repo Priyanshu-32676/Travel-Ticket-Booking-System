@@ -13,6 +13,6 @@ export default function PaymentMonitoring() {
     {!result ? <div role="status" className="skeleton h-16 rounded" /> : result.error ?
       <p role="alert" className="text-sm text-red-800">{result.error}</p> :
       <dl className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-6">{metrics.map(([key,label]) =>
-        <div key={key}><dt className="text-sm text-slate-600">{label}</dt><dd className="mt-1 font-display text-2xl font-bold text-ink">{result.data?.[key] ?? '—'}</dd></div>)}</dl>}
+        <div key={key}><dt className="text-sm text-slate-600">{label}</dt><dd className="a-n">{result.data?.[key] ?? '—'}</dd></div>)}</dl>}
   </section>;
 }

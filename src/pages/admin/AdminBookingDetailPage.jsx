@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Download } from 'lucide-react';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import Photo from '../../components/look/Photo';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -496,6 +497,11 @@ export default function AdminBookingDetailPage() {
       ) : null}
 
       {!loading && !error && booking ? (
+        <>
+        <div className="a-trip on-dark" aria-hidden="true">
+          <div className="v-legs"><span>{booking.source}</span><span>{booking.destination}</span></div>
+          <Photo type={(booking.travelType || 'train').toLowerCase()} />
+        </div>
         <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
           {/* Left column: Journey & Passengers */}
           <div className="space-y-6 lg:col-span-2">
@@ -741,11 +747,11 @@ export default function AdminBookingDetailPage() {
                 <h2 className="text-base font-semibold text-slate-900">
                   Timeline
                 </h2>
-                <ol className="mt-4 space-y-3 text-sm">
+                <ol className="v-log mt-4">
                   {booking.history.map((entry) => (
                     <li
                       key={entry.id}
-                      className="border-l-2 border-slate-200 pl-3"
+                      className=""
                     >
                       <p className="font-medium text-slate-900">
                         {getBookingStatusMeta(entry.newStatus).label}
@@ -765,6 +771,7 @@ export default function AdminBookingDetailPage() {
             ) : null}
           </div>
         </div>
+        </>
       ) : null}
 
       <ConfirmDialog

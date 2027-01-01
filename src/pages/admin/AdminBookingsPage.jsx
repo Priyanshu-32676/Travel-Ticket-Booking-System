@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FileText, Search } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
+import Photo from '../../components/look/Photo';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -91,7 +92,7 @@ export default function AdminBookingsPage({ requestsOnly = false }) {
       <search>
         <form
           onSubmit={handleSearchSubmit}
-          className="card-surface grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5"
+          className="a-filter card-surface grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5"
         >
           <div className="sm:col-span-2">
             <label htmlFor="admin-bookings-search" className="field-label">
@@ -175,11 +176,8 @@ export default function AdminBookingsPage({ requestsOnly = false }) {
                   prev === 'refund_processing' ? '' : 'refund_processing'
                 )
               }
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                statusFilter === 'refund_processing'
-                  ? 'border-action-500 bg-action-50 text-action-700'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
+              aria-pressed={statusFilter === 'refund_processing'}
+              className="chip"
             >
               Refunds pending
             </button>
@@ -283,7 +281,7 @@ export default function AdminBookingsPage({ requestsOnly = false }) {
                         ) : null}
                       </td>
                       <td className="px-4 py-3 text-slate-700">
-                        {item.travelType}
+                        <Photo type={item.travelType.toLowerCase()} className="a-mini" />{item.travelType}
                         {item.travelType === 'Train' && item.bookingType
                           ? ` (${item.bookingType === 'tatkal' ? 'Tatkal' : 'Normal'})`
                           : ''}
