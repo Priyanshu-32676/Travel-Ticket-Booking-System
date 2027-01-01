@@ -259,7 +259,7 @@ export default function AdminSidebarLayout() {
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
           <p className="a-where">{place ? <><span>{place.group}</span><strong>{place.label}</strong></> : <strong>Administration</strong>}</p>
-          <ul aria-label="Waiting for you" className="a-open">{OPEN.filter(([k]) => all[k]).map(([k, to, label, Icon]) => <li key={k}><Link to={to} aria-label={`${label}: ${all[k]}`}><Icon className="h-[18px] w-[18px]" aria-hidden="true" /><span className="max-xl:hidden">{label}</span><b>{all[k]}</b></Link></li>)}</ul>
+          <ul aria-label="Waiting for you" className="a-open">{OPEN.filter(([k]) => all[k]).map(([k, to, label, Icon]) => <li key={k}><Link to={to}><Icon className="h-[18px] w-[18px]" aria-hidden="true" /><span className="max-xl:sr-only">{label}</span><b>{all[k]}</b></Link></li>)}</ul>
         </header>
 
         <main id="main-content" className="mx-auto w-full max-w-[1480px] min-w-0 flex-1 p-4 sm:p-6 lg:px-8 lg:pb-12 lg:pt-4">

@@ -549,3 +549,6 @@ body:not(:has(.v-master)) .coupon.is-off { background: var(--v-card); } body:not
 .v-admin .card-surface.p-5 :is(th, td):first-child { padding-left: 0.85rem; } .v-admin .card-surface.p-5 :is(th, td):last-child { padding-right: 0.85rem; } .v-admin .card-surface.p-5 thead th:first-child { border-radius: 12px 0 0 12px; } .v-admin .card-surface.p-5 thead th:last-child { border-radius: 0 12px 12px 0; } .v-admin main h3 { font-weight: 750; }
 /* Filters take two columns on a phone, so the list itself is in sight sooner. */
 @media (max-width: 639px) { .a-filter { display: grid !important; gap: 0.7rem !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .a-filter > * { max-width: none; min-width: 0 !important; } .a-filter:not(.is-all) > :first-child, .a-filter:not(.is-all, .is-dates) > :last-child:nth-child(even), .a-filter.is-dates > :nth-child(2):nth-last-child(3) { grid-column: 1 / -1; } .a-filter :is(input, select) { font-size: 1rem; padding-inline: 0.75rem; } }
+button.rm-link { min-height: 28px; }
+/* A sheet stands at the lower edge (phone) or in the middle, also inside a column that spaces its parts. */
+@media screen { dialog.rm-sheet.rm-sheet.rm-sheet { margin: auto auto 0; } } @media screen and (min-width: 640px) { dialog.rm-sheet.rm-sheet.rm-sheet { margin: auto; } }

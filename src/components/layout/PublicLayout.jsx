@@ -72,11 +72,11 @@ export default function PublicLayout() {
 
           <div className="web-only">
             <FootList title="Services">
-              <li>{isRideMateEnabled() ? <Link to="/ridemate" className="hover:text-white">RideMate</Link> : (<button type="button" onClick={() => scrollToSection('ridemate-promo')} className="hover:text-white">RideMate (Coming Soon)</button>)}</li>
+              <li>{isRideMateEnabled() ? <Link to="/ridemate" className="hover:text-white">RideMate</Link> : (<button type="button" onClick={() => scrollToSection('ridemate-promo')} className="inline-block py-1 hover:text-white">RideMate (Coming Soon)</button>)}</li>
               <li><Link to="/services" className="hover:text-white">Train Tickets</Link></li>
               <li><Link to="/services" className="hover:text-white">Flight Tickets</Link></li>
               <li><Link to="/bus" className="hover:text-white">Bus Tickets{settings?.busEnabled === true ? '' : ' (coming soon)'}</Link></li>
-              <li><button type="button" onClick={() => scrollToSection('how-it-works')} className="hover:text-white">How It Works</button></li>
+              <li><button type="button" onClick={() => scrollToSection('how-it-works')} className="inline-block py-1 hover:text-white">How It Works</button></li>
             </FootList>
           </div>
 
@@ -90,7 +90,7 @@ export default function PublicLayout() {
               <li><Link to="/register" className="hover:text-white">Create account</Link></li>
               <li><Link to="/customer/bookings" className="hover:text-white">My Trips</Link></li>
               <li><Link to="/contact" className="hover:text-white">Contact</Link></li>
-              <li><button type="button" onClick={() => scrollToSection('faq')} className="hover:text-white">FAQ</button></li>
+              <li><button type="button" onClick={() => scrollToSection('faq')} className="inline-block py-1 hover:text-white">FAQ</button></li>
             </FootList>
           </div>
 

@@ -320,7 +320,7 @@ export default function AdminQuotationsPage() {
       ) : null}
 
       {!loading && !error && quotations.length > 0 ? (
-        <div className="card-surface overflow-x-auto">
+        <div role="region" aria-label="All quotations" tabIndex={0} className="card-surface overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
               <tr>

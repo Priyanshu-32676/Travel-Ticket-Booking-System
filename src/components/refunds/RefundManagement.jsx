@@ -139,8 +139,8 @@ export default function RefundManagement({ admin = false }) {
       <label className="field-label">Reason<select className="field-input" value={reason} onChange={e => setReason(e.target.value)}>{reasons.map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       <label className="field-label">Details<textarea className="field-input" maxLength={500} value={detail} onChange={e => setDetail(e.target.value)} required /></label>
       <button className="btn-primary" disabled={busy}>Submit request</button></form>}
-    <div className="flex flex-wrap gap-3"><input className="field-input flex-1" placeholder="Search reference or customer" value={search} onChange={e => setSearch(e.target.value)} />
-      <select className="field-input sm:w-56" value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option>{states.map(s => <option key={s} value={s}>{label(s)}</option>)}</select>
+    <div className="flex flex-wrap gap-3"><input aria-label="Search reference or customer" className="field-input flex-1" placeholder="Search reference or customer" value={search} onChange={e => setSearch(e.target.value)} />
+      <select aria-label="Status" className="field-input sm:w-56" value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option>{states.map(s => <option key={s} value={s}>{label(s)}</option>)}</select>
       <button className="btn-secondary" onClick={() => { setLoading(true); setError(''); load(); }}>Refresh</button></div>
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {admin && !loading && filtered.length > 0 && <div className="card-surface overflow-x-auto"><table className="w-full text-left text-sm">
