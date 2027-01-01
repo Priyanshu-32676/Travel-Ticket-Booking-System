@@ -61,9 +61,10 @@ test('a driver sees fuel shares by week and month, and says which road they take
   const roads = page.getByRole('group', { name: 'Which road will you take?' }).getByRole('radio');
   await expect(roads).toHaveCount(2);
   await expect(roads.first()).toBeChecked(); // the road of the map service, not the shortest or the longest
-  await expect(page.getByText('14.2 km', { exact: true }).last()).toBeVisible();
+  const sofar = page.getByRole('complementary', { name: 'Your ride so far' });
+  await expect(sofar.getByText('14.2 km', { exact: true }).last()).toBeVisible();
   await roads.nth(1).check();
-  await expect(page.locator('dd', { hasText: '16.9 km' })).toBeVisible();
+  await expect(sofar.getByText('16.9 km', { exact: true }).last()).toBeVisible();
   await page.reload();
   await expect(roads.nth(1)).toBeChecked();
 });

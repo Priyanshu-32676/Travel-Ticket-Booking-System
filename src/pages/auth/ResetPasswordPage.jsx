@@ -71,7 +71,7 @@ export default function ResetPasswordPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-sm focus:border-ink focus:outline-none"
+                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-base sm:text-sm focus:border-ink focus:outline-none"
                 />
                 <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-3 rounded-lg p-1 text-slate-500">
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -90,7 +90,7 @@ export default function ResetPasswordPage() {
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-sm focus:border-ink focus:outline-none"
+                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-base sm:text-sm focus:border-ink focus:outline-none"
                 />
                 <button type="button" aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'} onClick={() => setShowConfirm((v) => !v)} className="absolute right-3 top-3 rounded-lg p-1 text-slate-500">
                   {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

@@ -9,7 +9,7 @@ test('a customer sees the offers, applies a coupon to a quotation and takes it a
   await expect(page.getByRole('heading', { name: '₹100 off the service fee' })).toBeVisible();
   await expect(page.getByText('This coupon is for verified students')).toBeVisible();
   await page.goto('/customer/bookings/bk-1');
-  const quote = page.locator('section', { has: page.getByRole('heading', { name: 'Quotation', exact: true }) });
+  const quote = page.locator('section', { has: page.getByRole('heading', { name: 'Your price', exact: true }) });
   await quote.getByLabel('Coupon code').fill('wrong1');
   await quote.getByRole('button', { name: 'Apply' }).click();
   await expect(quote.getByRole('alert')).toHaveText('This code does not exist');

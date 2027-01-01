@@ -18,7 +18,7 @@ export function ServiceRow() {
     <ul className="service-row" aria-label="Services">
       {travelServices(settings?.busEnabled, settings?.site).map((s) => (
         <li key={s.id} className="min-w-0"><Link to={s.to} state={s.state} className="service-pick">
-          <span className="service-art"><Vehicle type={s.id} />{s.soon ? <span className="service-soon">Soon</span> : null}</span>
+          <span className="service-art"><Vehicle type={s.id} />{s.soon ? <span aria-hidden="true" className="service-soon">Soon</span> : null}</span>
           <span className="service-name">{SHORT[s.id]}{s.soon ? <span className="sr-only">, coming soon</span> : null}</span>
         </Link></li>
       ))}

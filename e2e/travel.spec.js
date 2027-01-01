@@ -19,13 +19,13 @@ test('the dashboard offers train, flight, bus, bike pooling and car pooling', as
   await useBackend(page, travelSample());
   await signIn(page);
   await page.goto('/customer');
-  const tiles = page.getByRole('region', { name: 'Where to next?' });
-  for (const name of ['Train', 'Flight', 'Bus', 'Bike pooling', 'Car pooling']) await expect(tiles.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
-  await expect(tiles.getByText('Coming soon')).toHaveCount(1);
+  const tiles = page.getByRole('list', { name: 'Services' });
+  for (const name of ['Train', 'Flight', 'Bus', 'Bike pooling', 'Carpooling']) await expect(tiles.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
+  await expect(tiles.getByText('coming soon')).toHaveCount(1);
   await tiles.getByRole('link', { name: /Bike pooling/ }).click();
   await expect(page).toHaveURL(/\/customer\/ridemate\/find/);
   await page.goto('/customer');
-  await tiles.getByRole('link', { name: 'Bus' }).click();
+  await tiles.getByRole('link', { name: /^Bus/ }).click();
   await expect(page).toHaveURL(/\/bus$/);
 });
 
@@ -33,17 +33,19 @@ test('a flight request carries cabin, time, stops and baggage', async ({ page })
   const calls = await useBackend(page, travelSample());
   await signIn(page);
   await page.goto('/customer');
-  await page.getByRole('region', { name: 'Where to next?' }).getByRole('link', { name: /^Flight/ }).click();
+  await page.getByRole('list', { name: 'Services' }).getByRole('link', { name: /^Flight/ }).click();
   await page.locator('#booking-source').fill('Hyderabad');
   await page.locator('#booking-destination').fill('Delhi');
-  await page.getByLabel(/Journey date/i).first().fill(new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10));
-  await page.getByLabel(/Cabin class/i).selectOption('business');
+  await page.locator('#journey-date').click();
+  await page.getByRole('button', { name: 'Tomorrow' }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('group', { name: /Cabin class/i }).getByRole('radio', { name: /^Business/ }).check({ force: true });
   await page.getByLabel(/Stops/i).selectOption('nonstop');
   await page.getByRole('button', { name: /Continue|Next/i }).click();
   await page.getByLabel(/Full name/i).first().fill('Sample Traveller');
   await page.getByLabel(/Age/i).first().fill('24');
   await page.getByLabel(/Gender/i).first().selectOption({ index: 1 });
-  await page.getByRole('button', { name: /Continue|Next|Review/i }).click();
+  await page.getByRole('button', { name: 'Review request' }).click();
   await expect(page.getByText('Non-stop only')).toBeVisible();
   for (const box of await page.getByRole('checkbox').all()) await box.check();
   await page.getByRole('button', { name: 'Send booking request' }).click();
@@ -84,10 +86,10 @@ test('a Super Admin opens bus booking after a clear question', async ({ page }) 
 
 const PUBLIC = ['/', '/services', '/bus', '/about', '/contact', '/live-train-status', '/terms', '/no-such-page'];
 const SIGNED_OUT = ['/login', '/register', '/forgot-password'];
-const MEMBER = ['/customer', '/customer/bookings/new', '/customer/bookings', '/customer/bookings/bk-1', '/customer/tickets', '/customer/payments', '/customer/refunds', '/customer/history', '/customer/notifications', '/customer/profile'];
+const MEMBER = ['/customer', '/customer/bookings/new', '/customer/bookings', '/customer/bookings/bk-1', '/customer/tickets', '/customer/payments', '/customer/refunds', '/customer/history', '/customer/notifications', '/customer/profile', '/customer/profile/edit', '/customer/offers', '/customer/live-train-status'];
 const ADMIN = ['/admin', '/admin/bookings', '/admin/bookings/bk-1', '/admin/quotations', '/admin/payments', '/admin/tickets', '/admin/settings'];
 
-for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+for (const width of [320, 360, 375, 390, 414, 430, 768, 1024, 1440]) {
   test(`every travel screen fits ${width}px without errors, with less motion as well`, async ({ page }) => {
     test.setTimeout(120000);
     const faults = [];

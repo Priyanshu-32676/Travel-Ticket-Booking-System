@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import HomePage from '../pages/public/HomePage';
 import NewBookingPage from '../pages/customer/NewBookingPage';
@@ -15,6 +15,14 @@ vi.mock('../hooks/useAuth', () => ({
 vi.mock('../hooks/useAgencySettings', () => ({
   useAgencySettings: vi.fn(),
 }));
+
+// The form loads after the page, and the people are chosen in a sheet.
+async function fillTrip(from, to, tab = 'Train') {
+  fireEvent.click(screen.getByRole('tab', { name: new RegExp(tab, 'i') }));
+  fireEvent.change(await screen.findByLabelText(/^From/i), { target: { value: from } });
+  fireEvent.change(screen.getByLabelText(/^To\b/i), { target: { value: to } });
+}
+const goOn = () => fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
 function NewBookingProbe() {
   const location = useLocation();
@@ -53,7 +61,7 @@ describe('Phase 13 Homepage, Navbar, Footer & Policy Loading', () => {
     expect(screen.queryByText(/Tatkal/i)).not.toBeInTheDocument();
   });
 
-  it('validates booking panel, swaps locations, adjusts passengers, and preserves intent to NewBookingPage', () => {
+  it('validates booking panel, swaps locations, adjusts passengers, and preserves intent to NewBookingPage', async () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <Routes>
@@ -63,14 +71,20 @@ describe('Phase 13 Homepage, Navbar, Footer & Policy Loading', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.change(screen.getByLabelText(/^From$/i), { target: { value: 'Vijayawada' } });
-    fireEvent.change(screen.getByLabelText(/^To$/i), { target: { value: 'Hyderabad' } });
-    fireEvent.click(screen.getByRole('button', { name: /Swap origin and destination/i }));
-    expect(screen.getByLabelText(/^From$/i)).toHaveValue('Hyderabad');
-    expect(screen.getByLabelText(/^To$/i)).toHaveValue('Vijayawada');
+    fireEvent.click(screen.getByRole('tab', { name: /Train/i }));
+    await screen.findByLabelText(/^From/i);
+    goOn();
+    expect(screen.getByText('Where do you start?')).toBeInTheDocument();
+    expect(screen.getByText('Where do you want to go?')).toBeInTheDocument();
+    await fillTrip('Vijayawada', 'Hyderabad');
+    fireEvent.click(screen.getByRole('button', { name: 'Swap from and to' }));
+    expect(screen.getByLabelText(/^From/i)).toHaveValue('Hyderabad');
+    expect(screen.getByLabelText(/^To\b/i)).toHaveValue('Vijayawada');
 
+    fireEvent.click(screen.getByRole('button', { name: /^Passengers/ }));
     fireEvent.click(screen.getByRole('button', { name: /Increase passengers/i }));
-    fireEvent.click(screen.getAllByRole('button', { name: /^Start Booking$/i })[1]);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Done' }));
+    goOn();
 
     const state = JSON.parse(screen.getByTestId('new-booking-state').textContent);
     expect(state.serviceType).toBe('train');
@@ -80,7 +94,7 @@ describe('Phase 13 Homepage, Navbar, Footer & Policy Loading', () => {
     expect(state.passengers).toBe(2);
   });
 
-  it('supports Flight and Bus tabs and RideMate Coming Soon experience', () => {
+  it('supports Flight and Bus tabs and RideMate Coming Soon experience', async () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <Routes>
@@ -90,10 +104,8 @@ describe('Phase 13 Homepage, Navbar, Footer & Policy Loading', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('tab', { name: /Flight/i }));
-    fireEvent.change(screen.getByLabelText(/^From$/i), { target: { value: 'DEL' } });
-    fireEvent.change(screen.getByLabelText(/^To$/i), { target: { value: 'BOM' } });
-    fireEvent.click(screen.getAllByRole('button', { name: /^Start Booking$/i })[1]);
+    await fillTrip('DEL', 'BOM', 'Flight');
+    goOn();
     expect(JSON.parse(screen.getByTestId('new-booking-state').textContent).serviceType).toBe('flight');
   });
 
@@ -133,7 +145,7 @@ describe('Phase 13 Homepage, Navbar, Footer & Policy Loading', () => {
     expect(screen.queryByText(/Page not found/i)).not.toBeInTheDocument();
   });
 
-  it('pre-fills NewBookingPage with Train, source, destination, and date from HomePage', () => {
+  it('pre-fills NewBookingPage with Train, source, destination, and date from HomePage', async () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <Routes>
@@ -143,9 +155,8 @@ describe('Phase 13 Homepage, Navbar, Footer & Policy Loading', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.change(screen.getByLabelText(/^From$/i), { target: { value: 'Vijayawada' } });
-    fireEvent.change(screen.getByLabelText(/^To$/i), { target: { value: 'Tirupati' } });
-    fireEvent.click(screen.getAllByRole('button', { name: /^Start Booking$/i })[1]);
+    await fillTrip('Vijayawada', 'Tirupati');
+    goOn();
 
     expect(screen.getByRole('radio', { name: 'Train' })).toBeChecked();
     expect(screen.getByDisplayValue('Vijayawada')).toBeInTheDocument();

@@ -69,7 +69,7 @@ export default function ForgotPasswordPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-sm focus:border-ink focus:outline-none"
+                  className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-base sm:text-sm focus:border-ink focus:outline-none"
                 />
               </div>
             </div>

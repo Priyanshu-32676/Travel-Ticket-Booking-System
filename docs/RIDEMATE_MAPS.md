@@ -85,6 +85,29 @@ A new route is asked for when several readings in a row are further from the roa
 
 MapLibre GL (free, BSD) draws the free vector map of [OpenFreeMap](https://openfreemap.org/): no key, no cookies, no limit on views, attribution shown on the map. It can turn with the vehicle and stays sharp at every zoom, which the OpenStreetMap pictures cannot. It comes without a service promise. If it does not load, or the phone has no WebGL, the page uses the simple Leaflet map with the same positions.
 
+## Google Maps (built in, off until the owner sets a key)
+
+`src/components/ridemate/live/GoogleLiveMap.jsx` shows the same trip on the Maps JavaScript API. Without `VITE_GOOGLE_MAPS_KEY` nothing of Google is loaded. When the key is refused, the daily limit is reached or Google does not answer, the page changes to the free map, and then to the simple one. Positions, filter, new routes and arrival times are ours on every map.
+
+**Why not the Maps SDK for Android.** The Android app is a Trusted Web Activity: Chrome shows the website. There is no native screen in which the SDK could draw, and a WebView with this map inside would still be the JavaScript API. A native map needs a native app for the live trip (own screens, sign-in, live updates, a second code base). The JavaScript API is the right one for the website, the installed web app and the Android app of today.
+
+**What it may be used for.** Only the picture of the map, the traffic layer and our own markers and lines. The road comes from Ola Maps, for both phones from the server. Google's own routes, places and travel times are not asked for: that costs more, and [Google's terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) do not allow them on another map, which our fallback would be.
+
+**Price.** Each opening of a live trip is one *Dynamic Maps* load. Google's [price list for India](https://developers.google.com/maps/billing-and-pricing/pricing-india) gives a free number of loads each month (70,000 when this was written) and charges after that. A billing account with a card is needed even for the free part. Check the present numbers in the console before switching on. It is not "free without limit".
+
+**Switching on** (the owner does steps 1 to 3, in their own Google Cloud account):
+
+1. Create a project, connect billing, switch on **Maps JavaScript API** only.
+2. Create a key. *Application restrictions*: websites, `https://yaarido.in/*` and `https://www.yaarido.in/*`. *API restrictions*: Maps JavaScript API only. Such a key is public by nature: the restrictions and limits protect it, not secrecy.
+3. Limits, before anything else: in *Quotas* set map loads per day (for example 2,000, which stays below 70,000 a month) and per minute, and in *Billing > Budgets* an alert at ₹1 and at ₹500. A budget only sends a message. The daily quota is what stops the cost.
+4. Optional: a map ID of the type *vector*. Only then can the map turn with the vehicle and tilt.
+5. In Netlify set `VITE_GOOGLE_MAPS_KEY` (and `VITE_GOOGLE_MAPS_ID`).
+6. In `netlify.toml` widen the security rule, which today refuses Google's script on purpose: `script-src` + `https://maps.googleapis.com`; `img-src` + `https://*.googleapis.com https://*.gstatic.com`; `connect-src` + `https://*.googleapis.com https://*.gstatic.com`; `font-src` + `https://fonts.gstatic.com`; `style-src` + `https://fonts.googleapis.com`; for a vector map `worker-src` + `blob:`. Change `src/test/headers.test.js` with it.
+7. Name Google Maps in the privacy policy: the phone then talks to Google, which sees the address of the network and the part of the map that is opened.
+8. Deploy a preview, open a live trip on a phone, then production. To go back, delete the variables.
+
+Until steps 5 and 6 are both done the page uses the free map. This was tried in a browser: without a key Google draws its map with "For development purposes only", with a wrong key and with today's security rule the page changes to the free map by itself. With a real key it has not been tried yet.
+
 ## Cost
 
 | Service | Price | One ride |

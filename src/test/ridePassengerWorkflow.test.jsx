@@ -1,6 +1,6 @@
 import { getTodayIST } from '../utils/istDate';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import RideMateFindPage from '../pages/ridemate/RideMateFindPage';
 import RideMateRequestPage from '../pages/ridemate/RideMateRequestPage';
@@ -126,7 +126,7 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
     expect(screen.getByText('₹146')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('2 rides');
 
-    fireEvent.change(screen.getByLabelText('Vehicle Type'), { target: { value: 'suv' } });
+    fireEvent.click(within(screen.getByRole('group', { name: 'Vehicle Type' })).getByRole('radio', { name: /SUV|big car/i }));
     expect(screen.queryByText(/AP 39 \*\* 1234/)).not.toBeInTheDocument();
     expect(screen.getByText(/AP 39 \*\* 1122/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));

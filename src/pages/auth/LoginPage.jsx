@@ -76,7 +76,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-sm text-[#101828] focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/15"
+                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-base sm:text-sm text-[#101828] focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/15"
               />
             </div>
           </div>
@@ -98,7 +98,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-sm text-[#101828] focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/15"
+                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-base sm:text-sm text-[#101828] focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/15"
               />
               <button
                 type="button"

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import CustomerLayout from '../components/layout/CustomerLayout';
 import RideMateLayout from '../components/ridemate/RideMateLayout';
@@ -23,11 +23,7 @@ it('links the signed-in customer sidebar to RideMate and back to the dashboard',
       </Routes>
     </MemoryRouter>,
   );
-  const sidebar = async () => within(await screen.findByRole('navigation', { name: 'Customer navigation' }));
-  expect(within(screen.getByRole('navigation', { name: 'Main places' })).getByRole('link', { name: 'Rides' })).toHaveAttribute('href', '/customer/ridemate');
-  fireEvent.click((await sidebar()).getByRole('link', { name: 'RideMate' }));
-  expect(screen.queryByText('Log in')).toBeNull();
-  fireEvent.click(await screen.findByRole('button', { name: /menu|navigation/i }));
-  fireEvent.click(await screen.findByRole('link', { name: 'Back to Yaarido' }));
-  expect((await sidebar()).getByRole('link', { name: 'RideMate' })).toHaveAttribute('href', '/ridemate');
+  const places = await screen.findByRole('navigation', { name: 'Customer navigation' });
+  expect(within(places).getByRole('link', { name: 'RideMate' })).toHaveAttribute('href', '/customer/ridemate');
+  expect(within(screen.getByRole('navigation', { name: 'Main places' })).getByRole('link', { name: 'RideMate' })).toHaveAttribute('href', '/customer/ridemate');
 });

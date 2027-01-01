@@ -145,33 +145,6 @@
     letter-spacing: -0.025em;
   }
 
-  /* Boarding pass: a main panel and a stub joined by a perforation. */
-  .pass {
-    @apply relative grid rounded-2xl bg-white shadow-lift lg:grid-cols-[minmax(0,1fr)_270px];
-  }
-
-  .pass-stub {
-    @apply relative border-t-2 border-dashed border-slate-300 lg:border-l-2 lg:border-t-0;
-  }
-
-  .pass-stub::before, .pass-stub::after {
-    content: '';
-    position: absolute;
-    width: 24px;
-    height: 24px;
-    border-radius: 9999px;
-    background: var(--pass-notch, #f7f8fa);
-    top: -13px;
-  }
-
-  .pass-stub::before { left: -12px; }
-  .pass-stub::after { right: -12px; }
-
-  @screen lg {
-    .pass-stub::before { left: -13px; top: -12px; background: var(--pass-notch-top, #101d3d); }
-    .pass-stub::after { left: -13px; right: auto; top: auto; bottom: -12px; }
-  }
-
   .field-error {
     @apply mt-1 text-xs text-red-600;
   }
@@ -562,15 +535,11 @@
   .service:hover .go-flight { transform: translate(4px, -4px); }
   .service:hover .go-bike { transform: rotate(-10deg) translateX(2px); }
 }
-.service-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
-.service-tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: 60px; padding: 8px 2px 10px; font-size: 12.5px; line-height: 1.2; font-weight: 600; transition: color var(--calm); }
-.service-tab::after, .nav-link::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: #c2410c; transform: scaleX(0); transition: transform var(--calm) var(--move); }
-.service-tab[aria-selected='true']::after, .nav-link.active::after { transform: none; }
+.nav-link::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: #c2410c; transform: scaleX(0); transition: transform var(--calm) var(--move); }
+.nav-link.active::after { transform: none; }
 .nav-link { position: relative; }
 .nav-link::after { left: 12px; right: 12px; bottom: 4px; height: 2.5px; border-radius: 3px; }
 @media (min-width: 640px) {
-  .service-tabs { grid-auto-columns: max-content; gap: 6px; }
-  .service-tab { flex-direction: row; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 16px; font-size: 16px; }
 }
 .menu-drop { animation: menuDrop var(--calm) var(--move) both; }
 @keyframes menuDrop { from { opacity: 0; transform: translateY(-10px); } }
@@ -625,7 +594,7 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
 /* People who ask their device for less motion get none of it, on every page. */
 @media (prefers-reduced-motion: reduce) {
   .art *, .scene-ride, .way-run > span, .empty-road > .art, .tabs-mark, .tab svg, .tab-count, .page-in, .page-in > *, .step-in, .day-grid, .service-art > .art, .press, .btn-primary, .btn-secondary, .btn-brand, .btn-glow, .btn-ghost-dark, .chip,
-  .rm-segments::before, .rm-searching::before, .rm-page-in, .enter, .pop, .rm-card-link, .live-dot, .menu-drop, .loading-late, details[open] > :not(summary), .dialog, .dialog::backdrop, .success-tick *, .bridge *, .service svg, .service-tab::after, .nav-link::after, .scene *, .reveal, .card-lift, .switch > span, .switch > span::after { animation: none !important; transition: none !important; }
+  .rm-segments::before, .rm-searching::before, .rm-page-in, .enter, .pop, .rm-card-link, .live-dot, .menu-drop, .loading-late, details[open] > :not(summary), .dialog, .dialog::backdrop, .success-tick *, .bridge *, .service svg, .nav-link::after, .scene *, .reveal, .card-lift, .switch > span, .switch > span::after { animation: none !important; transition: none !important; }
   .reveal-wait { opacity: 1; transform: none; }
   .bridge-ride { transform: translateX(62vw); }
   .service:hover svg[class*='go-'] { transform: none; }
@@ -765,7 +734,7 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
 
   .page-title { @apply text-2xl font-extrabold tracking-tight text-ink md:text-[28px]; }
   .home-h2 { @apply text-[17px] font-extrabold tracking-tight text-ink md:text-xl; }
-  .more-link { @apply -my-2 inline-flex min-h-[44px] items-center px-1 text-sm font-bold text-action-700; }
+  .more-link { @apply -my-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-end px-1 text-sm font-bold text-action-700; }
   .go-search { @apply flex min-h-[56px] w-full items-center gap-3 rounded-2xl bg-white px-4 text-left text-base font-semibold text-slate-600 shadow-lift; transition: transform var(--quick) var(--move); }
   .go-search:active { transform: scale(0.985); }
   .home-hero { @apply overflow-hidden bg-ink pb-24 text-white lg:pb-28; background-image: radial-gradient(90% 80% at 85% 20%, #1f3468 0, transparent 70%); }
@@ -850,7 +819,7 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
   .home-services { @apply relative -mt-9 rounded-3xl border border-slate-200/80 bg-white px-2 pb-3 pt-3.5 shadow-card sm:px-5 md:-mt-14 md:p-6; }
   .home-grid { @apply mt-6 grid gap-7 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10 md:mt-9; }
 }
-.page-in { animation: pageIn 260ms var(--move) both; }
+.page-in { animation: pageIn 260ms var(--move) backwards; } /* not "both": a finished animation would still hold fixed things inside */
 @keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (max-width: 767px) {
   .has-tabs { padding-bottom: calc(60px + env(safe-area-inset-bottom) + var(--badge, 0px)); }

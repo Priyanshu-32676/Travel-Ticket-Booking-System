@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BookingSteps from '../components/booking/BookingSteps';
@@ -40,7 +40,13 @@ describe('flights, buses and shared rides', () => {
     form({ serviceType: 'train' });
     expect(screen.queryByLabelText(/Cabin class/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'Flight' }));
-    expect(screen.getByLabelText(/Cabin class/)).toHaveValue('economy');
+    fireEvent.change(screen.getByLabelText(/^From/), { target: { value: 'Delhi' } });
+    fireEvent.change(screen.getByLabelText(/^To\b/), { target: { value: 'Mumbai' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Journey date|^Departure/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tomorrow' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    const cabin = within(screen.getByRole('group', { name: /Cabin class/ }));
+    expect(cabin.getByRole('radio', { name: /^Economy/ })).toBeChecked();
   });
   it('gives the changed flight wish back as one object', () => {
     const change = vi.fn();

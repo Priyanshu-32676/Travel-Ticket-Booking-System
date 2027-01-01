@@ -20,8 +20,9 @@ test.describe('Phase 13D.4 Responsive & Public/Auth E2E Verification', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Har safar');
     await expect(page.getByText(/Tatkal/i)).toHaveCount(0);
     await page.getByRole('tab', { name: 'Train' }).click();
-    await page.getByLabel(/^From$/i).fill('Vijayawada');
-    await page.getByLabel(/^To$/i).fill('Hyderabad');
+    await page.getByLabel(/^From/i).fill('Vijayawada');
+    await page.getByLabel(/^To\b/i).fill('Hyderabad');
+    await page.getByRole('button', { name: /^Passengers/ }).click();
     await page.getByRole('button', { name: /Increase passengers/i }).click();
 
     await page.goto('/services');

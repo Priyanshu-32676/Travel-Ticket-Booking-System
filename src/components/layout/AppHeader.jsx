@@ -21,7 +21,7 @@ function HereButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="-my-1 flex min-w-0 max-w-full items-center gap-0.5 py-1 text-left text-[13px] font-medium text-slate-600 hover:text-ink">
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="-my-1.5 flex min-h-[32px] min-w-0 max-w-full items-center gap-0.5 text-left text-[13px] font-medium text-slate-600 hover:text-ink">
         <MapPin className="h-3.5 w-3.5 shrink-0 text-action-700" aria-hidden="true" /><span className="sr-only">Your location: </span><span className="truncate">{busy ? 'Finding you…' : here?.displayName ?? 'Set your location'}</span><ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       </button>
       {open ? <Suspense fallback={null}><RidePlaceSheet title="Where are you?" value={here} onPick={setHere} onClose={() => setOpen(false)} /></Suspense> : null}

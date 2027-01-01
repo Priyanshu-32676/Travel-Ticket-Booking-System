@@ -128,7 +128,7 @@ export default function RideMateLayout({ landing = false, children }) {
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
         {member ? <PullRefresh on={LISTS.test(pathname)} onRefresh={() => { refreshCounts(); setRound((n) => n + 1); }} /> : null}
         {top ? <div className="px-4 pt-3 md:hidden"><RoleSwitch role={role} /></div> : null}
-        <div key={pathname} className="rm-page page-in">{page}</div>
+        {liveTrip ? page : <div key={pathname} className="rm-page page-in">{page}</div>}
       </main>
       <AskHost />
     </RideContext.Provider>

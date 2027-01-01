@@ -29,11 +29,11 @@ describe('ContactPage', () => {
     });
 
     expect(screen.getByText('City Travels')).toBeInTheDocument();
-    const phoneLink = screen.getByRole('link', { name: '+91 9876543210' });
+    const phoneLink = screen.getByRole('link', { name: /\+91 9876543210/ });
     expect(phoneLink).toHaveAttribute('href', 'tel:+919876543210');
 
     const emailLink = screen.getByRole('link', {
-      name: 'support@citytravels.example',
+      name: /support@citytravels\.example/,
     });
     expect(emailLink).toHaveAttribute('href', 'mailto:support@citytravels.example');
     expect(screen.getByText('12 Station Road, Hyderabad')).toBeInTheDocument();

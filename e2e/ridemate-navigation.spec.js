@@ -9,8 +9,7 @@ for (const width of [390, 1366]) {
     await entry.click();
     await expect(page).toHaveURL(/\/ridemate$/);
     await expect(page.getByRole('heading', {level: 1})).toContainText('Share the Journey. Share the Cost.');
-    await page.getByRole('button', { name: 'Toggle navigation' }).click();
-    await page.getByRole('link', { name: 'Back to Yaarido' }).click();
+    await page.locator('header').getByRole('link', { name: /Yaarido/ }).click(); // the same header as on every public page
     await expect(page).toHaveURL(/\/$/);
     // As in domain.spec.js: Safari's engine loses a step that comes while the page is still starting.
     await page.waitForFunction(() => { const h = document.querySelector('main h1'); return h && !/Share the Journey/.test(h.textContent) && Object.keys(h).some((k) => k.startsWith('__reactFiber')); });
