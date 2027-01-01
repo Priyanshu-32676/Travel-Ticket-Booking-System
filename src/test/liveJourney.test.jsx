@@ -180,6 +180,8 @@ describe('when the connection or the page goes away', () => {
     expect([now.loaded, now.state, now.route.version]).toEqual([true, 'live', 1]);
     expect(now.trail.length).toBeGreaterThan(30);
     expect(metersBetween(now.view.at, place([900, 0]))).toBeLessThan(60);
+    // Distance and time too: they must not wait for the next position, which takes 15 seconds while the vehicle stands.
+    expect(now.to(...place(END))?.meters).toBeGreaterThan(1800);
   });
   it('11: after the driver loads the page again, sharing goes on with higher numbers', async () => {
     await begin(); const way = drive(road([0, 0], [500, 0]), { from: T0 + 1000 }); await play(way);

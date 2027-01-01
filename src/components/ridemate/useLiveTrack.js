@@ -20,40 +20,44 @@ export default function useLiveTrack(rideId, enabled = true) {
   const [now, setNow] = useState(() => Date.now());
   const shown = useRef(null); // the newest position, outside of React, so that two at once keep their order
   const watcher = useRef(null);
+  const road = useRef(null); // the newest route, for the same reason
   const [clock, setClock] = useState(0); // server time minus the time of this phone
 
+  const clear = useCallback(() => { shown.current = null; road.current = null; setS(EMPTY); }, []);
   const takePosition = useCallback((row) => {
-    if (!row) { shown.current = null; setS(EMPTY); return; }
+    if (!row) { clear(); return; }
     if (!isNewer(shown.current, row)) return;
     shown.current = row;
     const view = watcher.current.update(fixOf(row)), at = [row.lat, row.lon];
     setNow(Date.now());
     setS((v) => ({ ...v, position: row, view, trail: !row.still && far(v.trail, at) ? [...v.trail, at] : v.trail }));
-  }, []);
+  }, [clear]);
   const takeLine = useCallback((row) => {
     takeRoute(row);
-    setS((v) => {
-      if (!row?.line || (v.route && row.version <= v.route.version)) return v;
-      const route = prepareRoute(row);
-      if (!route) return v;
-      watcher.current.use(route);
-      return { ...v, route: { ...route, reason: row.reason }, view: shown.current ? watcher.current.update(fixOf(shown.current)) : null };
-    });
+    if (!row?.line || (road.current && row.version <= road.current.version)) return;
+    const route = prepareRoute(row);
+    if (!route) return;
+    // The vehicle is put on the new road here and not inside setS: React may run that later, and then
+    // a position that came together with the road was still read without it, and distance and time were missing.
+    road.current = route;
+    watcher.current.use(route);
+    const view = shown.current ? watcher.current.update(fixOf(shown.current)) : null;
+    setS((v) => ({ ...v, route: { ...route, reason: row.reason }, view }));
   }, []);
   const load = useCallback(async () => {
     const { data, error: e } = await getRideTrack(rideId);
     setLoaded(true); setError(e ?? '');
     if (e || !watcher.current) return;
-    if (!data) { shown.current = null; setS(EMPTY); return; } // the ride is over, or this person is not on it
+    if (!data) { clear(); return; } // the ride is over, or this person is not on it
     setClock(Date.parse(data.now) - Date.now());
     takeLine(data.route);
     if (!data.position) takePosition(null);
     else { takePosition(data.position); setS((v) => ({ ...v, trail: data.trail.length ? data.trail : v.trail })); }
-  }, [rideId, takeLine, takePosition]);
+  }, [rideId, clear, takeLine, takePosition]);
 
   useEffect(() => {
     if (!enabled || !rideId) return undefined;
-    watcher.current = createRouteWatcher(); shown.current = null; setS(EMPTY); setLoaded(false);
+    watcher.current = createRouteWatcher(); clear(); setLoaded(false);
     let joined = false, asking = null, poll = setInterval(load, POLL_MS);
     const slow = setTimeout(() => { if (!joined) setConnected(false); }, 10000);
     const state = (on) => { joined = on; setConnected(on); clearInterval(poll); if (on) load(); else poll = setInterval(load, POLL_MS); };
@@ -65,7 +69,7 @@ export default function useLiveTrack(rideId, enabled = true) {
     document.addEventListener('visibilitychange', again);
     window.addEventListener('offline', lost); window.addEventListener('online', back);
     return () => { stop(); clearInterval(poll); clearTimeout(asking); clearTimeout(slow); document.removeEventListener('visibilitychange', again); window.removeEventListener('offline', lost); window.removeEventListener('online', back); watcher.current = null; };
-  }, [rideId, enabled, load, takeLine, takePosition]);
+  }, [rideId, enabled, load, clear, takeLine, takePosition]);
   useEffect(() => { if (!enabled) return undefined; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [enabled]);
 
   const fix = mine ? own.fix : s.position ? fixOf(s.position) : null;
