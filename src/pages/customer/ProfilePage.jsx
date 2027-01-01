@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import DeleteAccount from '../../components/account/DeleteAccount';
+import PageTop from '../../components/look/PageTop';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
 import SavedPassengers from '../../components/booking/SavedPassengers';
@@ -73,8 +74,9 @@ export default function ProfilePage() {
   if (error) return <ErrorState message={error} onRetry={loadProfile} />;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="page-title">Personal details</h1>
+    <div className="mx-auto max-w-5xl">
+      <PageTop title="Personal details" />
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
 
       <form onSubmit={handleSubmit} noValidate className="card-surface space-y-4 p-4 sm:p-6">
         <div>
@@ -147,12 +149,15 @@ export default function ProfilePage() {
           </button>
         </div>
       </form>
+      <div className="space-y-5">
       <SavedPassengers />
       <section id="delete" aria-labelledby="delete-account" className="card-surface scroll-mt-20 p-6">
-        <h2 id="delete-account" className="text-xl font-semibold text-ink">Delete your account</h2>
+        <h2 id="delete-account" className="rm-h2">Delete your account</h2>
         <p className="mb-4 mt-1 text-sm text-slate-600">We delete your personal data and close the account. <Link to="/delete-account" className="font-semibold underline">What is deleted and what stays</Link></p>
         <DeleteAccount />
       </section>
+      </div>
+      </div>
     </div>
   );
 }

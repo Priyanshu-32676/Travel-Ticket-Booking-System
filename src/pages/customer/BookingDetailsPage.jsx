@@ -2,11 +2,12 @@ import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Bus, ChevronDown, Clock, Download, Mail, MessageCircle, Phone, Plane, Ticket, TrainFront } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Clock, Download, Mail, MessageCircle, Phone, Ticket } from 'lucide-react';
 import { Facts } from '../../components/common/ListTools';
 import { Sheet } from '../../components/ridemate/ui';
 import BookingSteps from '../../components/booking/BookingSteps';
 import BookingFeedbackCard from '../../components/booking/BookingFeedbackCard';
+import Landscape from '../../components/look/Landscape';
 import ErrorState from '../../components/common/ErrorState';
 import StatusBadge from '../../components/common/StatusBadge';
 import PaymentSuccess from '../../components/payment/PaymentSuccess';
@@ -248,34 +249,37 @@ export default function BookingDetailsPage() {
   const statusMeta = getBookingStatusMeta(booking?.status);
   const progressIdx = getProgressIndex(booking?.status);
   const whatToDoNow = getWhatToDoNow(booking);
-  const Icon = { Train: TrainFront, Flight: Plane, Bus }[booking?.travelType] ?? TrainFront;
   const people = booking?.passengerCount ?? booking?.passengers?.length ?? 'Not given';
 
   return (
     <div className="space-y-4">
-      <Link to="/customer/bookings" className="-ml-1 inline-flex min-h-[36px] items-center gap-1.5 px-1 text-sm font-semibold text-slate-600 hover:text-ink max-lg:hidden"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back to My trips</Link>
-      <h1 className="page-title">Booking details</h1>
+      {booking && !loading && !error ? (
+        <div className="v-scene is-journey is-ticket">
+          <Landscape type={booking.travelType.toLowerCase()} moving />
+          <div className="v-scene-in">
+            <Link to="/customer/bookings" className="v-back max-md:hidden"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back to My trips</Link>
+            <h1 className="v-ticket-kind">Booking details<span className="sr-only">: </span><span className="v-ticket-date">{booking.travelType}, {formatDate(booking.journeyDate)}</span></h1>
+            <h2 className="v-h1"><span className="block">{booking.source}</span><span className="sr-only"> to </span><span className="block">{booking.destination}</span></h2>
+          </div>
+        </div>
+      ) : <h1 className="page-title">Booking details</h1>}
 
       {loading ? <div role="status" aria-label="Loading booking details" className="space-y-4"><div className="skeleton h-64 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /></div> : null}
       {!loading && error ? <ErrorState message={error} onRetry={fetchDetails} /> : null}
 
       {!loading && !error && booking ? (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
+        <div className="v-under grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
           <div className="min-w-0 space-y-4">
           <section id="booking-summary" className="card-surface scroll-mt-20 overflow-hidden">
-            <div className="on-dark bg-hero px-4 pb-5 pt-4 text-white sm:px-6 sm:pt-5">
-              <div className="flex items-center justify-between gap-3"><p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-200"><Icon className="h-5 w-5 shrink-0 text-glow" aria-hidden="true" />{booking.travelType}, {formatDate(booking.journeyDate)}</p><StatusBadge label={statusMeta.label} variant={statusMeta.variant} /></div>
-              <h2 className="journey-way mt-4 text-xl sm:text-2xl"><span className="block">{booking.source}</span><span className="sr-only"> to </span><span className="block">{booking.destination}</span></h2>
-              <dl className="mt-4 flex flex-wrap gap-x-7 gap-y-3 text-sm [&_dd]:mt-0.5 [&_dd]:font-bold [&_dt]:text-xs [&_dt]:text-slate-300">
-                {booking.ticket?.ticketNumber ? <div><dt>{booking.travelType === 'Flight' ? 'PNR' : 'PNR / ticket'}</dt><dd className="tabular-nums">{booking.ticket.ticketNumber}</dd></div> : null}
-                <div><dt>Passengers</dt><dd>{people}</dd></div>
-                <div><dt>Reference</dt><dd className="tabular-nums">{booking.reference}</dd></div>
-              </dl>
-            </div>
-            <div className="space-y-4 px-4 py-4 sm:px-6 sm:py-5">
+            <div className="space-y-5 p-4 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2"><StatusBadge label={statusMeta.label} variant={statusMeta.variant} /><p className="text-[13px] font-semibold tabular-nums text-slate-600"><span className="sr-only">Reference </span>{booking.reference}</p></div>
               {['refund_processing', 'refunded'].includes(booking.status) ? <BookingSteps slim steps={REFUND_PROGRESS_STEPS.map((s) => s.label)} current={booking.status === 'refunded' ? 3 : 1} label="Refund progress" />
                 : !['cancelled', 'quotation_rejected', 'payment_rejected'].includes(booking.status) ? <BookingSteps slim steps={PROGRESS_STEPS.map((s) => s.label)} current={booking.status === 'confirmed' ? PROGRESS_STEPS.length : progressIdx} label="Booking progress" /> : null}
-              {whatToDoNow ? <div><p className="text-[15px] text-slate-700">{whatToDoNow}</p>{left ? <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-amber-900"><Clock className="h-4 w-4" aria-hidden="true" />Price valid: {left}</p> : null}</div> : null}
+              {whatToDoNow ? <div><p className="v-nextstep !mb-0">{whatToDoNow}</p>{left ? <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-amber-900"><Clock className="h-4 w-4" aria-hidden="true" />Price valid: {left}</p> : null}</div> : null}
+              <dl className="v-figures grid-cols-2">
+                <div><dt>Passengers</dt><dd>{people}</dd></div>
+                <div><dt>{booking.travelType === 'Flight' ? 'PNR' : 'PNR / ticket'}</dt><dd className="break-words tabular-nums">{booking.ticket?.ticketNumber || 'Not issued yet'}</dd></div>
+              </dl>
             </div>
           </section>
 

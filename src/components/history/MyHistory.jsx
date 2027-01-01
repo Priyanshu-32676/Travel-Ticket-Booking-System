@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowRight, Bus, Download, History, Plane, TrainFront } from 'lucide-react';
+import { ArrowRight, Bus, Download, Plane, TrainFront } from 'lucide-react';
+import PageTop from '../look/PageTop';
 import EmptyState from '../common/EmptyState';
 import ErrorState from '../common/ErrorState';
 import ListTools, { Facts, FoldRow, Pages } from '../common/ListTools';
@@ -46,7 +47,7 @@ function List({ category }) {
       <ListTools label="Search your history" placeholder="Reference or destination" values={filters} none={NONE} fields={FIELDS} onApply={change} />
       {!result ? <div role="status" aria-label="Loading your history" className="skeleton h-56 rounded-2xl" />
         : result.error ? <ErrorState message={result.error} onRetry={() => setRound((n) => n + 1)} />
-          : !rows.length ? <EmptyState icon={History} title="Nothing here yet" description="No records match. Your ticket bookings appear here once you send a request." />
+          : !rows.length ? <EmptyState art="train" title="Nothing here yet" description="No records match. Your ticket bookings appear here once you send a request." />
             : <ul className="list-card">{rows.map((r) => (
               <li key={r.id}>
                 <FoldRow icon={ICON[String(r.travelType).toLowerCase()] ?? TrainFront} title={`${r.source} to ${r.destination}`} text={`${formatDate(r.journeyDate)}, ${r.reference}`} side={r.paymentStatus ? formatCurrency(r.amount, r.currency) : null}
@@ -70,7 +71,7 @@ export default function MyHistory() {
   const category = KINDS.some(([k]) => k === params.get('category')) ? params.get('category') : 'bookings';
   return (
     <div className="space-y-4">
-      <h1 className="page-title">Travel history</h1>
+      <PageTop title="Travel history" photo="train" />
       <div role="group" aria-label="History categories" className="scroll-row">{KINDS.map(([k, t]) => <button key={k} type="button" aria-pressed={category === k} onClick={() => setParams(k === 'bookings' ? {} : { category: k }, { replace: true })} className="chip">{t}</button>)}</div>
       {category === 'payments' ? <MyPayments heading={false} /> : category === 'receipts' ? <ReceiptHistory /> : <List key={category} category={category} />}
     </div>

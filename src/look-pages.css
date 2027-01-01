@@ -441,3 +441,59 @@ body:not(:has(.v-master)) .pick-card-art { width: 84px; }
 .v-pass:not(.v-master *) .v-pass-main > .v-legs { max-width: 58%; }
 .v-garage + div .v-figures dd { font-size: 0.86rem; }
 .v-offered-time { white-space: nowrap; }
+
+/* ------------------------------------------------------------------
+   The traveller's own pages: trips, tickets, money, account
+   ------------------------------------------------------------------ */
+.v-page-top.is-bare .page-title { margin: 0; } @media (max-width: 767px) { .v-page-top.is-bare { margin: 0; min-height: 0; } .v-page-top.is-bare + * { margin-top: 0 !important; } }
+.v-empty { overflow: hidden; text-align: center; } .v-empty .v-land { height: 190px; } .v-empty .v-land-photo { width: 220px; } .v-empty .v-land .v-land-photo.is-train { width: 280px; } .v-empty .v-land .v-land-photo.is-flight { width: 290px; } .v-empty .v-land .v-land-photo.is-bus { width: 230px; }
+.v-empty-words { padding: 1.5rem 1.25rem 1.75rem; } .v-empty-words h3 { color: var(--v-ink); font-size: 1.3rem; font-weight: 800; } .v-empty-words p { color: var(--v-soft); margin: 0.4rem auto 0; max-width: 24rem; }
+.v-empty-icon { background: linear-gradient(145deg, #ffb777, #f58236); border-radius: 26px; box-shadow: 0 18px 28px -16px rgb(245 130 54 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.5); color: #0c1733; display: grid; height: 76px; margin: 2.1rem auto 0; place-items: center; width: 76px; }
+.v-fold-side { color: var(--v-ink); flex-shrink: 0; font-family: var(--v-display); font-size: 1.12rem; font-stretch: 112%; font-weight: 800; letter-spacing: -0.03em; }
+.v-fold-in { background: var(--v-well); padding: 1.1rem 1rem; } @media (min-width: 640px) { .v-fold-in { padding: 1.2rem 1.25rem; } }
+.v-fold:hover { background: color-mix(in srgb, var(--v-well) 55%, transparent); }
+
+/* One journey on the line of days */
+.trip-photo { align-self: flex-end; filter: drop-shadow(0 8px 6px rgb(6 12 34 / 0.24)); flex-shrink: 0; height: auto; width: 92px; } .trip-photo.is-bike { height: 92px; margin-top: -2.2rem; width: auto; } .trip-photo.is-train { width: 104px; } .trip-photo.is-flight { width: 104px; }
+.trip-open { background: var(--v-well); border-radius: 50%; color: var(--v-ink); display: grid; flex-shrink: 0; height: 34px; place-items: center; width: 34px; }
+.trip-facts { border-top: 1px solid var(--v-line); } .trip-do { align-items: center; background: var(--v-well); display: flex; gap: 0.75rem; justify-content: space-between; padding: 0.75rem 1rem; }
+.trip .v-legs { font-size: 1rem; } .trip-now { color: #0c6b4a; } .dark .trip-now { color: #74ddb0; }
+body:not(:has(.v-master)) .trip.is-live { background: var(--v-live); color: #fff; }
+.trip.is-live :is(.v-legs, .text-ink, .text-slate-600, .trip-head .text-action-700):not(.trip-tool, .btn-primary) { color: #fff; } .trip.is-live .trip-do { background: rgb(255 255 255 / 0.1); } .trip.is-live .trip-now { color: #8df0c4; } .trip.is-live .trip-open { background: rgb(255 255 255 / 0.16); color: #fff; } .trip.is-live .trip-facts { border-color: rgb(255 255 255 / 0.2); } .trip.is-live .trip-more dt { color: #cdd8f3; }
+.trip-day > :nth-child(2) { font-family: var(--v-display); font-size: 1.6rem; font-stretch: 114%; letter-spacing: -0.05em; }
+
+/* A ticket */
+.v-pass.is-ticket { overflow: visible; } .v-pass.is-ticket .v-pass-art .is-train { width: 168px; } .v-pass.is-ticket .v-pass-art .is-flight { width: 176px; margin-bottom: 1.2rem; }
+.v-pass.is-ticket .v-pass-main { background: var(--v-night-card); border-radius: 24px 24px 0 0; color: #fff; min-height: 184px; overflow: hidden; } .v-pass.is-ticket :is(.v-pass-time, .v-legs) { color: #fff; } .v-pass.is-ticket .v-over { color: #cdd8f3; } .v-pass.is-ticket .v-pass-main > .v-legs { font-size: 1rem; max-width: 50%; }
+.v-pass-tear { height: 0; position: relative; } .v-pass-tear::before, .v-pass-tear::after { background: var(--v-page); border-radius: 50%; content: ''; height: 22px; position: absolute; top: -11px; width: 22px; } .v-pass-tear::before { left: -11px; } .v-pass-tear::after { right: -11px; }
+.v-pnr { color: var(--v-ink); font-family: var(--v-display); font-size: 1.5rem; font-stretch: 112%; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; overflow-wrap: anywhere; }
+
+/* A booking */
+.v-scene.is-journey.is-ticket .v-h1 { font-size: clamp(1.9rem, 9.4vw, 2.6rem); line-height: 1.02; max-width: 15rem; overflow-wrap: anywhere; } .v-ticket-kind { font-family: inherit; font-size: 0.92rem; font-weight: 700; letter-spacing: 0; margin-bottom: 0.4rem; } .v-ticket-date::before { content: '·'; margin: 0 0.45rem; }
+.v-scene.is-ticket .v-land-photo.is-train { width: 250px; right: -52px; } .v-scene.is-ticket .v-land-photo.is-flight { bottom: 92px; right: -40px; width: 216px; } .v-scene.is-ticket .is-on-air .v-hills { bottom: 0; height: 52%; }
+@media (max-width: 767px) { .v-ticket-kind { font-size: 0; } .v-ticket-date { font-size: 0.95rem; } .v-ticket-date::before { display: none; } .v-scene.is-journey.is-ticket .v-orb { right: 12%; top: 58px; } .v-scene.is-journey.is-ticket .v-scene-in { min-height: 236px; } }
+@media (min-width: 768px) { .v-scene.is-journey.is-ticket .v-h1 { font-size: 3.7rem; max-width: 34rem; } .v-scene.is-ticket .v-land-photo.is-train { bottom: 40px; right: max(-3rem, calc(50vw - 640px)); width: 470px; } .v-scene.is-ticket .v-land-photo.is-flight { bottom: 128px; right: max(0rem, calc(50vw - 600px)); width: 440px; } .v-scene.is-journey.is-ticket .v-scene-in { min-height: 340px; } }
+
+/* Done */
+.v-done { isolation: isolate; position: relative; text-align: center; } .v-done .v-land { height: 190px; } .v-done .v-land-photo { width: 200px; } .v-done .v-land .v-land-photo:is(.is-train, .is-flight) { width: 250px; }
+.v-done-words { align-items: center; display: flex; flex-direction: column; padding: 0 1.25rem 1.5rem; position: relative; } .v-done-words .success-tick { background: var(--v-card); border-radius: 50%; margin-top: -42px; padding: 5px; }
+.v-done-title { color: var(--v-ink); font-family: var(--v-display); font-size: 1.75rem; font-weight: 800; line-height: 1.08; margin-top: 0.9rem; } .v-done-sum { color: var(--v-ink); font-family: var(--v-display); font-size: 2.6rem; font-stretch: 114%; font-weight: 800; letter-spacing: -0.045em; line-height: 1.2; margin-top: 0.3rem; }
+@media (min-width: 640px) { .v-done .v-land { height: 230px; } .v-done-title { font-size: 2.2rem; } }
+
+/* Train, flight or bus: pictures to choose from */
+.v-modes { display: grid; gap: 0.7rem; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
+.v-mode { align-items: center; background: var(--v-well); border-radius: 20px; color: var(--v-ink); cursor: pointer; display: flex; flex-direction: column; font-size: 1rem; font-weight: 750; gap: 0.35rem; justify-content: flex-end; min-height: 104px; overflow: hidden; padding: 0.6rem; position: relative; transition: background-color var(--quick), box-shadow var(--quick); }
+.v-mode input { cursor: pointer; inset: 0; opacity: 0; position: absolute; } .v-mode .v-photo { filter: drop-shadow(0 8px 6px rgb(6 12 34 / 0.24)); height: auto; max-width: 92%; width: 128px; } .v-mode .is-bus { width: 96px; }
+.v-mode:hover { box-shadow: inset 0 0 0 1.5px var(--v-rail); } .v-mode:has(:checked) { background: color-mix(in srgb, var(--v-hot) 13%, var(--v-card)); box-shadow: inset 0 0 0 2.5px var(--v-hot); } .v-mode:has(:focus-visible) { outline: 3px solid var(--v-ink); outline-offset: 2px; }
+@media (min-width: 768px) { .v-mode { min-height: 136px; } .v-mode .v-photo { width: 190px; } .v-mode .is-bus { width: 138px; } }
+.form-page > .v-ahead { align-self: start; position: sticky; top: 92px; } .form-page > .v-ahead .v-land { height: 190px; } .form-page > .v-ahead .v-land-photo:is(.is-train, .is-flight) { width: 250px; }
+
+/* Coupons: the saving in large figures, the code on the stub */
+.coupon-what { color: var(--v-ink); } .coupon-what > span { display: block; font-size: 2.3rem; font-weight: 800; letter-spacing: -0.05em; line-height: 1.1; } .coupon-what small { display: block; font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; }
+.coupon-tag { background: color-mix(in srgb, var(--v-ink) 8%, transparent); border-radius: 999px; color: var(--v-ink); font-weight: 650; padding: 0.3rem 0.7rem; }
+.coupon-code { border: 2px dashed currentColor; border-radius: 12px; font-family: var(--v-display); font-size: 1.05rem; font-weight: 800; letter-spacing: 0.04em; padding: 0.35rem 0.75rem; }
+body:not(:has(.v-master)) .coupon { background: linear-gradient(150deg, #cfe0ff, #f3f7ff 62%); } body:not(:has(.v-master)) .coupon.is-rides { background: linear-gradient(150deg, #ffcf9e, #fff3e4 62%); }
+body:not(:has(.v-master)) .coupon-stub { background: var(--v-night-card); border-color: rgb(255 255 255 / 0.35); color: #fff; } body:not(:has(.v-master)) .coupon-stub :is(::before, ::after), body:not(:has(.v-master)) .coupon-stub::before, body:not(:has(.v-master)) .coupon-stub::after { border: 0; background: var(--v-page); } .coupon-stub .text-emerald-700 { color: #8df0c4; }
+body:not(:has(.v-master)) .coupon.is-off { background: var(--v-card); } body:not(:has(.v-master)) .coupon.is-off .coupon-stub { background: var(--v-well); border-color: var(--v-line); color: var(--v-soft); } .coupon.is-off .coupon-what { color: var(--v-soft); }
+@media screen { .dark body:not(:has(.v-master)) .coupon:not(.is-off) { background: linear-gradient(150deg, #22408f, #131d3f 66%); } .dark body:not(:has(.v-master)) .coupon.is-rides:not(.is-off) { background: linear-gradient(150deg, #6b3518, #1d1a30 66%); } }
+@media (max-width: 413px) { .v-group .rm-segments svg { display: none; } }

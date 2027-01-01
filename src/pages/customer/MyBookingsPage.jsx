@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
-import EmptyArt from '../../components/art/EmptyArt';
+import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import TripCard, { TripsLoading } from '../../components/trips/TripCard';
 import { useLoad } from '../../components/ridemate/ui';
@@ -22,11 +22,7 @@ function Nothing({ group, kind }) {
   const [art, title, text] = NONE[group];
   const [to, label] = kind === 'Offered' ? ['/customer/ridemate/offer', 'Offer a ride'] : kind === 'RideMate' ? ['/customer/ridemate/find', 'Find a ride'] : ['/customer/bookings/new', 'Book a ticket'];
   return (
-    <div className="step-in flex flex-col items-center px-6 py-10 text-center">
-      <EmptyArt type={art} />
-      <h2 className="mt-5 text-lg font-bold text-ink">{title}</h2><p className="mt-1 max-w-xs text-slate-600">{text}</p>
-      {['upcoming', 'active'].includes(group) ? <Link to={to} className="btn-primary mt-5">{label}</Link> : null}
-    </div>
+    <EmptyState art={art} title={title} description={text} action={['upcoming', 'active'].includes(group) ? <Link to={to} className="btn-primary">{label}</Link> : null} />
   );
 }
 
@@ -52,7 +48,7 @@ export default function MyBookingsPage() {
     setParams((old) => { const next = new URLSearchParams(old); if (value === 'all') next.delete(key); else next.set(key, value); return next; }, { replace: true });
   }
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="mx-auto max-w-4xl space-y-4">
       <header className="flex items-center gap-2">
         <h1 className="page-title">My trips</h1>
         {search === null ? (

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Download, Eye, Plane, TrainFront, WalletCards } from 'lucide-react';
+import PageTop from '../look/PageTop';
 import EmptyState from '../common/EmptyState';
 import ErrorState from '../common/ErrorState';
 import ListTools, { Facts, FoldRow, Pages } from '../common/ListTools';
@@ -34,12 +35,12 @@ export default function MyPayments({ heading = true }) {
   const searching = Object.keys(NONE).some((k) => filters[k] !== NONE[k]);
   return (
     <div className="space-y-4">
-      {heading ? <h1 className="page-title">Payment history</h1> : null}
+      {heading ? <PageTop title="Payment history" photo="flight" /> : null}
       <ListTools label="Search your payments" placeholder="Reference or place" values={filters} none={NONE} fields={FIELDS} onApply={change}
         chips={{ label: 'Status', options: STATUS, value: filters.status, onChange: (status) => change({ ...filters, status }) }} />
       {!result ? <div role="status" aria-label="Loading your payments" className="skeleton h-56 rounded-2xl" />
         : result.error ? <ErrorState message={result.error} onRetry={() => setRound((n) => n + 1)} />
-          : !rows.length ? <EmptyState icon={WalletCards} title={searching ? 'Nothing matches' : 'No payments yet'} description={searching ? 'Try another word or remove a filter.' : 'What you pay for a ticket appears here, with its receipt.'} action={searching ? <button type="button" className="btn-secondary" onClick={() => change(NONE)}>Clear filters</button> : <Link to="/customer/bookings" className="btn-secondary">Open my trips</Link>} />
+          : !rows.length ? <EmptyState icon={searching ? WalletCards : null} art={searching ? undefined : 'flight'} title={searching ? 'Nothing matches' : 'No payments yet'} description={searching ? 'Try another word or remove a filter.' : 'What you pay for a ticket appears here, with its receipt.'} action={searching ? <button type="button" className="btn-secondary" onClick={() => change(NONE)}>Clear filters</button> : <Link to="/customer/bookings" className="btn-secondary">Open my trips</Link>} />
             : <ul className="list-card">{rows.map((r) => {
               const state = r.gateway_refund_state || r.gateway_status;
               return (
