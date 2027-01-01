@@ -50,6 +50,8 @@ Do not add numbers of customers, ratings, "official", "cheapest" or awards.
 |---|---|
 | `icon-512.png` | 512 x 512, PNG, up to 1 MB |
 | `feature-1024x500.png` | 1024 x 500, JPEG or PNG without transparency |
+| `developer-icon-512.jpg` | Developer page: 512 x 512, JPEG, up to 1 MB |
+| `developer-header-4096x2304.jpg` | Developer page: 4096 x 2304, JPEG, up to 2 MB |
 | `screens/*.png` | 1080 x 1920, 9:16, 2 to 8 pictures. Real pages with sample data |
 
 **Addresses** (on https://yaarido.in): privacy `/privacy`, terms `/terms`, account deletion `/delete-account`, RideMate policies `/ridemate/policies`. The deletion page works without the app and without signing in; in the app it is under Profile.
