@@ -14,6 +14,7 @@ async function visit(page, url) {
   await page.goto(url);
   await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 15000 });
   await expect(page.getByText('Loading...')).toHaveCount(0);
+  await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0, { timeout: 20000 }); // the live map has started, or the simple one took over
   await expect(page.locator('main [aria-label="Loading"], dialog [aria-label="Loading"]')).toHaveCount(0);
 }
 

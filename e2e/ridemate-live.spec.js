@@ -48,6 +48,21 @@ test('the passenger sees every new position without reloading, and a new road wh
   expect(await left.innerText()).toBe(now);
 });
 
+test('the big map starts in this browser, and the simple one takes over when it cannot be loaded', async ({ page }) => {
+  await start(page);
+  await page.goto(`${TRIP}/b1`);
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 20000 });
+  if (await webgl(page)) {
+    await expect(page.getByRole('img', { name: 'Vehicle' })).toBeVisible();
+    await page.getByRole('button', { name: 'Show the whole route' }).click();
+    await expect(page.getByRole('button', { name: 'Recentre' })).toBeVisible();
+  }
+  await page.route('https://tiles.openfreemap.org/**', (r) => r.abort());
+  await page.reload();
+  await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/^Live · /)).toBeVisible();
+});
+
 test('an old position is never called live, and the trip page offers 112 and the chat', async ({ page }) => {
   await start(page, { edit: (d) => { d.rpc.get_ride_track = () => track({ age: 400 }); } });
   await page.goto(`${TRIP}/b1`);

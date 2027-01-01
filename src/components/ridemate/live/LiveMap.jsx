@@ -32,7 +32,7 @@ export default function LiveMap({ track, places, vehicleType, turning = false, r
   useEffect(() => { fail.current = onFail; camera.current = { mode, heading, room }; });
 
   useEffect(() => {
-    let gone = false, m = null, watch;
+    let gone = false, m = null, watch, late;
     loadStyle().then((style) => {
       if (gone) return;
       const first = places.find((p) => p.lat != null);
@@ -53,12 +53,15 @@ export default function LiveMap({ track, places, vehicleType, turning = false, r
         m.addLayer({ id: 'trail', type: 'line', source: 'trail', layout: round, paint: { 'line-color': '#7C8AA5', 'line-width': wide(5), 'line-opacity': 0.75 } }, under);
         m.addLayer({ id: 'route-edge', type: 'line', source: 'route', layout: round, paint: { 'line-color': '#ffffff', 'line-width': wide(10), 'line-opacity': 0.95 } }, under);
         m.addLayer({ id: 'route', type: 'line', source: 'route', layout: round, paint: { 'line-color': '#1D4ED8', 'line-width': wide(6.5), 'line-opacity-transition': { duration: 500 } } }, under);
+        clearTimeout(late);
         setReady(true);
       });
-      m.on('error', (e) => { if (!m.isStyleLoaded() && /planet|webgl/i.test(`${e.error?.message} ${e.error?.url}`)) fail.current?.(); });
+      // No picture after 15 seconds, or a part of the map that cannot start: the simple map takes over.
+      late = setTimeout(() => fail.current?.(), 15000);
+      m.on('error', (e) => { if (!m.isStyleLoaded() && /planet|webgl|worker/i.test(`${e.error?.message} ${e.error?.url}`)) fail.current?.(); });
       watch = new ResizeObserver(() => m.resize()); watch.observe(box.current);
     }).catch(() => { if (!gone) fail.current?.(); });
-    return () => { gone = true; cancelAnimationFrame(frame.current); watch?.disconnect(); m?.remove(); map.current = null; car.current = null; };
+    return () => { gone = true; clearTimeout(late); cancelAnimationFrame(frame.current); watch?.disconnect(); m?.remove(); map.current = null; car.current = null; };
   }, []);  
 
   // Places where people get in and out.
