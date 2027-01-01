@@ -35,11 +35,12 @@ for (const [who, paths, data] of [['visitor', OPEN], ['customer', MINE, travelSa
       }
     }
     expect([...faults]).toEqual([]);
-    // Reloading, going back and going forward keep the page and the sign-in.
-    await page.goto(paths[1]); await page.goto(paths[2]);
-    await page.reload(); await expect(page).toHaveURL(new RegExp(`${paths[2]}$`));
-    await page.goBack(); await expect(page).toHaveURL(new RegExp(`${paths[1]}$`));
-    await page.goForward(); await expect(page).toHaveURL(new RegExp(`${paths[2]}$`));
-    await expect(page.getByRole('heading').first()).toBeVisible();
+    // Reloading, going back and going forward keep the page and the sign-in. Each page is on the screen before the next step, as for a person:
+    // Safari's engine drops a step in the history that is asked for while the page before is still starting.
+    const at = async (path) => { await expect(page).toHaveURL(new RegExp(`${path}$`)); await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 15000 }); };
+    await page.goto(paths[1]); await at(paths[1]); await page.goto(paths[2]); await at(paths[2]);
+    await page.reload(); await at(paths[2]);
+    await page.goBack(); await at(paths[1]);
+    await page.goForward(); await at(paths[2]);
   });
 }
