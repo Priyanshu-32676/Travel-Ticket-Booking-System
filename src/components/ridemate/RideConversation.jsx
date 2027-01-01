@@ -44,7 +44,7 @@ export default function RideConversation({ bookingId, onBack }) {
   const rideId = booking?.ride_id;
   useEffect(() => {
     if (!rideId || !userId) return undefined;
-    return subscribeToRideBooking({ bookingId, rideId, userId, onMessage: loadMessages, onLocation: () => {}, onUpdate: loadBooking, onState: setConnected });
+    return subscribeToRideBooking({ bookingId, userId, onMessage: loadMessages, onUpdate: loadBooking, onState: setConnected });
   }, [bookingId, rideId, userId, loadMessages, loadBooking]);
   useEffect(() => { // messages still arrive, more slowly, while the live connection is down
     if (connected) { loadMessages(); return undefined; }

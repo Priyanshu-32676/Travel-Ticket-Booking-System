@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { callFunction } from './rideDocumentService';
 import { withAcceptance } from './ridePolicyService';
-import { readableRideError, rideRpc } from './rideRpc';
+import { NO_CONNECTION, readableRideError, rideRpc } from './rideRpc';
 
 const listOf = async (promise) => {
   const { data, error } = await promise;
@@ -60,26 +60,39 @@ export async function getRideMessages(bookingId) {
 export const sendRideMessage = (id, body) => rideRpc('send_ride_message', { p_booking_id: id, p_body: body });
 export const markRideMessagesRead = (id) => rideRpc('mark_ride_messages_read', { p_booking_id: id });
 
-export const getRideLocation = (rideId) => table((db) => db.from('ride_live_locations').select('lat, lon, accuracy_meters, updated_at').eq('ride_id', rideId).maybeSingle());
-export const updateRideLocation = (rideId, { latitude, longitude, accuracy }) => rideRpc('update_ride_location', {
-  p_ride_id: rideId, p_lat: latitude, p_lon: longitude, p_accuracy_meters: accuracy == null ? null : Math.round(accuracy),
-});
+// The position of the driver with its speed, direction and number, and the places passed before it. ended: the ride does not take positions any more.
+export async function shareRidePosition(rideId, fix, trail) {
+  if (!supabase) return { data: null, error: NO_CONNECTION };
+  const late = new Promise((done) => { setTimeout(() => done({ data: null, error: { message: 'Failed to fetch' } }), 12000); });
+  const { data, error } = await Promise.race([supabase.rpc('share_ride_position', { p_ride_id: rideId, p_fix: fix, p_trail: trail }), late]).catch(() => late);
+  return { data: data ?? null, error: readableRideError(error?.message), ended: /^(NOT_FOUND|INVALID_STATUS|FEATURE_DISABLED)/.test(error?.message ?? '') };
+}
+export const getRideTrack = (rideId) => rideRpc('get_ride_track', { p_ride_id: rideId });
+// Everything that moves on the map of one ride. The news itself carries the new place, so nothing has to be asked again.
+export function subscribeToRideTrack(rideId, { onPosition, onRoute, onState }) {
+  if (!supabase) return () => {};
+  const mine = (take) => (e) => { const row = e.eventType === 'DELETE' ? e.old : e.new; if (row?.ride_id === rideId) take(e.eventType === 'DELETE' ? null : row); };
+  const on = (table, take) => ['postgres_changes', { event: '*', schema: 'public', table, filter: `ride_id=eq.${rideId}` }, mine(take)];
+  const channel = supabase.channel(`ride-track-${rideId}-${Math.random().toString(36).slice(2, 8)}`)
+    .on(...on('ride_live_locations', onPosition)).on(...on('ride_live_routes', onRoute))
+    .subscribe((state) => onState?.(state === 'SUBSCRIBED'));
+  return () => { supabase.removeChannel(channel); };
+}
 export const stopRideLocation = (rideId) => rideRpc('stop_ride_location', { p_ride_id: rideId });
 
-// Calls back when a message, the driver's position or a booking update arrives.
-export function subscribeToRideBooking({ bookingId, rideId, userId, onMessage, onLocation, onUpdate, onState }) {
+// Calls back when a message or a booking update arrives. Positions have a line of their own (subscribeToRideTrack).
+export function subscribeToRideBooking({ bookingId, userId, onMessage, onUpdate, onState }) {
   if (!supabase) return () => {};
   const on = (event, name, filter, handler) => [ 'postgres_changes', { event, schema: 'public', table: name, filter }, handler ];
   let joined = false, sure = true, asking = null, was = null;
   const report = () => {
     const now = joined && sure;
-    if (now && was === false) { onUpdate?.(); onLocation?.(); } // what came in between
+    if (now && was === false) onUpdate?.(); // what came in between
     if (now || was !== null || !sure) was = now;
     onState?.(now);
   };
   const channel = supabase.channel(`ride-booking-${bookingId}`)
     .on(...on('INSERT', 'ride_messages', `booking_id=eq.${bookingId}`, onMessage))
-    .on(...on('*', 'ride_live_locations', `ride_id=eq.${rideId}`, onLocation))
     .on(...on('INSERT', 'ride_notifications', `user_id=eq.${userId}`, onUpdate))
     .subscribe((state) => { joined = state === 'SUBSCRIBED'; if (joined) sure = navigator.onLine !== false; report(); });
   // A line that was cut looks open for up to a minute. Believe it again only when the service has answered.

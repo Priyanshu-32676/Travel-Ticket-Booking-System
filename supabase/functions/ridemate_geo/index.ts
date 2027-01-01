@@ -1,6 +1,7 @@
 import { clients } from '../_shared/razorpay.ts';
 import { networkOf, originAllowed, parseGeoRequest } from '../_shared/geo.ts';
-import { compactOlaAnswer, olaUrl } from '../_shared/olaMaps.ts';
+import { compactOlaAnswer, olaUrl, road } from '../_shared/olaMaps.ts';
+import { liveAnswer, livePoints, liveUrl, parseLiveRequest } from '../_shared/liveRoute.ts';
 
 // Address search, address lookup and road routes for RideMate. The Ola Maps key stays on the server.
 // Signed-out visitors may use the map on the public RideMate page, with lower limits.
@@ -26,6 +27,39 @@ async function userId(req: Request) {
   return data.user.id;
 }
 
+// A new route for a ride under way, from the place the driver has shared. Everybody on the ride gets it through the database.
+async function liveRoute(req: Request, live: { ride: string; reason: string }, visitor: string, key: string): Promise<[unknown, number]> {
+  const { admin } = clients(req);
+  const user = await userId(req);
+  if (!user) return [{ error: 'NOT_SIGNED_IN' }, 401];
+  const { data: go, error } = await admin.rpc('begin_live_route', { p_ride_id: live.ride, p_driver: user, p_reason: live.reason });
+  if (error) { const code = /^[A-Z_]+/.exec(error.message)?.[0] ?? ''; return ['NOT_FOUND', 'INVALID_STATUS', 'FEATURE_DISABLED'].includes(code) ? [{ error: code }, 403] : [{ error: 'SERVICE_UNAVAILABLE' }, 503]; }
+  if (go.state === 'wait') return [{ error: 'RATE_LIMITED', retry_after: go.retry_after }, 429];
+  if (go.state !== 'go') return [{ error: 'NO_POSITION' }, 409];
+  const points = livePoints(go.from, go.stops);
+  if (points.length < 2) return [{ error: 'ARRIVED' }, 409];
+  // The same daily and personal limits as every other question to the map service. The answer is never kept for others.
+  const request = { live: live.ride, n: crypto.randomUUID() };
+  const { data: turn, error: limits } = await admin.rpc('geo_begin', { p_op: 'route', p_request: request, p_user_id: user, p_visitor: visitor, p_credits: 1 });
+  if (limits || !turn) throw new Error('LIMITS_UNAVAILABLE');
+  if (turn.state !== 'fetch') return [{ error: turn.state === 'limited' ? 'RATE_LIMITED' : 'QUOTA_REACHED', retry_after: turn.retry_after }, turn.state === 'limited' ? 429 : 503];
+  let status = 0, answer = null;
+  try {
+    const res = await fetch(liveUrl(points, key), { method: 'POST', headers: { 'X-Request-Id': crypto.randomUUID() }, signal: AbortSignal.timeout(9000), redirect: 'error' });
+    status = res.status;
+    if (res.ok) answer = liveAnswer(await res.json(), road, go);
+    else await res.body?.cancel();
+  } catch { answer = null; }
+  if (!answer) {
+    console.error('ridemate_geo live_route provider status', status);
+    await admin.rpc('geo_finish', { p_op: 'route', p_request: request, p_payload: null, p_status: status });
+    return [{ error: status === 200 || status === 400 ? 'NO_ROUTE' : 'PROVIDER_UNAVAILABLE' }, 503];
+  }
+  const { data: route, error: save } = await admin.rpc('finish_live_route', { p_ride_id: live.ride, p_reason: live.reason, p_route: answer });
+  if (save) throw new Error('ROUTE_NOT_SAVED');
+  return route ? [{ route }, 200] : [{ error: 'INVALID_STATUS' }, 409]; // the ride ended meanwhile
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get('Origin');
   const allowed = originAllowed(origin, Deno.env.get('GEO_EXTRA_ORIGINS'));
@@ -41,11 +75,12 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (req.method !== 'POST') return reply({ error: 'METHOD_NOT_ALLOWED' }, 405);
 
-  let geo;
+  let geo, live;
   try {
     const raw = await req.text();
     if (raw.length > 1024) throw new Error('INVALID_INPUT');
-    geo = parseGeoRequest(JSON.parse(raw));
+    const body = JSON.parse(raw);
+    if (body?.op === 'live_route') live = parseLiveRequest(body); else geo = parseGeoRequest(body);
   } catch (e) {
     return reply({ error: (e as Error).message === 'OUTSIDE_INDIA' ? 'OUTSIDE_INDIA' : 'INVALID_INPUT' }, 400);
   }
@@ -54,11 +89,15 @@ Deno.serve(async (req) => {
     const key = Deno.env.get('OLA_MAPS_API_KEY');
     if (!key) return reply({ error: 'SERVICE_NOT_CONFIGURED' }, 503);
     const { admin } = clients(req);
-    const user = await userId(req);
     // The last entry is the one added by Supabase's own gateway; earlier ones can be invented by the caller.
     const ip = networkOf(req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for')?.split(',').pop() || 'unknown');
     // Changes every day, so stored counters cannot be used to follow a person.
     const visitor = (await hash([new Date().toISOString().slice(0, 10), ip, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')].join('|'))).slice(0, 32);
+    if (!geo) {
+      const [body, status] = await liveRoute(req, live!, visitor, key);
+      return reply(body, status);
+    }
+    const user = await userId(req);
 
     const { data: turn, error } = await admin.rpc('geo_begin', {
       p_op: geo.op, p_request: geo.request, p_user_id: user, p_visitor: visitor, p_credits: geo.credits,

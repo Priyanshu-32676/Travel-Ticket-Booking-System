@@ -29,7 +29,10 @@ function Tap({ onTap }) {
 }
 function KeepMap({ onMap }) {
   const map = useMap();
-  useEffect(() => { onMap(map); }, [map]);
+  useEffect(() => {
+    onMap(map);
+    map.on('unload', () => { map._animatingZoom = false; }); // a zoom that still runs when the map goes away must not touch it any more
+  }, [map]);
   return null;
 }
 function MapButton({ icon: Icon, label, ...rest }) {

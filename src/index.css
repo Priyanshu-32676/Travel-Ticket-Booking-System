@@ -672,3 +672,37 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
   .above-tabs { bottom: calc(env(safe-area-inset-bottom) + var(--badge, 0px) + 63px); }
   .action-bar > .btn-primary { @apply flex-1 sm:flex-none; }
 }
+
+/* The live trip: a map over the whole screen, controls over it, and a sheet that is pulled up. */
+.live-controls { @apply absolute z-10 flex items-end gap-2; transition: bottom var(--calm) var(--move); }
+.live-control { @apply grid h-12 w-12 place-items-center rounded-full bg-white text-ink shadow-md ring-1 ring-slate-900/10; transition: transform var(--quick) var(--move), background-color var(--quick); }
+.live-control:active, .live-recenter:active { transform: scale(0.94); }
+.live-recenter { @apply inline-flex min-h-[48px] items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white shadow-lg; }
+.live-top { @apply pointer-events-none absolute right-0 top-0 z-20 flex items-start gap-2 p-3; padding-top: max(0.75rem, env(safe-area-inset-top)); }
+.live-step { @apply flex items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-white shadow-lg; }
+.live-warn { @apply pointer-events-auto flex gap-2 rounded-2xl bg-amber-100 px-3.5 py-2.5 text-sm font-semibold text-amber-950 shadow-md; animation: fadeSlideUp var(--calm) var(--move) both; }
+.live-note { @apply absolute left-1/2 z-10 w-max max-w-[70%] -translate-x-1/2 rounded-xl bg-ink px-3.5 py-2.5 text-center text-sm font-medium text-white shadow-lg; }
+.live-plain { position: absolute; top: 0; right: 0; }
+.live-plain > section { height: 100%; border: 0; border-radius: 0; display: flex; flex-direction: column; }
+.live-plain > section > div:first-child { flex: 1; }
+.live-plain .absolute.top-3 { top: calc(4.5rem + env(safe-area-inset-top)); }
+.live-sheet { @apply absolute inset-x-0 bottom-0 z-20 flex flex-col rounded-t-3xl bg-white; height: min(44rem, calc(100dvh - 5.5rem)); box-shadow: 0 -8px 32px -8px rgb(11 23 57 / 0.25); transition: transform 320ms cubic-bezier(0.22, 0.9, 0.3, 1); will-change: transform; }
+.live-sheet-top { touch-action: none; padding-bottom: env(safe-area-inset-bottom); }
+.live-sheet-body { @apply min-h-0 flex-1 overflow-y-auto overscroll-contain; }
+.live-handle { @apply grid h-7 w-full place-items-center; }
+.live-handle > span { @apply h-1.5 w-10 rounded-full bg-slate-300; }
+@media (min-width: 768px), (orientation: landscape) and (max-height: 520px) {
+  .live-sheet { @apply right-auto top-0 rounded-none pt-4; width: clamp(18rem, 36vw, 25rem); height: auto; transition: none; box-shadow: 8px 0 32px -12px rgb(11 23 57 / 0.25); }
+  .live-sheet-top { touch-action: auto; }
+}
+@media (orientation: landscape) and (max-height: 520px) { .live-sheet { overflow-y: auto; } .live-sheet-body { flex: none; overflow: visible; } }
+.live-car { width: 56px; height: 56px; transition: opacity var(--calm), filter var(--calm); filter: drop-shadow(0 3px 6px rgb(11 23 57 / 0.35)); }
+.live-halo { fill: rgb(29 78 216 / 0.16); transform-origin: center; transform-box: fill-box; }
+.live-nose { fill: #1d4ed8; }
+.live-car.is-moving .live-halo { animation: liveHalo 2s ease-out infinite; }
+.live-car.is-old { opacity: 0.6; filter: grayscale(1); }
+.live-car.is-old .live-nose { display: none; }
+@keyframes liveHalo { from { transform: scale(0.55); opacity: 1; } to { transform: scale(1); opacity: 0.15; } }
+.maplibregl-map { font: inherit; }
+.maplibregl-ctrl-bottom-left { bottom: var(--low, 0) !important; left: var(--left, 0) !important; max-width: calc(100% - var(--left, 0px) - 72px); font-size: 11px; }
+@media (prefers-reduced-motion: reduce) { .live-sheet, .live-controls, .live-warn, .live-control { transition: none; animation: none; } .live-car.is-moving .live-halo { animation: none; } }

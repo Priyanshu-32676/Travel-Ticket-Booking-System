@@ -113,7 +113,6 @@ export function sample() {
         { id: 'g2', sender_id: ME, body: 'I am at the pickup point', read_at: null, created_at: at(-0.4) },
         { id: 'g1', sender_id: OTHER, body: 'Hello, I am waiting near the main gate.', read_at: at(-0.4), created_at: at(-0.5) },
       ],
-      ride_live_locations: [{ lat: 16.47, lon: 80.615, accuracy_meters: 14, updated_at: at(0) }],
       ride_payout_accounts: [],
     },
     rpc: {
@@ -129,6 +128,7 @@ export function sample() {
       get_my_sent_ride_invites: [{ request_id: 'q8', ride_id: 'a2', ride_reference: 'RM-A2', departure_at: at(50), ...trip, passenger: person('Chitra', 4.5, 2, 3), seats: 1, sent_at: at(-3), suggested_pickup: 'Tadepalli bus stop', suggested_drop: null, note: null, booking_id: null, state: 'PENDING' }],
       get_nearby_ride_requests: [{ request_id: 'q7', seats: 1, wanted_at: at(27), flex_minutes: 120, vehicle: null, luggage: 'small', distance_km: 3, trip_km: 31, heading: 'south' }],
       get_ride_trip_shares: [{ id: 'ts1', created_at: at(-1), expires_at: at(3), open_count: 2 }], create_ride_trip_share: { id: 'ts2', token: TOKEN, expires_at: at(3) }, accept_ride_invite: { booking_id: 'b2', status: 'CONFIRMED' },
+      get_ride_track: () => track(),
       get_shared_ride_trip: (a) => (a.p_token === TOKEN ? { traveller: 'Priya', is_driver: false, status: 'IN_PROGRESS', expires_at: at(2), driver: 'Arjun', from: KLU.name, to: VJA.name, departure_at: at(-0.2), estimated_arrival_at: at(0.4), started_at: at(-0.2), completed_at: null, vehicle: 'Silver Maruti Suzuki Swift', vehicle_type: 'hatchback', registration: 'AP39GH7890', position: { lat: 16.47, lon: 80.615, accuracy_meters: 14, updated_at: at(0) } } : null),
       get_my_ride_bookings: (a) => (a.p_booking_id ? [...mine, ...incoming].filter((b) => b.id === a.p_booking_id) : a.p_as === 'driver' ? incoming : mine),
       get_my_passenger_ride_requests: [request('q1'), request('q2', { status: 'CANCELLED', desired_departure_at: at(-90) })],
@@ -245,6 +245,15 @@ const settlements = [settlement(2, { discount_paise: 2000, platform_fee_paise: 2
 export const adminSample = () => ({ ...sample(), role: 'admin', functions: { ridemate_payment: { test: 'missing', live: 'ready' } } });
 export const PLACES = { KLU, VJA, GNT, HYD };
 
+// A running ride: the place, the road ahead and the road driven so far. age: seconds since the phone sent the place.
+export const ROAD = Array.from({ length: 41 }, (_, i) => [KLU.lat + ((VJA.lat - KLU.lat) * i) / 40 + Math.sin((i / 40) * Math.PI) * 0.008, KLU.lon + ((VJA.lon - KLU.lon) * i) / 40 - Math.sin((i / 40) * Math.PI) * 0.012]);
+export function track({ step = 12, age = 2, seq = 40, line = ROAD, version = 1, position = {}, steps = [] } = {}) {
+  const time = new Date(Date.now() - age * 1000).toISOString(), [lat, lon] = ROAD[step];
+  return { now: new Date().toISOString(), position: { ride_id: 'ride-b1', lat, lon, accuracy_meters: 9, speed_mps: 11, heading: null, still: false, recorded_at: time, updated_at: time, seq, ...position },
+    route: line ? { ride_id: 'ride-b1', version, line, steps, distance_meters: 14200, duration_seconds: 1700, reason: version > 1 ? 'deviation' : 'start', calculated_at: time } : null, trail: ROAD.slice(0, step) };
+}
+const PLAIN_STYLE = { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#eef' } }] };
+
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8//f/fwAJ/gP/dBPqGQAAAABJRU5ErkJggg==', 'base64');
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'content-range' };
 const place = (p) => ({ placeId: p.name, displayName: p.name, formattedAddress: `${p.name}, ${p.address}`, city: '', state: 'Andhra Pradesh', countryCode: 'in', latitude: p.lat, longitude: p.lon });
@@ -252,8 +261,21 @@ const place = (p) => ({ placeId: p.name, displayName: p.name, formattedAddress: 
 // Answers every backend call from `data`. Returns the list of calls, so a test can check what was sent.
 export async function useBackend(page, data = sample(), { tiles = 'blank', geoDelay = 0 } = {}) {
   const calls = [];
-  await page.routeWebSocket(/realtime/, () => {}); // live updates stay silent
+  // Live updates stay silent until a test sends one with calls.tell(table, row).
+  const lines = [];
+  await page.routeWebSocket(/realtime/, (ws) => {
+    ws.onMessage((text) => {
+      const all = JSON.parse(text), old = !Array.isArray(all), m = old ? all : { join_ref: all[0], ref: all[1], topic: all[2], event: all[3], payload: all[4] };
+      const say = (event, payload, ref = null) => ws.send(JSON.stringify(old ? { topic: m.topic, event, payload, ref } : [m.join_ref, ref, m.topic, event, payload]));
+      if (m.event === 'phx_join') {
+        const wanted = (m.payload?.config?.postgres_changes ?? []).map((c, i) => ({ id: lines.length * 10 + i + 1, ...c }));
+        lines.push({ say, wanted });
+        say('phx_reply', { status: 'ok', response: { postgres_changes: wanted } }, m.ref);
+      } else if (m.ref) say('phx_reply', { status: 'ok', response: {} }, m.ref);
+    });
+  });
   await page.route('**://*.tile.openstreetmap.org/**', (r) => (tiles === 'real' ? r.continue() : r.fulfill({ contentType: 'image/png', body: TILE })));
+  await page.route('https://tiles.openfreemap.org/**', (r) => (tiles === 'real' ? r.continue() : r.fulfill({ headers: CORS, json: PLAIN_STYLE })));
   await page.route(`${BACKEND}/**`, async (route) => {
     const req = route.request();
     if (req.method() === 'OPTIONS') return route.fulfill({ headers: CORS, body: '' });
@@ -269,6 +291,7 @@ export async function useBackend(page, data = sample(), { tiles = 'blank', geoDe
       if (data.geoError) return send({ error: data.geoError }, 429);
       if (body.op === 'autocomplete') return send({ results: Object.values(PLACES).filter((p) => (p.name + p.address).toLowerCase().includes(body.text.toLowerCase())).map(place) });
       if (body.op === 'reverse') return send({ results: [place(KLU)] });
+      if (body.op === 'live_route') return send(data.liveRoute ?? { error: 'Routes are not available now' }, data.liveRoute ? 200 : 503);
       const [a, b] = [body.waypoints[0], body.waypoints.at(-1)];
       const line = Array.from({ length: 9 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / 8 + Math.sin((i / 8) * Math.PI) * 0.008, a[1] + ((b[1] - a[1]) * i) / 8 - Math.sin((i / 8) * Math.PI) * 0.012]);
       return send({ route: { distanceMeters: 14200, durationSeconds: 1700, coordinates: line }, ...(data.otherRoads ? { others: [{ distanceMeters: 16900, durationSeconds: 1620, coordinates: line.map(([x, y], i) => [x - Math.sin((i / 8) * Math.PI) * 0.02, y]) }] } : {}) });
@@ -287,6 +310,8 @@ export async function useBackend(page, data = sample(), { tiles = 'blank', geoDe
     const rows = (tables[name] ?? []).filter((r) => !id || !r?.id || String(r.id) === id);
     return (req.headers().accept || '').includes('pgrst.object') ? send(rows[0] ?? null) : send(rows);
   });
+  const typeOf = (v) => (typeof v === 'boolean' ? 'bool' : typeof v === 'number' ? 'float8' : v && typeof v === 'object' ? 'jsonb' : 'text');
+  calls.tell = (table, record, type = 'UPDATE') => lines.forEach(({ say, wanted }) => wanted.filter((w) => w.table === table).forEach((w) => say('postgres_changes', { ids: [w.id], data: { schema: 'public', table, type, commit_timestamp: new Date().toISOString(), columns: Object.entries(record).map(([name, v]) => ({ name, type: typeOf(v) })), record: type === 'DELETE' ? undefined : record, old_record: type === 'DELETE' ? record : {}, errors: null } })));
   return calls;
 }
 

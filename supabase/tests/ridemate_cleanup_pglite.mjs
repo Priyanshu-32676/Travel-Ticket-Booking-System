@@ -148,7 +148,7 @@ assert.deepEqual(fns.filter((f) => !/search_path=/.test(f.config)).map((f) => f.
 assert.deepEqual(fns.filter((f) => f.schema === 'public' && f.anon).map((f) => f.f).sort(), ['get_popular_ride_routes', 'get_shared_ride_trip']);
 const open = fns.filter((f) => f.schema === 'public' && f.member && !/auth\.uid\(\)|require_ride_admin|require_ride_super_admin|require_ride_user|require_ride_member|is_ride_booking_party|lock_ride_booking/.test(f.src)).map((f) => f.f).sort();
 // Each of these either gives public facts or asks a private function that checks the caller. A new name here needs a look.
-assert.deepEqual(open, ['get_pending_ride_verifications', 'get_popular_ride_routes', 'get_requests_for_ride', 'get_ride_verification_history', 'get_shared_ride_trip', 'request_ride_booking']);
+assert.deepEqual(open, ['get_pending_ride_verifications', 'get_popular_ride_routes', 'get_requests_for_ride', 'get_ride_track', 'get_ride_verification_history', 'get_shared_ride_trip', 'request_ride_booking']);
 const staff = fns.filter((f) => f.schema === 'public' && f.member && /require_ride_(super_)?admin/.test(f.src));
 for (const f of staff) {
   const n = Array.from({ length: f.args }, () => 'NULL').join(', ');

@@ -76,21 +76,21 @@ If a State or a national rule asks a platform to check or to arrange cover for t
 
 # gps-tracking | GPS and Live Tracking Disclaimer | Why a position on the map can be late or wrong.
 ## What it is
-During a ride a driver can share the position of their phone. It is off until the driver switches it on. The passenger with a confirmed booking, and people with a trip link where position sharing is on, see the last position that arrived.
+During a ride a driver can share the position of their phone. It is off until the driver switches it on. The passenger with a confirmed booking, and people with a trip link where position sharing is on, see the last position that arrived. Sharing goes on while the driver looks at other RideMate pages, and a bar says so on each of them.
 ## Why it can be wrong
 - The satellite signal is weak in tunnels, between tall buildings, under trees and in bad weather.
 - The phone may be out of battery, offline or in power-saving mode.
-- A website cannot send the position while it is closed or the screen is locked.
+- RideMate cannot send the position while it is closed, in the background or the screen is locked.
 - The map, the route and the arrival time come from other companies and can be out of date.
 - The position is that of a phone. It is not a proof of where the vehicle or a person is.
 ## What you see
-The page shows when the last position arrived and how exact the phone said it was. If it is old, the page says so. Please read both before you rely on the map.
+The page shows when the last position arrived and how exact the phone said it was. If it is old, the page says so. Please read both before you rely on the map. When the driver takes another road, we calculate a new route. Until it is there, or if it cannot be calculated, the page says that the route shown is the last one known.
 ## Do not rely on it alone
 Nobody at RideMate watches positions. A position that stops moving does not alert anyone. Tracking is not a safety system, an emergency alarm or a replacement for a call to 112.
 ## Driving
 Drivers set up navigation before they start. Follow the road, signs and the police, not the map, when they differ.
 ## Privacy
-We keep only the last position while it is being shared, and delete it when sharing stops or the ride ends. The Privacy Policy has the details.
+While the position is being shared we keep it and the road driven so far. Both are deleted when sharing stops or the ride ends. The Privacy Policy has the details.
 
 # fraud-prevention | Fraud Prevention Policy | How to recognise fraud and what we do against it.
 ## Signs of fraud

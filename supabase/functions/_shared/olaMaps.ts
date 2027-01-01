@@ -85,9 +85,9 @@ function place(p: any, prediction: boolean) {
     countryCode: 'in', placeId: text(p.place_id), source: 'ola' };
 }
 
-type Road = { distanceMeters: number; durationSeconds: number; coordinates: Point[] };
+export type Road = { distanceMeters: number; durationSeconds: number; coordinates: Point[] };
 // deno-lint-ignore no-explicit-any
-function road(route: any): Road | null {
+export function road(route: any): Road | null {
   if (!Array.isArray(route?.legs) || !route.legs.length) return null;
   const distanceMeters = Math.round(route.legs.reduce((n: number, l: {distance: number}) => n + Number(l.distance), 0));
   const durationSeconds = Math.round(route.legs.reduce((n: number, l: {duration: number}) => n + Number(l.duration), 0));

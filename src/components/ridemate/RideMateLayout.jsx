@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { getRideCounts, getRideFlags } from '../../services/rideBookingService';
 import { rememberInvite } from '../../services/rideNoticeService';
 import { RideContext } from './rideContext';
+import { keepSharing, useLiveSharing } from '../../services/liveSharing';
 import PullRefresh from '../layout/PullRefresh';
 import { AskHost, Button, Sheet, Skeleton } from './ui';
 import { BRAND } from '../../config/brand';
@@ -64,10 +65,24 @@ function OfflineBar() {
   );
 }
 
+// A driver always sees that the position is being shared, on every page.
+function SharingBar() {
+  const live = useLiveSharing();
+  if (!live.sharing) return null;
+  return (
+    <p className={`flex min-h-[44px] items-center justify-center gap-2 px-4 text-center text-sm font-semibold ${live.problem ? 'bg-amber-100 text-amber-950' : 'bg-emerald-800 text-white'}`}>
+      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${live.problem ? 'bg-amber-600' : 'live-dot bg-white'}`} />{live.problem === 'offline' ? 'No connection: your position waits' : live.problem ? 'Looking for the GPS signal' : 'You are sharing your position'}
+      {live.bookingId ? <Link to={`${P}/trip/${live.bookingId}`} className="underline underline-offset-4">Open map</Link> : null}
+    </p>
+  );
+}
+
 // Used once around all RideMate pages (AppRoutes), so the header stays in place while pages change.
 export default function RideMateLayout({ landing = false, children }) {
   const { isAuthenticated, role: account, signOut } = useAuth();
   const { pathname, search } = useLocation();
+  const liveTrip = /\/trip\/[^/]+\/?$/.test(pathname); // the map has the screen for itself
+  useEffect(() => (landing ? undefined : keepSharing()), [landing]);
   useEffect(() => rememberInvite(new URLSearchParams(search).get('invite')), [search]);
   const [flags, setFlags] = useState();
   const [counts, setCounts] = useState({});
@@ -154,7 +169,7 @@ export default function RideMateLayout({ landing = false, children }) {
           </div>
         </header>
         <div className="lg:hidden"><Sheet open={menu && window.innerWidth < 1024} title="Menu" onClose={() => setMenu(false)}>{links}</Sheet></div>
-        <OfflineBar />
+        {liveTrip ? null : <><OfflineBar /><SharingBar /></>}
         {(flags ? flags.public_rides_enabled === false : !localStorage.getItem(OPEN_KEY)) && ridesOffered ? (
           <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-950">
             {flags?.maintenance_mode ? <p><span className="font-semibold">RideMate is paused for maintenance.</span> Please come back a little later.</p>

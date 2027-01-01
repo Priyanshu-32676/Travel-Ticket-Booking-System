@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import jsQR from 'jsqr';
-import { TOKEN, adminSample, flagsOff, flagsOn, sample, signIn, useBackend } from './support/ridemate';
+import { TOKEN, adminSample, flagsOff, flagsOn, sample, signIn, track, useBackend } from './support/ridemate';
 
 const P = '/customer/ridemate';
 const phone = { width: 390, height: 844 };
@@ -76,7 +76,7 @@ test('an active ride shows the last real position, and says when it is old', asy
   await page.goto(`${P}/bookings/b1`);
   await expect(page.getByText(/^Live · updated/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Call 112' })).toHaveAttribute('href', 'tel:112');
-  data.tables.ride_live_locations = [{ lat: 16.47, lon: 80.615, accuracy_meters: 14, updated_at: new Date(Date.now() - 600000).toISOString() }];
+  data.rpc.get_ride_track = track({ age: 600 });
   await page.reload();
   await expect(page.getByText(/^Not live · last seen/)).toBeVisible();
   await page.context().setOffline(true);
