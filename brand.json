@@ -10,9 +10,12 @@
   "colours": { "ink": "#0B1739", "accent": "#C2410C", "glow": "#FF9A5C", "surface": "#F7F9FC", "icon": "#FFFFFF" },
   "android": {
     "applicationId": "in.yaarido.app",
-    "name": "Yaarido – Rides & Travel",
-    "versionName": "1.1.0",
-    "versionCode": 2,
-    "certificates": []
+    "name": "Yaarido",
+    "versionName": "1.1.1",
+    "versionCode": 3,
+    "certificates": [
+      "83:BF:DA:45:DA:B9:CD:6B:62:17:87:55:5E:2A:AE:8F:4C:CD:04:D4:3A:CD:DF:CF:40:46:6A:D0:C2:C7:B5:75",
+      "B9:8F:DC:42:96:FD:4D:49:50:34:A9:50:74:BA:F3:85:F1:C8:86:20:42:B0:2D:5E:BD:11:91:BD:1A:E3:C7:C6"
+    ]
   }
 }

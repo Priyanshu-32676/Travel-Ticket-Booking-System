@@ -6,6 +6,26 @@ A driver can ask passengers to share the fuel cost. The passenger sees the total
 
 This is separate from ticket payments. It has its own tables (`ride_payments`, `ride_payout_accounts`), its own functions (`ridemate_payment`, `ridemate_payment_webhook`) and its own service file. It uses the same Razorpay account and keys.
 
+## Three ways to pay
+
+A Super Admin chooses in **Settings > How does the passenger pay?** A booking keeps the way it was made with.
+
+| Way | Passenger pays in the app | Driver's share | What the office does |
+| --- | --- | --- | --- |
+| `direct`: your fee first, the driver directly | Only the fee, before the ride. No start code without it. | Passenger pays it by UPI to the driver after the ride (QR code, UPI link or UPI ID on the booking page). The driver confirms it. | Nothing to send. Decides no-shows. |
+| `before`: all to you | Everything, before the ride | Office sends it by UPI | Payouts and refunds |
+| `after`: all to you | Everything, after the ride | Office sends it by UPI | Payouts and refunds |
+
+About `direct` (`20270209090000_ride_fee_first.sql`, chosen by the owner on 1 January 2027):
+
+- **Consent.** A driver ticks "My passengers may see this UPI ID" when offering a ride, and can take it back under Payments. Without it, bookings of that driver use `before`.
+- **Who sees the UPI ID.** The passenger and the driver of a completed ride, while the share is open. It stays sealed in the database; `ridemate_private` opens it for one request. The Sandbox shows none.
+- **Amount.** Fixed when the seat is confirmed (the share in a full vehicle) and filled in the QR code.
+- **States of the share.** `due`, `sent` (the passenger says so), `received` (the driver says so). The driver can answer "Not received", then it is `due` again. No bank confirms any of this to the website.
+- **Fee.** `fee_kept` after the ride. Cancelled before the start: refunded in full. No-show: a person decides, "Keep the fee" or "Refund passenger".
+- **Reminders** after 1, 3 and 7 days, and the limit for unpaid rides, count a share that is `due`.
+- **Limit of this way.** The website cannot collect, return or prove the direct payment. Written legal advice has to cover it too.
+
 ## Sandbox and Live
 
 | | Sandbox | Live |
@@ -63,7 +83,7 @@ The owner decided on 31 December 2026: 20% of the share for cars, 8% for bikes, 
 | 2 passengers | ₹300 | ₹258 | ₹258, the driver bears ₹384 |
 | 3 passengers | ₹225 | ₹258 | ₹225, the driver bears ₹225 |
 
-7. The ride starts without payment. When it is completed, the passenger gets a notice with the total and pays on the booking page (owner's decision, 31 December 2026, `20270115090000_ridemate_admin_control.sql`). Risk: a passenger may not pay. The driver's share can only be sent after the passenger has paid. In **Settings > When does the passenger pay?** a Super Admin can choose "Before the ride": then there is no start code without payment. A booking keeps the rule it was made with.
+7. The ride starts without payment. When it is completed, the passenger gets a notice with the total and pays on the booking page (owner's decision, 31 December 2026, `20270115090000_ridemate_admin_control.sql`). Risk: a passenger may not pay. The driver's share can only be sent after the passenger has paid. In **Settings > How does the passenger pay?** a Super Admin can choose "Before the ride, all to you": then there is no start code without payment. A booking keeps the rule it was made with.
 8. A completed ride that is not paid is reminded after 1, 3 and 7 days. While a booking is questioned, nobody can pay it and no payout can be recorded.
 9. The server fetches the payment from Razorpay again before it marks anything paid. The browser is never trusted.
 

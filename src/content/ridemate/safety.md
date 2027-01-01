@@ -94,7 +94,7 @@ We keep only the last position while it is being shared, and delete it when shar
 
 # fraud-prevention | Fraud Prevention Policy | How to recognise fraud and what we do against it.
 ## Signs of fraud
-- Someone asks for money before the ride, outside the website or to a different UPI ID.
+- Someone asks for the travel share before the ride, outside the website, or to a UPI ID that is not the one on your booking page.
 - Someone sends a link, a QR code or an app to install. A QR code is for paying. You never scan one to receive money.
 - Someone asks for your OTP, UPI PIN, password or ride start code by phone or chat.
 - The vehicle, number plate or person is not the one in your booking.

@@ -14,7 +14,7 @@ import { useRide } from '../../components/ridemate/rideContext';
 import { Badge, Button, Card, CheckList, CheckRow, Counter, Empty, Failed, Field, Notice, PageTitle, RouteLine, Skeleton, Steps, ask, everyPoint } from '../../components/ridemate/ui';
 import { consentPoints } from '../../content/ridemate/consent';
 import { getMyRideVerification } from '../../services/rideMemberService';
-import { getPayoutAccount, getRidePaymentSettings, previewRideFare, savePayoutAccount, setRideContribution } from '../../services/ridePaymentService';
+import { getPayoutAccount, getRidePaymentSettings, previewRideFare, savePayoutAccount, setRideContribution, showUpiToPassengers } from '../../services/ridePaymentService';
 import { changeRideDraft, computeMaxOfferableSeats, configureRide, createRide, getRideForEdit, publishRide, reopenRide, updateRide } from '../../services/rideService';
 import { LUGGAGE_LABELS, formatClock, formatDuration, formatKm, isTwoWheeler, istInput, luggageCode } from '../../utils/rideFormat';
 import { ITEMS } from '../../utils/rideOnboarding';
@@ -116,7 +116,7 @@ function OfferForm() {
   useEffect(() => {
     loadGarage();
     getRidePaymentSettings().then(setSettings);
-    getPayoutAccount().then((a) => { if (a) setPayout({ upi: '', name: a.account_name, saved: a.upi_hint }); });
+    getPayoutAccount().then((a) => { if (a) setPayout({ upi: '', name: a.account_name, saved: a.upi_hint, shown: Boolean(a.shown_to_passengers_at), agreed: Boolean(a.shown_to_passengers_at) }); });
   }, [loadGarage]);
 
   const missing = (v) => v.checks.find((c) => c.required && c.status !== 'approved'); // the server decides again when publishing
@@ -175,6 +175,7 @@ function OfferForm() {
       if (share > 0 && share * 100 > (fare?.max_paise ?? 0)) return `The share can be at most ₹${(fare?.max_paise ?? 0) / 100}.`;
       if (share > 0 && share * 100 < fare.min_paise) return `The share is at least ₹${fare.min_paise / 100}, or 0 for a free ride.`;
       if (share > 0 && !payout.saved && (!payout.upi.trim() || !payout.name.trim())) return 'Enter your UPI ID and the name on that account, or 0 for a free ride.';
+      if (share > 0 && fare.timing === 'direct' && !payout.shown) return 'Your passengers pay you directly. Confirm that they may see your UPI ID after the ride, or enter 0 for a free ride.';
     }
     return '';
   }
@@ -218,7 +219,8 @@ function OfferForm() {
       if (e) { stop(e); return; }
       if (paying) {
         const account = share > 0 && !payout.saved ? await savePayoutAccount(payout) : { error: null };
-        const result = account.error ? account : await setRideContribution(id, share);
+        const consent = !account.error && share > 0 && fare.timing === 'direct' && !payout.agreed ? await showUpiToPassengers(true) : account;
+        const result = consent.error ? consent : await setRideContribution(id, share);
         if (result.error) { stop(result.error); return; }
       }
     }

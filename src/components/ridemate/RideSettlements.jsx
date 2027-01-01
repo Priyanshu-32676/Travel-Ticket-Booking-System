@@ -10,24 +10,25 @@ import { formatRideTime, istDate } from '../../utils/rideFormat';
 import { BRAND } from '../../config/brand';
 
 const FILTERS = [
-  ['', 'Needs action'], ['all', 'All payments'], ['payout_due', 'Send to driver'], ['payout_done', 'Sent to driver'], ['returned', 'Transfer came back'], ['disputed', 'On hold or questioned'],
+  ['', 'Needs action'], ['all', 'All payments'], ['payout_due', 'Send to driver'], ['payout_done', 'Sent to driver'], ['fee_kept', 'Fee only, driver paid directly'], ['returned', 'Transfer came back'], ['disputed', 'On hold or questioned'],
   ['checking', 'Payment not confirmed yet'], ['refund_due', 'Refund to passenger'], ['refunded', 'Refunded'], ['on_hold', 'On hold, to decide'],
 ];
 const STATES = {
   creating: ['Payment not confirmed yet', 'grey'], ready: ['Payment not confirmed yet', 'grey'], paid: ['Paid, ride not finished', 'blue'], payout_due: ['Send to driver', 'amber'], payout_done: ['Sent to driver', 'green'],
-  on_hold: ['On hold, to decide', 'red'], refund_due: ['Refund to passenger', 'amber'], refunded: ['Refunded', 'grey'],
+  fee_kept: ['Fee received', 'green'], on_hold: ['On hold, to decide', 'red'], refund_due: ['Refund to passenger', 'amber'], refunded: ['Refunded', 'grey'],
 };
 const confirmed = (p) => !['creating', 'ready'].includes(p.state);
 const stateName = (p) => STATES[p.state]?.[0] ?? p.state;
 const paise = (n) => (n == null ? '' : (n / 100).toFixed(2));
 const COLUMNS = [
   ['Booking ID', (p) => p.booking_reference], ['Ride', (p) => p.ride_reference], ['Ride date', (p) => formatRideTime(p.departure_at)], ['Driver', (p) => p.driver], ['Passenger', (p) => p.passenger],
-  ['Passenger paid (INR)', (p) => (confirmed(p) ? paise(p.amount_paise) : '0.00')], ['Fuel share of the driver (INR)', (p) => paise(p.share_paise)], ['Platform fee after discount (INR)', (p) => paise(p.platform_fee_paise)], ['Coupon discount (INR)', (p) => paise(p.discount_paise)],
+  ['Passenger paid (INR)', (p) => (confirmed(p) ? paise(p.amount_paise) : '0.00')], ['Fuel share of the driver (INR)', (p) => paise(p.direct_paise ?? p.share_paise)], ['Share paid directly to the driver', (p) => (p.direct_paise == null ? 'no' : DIRECT[p.share_state] ?? 'after the ride')], ['Platform fee after discount (INR)', (p) => paise(p.platform_fee_paise)], ['Coupon discount (INR)', (p) => paise(p.discount_paise)],
   ['Fixed fee (INR)', (p) => paise(p.transaction_fee_paise)], ['Tax (INR)', (p) => paise(p.tax_paise)], ['Razorpay charge (INR)', (p) => (p.gateway_fee_paise == null ? 'not reported' : paise(p.gateway_fee_paise))], ['Refunded (INR)', (p) => paise(p.refunded_paise)],
   ['Payment confirmed by Razorpay', (p) => (confirmed(p) ? 'yes' : 'no')], ['Razorpay payment', (p) => p.gateway_payment_id], ['Paid on', (p) => (p.paid_at ? formatRideTime(p.paid_at) : '')], ['Settlement', stateName],
   ['Sent to driver (INR)', (p) => paise(p.payout_paise)], ['Driver UPI (hidden)', (p) => p.payout_upi], ['UTR (typed by hand)', (p) => p.payout_utr], ['Recorded on', (p) => (p.payout_at ? formatRideTime(p.payout_at) : '')], ['Recorded by', (p) => p.payout_admin],
   ['Transfers that came back', (p) => p.returns.map((r) => r.utr).join(' ')], ['Test', (p) => (p.test ? 'yes, no real money' : 'no')],
 ];
+const DIRECT = { due: 'the passenger has not paid the driver yet', sent: 'the passenger says it was sent', received: 'the driver says it arrived' };
 const copyText = (text, done) => navigator.clipboard.writeText(text).then(() => toast.success(done), () => toast.error('Could not copy'));
 const NONE = { from: '', to: '', search: '' };
 
@@ -64,8 +65,8 @@ export default function RideSettlements({ show = '' }) {
     if (why) act(returnRidePayout(p.id, why), 'The payment is due again');
   }
   async function resolve(p, to) {
-    const refund = to === 'refund_due';
-    const note = await ask({ title: refund ? 'Refund the passenger?' : 'Pay the driver?', input: { label: refund ? 'Why should the passenger be refunded?' : 'Why should the driver be paid?', min: 5 }, confirm: refund ? 'Refund passenger' : 'Pay driver', danger: refund });
+    const refund = to === 'refund_due', keep = to === 'fee_kept';
+    const note = await ask({ title: refund ? 'Refund the passenger?' : keep ? 'Keep the fee?' : 'Pay the driver?', input: { label: refund ? 'Why should the passenger be refunded?' : keep ? 'Why does the fee stay with you?' : 'Why should the driver be paid?', min: 5 }, confirm: refund ? 'Refund passenger' : keep ? 'Keep the fee' : 'Pay driver', danger: refund });
     if (note) act(resolveRidePayment(p.id, to, note), 'Payment updated');
   }
   async function checkRefund(p) {
@@ -108,15 +109,16 @@ export default function RideSettlements({ show = '' }) {
             <div className="min-w-0"><p className="flex flex-wrap items-center gap-2"><strong className="text-base text-ink">{p.booking_reference}</strong><Badge tone={STATES[p.state]?.[1]}>{stateName(p)}</Badge>{p.test ? <Badge tone="blue">Sandbox, no real money</Badge> : null}</p>
               <p className="mt-1 text-slate-700">Driver {p.driver}{p.driver_phone ? ` (${p.driver_phone})` : ''} &middot; Passenger {p.passenger}</p>
               <p className="text-slate-600">Ride {p.ride_reference} &middot; {formatRideTime(p.departure_at)}</p></div>
-            <p className="text-right"><span className="block text-slate-600">{p.state === 'payout_done' ? 'Sent' : p.state === 'refund_due' ? 'To refund' : p.state === 'refunded' ? 'Refunded' : 'For the driver'}</span><span className="font-display text-xl font-bold tabular-nums text-ink">{rupees(p.state === 'payout_done' ? p.payout_paise : p.state === 'refunded' ? p.refunded_paise : p.payable_paise)}</span></p>
+            <p className="text-right"><span className="block text-slate-600">{p.state === 'payout_done' ? 'Sent' : p.state === 'refund_due' ? 'To refund' : p.state === 'refunded' ? 'Refunded' : p.direct_paise != null ? 'Your fee' : 'For the driver'}</span><span className="font-display text-xl font-bold tabular-nums text-ink">{rupees(p.state === 'payout_done' ? p.payout_paise : p.state === 'refunded' ? p.refunded_paise : p.direct_paise != null ? p.amount_paise : p.payable_paise)}</span></p>
           </div>
           <div className="my-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
-            <div className="rounded-xl bg-slate-50 p-3"><Lines rows={[['Fuel share for the driver', rupees(p.share_paise)], ['Platform fee', rupees(p.platform_fee_paise + (p.discount_paise ?? 0))], p.discount_paise ? [`Coupon, paid by ${BRAND}`, `− ${rupees(p.discount_paise)}`] : null, ['Fixed fee', rupees(p.transaction_fee_paise)], p.tax_paise ? ['Tax on the fees', rupees(p.tax_paise)] : null]} total={[confirmed(p) ? 'Passenger paid' : 'Passenger has to pay', rupees(p.amount_paise)]} /></div>
+            <div className="rounded-xl bg-slate-50 p-3"><Lines rows={[p.direct_paise == null ? ['Fuel share for the driver', rupees(p.share_paise)] : null, ['Platform fee', rupees(p.platform_fee_paise + (p.discount_paise ?? 0))], p.discount_paise ? [`Coupon, paid by ${BRAND}`, `− ${rupees(p.discount_paise)}`] : null, ['Fixed fee', rupees(p.transaction_fee_paise)], p.tax_paise ? ['Tax on the fees', rupees(p.tax_paise)] : null]} total={[confirmed(p) ? 'Passenger paid' : 'Passenger has to pay', rupees(p.amount_paise)]} /></div>
             <div className="space-y-1 text-slate-700">
               <p>{confirmed(p) ? <>Payment confirmed by Razorpay{p.paid_at ? `, ${formatRideTime(p.paid_at)}` : ''}</> : 'Razorpay has not confirmed a payment yet'}</p>
               {p.gateway_payment_id ? <p className="break-words text-slate-600">{p.gateway_payment_id}</p> : null}
               {confirmed(p) ? <Lines rows={[['Razorpay charge', p.gateway_fee_paise == null ? 'Not reported yet' : rupees(p.gateway_fee_paise)]]} /> : null}
               {p.refunded_paise ? <p>Refunded {rupees(p.refunded_paise)}</p> : null}
+              {p.direct_paise != null ? <p>{rupees(p.direct_paise)} goes straight to the driver after the ride{DIRECT[p.share_state] ? <>: <strong className="text-ink">{DIRECT[p.share_state]}</strong></> : ''}. No bank has confirmed it to the website.</p> : null}
               <p>Driver UPI <strong>{opened[p.id]?.upi ?? (p.payout_upi || 'not added')}</strong>{p.payout_name ? `, ${p.payout_name}` : ''}</p>
               {p.payout_utr ? <p className="break-words">UTR <strong className="text-ink">{p.payout_utr}</strong>, recorded {formatRideTime(p.payout_at)}{p.payout_admin ? ` by ${p.payout_admin}` : ''}. Typed by hand; no bank has confirmed it to the website.</p> : null}
               {(p.returns ?? []).map((r) => <p key={r.utr} className="break-words text-rose-700">Came back: {rupees(r.paise)}, UTR {r.utr}. {r.reason}</p>)}
@@ -132,8 +134,8 @@ export default function RideSettlements({ show = '' }) {
                 <Button small variant="secondary" onClick={() => paidOut(p)}>Record payout</Button>
               </>
             ) : null}
-            {p.state === 'on_hold' ? <Button small variant="dark" onClick={() => resolve(p, 'payout_due')}>Pay driver</Button> : null}
-            {['on_hold', 'payout_due'].includes(p.state) ? <Button small variant="secondary" className="!text-rose-700" onClick={() => resolve(p, 'refund_due')}>Refund passenger</Button> : null}
+            {p.state === 'on_hold' ? <Button small variant="dark" onClick={() => resolve(p, p.direct_paise != null ? 'fee_kept' : 'payout_due')}>{p.direct_paise != null ? 'Keep the fee' : 'Pay driver'}</Button> : null}
+            {['on_hold', 'payout_due', 'fee_kept'].includes(p.state) ? <Button small variant="secondary" className="!text-rose-700" onClick={() => resolve(p, 'refund_due')}>Refund passenger</Button> : null}
             {p.state === 'refund_due' ? <Button small variant="secondary" onClick={() => checkRefund(p)}>Check refund in Razorpay</Button> : null}
             {p.state === 'payout_done' && list.super ? <Button small variant="quiet" onClick={() => cameBack(p)}>The transfer came back</Button> : null}
             {p.driver ? <Button small variant="quiet" onClick={() => { setTyped(p.driver); set({ state: 'all', search: p.driver }); }}>All of this driver</Button> : null}

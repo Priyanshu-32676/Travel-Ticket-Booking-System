@@ -1,6 +1,6 @@
 # service-fee | Platform Service Fee Policy | What RideMate charges for its own service, separate from the driver's share.
 ## Two different amounts
-The travel share is for the driver and covers a part of the cost of the journey. The service fee is for RideMate and pays for the platform. They are always shown as separate lines, together with the total, before you ask for a seat.
+The travel share is for the driver and covers a part of the cost of the journey. The service fee is for RideMate and pays for the platform. They are always shown as separate lines, together with the total, before you ask for a seat. Depending on the way of payment, you pay both through the website, or only the service fee there and the travel share straight to the driver.
 ## How the fee is worked out
 - For a car: 20% of the travel share
 - For a motorcycle or a scooty: 8% of the travel share
@@ -12,7 +12,7 @@ Running the website, checking documents, connecting members, handling payments a
 ## Taxes and gateway charges
 The payment provider takes its own charge from what RideMate receives. You do not pay it on top. If a tax applies to our fee, the total before payment includes it and the receipt shows it: [tax registration and rate to be confirmed by a tax adviser].
 ## When the fee is returned
-The fee is returned together with the travel share when a booking ends before the ride takes place. The Refund Policy lists the cases.
+The fee is returned in full when a booking ends before the ride takes place, together with a travel share that you paid through the website. The Refund Policy lists the cases.
 
 # payment-settlement | Payment and Settlement Policy | How money moves when payment through the website is open.
 ## When payment is open
@@ -20,10 +20,18 @@ Payment for RideMate rides through the website can be open or closed. It opens o
 The rest of this policy describes how it works when it is open. Payment for train, bus and flight tickets is separate and is not affected.
 ## Paying
 - You pay only after the driver has accepted you, on your booking page.
-- You see the travel share, the service fee, the transaction fee, the total and the time of payment before you ask for a seat. The time of payment does not change for your booking.
-- Payment after the ride: nothing is taken when you book. When the ride is completed, your booking page shows the button to pay. If something was wrong, question the booking first. By booking you agree to pay the total for a ride that took place.
-- Payment before the ride: you receive your ride start code after the payment has arrived.
-- Payment runs through Razorpay. We never see or store your card number, UPI PIN or bank password.
+- You see the travel share, the service fee, the transaction fee, the total and the way of payment before you ask for a seat. The way of payment does not change for your booking. There are three ways, and the ride page says which one applies.
+- Fee first, driver directly: before the ride you pay only our fees through the website, and then receive your ride start code. After the ride you pay the travel share straight to the driver by UPI.
+- Everything after the ride: nothing is taken when you book. When the ride is completed, your booking page shows the button to pay. If something was wrong, question the booking first. By booking you agree to pay the total for a ride that took place.
+- Everything before the ride: you receive your ride start code after the payment has arrived.
+- Payment through the website runs through Razorpay. We never see or store your card number, UPI PIN or bank password.
+## Paying the driver directly
+- After the ride, your booking page shows the driver's UPI ID, the name on the account and a QR code with the agreed amount. Check the name in your UPI app before you pay.
+- Pay exactly the amount shown, and only to the UPI ID on the booking page. Then tap "I have paid".
+- The driver looks in their own bank or UPI app and confirms the payment, or says that it has not arrived.
+- This money goes from your bank to the driver's bank. It never reaches us, so we cannot stop it, return it or check it with a bank. The website shows only what the two of you told us.
+- If you disagree about a payment, question the booking on its page. A person looks at what both of you can show.
+- A driver's UPI ID is shown only if the driver agreed to it, only to the passenger of a completed ride, and only until the payment is confirmed. The driver can take this back at any time. Use it only to pay for that ride.
 ## If you do not pay after the ride
 - We remind you after 1, 3 and 7 days. You see every open amount under Payments.
 - We never take money from you without your own payment, and we add no penalty and no interest.
@@ -32,6 +40,7 @@ The rest of this policy describes how it works when it is open. Payment for trai
 ## If a payment is unclear
 If money left your account but your booking does not show it, do not pay again. Use "Check payment status" on the booking. Our system also asks the payment provider regularly about open payments. A payment that did not succeed is normally returned by your bank or the provider.
 ## Settlement to the driver
+- If the passenger pays the driver directly, there is nothing for us to settle. The rest of this section is about rides that are paid in full through the website.
 - When the ride is completed and the passenger has paid, the driver's share becomes due. A person at RideMate checks it and sends it to the UPI ID the driver has saved.
 - We record the bank reference and show it to the driver.
 - We cannot promise a day or an hour, because banks and the provider take part in it.
@@ -39,7 +48,7 @@ If money left your account but your booking does not show it, do not pay again. 
 ## Books kept apart
 We record these amounts separately: the travel share for the driver, the service fee, gateway charges, taxes, refunds, settlements to drivers and voluntary fraud assistance. We never use one to hide another.
 ## What drivers must not do
-Do not ask for payment outside the website for a ride that is paid through it. Do not ask a passenger to pay to your UPI ID.
+Do not ask for more than the amount on the booking page, for cash, or for payment to another UPI ID. Ask for payment to your own UPI ID only if the booking page shows that the passenger pays you directly, and only after the ride. Confirm a payment as soon as it has arrived, and never say that it is missing when it is not.
 ## Wrong payments
 If we send you money by mistake, tell us and return it. We may take the amount from a later settlement after we have told you.
 
@@ -49,7 +58,7 @@ If we send you money by mistake, tell us and return it. We may take the amount f
 - After the driver accepts, you can cancel until the ride starts.
 - We charge no cancellation fee.
 - If you pay after the ride, a booking that is cancelled before the start costs you nothing.
-- If you paid through the website and the ride has not started, you get back everything you paid, including our fee.
+- If you paid through the website and the ride has not started, you get back everything you paid, including our fee. A travel share that you would pay straight to the driver is then not due.
 - If you do not come and the driver marks a no-show, money that you have paid is held while a person checks what happened.
 - A driver can cancel too. Then you pay nothing, and you get back everything you paid.
 ## Cancelling as a passenger
@@ -70,7 +79,7 @@ Cancelling is allowed. Someone who often cancels late, or gives false reasons, h
 
 # refund | Refund Policy | The five kinds of money that can come back to you, and how they differ.
 ## 1. Ordinary booking refund
-You paid, and the ride did not take place because the passenger, the driver or RideMate cancelled it before the start. You get back the full amount: travel share, service fee and transaction fee.
+You paid, and the ride did not take place because the passenger, the driver or RideMate cancelled it before the start. You get back everything you paid through the website: the service fee, the transaction fee, and the travel share if you paid it there.
 ## 2. Double payment
 You were charged twice for one booking. The extra payment is returned in full. You do not have to prove a loss. Send us the payment reference if you have it.
 ## 3. Failed booking
@@ -86,7 +95,7 @@ This is a gift from RideMate in some proven cases of fraud, up to ₹1,000, and 
 - If nothing arrives, write to us with your booking reference, and we ask the provider.
 ## What is not refunded
 - A ride that took place as booked. If something was wrong with it, question the booking within 14 days or send a complaint.
-- Money you paid outside the website. We cannot return money we never received, but you can still report it.
+- Money you paid outside the website, also a travel share that you paid straight to the driver. We cannot return money we never received, but you can still report it.
 ## Tickets
 Refunds for train, bus and flight tickets follow the refund policy of Yaarido and the rules of the railway, bus operator or airline.
 

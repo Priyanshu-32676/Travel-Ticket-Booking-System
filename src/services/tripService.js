@@ -28,7 +28,7 @@ export function ticketTrip(b, today = getTodayIST(), now = Date.now()) {
   };
 }
 export function rideTrip(b, pay) {
-  const due = pay && !pay.test && NOT_PAID.includes(pay.state) && pay.enabled && !pay.disputed;
+  const due = pay && !pay.test && !pay.disputed && ((NOT_PAID.includes(pay.state) && pay.enabled) || pay.share_state === 'due'); // also a share that goes straight to the driver
   const live = ['CONFIRMED', 'DRIVER_ARRIVED', 'IN_PROGRESS'].includes(b.status);
   const s = BOOKING_STATUS[b.status] ?? { label: b.status, tone: 'grey' };
   return {

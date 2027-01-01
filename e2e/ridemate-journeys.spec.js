@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import jsQR from 'jsqr';
 import { TOKEN, adminSample, flagsOff, flagsOn, sample, signIn, useBackend } from './support/ridemate';
 
 const P = '/customer/ridemate';
@@ -260,4 +261,35 @@ test('an administrator tests the delivery and reads the history', async ({ page 
   await page.getByLabel('Result').selectOption('failed');
   await expect(page.getByText('The provider did not answer in time')).toBeVisible();
   await expect(page.getByText('In the mailbox', { exact: true })).toHaveCount(1); // the total stays, the delivered row is filtered out
+});
+
+test('the fee is paid in the app, the driver is paid by scanning a code, and the driver confirms it', async ({ page }) => {
+  const data = sample();
+  const payment = { amount_paise: 3200, share_paise: 15000, platform_fee_paise: 3000, transaction_fee_paise: 200, state: 'fee_kept', enabled: true, timing: 'direct', share_state: 'due' };
+  data.rpc.get_ride_booking_payment = () => payment;
+  data.rpc.mark_ride_share_sent = () => { payment.share_state = 'sent'; return { share_state: 'sent' }; };
+  const sent = await start(page, { data });
+  await page.goto(`${P}/bookings/b4`);
+  await page.getByRole('button', { name: 'Show QR code' }).click();
+  const code = page.getByRole('img', { name: 'UPI QR code for ₹150 to Dev Kumar' });
+  await expect(code).toBeVisible();
+  const box = await code.boundingBox();
+  expect(box.x >= 0 && box.x + box.width <= phone.width).toBe(true);
+  // What a phone reads from it: the account, the agreed amount and the booking.
+  const pixels = await code.evaluate(async (svg) => {
+    const copy = svg.cloneNode(true), size = 400;
+    copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); copy.setAttribute('width', size); copy.setAttribute('height', size);
+    const picture = new Image();
+    picture.src = `data:image/svg+xml,${encodeURIComponent(copy.outerHTML)}`;
+    await picture.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size }).getContext('2d');
+    canvas.fillStyle = '#fff'; canvas.fillRect(0, 0, size, size); canvas.drawImage(picture, 0, 0, size, size);
+    return { size, data: [...canvas.getImageData(0, 0, size, size).data] };
+  });
+  expect(jsQR(new Uint8ClampedArray(pixels.data), pixels.size, pixels.size)?.data).toBe('upi://pay?pa=dev.kumar%40okbank&pn=Dev%20Kumar&am=150.00&cu=INR&tn=RideMate%20RB-B4');
+  await page.getByRole('button', { name: 'I have paid' }).click();
+  await page.getByRole('button', { name: 'Yes, I have paid' }).click();
+  await expect(page.getByText(/Please do not pay again/)).toBeVisible();
+  await expect(code).toBeHidden();
+  expect(sent('mark_ride_share_sent')).toEqual([{ p_booking_id: 'b4' }]);
 });

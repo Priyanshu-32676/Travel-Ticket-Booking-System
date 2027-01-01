@@ -54,12 +54,15 @@ export default function RideContributionFields({ vehicle, fare, error, onRetry, 
                 <Lines rows={[['Your passenger pays you', rupees(share)], [`Platform fee, ${Number(fare.fee_percent)}%`, rupees(fees.platform)], ['Fixed fee per booking', rupees(fees.fixed)], fees.tax ? [`Tax on the fees, ${Number(fare.tax_percent)}%`, rupees(fees.tax)] : null]} total={['One passenger pays at most', rupees(fees.total)]} />
                 <ByPassengers fare={fare} share={share} />
                 {payout.saved ? (
-                  <p className="flex flex-wrap items-center gap-x-3 text-sm text-slate-700"><span>Your share is sent to <strong className="text-ink">{payout.saved}</strong> ({payout.name}).</span><button type="button" className="rm-link min-h-[44px]" onClick={() => onPayoutChange({ ...payout, saved: null, upi: '' })}>Use another UPI ID</button></p>
+                  <p className="flex flex-wrap items-center gap-x-3 text-sm text-slate-700"><span>{fare.timing === 'direct' ? 'Passengers pay' : 'Your share is sent to'} <strong className="text-ink">{payout.saved}</strong> ({payout.name}).</span><button type="button" className="rm-link min-h-[44px]" onClick={() => onPayoutChange({ ...payout, saved: null, upi: '' })}>Use another UPI ID</button></p>
                 ) : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field label="Your UPI ID"><input value={payout.upi} autoComplete="off" autoCapitalize="none" onChange={(e) => onPayoutChange({ ...payout, upi: e.target.value })} placeholder="name@bank" className="rm-input" /></Field>
                   <Field label="Name on that account"><input value={payout.name} autoComplete="name" onChange={(e) => onPayoutChange({ ...payout, name: e.target.value })} className="rm-input" /></Field>
                 </div>}
-                <p className="text-sm text-slate-600">{fare.timing === 'before' ? `Passengers pay ${BRAND} before the ride.` : `Passengers pay ${BRAND} after the ride.`} When the payment has arrived, {BRAND} sends your share to this UPI ID. If fewer people travel, nobody pays more than the agreed amount and you bear the rest.</p>
+                {fare.timing === 'direct' ? (
+                  <label className="flex min-h-[44px] cursor-pointer gap-3 rounded-2xl border border-slate-200 p-3 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-ink" checked={Boolean(payout.shown)} onChange={(e) => onPayoutChange({ ...payout, shown: e.target.checked })} /><span><span className="block font-semibold text-ink">My passengers may see this UPI ID and name</span><span className="text-slate-600">Only after a completed ride, on the page of that booking, so that they can pay me. I can stop this under Payments.</span></span></label>
+                ) : null}
+                <p className="text-sm text-slate-600">{fare.timing === 'direct' ? `Passengers pay the fee to ${BRAND} before the ride, and your share straight to you by UPI after the ride.` : `${fare.timing === 'before' ? `Passengers pay ${BRAND} before the ride.` : `Passengers pay ${BRAND} after the ride.`} When the payment has arrived, ${BRAND} sends your share to this UPI ID.`} If fewer people travel, nobody pays more than the agreed amount and you bear the rest.</p>
               </>
             ) : null}
           </>

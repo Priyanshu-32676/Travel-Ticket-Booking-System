@@ -7,7 +7,7 @@ import type { AgencyBrand, RenderedEmail } from './types.ts';
 import { BRAND } from '../brand.ts';
 
 export interface RideFacts {
-  booking?: string; ride?: string; seats?: number; driver?: boolean; departure?: string; test?: boolean; share_paise?: number; fees_paise?: number; tax_paise?: number; total_paise?: number;
+  booking?: string; ride?: string; seats?: number; driver?: boolean; departure?: string; test?: boolean; direct?: boolean; share_paise?: number; fees_paise?: number; tax_paise?: number; total_paise?: number;
   payment_id?: string | null; paid_paise?: number | null; refunded_paise?: number | null; payout_paise?: number | null;
 }
 export interface RideMail { event: string; title: string; body: string; link?: string | null; name?: string | null; facts?: RideFacts | null; brand: AgencyBrand }
@@ -16,10 +16,15 @@ type Row = [string, string];
 
 const money = (paise?: number | null) => (paise ? formatCurrency(paise / 100, 'INR') : '');
 const trip = (f: RideFacts): Row[] => [['Booking', f.booking ?? ''], ['Ride', f.ride ?? ''], ['Leaves', f.departure ?? ''], ['Seats', f.seats ? String(f.seats) : '']];
-const bill = (f: RideFacts): Row[] => [['Fuel share', money(f.share_paise)], [`${BRAND} fees`, money(f.fees_paise)], ['Tax on the fees', money(f.tax_paise)], ['Total', money(f.total_paise)]];
+// direct: the passenger pays only our fees through the website, and the share straight to the driver after the ride.
+const fees = (f: RideFacts) => (f.fees_paise ?? 0) + (f.tax_paise ?? 0);
+const bill = (f: RideFacts): Row[] => [['Fuel share', f.direct ? '' : money(f.share_paise)], [`${BRAND} fees`, money(f.fees_paise)], ['Tax on the fees', money(f.tax_paise)], ['Total', money(f.direct ? fees(f) : f.total_paise)]];
+const toDriver = (f: RideFacts): Row => [f.driver ? 'Your share, by UPI after the ride' : 'To your driver by UPI, after the ride', money(f.share_paise)];
+const SAFE = 'We never ask for your UPI PIN or an OTP.';
 
 // title and text replace those of the notice where the notice names a document or gives a private reason.
-const KINDS: Record<string, { title?: string; badge: string; tone: Tone; button: string; text?: string; rows?: (f: RideFacts) => Row[]; note?: string }> = {
+type Kind = { title?: string; badge: string; tone: Tone; button: string; text?: string; rows?: (f: RideFacts) => Row[]; note?: string };
+const KINDS: Record<string, Kind> = {
   MEMBERSHIP_SUBMITTED: { badge: 'Welcome', tone: 'blue', button: 'Send your documents', text: `Welcome to RideMate, the ride-sharing community of ${BRAND}. Your details are saved. Next, upload your photo and an identity proof on the website. A person checks them before you can book or offer a ride.`, note: 'Upload documents only on the website. Never send them by e-mail.' },
   REVIEW_APPROVED: { badge: 'Approved', tone: 'green', button: 'Open RideMate' },
   REVIEW_NEEDS_ACTION: { title: 'Your verification needs attention', badge: 'Action needed', tone: 'amber', button: 'See what is needed', text: 'Something in your verification needs your attention. For your privacy we do not write the details in an e-mail. Sign in to read them.', note: 'Upload documents only on the website. Never send them by e-mail.' },
@@ -49,8 +54,11 @@ const KINDS: Record<string, { title?: string; badge: string; tone: Tone; button:
   RIDE_TOMORROW: { badge: 'Coming up', tone: 'blue', button: 'Open your ride', rows: trip },
   RESPONSE_WAITING: { badge: 'Please answer', tone: 'amber', button: 'Answer the request', rows: trip },
   PAYMENT_DUE: { badge: 'Payment due', tone: 'amber', button: 'Pay now', rows: (f) => [...trip(f), ...bill(f)], note: `Pay only on the ${BRAND} website. We never ask for your UPI PIN or an OTP.` },
-  PAYMENT_FAILED: { badge: 'Not paid', tone: 'red', button: 'Try again', rows: (f) => [['Booking', f.booking ?? ''], ['Total', money(f.total_paise)]], note: `Pay only on the ${BRAND} website. We never ask for your UPI PIN or an OTP.` },
+  PAYMENT_FAILED: { badge: 'Not paid', tone: 'red', button: 'Try again', rows: (f) => [['Booking', f.booking ?? ''], ['Total', money(f.direct ? fees(f) : f.total_paise)]], note: `Pay only on the ${BRAND} website. We never ask for your UPI PIN or an OTP.` },
   RIDE_PAID: { badge: 'Paid', tone: 'green', button: 'Open your receipt', rows: (f) => [...trip(f), ...bill(f), ['Paid', money(f.paid_paise)], ['Payment ID', f.payment_id ?? '']], note: 'This is a receipt for a shared ride, not a tax invoice.' },
+  SHARE_SENT: { badge: 'Please answer', tone: 'amber', button: 'Answer on the booking page', rows: (f) => [...trip(f), ['Your share', money(f.share_paise)]], note: `Look in your bank or UPI app first. No bank has confirmed this payment to ${BRAND}.` },
+  SHARE_RECEIVED: { badge: 'Settled', tone: 'green', button: 'Open the booking', rows: (f) => [...trip(f), ['Paid to your driver', money(f.share_paise)]], note: 'Your driver confirmed this. It is not a bank receipt.' },
+  SHARE_NOT_RECEIVED: { badge: 'Please check', tone: 'red', button: 'Open the booking', rows: (f) => [...trip(f), ['To your driver', money(f.share_paise)]], note: `Pay only to the UPI ID on your booking page. ${SAFE}` },
   PAYOUT_SENT: { badge: 'Sent to you', tone: 'green', button: 'See your payments', rows: (f) => [['Booking', f.booking ?? ''], ['Ride', f.ride ?? ''], ['Amount', money(f.payout_paise)]], note: 'This is your share of the fuel cost coming back, not income.' },
   REFUND_DUE: { badge: 'Refund started', tone: 'blue', button: 'Open the booking', rows: (f) => [['Booking', f.booking ?? ''], ['Paid', money(f.paid_paise)]] },
   RIDE_REFUNDED: { badge: 'Refund sent', tone: 'green', button: 'Open the booking', rows: (f) => [['Booking', f.booking ?? ''], ['Refunded', money(f.refunded_paise)]], note: 'Your bank may need some working days to show the money.' },
@@ -58,12 +66,17 @@ const KINDS: Record<string, { title?: string; badge: string; tone: Tone; button:
   SYSTEM_ALERT: { badge: 'Action needed', tone: 'red', button: 'See what to do' },
   DELIVERY_TEST: { badge: 'Test', tone: 'blue', button: 'Open RideMate Admin' },
 };
-const MONEY = /^(PAYMENT|RIDE_PAID|PAYOUT|REFUND|RIDE_REFUNDED)/;
+// The same notices when the share goes straight to the driver.
+const DIRECT: Record<string, Partial<Kind>> = {
+  PAYMENT_DUE: { button: 'Pay your driver', rows: (f) => [...trip(f), ['To your driver by UPI', money(f.share_paise)]], note: `Pay only to the UPI ID on your booking page. ${SAFE}` },
+  RIDE_PAID: { rows: (f) => (f.driver ? [...trip(f), toDriver(f)] : [...trip(f), ...bill(f), ['Paid', money(f.paid_paise)], ['Payment ID', f.payment_id ?? ''], toDriver(f)]) },
+};
+const MONEY = /^(PAYMENT|RIDE_PAID|PAYOUT|SHARE_|REFUND|RIDE_REFUNDED)/;
 
 export const hasRideEmail = (event: string) => event in KINDS;
 export function renderRideEmail(mail: RideMail): RenderedEmail {
-  const kind = KINDS[mail.event];
-  const facts = mail.facts ?? {}, title = kind.title ?? mail.title;
+  const facts = mail.facts ?? {}, kind: Kind = { ...KINDS[mail.event], ...(facts.direct ? DIRECT[mail.event] : {}) };
+  const title = kind.title ?? mail.title;
   const text = (kind.text ?? mail.body).replace(/UTR ([A-Z0-9]+)/, (_, utr) => `UTR ${maskUtr(utr)}`);
   const url = sanitizeAppUrl(mail.brand.websiteUrl, mail.link || '/customer/ridemate/notifications');
   const settings = sanitizeAppUrl(mail.brand.websiteUrl, '/customer/ridemate/notifications?settings=1');

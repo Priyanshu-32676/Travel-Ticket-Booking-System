@@ -1,19 +1,21 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
 import { Printer, ReceiptIndianRupee, Wallet } from 'lucide-react';
 import { Lines, TOLL } from '../../components/ridemate/RideFare';
-import { Badge, Button, Card, Empty, Failed, Notice, PageTitle, Sheet, Skeleton, Tabs, useLoad } from '../../components/ridemate/ui';
-import { OPEN_PAYMENT, driverTotals, getMyRidePayments, rupees, sumOf } from '../../services/ridePaymentService';
+import { Badge, Button, Card, Empty, Failed, Notice, PageTitle, Sheet, Skeleton, Tabs, ask, useLoad } from '../../components/ridemate/ui';
+import { OPEN_PAYMENT, driverTotals, getMyRidePayments, getPayoutAccount, rupees, showUpiToPassengers, sumOf } from '../../services/ridePaymentService';
 import { formatDate } from '../../utils/rideFormat';
 import { BRAND } from '../../config/brand';
 
 const OPEN = OPEN_PAYMENT;
-const PAID = ['paid', 'payout_due', 'payout_done', 'on_hold'];
+const PAID = ['paid', 'payout_due', 'payout_done', 'fee_kept', 'on_hold'];
+const owesDriver = (r) => r.share_state === 'due' && !r.disputed;
 const sum = sumOf;
-const passengerState = (r) => (r.disputed && OPEN.includes(r.state) ? ['Being checked', 'amber'] : OPEN.includes(r.state) ? (r.state === 'unpaid' ? ['To pay', 'amber'] : ['Not completed', 'amber'])
+const passengerState = (r) => (owesDriver(r) ? ['Pay your driver', 'amber'] : r.share_state === 'sent' ? ['Driver has to confirm', 'blue'] : r.disputed && OPEN.includes(r.state) ? ['Being checked', 'amber'] : OPEN.includes(r.state) ? (r.state === 'unpaid' ? ['To pay', 'amber'] : ['Not completed', 'amber'])
   : { refund_due: ['Refund on its way', 'blue'], refunded: ['Refunded', 'grey'] }[r.state] ?? ['Paid', 'green']);
-const driverState = (r) => (r.disputed && r.state !== 'payout_done' ? ['Being checked', 'amber'] : OPEN.includes(r.state) ? ['Passenger has not paid yet', 'grey']
-  : { payout_due: [`${BRAND} sends it to you`, 'blue'], payout_done: ['Sent to you', 'green'], on_hold: ['Being checked', 'amber'], refund_due: ['Goes back to the passenger', 'grey'], refunded: ['Went back to the passenger', 'grey'] }[r.state] ?? ['Paid by the passenger', 'blue']);
+const driverState = (r) => (r.share_state && !r.disputed ? { due: ['Passenger has not paid you yet', 'amber'], sent: ['Did it arrive? Please answer', 'amber'], received: ['You confirmed it', 'green'] }[r.share_state] : r.disputed && r.state !== 'payout_done' ? ['Being checked', 'amber'] : OPEN.includes(r.state) ? ['Passenger has not paid yet', 'grey']
+  : { payout_due: [`${BRAND} sends it to you`, 'blue'], payout_done: ['Sent to you', 'green'], fee_kept: ['Nothing due', 'grey'], on_hold: ['Being checked', 'amber'], refund_due: ['Goes back to the passenger', 'grey'], refunded: ['Went back to the passenger', 'grey'] }[r.state] ?? ['Paid by the passenger', 'blue']);
 
 function Receipt({ r, onClose }) {
   return (
@@ -22,7 +24,8 @@ function Receipt({ r, onClose }) {
         <div><p className="font-display text-lg font-bold text-ink">{BRAND} RideMate</p><p className="text-slate-600">Receipt for a shared ride. This is not a tax invoice.</p></div>
         {r.test ? <Notice title="Sandbox: this was a test">No real money moved.</Notice> : null}
         <Lines rows={[['Booking', r.booking_reference], ['Ride', r.ride_reference], ['Date of the ride', formatDate(r.departure_at)], ['Route', `${r.from} to ${r.to}`], ['Seats', r.seats], ['Driver', r.driver], ['Paid on', r.paid_at ? formatDate(r.paid_at) : ''], ['Paid with', r.method ? `Razorpay, ${r.method}` : 'Razorpay'], ['Payment ID', <span key="id" className="break-all">{r.payment_id}</span>]]} />
-        <Lines rows={[['Fuel share, passed on to the driver', rupees(r.share_paise)], ['Platform fee', rupees(r.platform_fee_paise)], ['Fixed fee', rupees(r.transaction_fee_paise)], r.tax_paise ? ['Tax on the fees', rupees(r.tax_paise)] : null]} total={['Total paid', rupees(r.amount_paise)]} />
+        <Lines rows={[r.timing === 'direct' ? null : ['Fuel share, passed on to the driver', rupees(r.share_paise)], ['Platform fee', rupees(r.platform_fee_paise)], ['Fixed fee', rupees(r.transaction_fee_paise)], r.tax_paise ? ['Tax on the fees', rupees(r.tax_paise)] : null]} total={['Total paid', rupees(r.amount_paise)]} />
+        {r.timing === 'direct' ? <p className="text-slate-700">The fuel share of {rupees(r.share_paise)} is not part of this receipt. It goes straight from you to the driver.</p> : null}
         {r.refunded_paise ? <Lines rows={[['Refunded', rupees(r.refunded_paise)]]} /> : null}
         <p className="text-slate-600">{TOLL}</p>
       </div>
@@ -32,6 +35,21 @@ function Receipt({ r, onClose }) {
 
 function Totals({ rows }) {
   return <dl className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">{rows.map(([k, v]) => <div key={k} className="rm-card p-4"><dt className="text-sm text-slate-600">{k}</dt><dd className="font-display text-xl font-bold tabular-nums text-ink">{rupees(v)}</dd></div>)}</dl>;
+}
+
+// A driver can take back at any time what was agreed when offering a ride.
+function ShownUpi() {
+  const [account, setAccount] = useState(null);
+  const load = useCallback(() => getPayoutAccount().then(setAccount), []);
+  useEffect(() => { load(); }, [load]);
+  if (!account?.shown_to_passengers_at) return null;
+  async function stop() {
+    const sure = await ask({ title: 'Stop showing your UPI ID?', text: 'Passengers who still owe you a share can then no longer pay you from the booking page. You are asked again when you offer a ride with a fuel share.', confirm: 'Stop showing', danger: true });
+    if (sure === null) return;
+    const { error } = await showUpiToPassengers(false);
+    if (error) toast.error(error); else { toast.success('Passengers no longer see it'); load(); }
+  }
+  return <Card className="mt-5" title="Your UPI ID" text={`Passengers of a completed ride see ${account.upi_hint} (${account.account_name}) in full, so that they can pay you.`}><Button small variant="secondary" onClick={stop}>Stop showing it</Button></Card>;
 }
 
 export default function RideMatePaymentsPage() {
@@ -44,13 +62,13 @@ export default function RideMatePaymentsPage() {
   const list = data ?? [];
   const totals = driver
     ? driverTotals(real)
-    : [['To pay', sum(real.filter((r) => OPEN.includes(r.state) && !r.disputed), 'amount_paise')], ['Paid', sum(real.filter((r) => PAID.includes(r.state)), 'amount_paise')], ['Refunded', sum(real, 'refunded_paise')]];
+    : [['To pay', sum(real.filter((r) => OPEN.includes(r.state) && !r.disputed), 'amount_paise') + sum(real.filter(owesDriver), 'share_paise')], ['Paid', sum(real.filter((r) => PAID.includes(r.state)), 'amount_paise')], ['Refunded', sum(real, 'refunded_paise')]];
   return (
     <>
-      <PageTitle title="Payments" text={driver ? `What your passengers paid towards the fuel, and when ${BRAND} sent it to you.` : 'What you owe and paid for your shared rides.'} />
+      <PageTitle title="Payments" text={driver ? 'What your passengers pay towards the fuel, and what has reached you.' : 'What you owe and paid for your shared rides.'} />
       <Tabs label="Show payments as" value={role} onChange={(id) => setParams(id === 'driver' ? { as: 'driver' } : {}, { replace: true })} items={[{ id: 'passenger', label: 'As a passenger' }, { id: 'driver', label: 'As a driver' }]} />
       {loading ? <Skeleton n={3} /> : error ? <Failed message={error} onRetry={reload} /> : !list.length ? (
-        <Empty icon={Wallet} title={driver ? 'No shares yet' : 'Nothing to pay'} text={driver ? 'When a ride with a fuel share is completed, you see here what comes back to you.' : 'You pay for a ride only after it is completed. It then appears here.'} />
+        <Empty icon={Wallet} title={driver ? 'No shares yet' : 'Nothing to pay'} text={driver ? 'When a ride with a fuel share is completed, you see here what comes back to you.' : 'Your shared rides with something to pay appear here.'} />
       ) : (
         <>
           <Totals rows={totals} />
@@ -71,9 +89,10 @@ export default function RideMatePaymentsPage() {
                     {!driver && r.refunded_paise ? <span>{rupees(r.refunded_paise)} refunded</span> : null}
                     {!driver && r.state === 'unpaid' && !r.enabled && !r.disputed ? <span>Payments are paused at the moment. You can pay when they are open again.</span> : null}
                   </div>
-                  {driver ? null : <p className="mt-2 text-sm text-slate-600">{rupees(r.share_paise)} fuel share, {rupees(r.platform_fee_paise)} platform fee, {rupees(r.transaction_fee_paise)} fixed fee{r.tax_paise ? `, ${rupees(r.tax_paise)} tax` : ''}</p>}
+                  {driver ? null : <p className="mt-2 text-sm text-slate-600">{r.timing === 'direct' ? `${rupees(r.share_paise)} fuel share, paid to the driver. Our part: ` : `${rupees(r.share_paise)} fuel share, `}{rupees(r.platform_fee_paise)} platform fee, {rupees(r.transaction_fee_paise)} fixed fee{r.tax_paise ? `, ${rupees(r.tax_paise)} tax` : ''}</p>}
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {due ? <Button small to={link}>Pay now</Button> : null}
+                    {due || (!driver && owesDriver(r)) ? <Button small to={link}>{due ? 'Pay now' : `Pay driver ${rupees(r.share_paise)}`}</Button> : null}
+                    {driver && r.share_state === 'sent' && !r.disputed ? <Button small to={link}>Answer</Button> : null}
                     {!driver && r.payment_id ? <Button small variant="secondary" icon={ReceiptIndianRupee} onClick={() => setReceipt(r)}>Receipt</Button> : null}
                     <Button small variant="quiet" to={link}>Open booking</Button>
                   </div>
@@ -83,6 +102,7 @@ export default function RideMatePaymentsPage() {
           </ul>
         </>
       )}
+      {driver ? <ShownUpi /> : null}
       {receipt ? <Receipt r={receipt} onClose={() => setReceipt(null)} /> : null}
     </>
   );

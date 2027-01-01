@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Card, Tabs } from './ui';
-import { driverTotals, rupees, sumOf } from '../../services/ridePaymentService';
+import { countsForDriver, driverTotals, rupees, sumOf } from '../../services/ridePaymentService';
 import { formatDate, istDate } from '../../utils/rideFormat';
 
 const DAY = 86400000;
@@ -12,7 +12,7 @@ export function periods(rows, mode, today = istDate()) {
   while (list.length < 4) list.push(start(new Date(utc(list.at(-1)) - DAY).toISOString().slice(0, 10)));
   return list.map((from) => {
     const mine = rows.filter((r) => start(istDate(r.departure_at)) === from);
-    return { from, rides: new Set(mine.map((r) => r.ride_reference)).size, passengers: mine.length, share: sumOf(mine.filter((r) => !['refund_due', 'refunded'].includes(r.state)), 'share_paise'), sent: sumOf(mine, 'payout_paise') };
+    return { from, rides: new Set(mine.map((r) => r.ride_reference)).size, passengers: mine.length, share: sumOf(mine.filter(countsForDriver), 'share_paise'), sent: sumOf(mine, 'payout_paise') };
   });
 }
 
@@ -28,7 +28,7 @@ export default function RideDriverShares({ rows }) {
         <div className="mt-4 border-t border-slate-100 pt-4">
           <Tabs label="Summary by" value={mode} onChange={setMode} items={[{ id: 'week', label: 'Weekly' }, { id: 'month', label: 'Monthly' }]} />
           <table className="w-full text-left text-sm"><caption className="sr-only">Fuel share of completed rides</caption>
-            <thead><tr className="text-slate-600"><th scope="col" className="pb-1.5 font-semibold">Rides on</th><th scope="col" className="pb-1.5 text-right font-semibold">Rides</th><th scope="col" className="pb-1.5 text-right font-semibold">Share</th><th scope="col" className="pb-1.5 text-right font-semibold">Sent</th></tr></thead>
+            <thead><tr className="text-slate-600"><th scope="col" className="pb-1.5 font-semibold">Rides on</th><th scope="col" className="pb-1.5 text-right font-semibold">Rides</th><th scope="col" className="pb-1.5 text-right font-semibold">Share</th><th scope="col" className="pb-1.5 text-right font-semibold">Received</th></tr></thead>
             <tbody>{periods(real, mode).map((p, i) => <tr key={p.from} className="border-t border-slate-100 tabular-nums"><td className="py-2">{label(p, i)}</td><td className="py-2 text-right">{p.rides}</td><td className="py-2 text-right">{rupees(p.share)}</td><td className="py-2 text-right">{rupees(p.sent)}</td></tr>)}</tbody></table>
         </div>
       ) : null}

@@ -94,7 +94,7 @@ You are responsible for having the insurance the law requires and for asking you
 - Treat every passenger with the same respect. Do not refuse someone because of religion, caste, gender, disability, language or origin.
 - Wait for the time you have set. Mark a no-show only if the passenger really did not come.
 ## Money
-- Ask only for the share that is shown in RideMate. Do not ask for more in cash, by UPI or in goods, before, during or after the ride.
+- Ask only for the share that is shown in RideMate. Do not ask for more in cash, by UPI or in goods, before, during or after the ride. If passengers pay you directly, they do it after the ride with the amount and the UPI ID on the booking page.
 - Do not raise the price because demand is high, the weather is bad or it is a holiday.
 - Do not offer to cancel in the app and ride for cash.
 - Taxes on what you receive, if any, are your responsibility.
@@ -125,7 +125,7 @@ You are booking a seat in the private journey of another member. You are not boo
 - Treat the driver and other passengers with respect.
 - Pay for damage or cleaning that you cause on purpose or through carelessness.
 ## Money
-- Pay your share only in the way RideMate shows. Do not pay extra, and do not pay through a link or a UPI ID sent in a chat.
+- Pay your share only in the way RideMate shows. If you pay the driver directly, use only the QR code or the UPI ID on your booking page, after the ride, and pay what you agreed to. Do not pay extra, and do not pay through a link or a UPI ID sent in a chat.
 - The share covers a part of the driver's real cost. It is not a fare.
 - Report a driver who asks for more.
 ## Your belongings
