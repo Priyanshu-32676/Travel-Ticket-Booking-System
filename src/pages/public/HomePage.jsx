@@ -111,7 +111,7 @@ export default function HomePage() {
       <section className="home-part">
         <h2 className="display-title">Why Choose {BRAND}</h2>
         <dl className="mt-5 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">{TRUST_ITEMS.map(({ icon: Icon, title, desc }) => (
-          <div key={title} className="flex gap-3.5"><Icon className="mt-0.5 h-5 w-5 shrink-0 text-action-700" aria-hidden="true" /><div><dt className="font-bold text-ink">{title}</dt><dd className="text-sm leading-relaxed text-slate-600">{desc}</dd></div></div>))}</dl>
+          <div key={title} className="relative pl-[34px]"><dt className="font-bold text-ink"><Icon className="absolute left-0 top-0.5 h-5 w-5 text-action-700" aria-hidden="true" />{title}</dt><dd className="text-sm leading-relaxed text-slate-600">{desc}</dd></div>))}</dl>
       </section>
 
       {rides ? null : <RideMatePromoBanner />}

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { test, expect } from '@playwright/test';
 import { signIn, useBackend } from './support/ridemate';
 import { flightBooking, travelAdmin, travelSample } from './support/travel';
@@ -84,6 +86,7 @@ test('a Super Admin opens bus booking after a clear question', async ({ page }) 
   await expect.poll(() => calls.find((c) => c.name === 'set_bus_bookings')?.body.p_on).toBe(true);
 });
 
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8'); // put in from outside: the security policy blocks foreign scripts
 const PUBLIC = ['/', '/services', '/bus', '/about', '/contact', '/live-train-status', '/terms', '/no-such-page'];
 const SIGNED_OUT = ['/login', '/register', '/forgot-password'];
 const MEMBER = ['/customer', '/customer/bookings/new', '/customer/bookings', '/customer/bookings/bk-1', '/customer/tickets', '/customer/payments', '/customer/refunds', '/customer/history', '/customer/notifications', '/customer/profile', '/customer/profile/edit', '/customer/offers', '/customer/live-train-status'];
@@ -108,6 +111,13 @@ for (const width of [320, 360, 375, 390, 414, 430, 768, 1024, 1440]) {
           return extra <= 0 ? '' : `${extra}px: ${[...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 3).map((e) => `${e.tagName}.${e.className}`.slice(0, 80)).join(' | ')}`;
         });
         if (wide) faults.push(`${url} is too wide by ${wide}`);
+        if ([390, 1440].includes(width) && !url.startsWith('/admin')) {
+          // Colours are judged when the entrance is over, not while a card is still half transparent.
+          await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+          await page.evaluate(AXE);
+          const found = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }));
+          for (const v of found.violations) faults.push(`${url} ${v.id} (${v.impact}): ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 160)).join(' || ')}`);
+        }
       }
     };
     await useBackend(page, travelSample());
