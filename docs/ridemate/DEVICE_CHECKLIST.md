@@ -69,6 +69,11 @@ Afterwards: switch payments off, and switch off the location permission if you d
 | 28 | Admin | Sign in on a new phone | A notice about the new browser |
 | 29 | B | Account > Download my data | A file with only the own data |
 | 30 | B | Look at the map with a slow connection | Pieces of the map load, no grey page |
+| 31 | B | Android test app: open it while signed in | Starts on the own first page, with Home, Rides, My trips and Profile at the bottom |
+| 32 | B | Android app: press the icon long, choose each of the four ways | Opens find a ride, offer a ride, book a ticket and my trips |
+| 33 | B | My trips: pull down from the top. Then the same in the booking form with text in it | The list loads again. The form keeps its text |
+| 34 | B | Android app: a link to yaarido.in from WhatsApp | The signed app opens it by itself. The test app asks, or the browser opens |
+| 35 | B | Android app: start a payment and close the payment window without paying | Back on the trip, nothing marked as paid |
 
 ## Notices on each device
 

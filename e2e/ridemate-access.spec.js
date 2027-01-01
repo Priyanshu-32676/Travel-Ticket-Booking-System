@@ -27,13 +27,16 @@ for (const [who, data] of [['member', sample], ['admin', adminSample]]) {
       const reached = new Set();
       for (let i = 0; i < count + 5; i += 1) {
         await page.keyboard.press('Tab');
-        const at = await page.evaluate(() => {
+        const at = await page.evaluate(async () => {
           const e = document.activeElement; if (!e || e === document.body) return null;
+          // Safari scrolls to the focus with the next picture, not at once.
+          const inSight = () => { const b = e.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth; };
+          for (let i = 0; i < 20 && !inSight(); i += 1) await new Promise((go) => { requestAnimationFrame(go); });
           window.stops ??= []; if (!window.stops.includes(e)) window.stops.push(e);
           const css = (x) => { const s = getComputedStyle(x); return `${s.outlineStyle}|${s.outlineWidth}|${s.boxShadow}|${s.borderColor}|${s.backgroundColor}`; };
-          const now = css(e), parent = e.parentElement && css(e.parentElement), r = e.getBoundingClientRect();
+          const now = css(e), parent = e.parentElement && css(e.parentElement);
           const s = getComputedStyle(e); const framed = (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 1) || (s.boxShadow !== 'none' && /[1-9]px/.test(s.boxShadow)) || (e.closest('label, [class*="focus-within"]') && parent !== now);
-          return { n: window.stops.indexOf(e), name: (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 50), framed: Boolean(framed), seen: r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth };
+          return { n: window.stops.indexOf(e), name: (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 50), framed: Boolean(framed), seen: inSight() };
         });
         if (!at) continue;
         if (!reached.has(at.n) && !at.framed) faults.push(`${url}: no frame on "${at.name}"`);

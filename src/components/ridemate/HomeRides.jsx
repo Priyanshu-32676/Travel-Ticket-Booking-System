@@ -30,7 +30,7 @@ const SAFE = [
 export default function HomeRides() {
   return (
     <>
-      <section aria-labelledby="everyday" className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">
+      <section aria-labelledby="everyday" className="later mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">
         <h2 id="everyday" className="display-title">For the way you go every day</h2>
         <p className="mb-8 mt-3 max-w-xl text-lg leading-relaxed text-slate-600">College, office or the next city: pick a way and see how it works.</p>
         <Reveal><JourneyShow /></Reveal>
@@ -50,7 +50,7 @@ export default function HomeRides() {
         </ul>
       </section>
 
-      <section aria-labelledby="why-share" className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">
+      <section aria-labelledby="why-share" className="later mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
           <h2 id="why-share" className="display-title lg:col-span-4">Why share<span className="lg:block"> the way?</span></h2>
           <dl className="grid gap-x-8 sm:grid-cols-3 lg:col-span-8">
@@ -61,7 +61,7 @@ export default function HomeRides() {
         </div>
       </section>
 
-      <section id="how-it-works" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-10 sm:px-6 sm:pt-16">
+      <section id="how-it-works" className="later mx-auto max-w-7xl scroll-mt-20 px-4 pt-10 sm:px-6 sm:pt-16">
         <div className="grid gap-10 rounded-3xl border border-slate-200 bg-white p-6 sm:p-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <h2 className="display-title">How a shared ride works</h2>

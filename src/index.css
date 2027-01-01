@@ -481,7 +481,9 @@
 @keyframes sceneRoad { to { transform: translateX(-120px); } }
 @keyframes sceneBob { to { transform: translateY(-2.5px); } }
 @keyframes sceneTurn { to { transform: rotate(360deg); } }
-.scene-paused * { animation-play-state: paused !important; }
+/* A part far below waits with its drawing until the visitor comes near it. Only where the browser keeps the page still when such a part turns out taller (not Safari). */
+@supports (overflow-anchor: auto) { .later { content-visibility: auto; contain-intrinsic-size: auto 720px; } }
+.scene-paused *, .scene-paused ~ .way * { animation-play-state: paused !important; }
 
 /* The bridge of the brand at the foot of each dark hero, with a car and a bike that cross it together. */
 .bridge { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -497,7 +499,7 @@
 /* Drawn vehicles: the wheels turn and the body springs a little while the scene is on the screen. */
 .art { display: block; overflow: visible; }
 .art-wheel > path { transform-box: fill-box; transform-origin: center; }
-.scene .art-wheel > path, .bridge .art-wheel > path, .service:hover .art-wheel > path { animation: sceneTurn 700ms linear infinite; }
+.scene .art-wheel > path, .service:hover .art-wheel > path { animation: sceneTurn 700ms linear infinite; }
 .scene .art-body { animation: sceneBob 1.1s ease-in-out infinite alternate; }
 .scene-fill { position: absolute; inset: 0; height: auto; border-radius: 0; }
 .sky-morning { background: linear-gradient(#2f5fb8 0%, #7fa8ea 45%, #ffd9b0 88%, #ffc08a 100%); }
