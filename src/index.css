@@ -362,10 +362,11 @@
   .rail-train-marker, .rail-stop { transition: none !important; }
 }
 
-/* Netlify's free plan adds a badge in the bottom-right corner. On small screens keep our buttons clear of it. */
+/* Netlify's free plan adds a badge in the bottom-right corner. On small screens keep our buttons clear of it.
+   Its frame stays clipped to nothing ("M 0 0 Z") until the badge is drawn: then no room is needed. */
 @media (max-width: 1023px) {
-  body:has(#nl-badge-frame) { --badge: 64px; }
-  body:has(#nl-badge-frame), body:has(#nl-badge-frame) .badge-room { padding-bottom: 64px; }
+  body:has(#nl-badge-frame:not([style*='M 0 0 Z'])) { --badge: 64px; }
+  body:has(#nl-badge-frame:not([style*='M 0 0 Z'])), body:has(#nl-badge-frame:not([style*='M 0 0 Z'])) .badge-room { padding-bottom: 64px; }
 }
 
 /* RideMate design system: used by src/components/ridemate/ui.jsx and the RideMate pages. */
