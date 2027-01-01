@@ -4,7 +4,7 @@ import { isAuthorizedSchedulerRequest } from '../_shared/scheduler.ts';
 import { UUID, safeError } from '../_shared/staff.ts';
 import { type Keys, UPI, currentVersion, isSealed, loadKeys, lookupMark, numberHint, plainNumber, seal, unseal, upiHint } from '../_shared/seal.ts';
 
-// The sealed values of RideMate: drivers save their UPI ID here, and the reviewer who sends the money opens it here.
+// The sealed values of RideMate: drivers save their UPI ID here. It is opened for the reviewer who sends the money, or for the passenger who pays the driver directly.
 // Nothing of this is ever written to a log.
 const json = (status: number, body: unknown) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const about = (kind: string, owner: string) => `${kind === 'licence' ? 'licence' : 'upi'}:${owner}`;
@@ -53,6 +53,14 @@ Deno.serve(withCors(async (req) => {
       const { data, error } = await user.rpc('open_ride_payout_upi', { p_payment_id: body.payment_id }); // reviewers only, and recorded
       if (error) return json(400, { error: safeError(error.message) });
       return json(200, { upi: await unseal(await loadKeys(admin), data.sealed, about('upi', data.owner)), ref: data.ref });
+    }
+    if (body.action === 'share_upi') {
+      if (!UUID.test(String(body.booking_id))) return json(400, { error: 'VALIDATION_ERROR: Unknown booking' });
+      // Only the passenger and the driver of a completed ride whose share is still open, and only if the driver agreed to it.
+      const { data, error } = await user.rpc('open_ride_share_upi', { p_booking_id: body.booking_id });
+      if (error) return json(400, { error: safeError(error.message) });
+      const { sealed, owner, ...rest } = data;
+      return json(200, sealed ? { ...rest, upi: await unseal(await loadKeys(admin), sealed, about('upi', owner)) } : rest);
     }
     return json(400, { error: 'VALIDATION_ERROR: Unknown action' });
   } catch (e) {

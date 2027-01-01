@@ -32,16 +32,23 @@ export function rideFees(share, { feePercent, transactionPaise, taxPercent = 0 }
 
 export async function getPayoutAccount() {
   if (!supabase) return null;
-  const { data } = await supabase.from('ride_payout_accounts').select('account_name, upi_hint').maybeSingle();
+  const { data } = await supabase.from('ride_payout_accounts').select('account_name, upi_hint, shown_to_passengers_at').maybeSingle();
   return data ?? null;
 }
 // UPI IDs are stored sealed. Only this function seals them, and opens one for the reviewer who sends the money.
 export const savePayoutAccount = ({ name, upi }) => callFunction('ridemate_private', { action: 'save_upi', name, upi }).then(({ data, error }) => ({ data, error: readableRideError(error) }));
 export const showPayoutUpi = (id) => callFunction('ridemate_private', { action: 'show_upi', payment_id: id }).then(({ data, error }) => ({ data, error: readableRideError(error) }));
+// Paying the driver directly ("direct"): the driver agrees that passengers see the UPI ID after a ride. They see it only on the page of that booking.
+export const showUpiToPassengers = (on) => rideRpc('show_ride_upi_to_passengers', { p_on: on });
+// { upi, name, paise, reference, test } for the two people of a completed booking. In the Sandbox there is no upi.
+export const openShareUpi = (bookingId) => callFunction('ridemate_private', { action: 'share_upi', booking_id: bookingId }).then(({ data, error }) => ({ data, error: readableRideError(error) }));
+export const markRideShareSent = (bookingId) => rideRpc('mark_ride_share_sent', { p_booking_id: bookingId });
+export const answerRideShare = (bookingId, received) => rideRpc('answer_ride_share', { p_booking_id: bookingId, p_received: received });
 export const setRideContribution = (rideId, amountRupees) => rideRpc('set_ride_contribution', { p_ride_id: rideId, p_paise: Math.round(Number(amountRupees) * 100) });
 
 // What a booking costs at most: share and platform fee per seat, transaction fee once per booking, and the tax on the fees.
 export const rideTaxPaise = (cost, seats = 1) => (cost ? Math.ceil(((cost.fee_paise * seats + cost.transaction_paise) * Number(cost.tax_percent || 0)) / 100) : 0);
+export const rideFeesPaise = (cost, seats = 1) => (cost ? cost.fee_paise * seats + cost.transaction_paise + rideTaxPaise(cost, seats) : 0);
 export const rideCostPaise = (cost, seats = 1) => (cost ? (cost.share_paise + cost.fee_paise) * seats + cost.transaction_paise + rideTaxPaise(cost, seats) : 0);
 
 // { rideId: { share_paise, fee_paise, transaction_paise } } for rides that ask for a share. The first two are per
@@ -97,7 +104,7 @@ function loadCheckout() {
 
 // Opens Razorpay's own checkout (UPI QR, UPI apps, cards). Resolves with
 // { status: 'paid' | 'pending' | 'closed' } or { error }.
-export async function payRideShare(bookingId) {
+export async function payRideShare(bookingId, feeOnly = false) {
   const agreed = await withAcceptance('payment', bookingId, () => ({ error: null }));
   if (agreed.error) return { error: agreed.error };
   try { await loadCheckout(); } catch { return { error: 'Razorpay could not be opened. Check your connection and try again.' }; }
@@ -109,7 +116,7 @@ export async function payRideShare(bookingId) {
     let answered = false;
     new window.Razorpay({
       key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency,
-      name: `${BRAND} RideMate`, description: `${order.test ? 'TEST, no real money. ' : ''}Ride ${order.reference}: fuel share with platform fee`,
+      name: `${BRAND} RideMate`, description: `${order.test ? 'TEST, no real money. ' : ''}Ride ${order.reference}: ${feeOnly ? 'platform fee' : 'fuel share with platform fee'}`,
       handler: async ({ razorpay_payment_id, razorpay_signature }) => {
         answered = true;
         const { data } = await invoke({ action: 'verify', id: bookingId, razorpay_payment_id, razorpay_signature });
@@ -122,11 +129,15 @@ export async function payRideShare(bookingId) {
 }
 
 export const OPEN_PAYMENT = ['unpaid', 'creating', 'ready'];
+const back = (r) => ['refund_due', 'refunded'].includes(r.state);
+// Paid directly: nobody confirmed the share yet. A no-show owes the driver nothing.
+const directOpen = (r) => r.timing === 'direct' && (['due', 'sent'].includes(r.share_state) || (!r.share_state && [...OPEN_PAYMENT, 'paid'].includes(r.state)));
+export const countsForDriver = (r) => !back(r) && (r.timing !== 'direct' || r.share_state === 'received' || directOpen(r));
 export const sumOf = (rows, key) => rows.reduce((n, r) => n + (r[key] ?? 0), 0);
 // What comes back to a driver, without tests. The part a passenger still owes is not certain until they pay.
 export const driverTotals = (rows) => [
-  ['Waiting for the passenger', sumOf(rows.filter((r) => OPEN_PAYMENT.includes(r.state)), 'share_paise')],
-  ['On its way to you', sumOf(rows.filter((r) => ['payout_due', 'paid'].includes(r.state)), 'share_paise')],
+  ['Waiting for the passenger', sumOf(rows.filter((r) => (r.timing === 'direct' ? directOpen(r) : OPEN_PAYMENT.includes(r.state))), 'share_paise')],
+  ['On its way to you', sumOf(rows.filter((r) => r.timing !== 'direct' && ['payout_due', 'paid'].includes(r.state)), 'share_paise')],
   ['Sent to you', sumOf(rows, 'payout_paise')],
 ];
 
@@ -137,7 +148,10 @@ export const getRideSettlements = (filters, offset = 0) => rideRpc('get_ride_set
 export const exportRideSettlements = (filters) => rideRpc('export_ride_settlements', settlementArgs(filters));
 export const returnRidePayout = (id, reason) => rideRpc('return_ride_payout', { p_payment_id: id, p_reason: reason });
 // Opens the reviewer's own UPI app with everything filled in. The app itself moves no money.
-export const upiPayLink = (p, upi) => `upi://pay?${new URLSearchParams({ pa: upi, pn: p.payout_name || p.driver || 'Driver', am: (p.payable_paise / 100).toFixed(2), cu: 'INR', tn: `RideMate ${p.booking_reference}` }).toString().replace(/\+/g, '%20')}`;
+const upiLink = (upi, name, paise, reference) => `upi://pay?${new URLSearchParams({ pa: upi, pn: name, am: (paise / 100).toFixed(2), cu: 'INR', tn: `RideMate ${reference}` }).toString().replace(/\+/g, '%20')}`;
+export const upiPayLink = (p, upi) => upiLink(upi, p.payout_name || p.driver || 'Driver', p.payable_paise, p.booking_reference);
+// The same for a passenger who pays the driver, as a link and in the QR code. The amount is the one both agreed to.
+export const shareUpiLink = (a) => upiLink(a.upi, a.name, a.paise, a.reference);
 export const resolveRidePayment = (id, state, note) => rideRpc('resolve_ride_payment', { p_payment_id: id, p_state: state, p_note: note });
 // ref stands for the UPI ID that was opened: if the driver changed it meanwhile, the database refuses.
 export const markRidePayoutDone = (p, utr, ref) => rideRpc('mark_ride_payout_done', { p_payment_id: p.id, p_utr: utr, p_paise: p.payable_paise, p_upi: ref });

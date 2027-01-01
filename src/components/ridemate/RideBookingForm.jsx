@@ -5,7 +5,7 @@ import RideLocationSelector from './RideLocationSelector';
 import { Button, Card, CheckList, Counter, Field, Notice, RouteLine, Skeleton, Steps, everyPoint } from './ui';
 import { consentPoints } from '../../content/ridemate/consent';
 import { getRideFlags, requestRideBooking } from '../../services/rideBookingService';
-import { getRideContributions, rideCostPaise, rideTaxPaise, rupees } from '../../services/ridePaymentService';
+import { getRideContributions, rideCostPaise, rideFeesPaise, rideTaxPaise, rupees } from '../../services/ridePaymentService';
 import { formatClock, formatDay, isTwoWheeler } from '../../utils/rideFormat';
 
 const POINTS = consentPoints('booking');
@@ -87,7 +87,7 @@ export default function RideBookingForm({ ride, initial = {} }) {
               <div><dt className="text-slate-600">Ride starts</dt><dd className="font-semibold text-ink">{ride.departure_at ? `${formatDay(ride.departure_at)}, ${formatClock(ride.departure_at)}` : '—'}</dd></div>
               <div><dt className="text-slate-600">Seats</dt><dd className="font-semibold text-ink">{seats}</dd></div>
               <div className="col-span-2"><dt className="text-slate-600">Cost</dt>
-                <dd className="text-slate-700">{share ? <><strong className="text-ink">At most {rupees(rideCostPaise(share, seats))}</strong>. {share.timing === 'before' ? 'You pay on your booking page after your seat is confirmed.' : 'You pay after the ride, on your booking page. Nothing is charged now.'} If you travel only part of the route, or more people join, you pay less.</> : <strong className="text-ink">Free</strong>}</dd></div>
+                <dd className="text-slate-700">{share ? <><strong className="text-ink">At most {rupees(rideCostPaise(share, seats))}</strong>. {share.timing === 'direct' ? `You pay our fee of ${rupees(rideFeesPaise(share, seats))} on your booking page after your seat is confirmed, and the fuel share of ${rupees(share.share_paise * seats)} to the driver by UPI after the ride.` : share.timing === 'before' ? 'You pay on your booking page after your seat is confirmed.' : 'You pay after the ride, on your booking page. Nothing is charged now.'} If you travel only part of the route, or more people join, you pay less.</> : <strong className="text-ink">Free</strong>}</dd></div>
             </dl>
             {share ? (
               <>
@@ -102,7 +102,7 @@ export default function RideBookingForm({ ride, initial = {} }) {
               <h3 className="font-semibold text-ink">If plans change</h3>
               <ul className="mt-1 list-disc space-y-1 pl-5 text-slate-700">
                 <li>You can cancel until the ride starts. There is no cancellation fee.</li>
-                <li>{share ? share.timing === 'before' ? 'If you paid and the ride does not take place, you get back everything, with our fees.' : 'You pay after the ride. If the ride does not take place, you pay nothing.' : 'Nothing is charged for this ride.'}</li>
+                <li>{share ? share.timing === 'direct' ? 'If the ride does not take place, you get our fee back in full and owe the driver nothing.' : share.timing === 'before' ? 'If you paid and the ride does not take place, you get back everything, with our fees.' : 'You pay after the ride. If the ride does not take place, you pay nothing.' : 'Nothing is charged for this ride.'}</li>
                 <li>If you do not come, the driver can mark a no-show. You can question it for 14 days.</li>
               </ul>
               <p className="mt-2 text-slate-700">{INSURANCE[ride.insurance?.cover] ?? INSURANCE.not_confirmed}</p>

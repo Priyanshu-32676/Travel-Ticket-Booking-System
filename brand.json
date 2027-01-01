@@ -10,7 +10,7 @@
   "colours": { "ink": "#0B1739", "accent": "#C2410C", "glow": "#FF9A5C", "surface": "#F7F9FC", "icon": "#FFFFFF" },
   "android": {
     "applicationId": "in.yaarido.app",
-    "name": "Yaarido – Rides & Travel",
+    "name": "Yaarido",
     "versionName": "1.1.0",
     "versionCode": 2,
     "certificates": []

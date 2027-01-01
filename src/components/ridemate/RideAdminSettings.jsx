@@ -22,6 +22,11 @@ const GROUPS = [
   ]],
 ];
 const PAYMENT = ['payments_enabled', 'Razorpay payments', 'Off: no new payment can start. Open payments, refunds and payouts are still recorded.'];
+const TIMINGS = [
+  ['direct', 'Your fee first, the driver directly', 'Your fee by Razorpay before the ride, no start code without it. The share by UPI to the driver after the ride.', 'Passengers pay drivers directly?', 'You receive only your fee, and send nothing to drivers. A driver who has not agreed to show the UPI ID keeps payment before the ride. No bank confirms the direct payment to the website.'],
+  ['before', 'Before the ride, all to you', 'No start code without payment. You send the share to the driver.', 'Passengers pay before the ride?', 'The passenger gets the start code only after paying.'],
+  ['after', 'After the ride, all to you', 'The total is due when the ride is completed. You send the share to the driver.', 'Passengers pay after the ride?', 'The ride starts without payment. The driver gets the share only after the passenger has paid.'],
+];
 const MODES = [['test', 'Sandbox', 'For trying it out. Razorpay test money, only for your testers. No approval needed.'], ['live', 'Live', 'Real money, for all passengers. Needs the approvals.']];
 const KEYS = { ready: ['green', 'Keys work'], missing: ['amber', 'Keys missing'], refused: ['red', 'Razorpay refuses the keys'] };
 const FRAUD = ['fraud_assistance_enabled', 'Fraud assistance', 'Members can ask for a voluntary payment. The website never sends money by itself.'];
@@ -150,8 +155,9 @@ export default function RideSettingsPanel() {
     return result.error || flags.payments_enabled ? result : setRideFeatureFlag('payments_enabled', true, note);
   }
   async function changeTiming(timing) {
+    const [, , , title, text] = TIMINGS.find(([v]) => v === timing);
     if (timing === flags.payment_timing) return;
-    const note = await ask({ title: timing === 'after' ? 'Passengers pay after the ride?' : 'Passengers pay before the ride?', text: timing === 'after' ? 'The ride starts without payment. The driver gets the share only after the passenger has paid. Bookings that exist keep their rule.' : 'The passenger gets the start code only after paying. Bookings that exist keep their rule.', input: { label: 'Reason (optional)', optional: true }, confirm: 'Save' });
+    const note = await ask({ title, text: `${text} Bookings that exist keep their rule.`, input: { label: 'Reason (optional)', optional: true }, confirm: 'Save' });
     if (note !== null) act(setPaymentTiming(timing, note), 'Setting saved', reload);
   }
   const price = (k) => (flags.fuel_prices?.[k] ? flags.fuel_prices[k].paise / 100 : '');
@@ -198,7 +204,7 @@ export default function RideSettingsPanel() {
           </Card>
         </div>
         <div className="grid gap-5">
-          <Card title="Payments" text="The passenger pays into your Razorpay account. You send the driver’s share by UPI." action={<Badge tone={!flags.payments_enabled ? 'grey' : live ? 'green' : 'blue'}>{!flags.payments_enabled ? 'Off' : live ? 'On, real money' : 'On, Sandbox'}</Badge>}>
+          <Card title="Payments" text={flags.payment_timing === 'direct' ? 'The passenger pays your fee into your Razorpay account, and the driver’s share straight to the driver.' : 'The passenger pays into your Razorpay account. You send the driver’s share by UPI.'} action={<Badge tone={!flags.payments_enabled ? 'grey' : live ? 'green' : 'blue'}>{!flags.payments_enabled ? 'Off' : live ? 'On, real money' : 'On, Sandbox'}</Badge>}>
             <ul className="divide-y divide-slate-100">{row(PAYMENT)}</ul>
             <fieldset className="mt-3 border-t border-slate-100 pt-4" disabled={!allowed}>
               <legend className="float-left mb-2 w-full text-sm font-semibold text-ink">Real money or a test?</legend>
@@ -208,8 +214,8 @@ export default function RideSettingsPanel() {
             </fieldset>
             <Sandbox key={live ? 'live' : 'test'} mode={live ? 'live' : 'test'} allowed={allowed} />
             <fieldset className="mt-4 border-t border-slate-100 pt-4" disabled={!allowed}>
-              <legend className="float-left mb-2 w-full text-sm font-semibold text-ink">When does the passenger pay?</legend>
-              <div className="clear-both grid gap-2 sm:grid-cols-2">{[['after', 'After the ride', 'The total is due when the ride is completed.'], ['before', 'Before the ride', 'No start code without payment.']].map(([v, l, text]) => (
+              <legend className="float-left mb-2 w-full text-sm font-semibold text-ink">How does the passenger pay?</legend>
+              <div className="clear-both grid gap-2">{TIMINGS.map(([v, l, text]) => (
                 <label key={v} className={`flex cursor-pointer gap-3 rounded-2xl border p-3 text-sm ${flags.payment_timing === v ? 'border-ink bg-slate-50' : 'border-slate-200'}`}><input type="radio" name="timing" className="mt-0.5 h-5 w-5 shrink-0 accent-ink" checked={flags.payment_timing === v} onChange={() => changeTiming(v)} /><span><span className="block font-semibold text-ink">{l}</span><span className="text-slate-600">{text}</span></span></label>
               ))}</div>
             </fieldset>
