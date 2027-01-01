@@ -34,7 +34,7 @@ function Receipt({ r, onClose }) {
 }
 
 function Totals({ rows }) {
-  return <dl className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">{rows.map(([k, v]) => <div key={k} className="rm-card p-4"><dt className="text-sm text-slate-600">{k}</dt><dd className="font-display text-xl font-bold tabular-nums text-ink">{rupees(v)}</dd></div>)}</dl>;
+  return <dl className="rm-card mb-5 flex flex-wrap gap-y-3 py-4">{rows.map(([k, v]) => <div key={k} className="min-w-[33%] flex-1 border-slate-200 px-4 [&:not(:first-child)]:border-l"><dt className="text-[13px] text-slate-600">{k}</dt><dd className="text-lg font-extrabold tabular-nums text-ink sm:text-xl">{rupees(v)}</dd></div>)}</dl>;
 }
 
 // A driver can take back at any time what was agreed when offering a ride.

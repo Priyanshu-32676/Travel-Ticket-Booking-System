@@ -3,9 +3,14 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { formatCurrency, formatIndiaDateTime } from '../../utils/formatters';
+import ListTools from '../common/ListTools';
 import SignedReceiptActions from './SignedReceiptActions';
 
 const PAGE_SIZE = 10;
+const FIELDS = [
+  { name: 'sort', label: 'Order', options: [['newest', 'Newest first'], ['oldest', 'Oldest first']] },
+  { name: 'from', label: 'From date', type: 'date' }, { name: 'to', label: 'To date', type: 'date' },
+];
 const empty = { search: '', from: '', to: '', status: '', sort: 'newest' };
 
 async function fetchReceipts(admin, filters, page) {
@@ -55,9 +60,9 @@ export default function ReceiptHistory({ admin = false, onBack }) {
   }, [admin, filters, page, revision]);
   const change = (key, value) => setDraft(d => ({ ...d, [key]: value }));
   return <section className="space-y-4">
-    <button type="button" className="btn-secondary" onClick={onBack}>Back to history</button>
-    <h1 className="page-heading">{admin ? 'Receipt history' : 'Your receipts'}</h1>
-    <form className="card-surface grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e => { e.preventDefault(); setFilters({ ...draft }); setPage(1); }}>
+    {admin ? <><button type="button" className="btn-secondary" onClick={onBack}>Back to history</button><h1 className="page-heading">Receipt history</h1></>
+      : <ListTools label="Search by receipt number" placeholder="Receipt number" values={filters} none={empty} fields={FIELDS} onApply={next => { setFilters(next); setPage(1); }} />}
+    {admin && <form className="card-surface grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e => { e.preventDefault(); setFilters({ ...draft }); setPage(1); }}>
       <label><span className="field-label">Receipt number</span><input className="field-input" value={draft.search} onChange={e => change('search', e.target.value)} /></label>
       {['from', 'to'].map(key => <label key={key}><span className="field-label">{key === 'from' ? 'From date' : 'To date'}</span>
         <input type="date" className="field-input" min={key === 'to' ? draft.from || undefined : undefined} value={draft[key]} onChange={e => change(key, e.target.value)} /></label>)}
@@ -66,7 +71,7 @@ export default function ReceiptHistory({ admin = false, onBack }) {
       <label><span className="field-label">Sort</span><select className="field-input" value={draft.sort} onChange={e => change('sort', e.target.value)}>
         <option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
       <div className="flex items-end gap-2"><button className="btn-primary">Apply filters</button><button type="button" className="btn-secondary" onClick={() => { setDraft(empty); setFilters({ ...empty }); setPage(1); }}>Clear</button></div>
-    </form>
+    </form>}
     {!result ? <p role="status">Loading receipts…</p> : result.error ? <p role="alert">{result.error} <button className="underline" onClick={() => setRevision(v => v + 1)}>Retry</button></p>
       : !result.rows.length ? <p className="text-sm text-slate-600">No receipts match these filters.</p>
       : <div className={admin ? 'card-surface overflow-x-auto' : 'space-y-3'}>

@@ -33,6 +33,7 @@ const ProfilePage = lazy(() => import('../pages/customer/ProfilePage'));
 const CustomerPaymentsPage = lazy(() => import('../pages/customer/CustomerPaymentsPage'));
 const PaymentSuccessPage = lazy(() => import('../pages/customer/PaymentSuccessPage'));
 const CustomerHistoryPage = lazy(() => import('../pages/customer/CustomerHistoryPage'));
+const CustomerRefundsPage = lazy(() => import('../pages/customer/CustomerRefundsPage'));
 const RefundManagement = lazy(() => import('../components/refunds/RefundManagement'));
 
 const AdminDashboardPage = lazy(
@@ -149,7 +150,7 @@ export default function AppRoutes() {
               <Route path="trains" element={<Navigate to="/customer/live-train-status" replace />} />
               <Route path="live-train-status" element={<LiveTrainStatusPage customerAccess />} />
               <Route path="history" element={<CustomerHistoryPage />} />
-              <Route path="refunds" element={<RefundManagement />} />
+              <Route path="refunds" element={<CustomerRefundsPage />} />
               <Route path="offers" element={<OffersPage inside />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="profile" element={<AccountPage />} />

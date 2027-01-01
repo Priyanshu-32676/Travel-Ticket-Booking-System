@@ -141,7 +141,7 @@
   }
 
   .display-title {
-    @apply text-3xl font-bold leading-[1.1] text-ink sm:text-4xl;
+    @apply text-[23px] font-extrabold leading-[1.15] text-ink sm:text-[32px];
     letter-spacing: -0.025em;
   }
 
@@ -653,6 +653,14 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
   .steps > li:not(:last-child)::before, .steps > li:not(:last-child)::after { left: calc(50% + 22px); right: calc(-50% + 22px); top: 15px; bottom: auto; width: auto; height: 2px; }
   .steps > li:not(:last-child)::after { transform: scaleX(0); }
 }
+@media (max-width: 767px) {
+  .steps-slim { display: flex; gap: 5px; }
+  .steps-slim > li { flex: 1; height: 5px; padding: 0; border-radius: 3px; background: #dbe3ee; }
+  .steps-slim > li[data-state='done'] { background: #16805b; }
+  .steps-slim > li[data-state='now'] { background: #f58236; }
+  .steps-slim > li::before, .steps-slim > li::after, .steps-slim .steps-dot { display: none; }
+  .steps-slim .steps-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 @media (prefers-reduced-motion: reduce) { .steps-dot, .steps > li::after { transition: none !important; } }
 
 /* A coupon: the offer and a stub with the code, joined by a perforation. */
@@ -671,14 +679,18 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
 
 /* App-like pieces of the customer area */
 @layer components {
-  .trip { @apply relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card; }
-  .trip-foot { @apply relative border-t-2 border-dashed border-slate-200 bg-slate-50/70; }
-  .trip-foot::before, .trip-foot::after { content: ''; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: #f7f8fa; border: 1px solid #e4e7ec; }
-  .trip-foot::before { left: -9px; }
-  .trip-foot::after { right: -9px; }
-  .trip-way { @apply relative grid h-8 w-10 sm:w-14 place-items-center text-action-700; }
-  .trip-way::before { content: ''; position: absolute; inset: 50% 0 auto; border-top: 2px dotted #d0d5dd; }
-  .trip-way > svg { @apply relative box-content bg-white px-1; }
+  .trip-line { @apply space-y-4; }
+  .trip-row { @apply grid items-start gap-3; grid-template-columns: 40px minmax(0, 1fr); }
+  .trip-day { @apply relative flex flex-col items-center gap-1 pt-3.5; }
+  .trip-line > li { @apply relative; }
+  .trip-line > li:not(:last-child)::before { content: ''; @apply absolute left-5 w-px bg-slate-200; top: 78px; bottom: -22px; }
+  .trip { @apply relative min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card; }
+  .trip.is-live { @apply border-emerald-700/40; }
+  .trip-head { @apply block w-full px-4 py-3.5 text-left transition-colors active:bg-slate-50; }
+  .trip-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--calm) var(--move); }
+  .trip-more.is-open { grid-template-rows: 1fr; }
+  .trip-more > div { @apply min-h-0 overflow-hidden; }
+  .trip-tool { @apply inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-sm font-semibold text-ink hover:bg-slate-50 disabled:opacity-60; }
   .chip { @apply inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:border-ink/50; }
   .chip[aria-pressed='true'], .chip[aria-checked='true'] { @apply border-ink bg-ink text-white; }
   .chip-count { @apply rounded-full bg-slate-100 px-1.5 text-xs text-ink; }
@@ -756,6 +768,11 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
   .more-link { @apply -my-2 inline-flex min-h-[44px] items-center px-1 text-sm font-bold text-action-700; }
   .go-search { @apply flex min-h-[56px] w-full items-center gap-3 rounded-2xl bg-white px-4 text-left text-base font-semibold text-slate-600 shadow-lift; transition: transform var(--quick) var(--move); }
   .go-search:active { transform: scale(0.985); }
+  .home-hero { @apply overflow-hidden bg-ink pb-24 text-white lg:pb-28; background-image: radial-gradient(90% 80% at 85% 20%, #1f3468 0, transparent 70%); }
+  .home-part { @apply mx-auto max-w-6xl scroll-mt-16 px-4 pt-10 sm:px-6 sm:pt-16; }
+  .home-tabs { @apply grid auto-cols-fr grid-flow-col gap-1 sm:gap-2; }
+  .home-tab { @apply relative flex min-h-[66px] flex-col items-center justify-center gap-1 rounded-2xl px-1 text-[13px] font-semibold leading-tight text-slate-600 transition-colors hover:text-ink sm:text-[15px]; }
+  .home-tab[aria-selected='true'] { @apply bg-orange-50 font-extrabold text-ink ring-1 ring-inset ring-orange-200; }
   .service-row { @apply grid grid-cols-5 gap-1 sm:gap-3; }
   .service-pick { @apply flex flex-col items-center gap-2 rounded-2xl py-1 text-center; }
   .service-art { @apply relative grid h-[58px] w-full max-w-[72px] place-items-center rounded-2xl bg-slate-100 md:h-20 md:max-w-none; transition: transform var(--quick) var(--move), background-color var(--quick); }
@@ -773,7 +790,9 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
   .journey-card { @apply flex h-full flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-card; }
   .journey-card.is-live { @apply border-ink bg-ink text-white; }
   .journey-way { @apply relative block space-y-1.5 pl-5 text-[15px] font-bold leading-snug text-ink; }
-  .is-live .journey-way { @apply text-white; }
+  .journey-card.is-live .journey-way, .on-dark .journey-way { @apply text-white; }
+  .on-dark .journey-way::before { @apply border-glow; }
+  .on-dark .journey-way::after { @apply bg-emerald-400; }
   .journey-way::before { content: ''; @apply absolute left-[3px] top-[6px] h-2 w-2 rounded-full border-2 border-action-700; }
   .journey-way::after { content: ''; @apply absolute bottom-[6px] left-[3px] h-2 w-2 rounded-full bg-emerald-700; box-shadow: 0 -5px 0 -3px #98a2b3, 0 -10px 0 -3px #98a2b3; }
   .quick-row { @apply grid grid-cols-4 gap-1; }
@@ -783,6 +802,8 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
   .quick-icon .tab-count { @apply -right-1 -top-1; }
   .pick-field { @apply flex min-h-[56px] w-full items-center gap-2.5 rounded-2xl border border-slate-300 bg-white px-3 py-1.5 text-left transition-colors hover:border-slate-400; }
   .pick-field.is-wrong { @apply border-rose-600; }
+  /* A number plate as it is on the road. */
+  .plate { @apply inline-block rounded-md border border-slate-400 bg-white px-2 py-0.5 text-[13px] font-extrabold tracking-wider text-ink; }
   .pick-card { @apply relative flex min-h-[76px] w-full items-center gap-3 rounded-2xl border border-slate-300 bg-white p-3 text-left transition-colors hover:border-slate-400 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:hover:border-slate-300; }
   .pick-card[aria-pressed='true'] { @apply border-ink; box-shadow: inset 0 0 0 1px #101d3d; }
   .pick-card-art { @apply grid h-14 w-16 shrink-0 place-items-center rounded-xl bg-slate-100; }
@@ -795,14 +816,32 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
     #main:has(.form-page) > .page-in, .form-page { @apply flex flex-1 flex-col; }
     .form-page > .form-grid { flex: 1; grid-template-rows: auto auto 1fr; }
     .form-page .action-bar { @apply -mb-4 self-end; width: calc(100% + 2rem); }
+    .app-page .form-page .action-bar { @apply -mb-8; }
   }
   .step-in { animation: pageIn var(--calm) var(--move) both; }
+  .class-pick { @apply relative block min-h-[60px] cursor-pointer rounded-xl border border-slate-300 px-3 py-2.5 transition-colors hover:border-slate-400 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2; }
+  .class-pick:has(:checked) { @apply border-ink bg-slate-50; box-shadow: inset 0 0 0 1px #101d3d; }
+  .class-pick-mark { @apply absolute right-2.5 top-3 h-4 w-4 text-ink opacity-0; }
+  .class-pick:has(:checked) .class-pick-mark { opacity: 1; }
   .day-grid { @apply grid grid-cols-7; animation: pageFadeIn var(--calm) ease-out both; }
   .day { @apply relative mx-auto grid aspect-square w-full max-w-[46px] place-items-center rounded-full text-[15px] font-semibold text-ink transition-colors hover:bg-slate-100 disabled:font-medium disabled:text-slate-300 disabled:hover:bg-transparent; }
   .day[aria-current='date']:not([aria-pressed='true'])::after { content: ''; @apply absolute bottom-1.5 h-1 w-1 rounded-full bg-action-700; }
   .day[aria-pressed='true'] { @apply bg-ink text-white; }
   .ride-promo { @apply flex items-center gap-3 overflow-hidden rounded-2xl bg-orange-50 p-4 ring-1 ring-inset ring-orange-100 sm:p-5; }
   .offer-mini { @apply block h-full rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-card; }
+  /* Chips in one line that slides to the edge of the screen. */
+  .scroll-row { @apply -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 sm:mx-0 sm:flex-wrap sm:px-0; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 16px; }
+  .scroll-row::-webkit-scrollbar { display: none; }
+  .scroll-row > * { scroll-snap-align: start; }
+  .pick-chip { @apply relative inline-flex min-h-[44px] cursor-pointer items-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors; }
+  .pick-chip:has(:checked) { @apply border-ink bg-ink text-white; }
+  .pick-chip:has(:focus-visible) { outline: 2px solid #c2410c; outline-offset: 2px; }
+  /* A ticket: two halves and the line where it is torn off. */
+  .tear { @apply relative rounded-2xl border border-slate-200/80 bg-white shadow-card; }
+  .tear-line { @apply relative mx-4 border-t-2 border-dashed border-slate-200; }
+  .tear-line::before, .tear-line::after { content: ''; position: absolute; top: -10px; width: 10px; height: 20px; background: #f7f8fa; border: 1px solid rgb(226 232 240 / 0.8); }
+  .tear-line::before { left: -17px; border-left: 0; border-radius: 0 10px 10px 0; }
+  .tear-line::after { right: -17px; border-right: 0; border-radius: 10px 0 0 10px; }
   .list-card { @apply divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card; }
   .list-row { @apply flex min-h-[54px] w-full items-center gap-3 px-4 text-left font-semibold text-ink transition-colors hover:bg-slate-50 active:bg-slate-100; }
 
@@ -816,7 +855,9 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
 @media (max-width: 767px) {
   .has-tabs { padding-bottom: calc(60px + env(safe-area-inset-bottom) + var(--badge, 0px)); }
   /* The bar at the top carries the name of the page already. */
-  .shell .page-title, .shell .rm-h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .shell .page-title, .shell .rm-h1:not(.is-kept) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .shell .page-title + * { margin-top: 0 !important; }
+  .shell .rm-title:not(:has(.rm-title-more)) { margin-bottom: 0; }
   .app-header:has(+ #main .home-top) { @apply border-transparent bg-ink; }
   .app-header:has(+ #main .home-top) :is(p, button, a, svg) { color: #fff; }
   .app-header:has(+ #main .home-top) img { @apply rounded-xl bg-white p-0.5; }

@@ -15,13 +15,13 @@ export default function AboutPage() {
         image={{ src: HERO.src, avif: HERO_AVIF }}
         imageAlt=""
       />
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-12">
+      <div className="mx-auto grid max-w-6xl gap-4 px-4 py-8 sm:px-6 sm:py-16 lg:grid-cols-12">
         <h2 className="display-title lg:col-span-4">How we help</h2>
         <div className="lg:col-span-7 lg:col-start-6">
-          <p className="text-xl leading-relaxed text-slate-700">
+          <p className="leading-relaxed sm:text-lg text-slate-700">
             With RideMate, people on the same way share a bike or a car, to college, to work or to another city. The driver pays a part of the cost too, and nobody drives for profit.
           </p>
-          <p className="mt-4 text-xl leading-relaxed text-slate-700">
+          <p className="mt-4 leading-relaxed sm:text-lg text-slate-700">
             For train and flight tickets, tell us where and when. We send you the fare and our service charge, and you decide. The ticket then waits in My trips. Whether we get it depends on free seats.
           </p>
           <p className="mt-4 text-slate-600">{COMPANY} was called {FORMERLY} until the end of 2026. It is the same team, and your account and bookings are the same too.</p>

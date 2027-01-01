@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { filterTrips, rideTrip, ticketTrip } from '../services/tripService';
+import { filterTrips, groupOf, offeredTrip, rideTrip, ticketTrip } from '../services/tripService';
 import { ageNow } from '../services/savedPassengerService';
 import { addRecentRoute, clearRecentRoutes, getRecentRoutes, quickDates } from '../utils/places';
 import { supportLink, timeLeft } from '../utils/support';
@@ -41,10 +41,24 @@ describe('trips', () => {
   });
   it('filters by service, group and words, with the next journey first', () => {
     const list = [ticket({ id: '1', journey_date: '2027-02-01' }), ticket({ id: '2', source: 'Pune', created_at: '2027-01-01' }), rideTrip({ ...ride, status: 'CONFIRMED' })];
-    expect(filterTrips(list, { stage: 'upcoming' }).map((t) => t.id)).toEqual(['r', '2', '1']);
+    expect(filterTrips(list, { group: 'upcoming' }).map((t) => t.id)).toEqual(['r', '2', '1']);
     expect(filterTrips(list, { kind: 'RideMate' }).map((t) => t.id)).toEqual(['r']);
     expect(filterTrips(list, { search: ' pune ' }).map((t) => t.id)).toEqual(['2']);
-    expect(filterTrips(list, {}).map((t) => t.id)).toEqual(['r', '1', '2']);
+    expect(filterTrips(list, {}).map((t) => t.id)).toEqual(['1', '2', 'r']);
+  });
+  it('puts everything that waits or is on the road into Active, and a refund into Cancelled', () => {
+    expect(groupOf(ticket({}))).toBe('upcoming');
+    expect(groupOf(ticket({ status: 'under_review' }))).toBe('active');
+    expect(groupOf(rideTrip(ride, pay))).toBe('active');
+    expect(groupOf(rideTrip({ ...ride, status: 'IN_PROGRESS' }))).toBe('active');
+    expect(groupOf(rideTrip({ ...ride, status: 'CANCELLED_BY_DRIVER' }, { ...pay, state: 'refund_due' }))).toBe('cancelled');
+  });
+  it('shows a ride the member drives as its own kind, with the people who ask', () => {
+    const r = { id: 'o', ride_reference: 'RM-1', pickup_name: 'A', destination_name: 'B', departure_at: '2027-01-12T04:00:00Z', created_at: '2027-01-09', seats_offered: 3, reserved_seats: 1, status: 'PUBLISHED' };
+    expect(offeredTrip(r)).toMatchObject({ kind: 'Offered', stage: 'upcoming', need: null, seats: '1 of 3', amount: null, link: '/customer/ridemate/rides?tab=offered' });
+    expect(offeredTrip(r, 2)).toMatchObject({ need: 'answer', link: '/customer/ridemate/rides?tab=requests' });
+    expect(groupOf(offeredTrip({ ...r, status: 'DRAFT' }))).toBe('active');
+    expect(groupOf(offeredTrip({ ...r, status: 'EXPIRED' }))).toBe('cancelled');
   });
 });
 describe('small helpers of the booking form', () => {

@@ -63,18 +63,18 @@ export default function RideMateLandingPage() {
   const start = isAuthenticated ? { to: P, label: 'Open RideMate' } : { to: `${P}/join`, label: 'Join RideMate' };
   return (
     <>
-      <section className="on-dark overflow-hidden bg-ink pb-28 pt-8 text-white sm:pb-32 sm:pt-12">
-        <div className="mx-auto grid grid-cols-1 max-w-[1240px] items-center gap-6 px-4 sm:px-6 lg:grid-cols-2">
+      <section className="on-dark overflow-hidden bg-ink pb-24 pt-6 text-white sm:pb-32 sm:pt-12">
+        <div className="mx-auto grid grid-cols-1 max-w-6xl items-center gap-2 px-4 sm:gap-6 sm:px-6 lg:grid-cols-2">
           <div>
-            <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.5rem]">Share the Journey. <span className="block text-glow">Share the Cost.</span></h1>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-200 sm:text-lg">Share a bike, scooty or car with members who are going your way anyway. The driver pays a part too, and nobody earns from the ride.</p>
-            <div className="mt-6 flex flex-wrap gap-3">{joinable ? <Button to={start.to}>{start.label}</Button> : null}<Button href="#how-it-works" variant="quiet" className="!px-5 !text-white ring-1 ring-inset ring-white/30 hover:!bg-white/10">How it works</Button></div>
+            <h1 className="font-display text-[30px] font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-[54px]">Share the Journey. <span className="block text-glow">Share the Cost.</span></h1>
+            <p className="mt-2.5 max-w-lg text-[15px] leading-relaxed text-slate-200 sm:mt-4 sm:text-lg">Share a bike, scooty or car with members who are going your way anyway. The driver pays a part too, and nobody earns from the ride.</p>
+            <div className="mt-4 flex flex-wrap gap-3 sm:mt-6">{joinable ? <Button to={start.to}>{start.label}</Button> : null}<Button href="#how-it-works" variant="quiet" className="!px-5 !text-white ring-1 ring-inset ring-white/30 hover:!bg-white/10">How it works</Button></div>
           </div>
-          <picture className="block"><source type="image/avif" srcSet={HERO_AVIF} sizes={HERO_SIZES} /><img {...HERO} width="1120" height="747" alt="A motorcycle and a car on a shared journey" {...{ fetchpriority: 'high' }} className="mx-auto h-auto w-full max-w-[560px]" /></picture>
+          <picture className="block"><source type="image/avif" srcSet={HERO_AVIF} sizes={HERO_SIZES} /><img {...HERO} width="1120" height="747" alt="A motorcycle and a car on a shared journey" {...{ fetchpriority: 'high' }} className="mx-auto h-auto w-full max-w-[250px] sm:max-w-[400px] lg:max-w-[520px]" /></picture>
         </div>
       </section>
 
-      <section aria-label="Plan a ride" className="relative mx-auto -mt-20 max-w-[1240px] px-4 sm:px-6">
+      <section aria-label="Plan a ride" className="relative mx-auto -mt-20 max-w-6xl px-4 sm:px-6">
         <div className="rm-card min-h-[19rem] p-5 shadow-lift sm:p-7 lg:min-h-[16rem]">
           {!flags && joinable ? <Skeleton n={2} className="h-24" /> : open ? (
             <>
@@ -103,39 +103,39 @@ export default function RideMateLandingPage() {
         </div>
       </section>
 
-      <section aria-labelledby="pooling" className="mx-auto max-w-[1240px] px-4 pt-16 sm:px-6">
-        <h2 id="pooling" className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">Pick the ride that fits</h2>
-        <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+      <section aria-labelledby="pooling" className="mx-auto max-w-6xl px-4 pt-10 sm:pt-16 sm:px-6">
+        <h2 id="pooling" className="display-title">Pick the ride that fits</h2>
+        <ul className="mt-4 grid grid-cols-1 gap-3 md:mt-6 md:grid-cols-3 md:gap-4">
           {POOLING.map((v) => {
-            const body = <><Vehicle type={ART[v.type]} className="h-20 w-auto" /><span className="mt-4 flex items-center gap-1.5 font-display text-lg font-semibold text-ink">{v.title}{open ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}</span><span className="mt-1 block text-sm text-slate-700">{v.text}</span></>;
-            return <li key={v.type}>{open ? <Link to={`${P}/find`} state={{ ...search, vehicle: v.filter }} className="rm-card rm-card-link h-full p-5">{body}</Link> : <div className="rm-card h-full p-5">{body}</div>}</li>;
+            const body = <><Vehicle type={ART[v.type]} className="h-auto max-h-20 w-20 shrink-0 md:h-20 md:w-auto" /><span><span className="flex items-center md:mt-4 gap-1.5 font-display text-lg font-semibold text-ink">{v.title}{open ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}</span><span className="mt-1 block text-sm text-slate-700">{v.text}</span></span></>;
+            return <li key={v.type}>{open ? <Link to={`${P}/find`} state={{ ...search, vehicle: v.filter }} className="rm-card rm-card-link h-full p-4 max-md:!flex max-md:items-center max-md:gap-4 md:p-5">{body}</Link> : <div className="rm-card h-full p-4 max-md:flex max-md:items-center max-md:gap-4 md:p-5">{body}</div>}</li>;
           })}
         </ul>
       </section>
 
-      <section id="how-it-works" className="scroll-mt-20 px-4 pt-16 sm:px-6">
-        <div className="mx-auto max-w-[1240px] rounded-3xl bg-white p-6 ring-1 ring-inset ring-slate-200 sm:p-10">
-          <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">How it works</h2>
-          <ol className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-3">{HOW.map(([title, text], i) => <li key={title}><span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-ink font-display font-bold text-white">{i + 1}</span><h3 className="mt-3 font-semibold text-ink">{title}</h3><p className="mt-1 text-sm leading-relaxed text-slate-700">{text}</p></li>)}</ol>
+      <section id="how-it-works" className="scroll-mt-20 px-4 pt-10 sm:pt-16 sm:px-6">
+        <div className="mx-auto max-w-6xl rounded-3xl bg-white p-5 ring-1 ring-inset ring-slate-200 sm:p-10">
+          <h2 className="display-title">How it works</h2>
+          <ol className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-8">{HOW.map(([title, text], i) => <li key={title} className="max-md:grid max-md:grid-cols-[44px_1fr]"><span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-full bg-ink text-sm font-bold text-white max-md:row-span-2">{i + 1}</span><h3 className="font-bold text-ink md:mt-3">{title}</h3><p className="mt-1 text-sm max-md:col-start-2 leading-relaxed text-slate-700">{text}</p></li>)}</ol>
         </div>
       </section>
 
-      <section id="safety" className="mx-auto max-w-[1240px] scroll-mt-20 px-4 pt-16 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4"><h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">What we check, and how you stay safer</h2>{joinable ? <Link to={`${P}/safety`} className="rm-link">Safety Centre</Link> : null}</div>
+      <section id="safety" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-10 sm:pt-16 sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-4"><h2 className="display-title">What we check, and how you stay safer</h2>{joinable ? <Link to={`${P}/safety`} className="rm-link">Safety Centre</Link> : null}</div>
         <ul className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">{SAFETY.map(([Icon, title, text]) => <li key={title} className="flex gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800"><Icon className="h-5 w-5" aria-hidden="true" /></span><span><span className="block font-semibold text-ink">{title}</span><span className="text-sm text-slate-700">{text}</span></span></li>)}</ul>
       </section>
 
-      <section className="mx-auto max-w-[1240px] px-4 pt-16 sm:px-6"><RideLimits /></section>
+      <section className="mx-auto max-w-6xl px-4 pt-10 sm:pt-16 sm:px-6"><RideLimits fold /></section>
 
-      <section id="questions" className="mx-auto max-w-3xl scroll-mt-20 px-4 pt-16 sm:px-6">
-        <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">Questions</h2>
+      <section id="questions" className="mx-auto max-w-3xl scroll-mt-20 px-4 pt-10 sm:pt-16 sm:px-6">
+        <h2 className="display-title">Questions</h2>
         <div className="mt-5 divide-y divide-slate-200 border-y border-slate-200">
           {FAQS.map(([q, a]) => <details key={q} className="group"><summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold text-ink [&::-webkit-details-marker]:hidden">{q}<ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary><p className="pb-4 text-slate-700">{a}</p></details>)}
         </div>
       </section>
 
       <footer className="badge-room mt-16 border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-slate-600 sm:px-6"><p>&copy; {new Date().getFullYear()} {COMPANY}</p><nav aria-label="Legal" className="flex flex-wrap gap-x-5"><Link to="/ridemate/policies" className="inline-flex min-h-[40px] items-center font-semibold hover:text-ink">RideMate policies</Link><Link to="/terms" className="inline-flex min-h-[40px] items-center hover:text-ink">Terms</Link><Link to="/privacy" className="inline-flex min-h-[40px] items-center hover:text-ink">Privacy</Link><Link to="/contact" className="inline-flex min-h-[40px] items-center hover:text-ink">Contact</Link></nav></div>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-slate-600 sm:px-6"><p>&copy; {new Date().getFullYear()} {COMPANY}</p><nav aria-label="Legal" className="flex flex-wrap gap-x-5"><Link to="/ridemate/policies" className="inline-flex min-h-[40px] items-center font-semibold hover:text-ink">RideMate policies</Link><Link to="/terms" className="inline-flex min-h-[40px] items-center hover:text-ink">Terms</Link><Link to="/privacy" className="inline-flex min-h-[40px] items-center hover:text-ink">Privacy</Link><Link to="/contact" className="inline-flex min-h-[40px] items-center hover:text-ink">Contact</Link></nav></div>
       </footer>
     </>
   );

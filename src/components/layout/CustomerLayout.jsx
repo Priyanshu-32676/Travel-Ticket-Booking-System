@@ -1,3 +1,4 @@
+import { AskHost } from '../ridemate/ui';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import AppHeader from './AppHeader';
@@ -49,6 +50,7 @@ export default function CustomerLayout() {
             <PullRefresh on={LISTS.test(pathname)} onRefresh={() => setRound((n) => n + 1)} />
             <InactivityWarningBanner />
             <div key={pathname} className="page-in"><Fragment key={round}><Outlet /></Fragment></div>
+            <AskHost />
           </main>
         )}
         {places ? <BottomNav counts={{ [R]: (ride.messages ?? 0) + (ride.booking_requests ?? 0) }} /> : null}

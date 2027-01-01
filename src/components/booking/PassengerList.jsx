@@ -35,27 +35,6 @@ export default function PassengerList({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-base font-semibold text-slate-900">Passengers</h2>
-          <p className="text-xs text-slate-500">
-            {maxPassengers
-              ? `Add between 1 and ${maxPassengers} passengers.`
-              : 'Add at least 1 passenger.'}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onAdd}
-          disabled={!canAdd}
-          className="btn-secondary"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Add passenger</span>
-        </button>
-      </div>
-
       {errors?.list ? (
         <p className="field-error" role="alert">
           {errors.list}
@@ -68,10 +47,10 @@ export default function PassengerList({
           return (
             <fieldset
               key={index}
-              className="rounded-lg border border-slate-200 bg-white p-4"
+              className="border-t border-slate-100 pt-4 first:border-0 first:pt-0"
             >
               <div className="mb-3 flex items-center justify-between">
-                <legend className="text-sm font-semibold text-slate-900">
+                <legend className="text-[15px] font-bold text-ink">
                   Passenger {index + 1}
                 </legend>
                 {passengers.length > 1 ? (
@@ -87,8 +66,8 @@ export default function PassengerList({
                 ) : null}
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="sm:col-span-2 lg:col-span-1">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+                <div className="col-span-2">
                   <label htmlFor={`p-name-${index}`} className="field-label">
                     Full name <span aria-hidden="true">*</span>
                   </label>
@@ -218,6 +197,7 @@ export default function PassengerList({
           );
         })}
       </div>
+      <button type="button" onClick={onAdd} disabled={!canAdd} className="rm-chip press"><Plus className="h-4 w-4" aria-hidden="true" />Add passenger</button>
     </div>
   );
 }

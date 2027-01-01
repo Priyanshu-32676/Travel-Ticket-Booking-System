@@ -1,7 +1,7 @@
-import HistoryBrowser from '../../components/history/HistoryBrowser';
+import MyHistory from '../../components/history/MyHistory';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export default function CustomerHistoryPage() {
   useDocumentTitle('Travel history');
-  return <HistoryBrowser />;
+  return <MyHistory />;
 }

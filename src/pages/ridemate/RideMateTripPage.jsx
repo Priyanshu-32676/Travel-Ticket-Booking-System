@@ -102,7 +102,7 @@ export default function RideMateTripPage() {
   }, [booking, others, moving]);
 
   const back = <Link to={booking ? `${P}/bookings/${bookingId}` : `${P}/rides`} aria-label="Back to the booking" className="live-control pointer-events-auto"><ArrowLeft className="h-5 w-5" aria-hidden="true" /></Link>;
-  if (!booking) return error ? <div className="rm-page"><Empty icon={CarFront} title="Trip unavailable" text={error} action={<Button to={`${P}/rides`}>My trips</Button>} /></div> : <div className="fixed inset-0 z-[45] bg-slate-100 p-4"><Skeleton n={1} className="h-[calc(100dvh-14rem)]" /></div>;
+  if (!booking) return error ? <div className="rm-page"><Empty icon={CarFront} title="Trip unavailable" text={error} action={<Button to={`${P}/rides`}>My rides</Button>} /></div> : <div className="fixed inset-0 z-[45] bg-slate-100 p-4"><Skeleton n={1} className="h-[calc(100dvh-14rem)]" /></div>;
   if (!active) {
     return (
       <div className="rm-page grid min-h-[80dvh] place-items-center text-center">

@@ -31,15 +31,15 @@ export default function RideMateBookingPage() {
     if (details) run(() => openRideDispute(bookingId, details), 'Sent. Our team will look at it.');
   }
 
-  const back = { to: `/customer/ridemate/rides${driver ? '?tab=requests' : ''}`, label: 'My trips' };
-  if (!booking) return error ? <Empty icon={CarFront} title="Booking unavailable" text={error} action={<><Button to="/customer/ridemate/rides">My trips</Button><Button variant="secondary" onClick={load}>Try again</Button></>} /> : <Skeleton n={3} className="h-40" />;
+  const back = { to: `/customer/ridemate/rides${driver ? '?tab=requests' : ''}`, label: 'My rides' };
+  if (!booking) return error ? <Empty icon={CarFront} title="Booking unavailable" text={error} action={<><Button to="/customer/ridemate/rides">My rides</Button><Button variant="secondary" onClick={load}>Try again</Button></>} /> : <Skeleton n={3} className="h-40" />;
 
   const { dispute: check } = booking;
   const checking = ['OPEN', 'IN_REVIEW'].includes(check?.status);
   const mayQuestion = QUESTIONABLE.includes(status) && !checking && now < new Date(booking.completed_at ?? booking.estimated_arrival_at ?? booking.departure_at).getTime() + 14 * 86400000;
   return (
     <>
-      <PageTitle back={back} title={`${formatDay(booking.departure_at)}, ${formatClock(booking.departure_at)}`} text={`Booking ${booking.booking_reference}`} action={<RideStatusBadge status={status} />} />
+      <PageTitle keep back={back} title={`${formatDay(booking.departure_at)}, ${formatClock(booking.departure_at)}`} text={`Booking ${booking.booking_reference}`} action={<RideStatusBadge status={status} />} />
       {justSent && status === 'CONFIRMED' ? <SuccessTick className="mx-auto mb-3 h-20 w-20" /> : null}
       {justSent && ['REQUESTED', 'CONFIRMED'].includes(status) ? <Notice className="mb-5" tone={status === 'CONFIRMED' ? 'green' : 'blue'} role="status" title={status === 'CONFIRMED' ? 'Your seat is confirmed' : 'Your request was sent'}>{status === 'CONFIRMED' ? 'You will find it under My trips.' : 'It is not a confirmed seat yet. We tell you here when the driver answers.'}</Notice> : null}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">

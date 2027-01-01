@@ -1,15 +1,15 @@
-import { Fragment, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Car, FileText, Home, LogOut, Menu, WifiOff } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { getRideCounts, getRideFlags } from '../../services/rideBookingService';
 import { rememberInvite } from '../../services/rideNoticeService';
 import { RideContext } from './rideContext';
 import { keepSharing, useLiveSharing } from '../../services/liveSharing';
+import PublicHeader from '../layout/PublicHeader';
 import PullRefresh from '../layout/PullRefresh';
 import { useShell } from '../layout/shell';
-import { AskHost, Button, Sheet, Skeleton } from './ui';
-import { BRAND } from '../../config/brand';
+import { AskHost, Skeleton } from './ui';
 
 const P = '/customer/ridemate';
 // What one does in RideMate, for a passenger and for a driver. On a wide screen it is the second row of the header.
@@ -72,18 +72,16 @@ function SharingBar() {
 
 // Used once around all RideMate pages (AppRoutes), so the header stays in place while pages change.
 export default function RideMateLayout({ landing = false, children }) {
-  const { isAuthenticated, role: account, signOut } = useAuth();
+  const { isAuthenticated, role: account } = useAuth();
   const { pathname, search } = useLocation();
   const liveTrip = /\/trip\/[^/]+\/?$/.test(pathname); // the map has the screen for itself
   useEffect(() => (landing ? undefined : keepSharing()), [landing]);
   useEffect(() => rememberInvite(new URLSearchParams(search).get('invite')), [search]);
   const [flags, setFlags] = useState();
   const [counts, setCounts] = useState({});
-  const [menu, setMenu] = useState(false);
   const { setRide: setShellCounts } = useShell();
   const [round, setRound] = useState(0);
   const [role, setRole] = useState(() => roleFor(pathname) ?? (localStorage.getItem(ROLE_KEY) === 'driver' ? 'driver' : 'passenger'));
-  const menuRef = useRef(null);
   const top = [P, `${P}/drive`].includes(pathname.replace(/\/$/, ''));
   const member = isAuthenticated && account === 'customer';
   // While only registration is open, ride pages are paused and are not offered.
@@ -102,16 +100,9 @@ export default function RideMateLayout({ landing = false, children }) {
     return () => clearInterval(timer);
   }, [refreshCounts, pathname]);
   useEffect(() => {
-    setMenu(false);
     const next = roleFor(pathname);
     if (next) { setRole(next); localStorage.setItem(ROLE_KEY, next); }
   }, [pathname]);
-  useEffect(() => {
-    if (!menu) return undefined;
-    const close = (e) => { if (e.key === 'Escape' || (e.type === 'pointerdown' && window.innerWidth >= 1024 && !menuRef.current?.contains(e.target))) setMenu(false); };
-    window.addEventListener('keydown', close); window.addEventListener('pointerdown', close);
-    return () => { window.removeEventListener('keydown', close); window.removeEventListener('pointerdown', close); };
-  }, [menu]);
   const value = useMemo(() => ({ flags, counts, refreshCounts, role }), [flags, counts, refreshCounts, role]);
 
   const page = <Suspense fallback={<div className="rm-page"><Skeleton n={3} /></div>}>{children ?? <Fragment key={round}><Outlet /></Fragment>}</Suspense>;
@@ -143,37 +134,11 @@ export default function RideMateLayout({ landing = false, children }) {
     </RideContext.Provider>
   );
 
-  const row = 'flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ink hover:bg-slate-100';
-  const links = (
-    <>
-      <ul className="space-y-0.5">
-        {member ? <li><Link to={P} className={row}><Car className="h-5 w-5 text-slate-600" aria-hidden="true" />Open RideMate</Link></li> : null}
-        <li><Link to="/ridemate/policies" className={row}><FileText className="h-5 w-5 text-slate-600" aria-hidden="true" />Policies</Link></li>
-        <li><Link to={member ? '/customer' : '/'} className={row}><Home className="h-5 w-5 text-slate-600" aria-hidden="true" />Back to {BRAND}</Link></li>
-        {member ? <li><button type="button" onClick={() => signOut()} className={row}><LogOut className="h-5 w-5 text-slate-600" aria-hidden="true" />Log out</button></li> : null}
-      </ul>
-      {!isAuthenticated ? <div className="mt-3 grid grid-cols-2 gap-3"><Button to="/login" state={{ from: { pathname: P } }} variant="secondary">Log in</Button><Button to={`${P}/join`}>Join RideMate</Button></div> : null}
-    </>
-  );
   return (
     <RideContext.Provider value={value}>
       <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
         <a href="#main" className="sr-only z-[60] rounded-lg bg-white px-4 py-3 font-semibold text-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
-        <header className="on-dark sticky top-0 z-40 bg-ink text-white">
-          <div className="mx-auto flex h-16 max-w-[1180px] items-center gap-3 px-4 sm:px-6">
-            <Link to="/ridemate" className="flex min-h-[44px] shrink-0 items-center gap-2.5" aria-label={`${BRAND} RideMate`}>
-              <img src="/icon-192.png" alt="" width="36" height="36" className="h-9 w-9 rounded-lg bg-white p-0.5" />
-              <span className="text-lg font-extrabold tracking-tight">{BRAND} <span className="text-glow">RideMate</span></span>
-            </Link>
-            <nav aria-label="On this page" className="ml-6 hidden gap-6 text-sm font-semibold text-slate-200 lg:flex"><a href="/ridemate#how-it-works" className="hover:text-white">How it works</a><a href="/ridemate#safety" className="hover:text-white">Safety</a><a href="/ridemate#questions" className="hover:text-white">Questions</a></nav>
-            <div className="ml-auto flex items-center gap-1.5" ref={menuRef}>
-              {!isAuthenticated ? <><Link to="/login" state={{ from: { pathname: P } }} className="hidden min-h-[40px] items-center rounded-lg px-3 text-sm font-semibold text-slate-200 hover:text-white md:flex">Log in</Link><Button to={`${P}/join`} small className="max-md:hidden">Join RideMate</Button></> : null}
-              <button type="button" onClick={() => setMenu((m) => !m)} aria-label="Toggle navigation" aria-expanded={menu} className="grid h-11 w-11 place-items-center rounded-full hover:bg-slate-400/20"><Menu className="h-6 w-6" aria-hidden="true" /></button>
-              {menu ? <div className="menu-drop absolute right-4 top-[60px] hidden w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-lift sm:right-6 lg:block">{links}</div> : null}
-            </div>
-          </div>
-        </header>
-        <div className="lg:hidden"><Sheet open={menu && window.innerWidth < 1024} title="Menu" onClose={() => setMenu(false)}>{links}</Sheet></div>
+        <PublicHeader from={P} />
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{page}</main>
         <AskHost />
       </div>

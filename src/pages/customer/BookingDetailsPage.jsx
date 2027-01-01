@@ -2,8 +2,9 @@ import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Clock, Download, Mail, MessageCircle, Phone } from 'lucide-react';
-import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { ArrowLeft, Bus, ChevronDown, Clock, Download, Mail, MessageCircle, Phone, Plane, Ticket, TrainFront } from 'lucide-react';
+import { Facts } from '../../components/common/ListTools';
+import { Sheet } from '../../components/ridemate/ui';
 import BookingSteps from '../../components/booking/BookingSteps';
 import BookingFeedbackCard from '../../components/booking/BookingFeedbackCard';
 import ErrorState from '../../components/common/ErrorState';
@@ -35,6 +36,8 @@ import {
   getBookingStatusMeta,
 } from '../../utils/formatters';
 
+const FOLD = 'flex min-h-[60px] cursor-pointer list-none items-center gap-3 px-4 font-bold text-ink sm:px-6 [&::-webkit-details-marker]:hidden';
+const HELP = 'flex min-h-[68px] flex-col items-center justify-center gap-1 rounded-xl bg-slate-50 text-[13px] font-bold text-ink ring-1 ring-inset ring-slate-200 hover:bg-slate-100';
 const PROGRESS_STEPS = [
   { id: 'request', label: 'Request submitted' },
   { id: 'review', label: 'Under review' },
@@ -245,151 +248,35 @@ export default function BookingDetailsPage() {
   const statusMeta = getBookingStatusMeta(booking?.status);
   const progressIdx = getProgressIndex(booking?.status);
   const whatToDoNow = getWhatToDoNow(booking);
+  const Icon = { Train: TrainFront, Flight: Plane, Bus }[booking?.travelType] ?? TrainFront;
+  const people = booking?.passengerCount ?? booking?.passengers?.length ?? 'Not given';
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Link
-          to="/customer/bookings"
-          className="hidden items-center lg:inline-flex gap-1.5 text-sm font-medium text-brand-800 hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Back to My trips</span>
-        </Link>
-        <h1 className="page-title">Booking details</h1>
-      </div>
+    <div className="space-y-4">
+      <Link to="/customer/bookings" className="-ml-1 inline-flex min-h-[36px] items-center gap-1.5 px-1 text-sm font-semibold text-slate-600 hover:text-ink max-lg:hidden"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back to My trips</Link>
+      <h1 className="page-title">Booking details</h1>
 
-      {loading ? <div role="status" aria-label="Loading booking details" className="space-y-6"><div className="skeleton h-64 rounded-xl" /><div className="skeleton h-40 rounded-xl" /></div> : null}
-      {!loading && error ? (
-        <ErrorState message={error} onRetry={fetchDetails} />
-      ) : null}
+      {loading ? <div role="status" aria-label="Loading booking details" className="space-y-4"><div className="skeleton h-64 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /></div> : null}
+      {!loading && error ? <ErrorState message={error} onRetry={fetchDetails} /> : null}
 
       {!loading && !error && booking ? (
-        <div className="space-y-6">
-          {/* Progress Bar & What to do now */}
-          <section id="booking-summary" className="card-surface space-y-5 p-4 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-slate-600">{booking.travelType} journey</p>
-                <h2 className="mt-1 break-words text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{booking.source} → {booking.destination}</h2>
-                <p className="mt-1 text-sm text-slate-600">{formatDate(booking.journeyDate)} · {booking.passengerCount ?? booking.passengers?.length ?? '—'} passenger(s)</p>
-              </div>
-              {booking.quotation?.totalAmount != null && <div><p className="text-xs font-medium text-slate-500">Quoted total</p>
-                <p className="text-lg font-bold text-slate-900">{formatCurrency(booking.quotation.totalAmount, booking.quotation.currency)}</p></div>}
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
+          <div className="min-w-0 space-y-4">
+          <section id="booking-summary" className="card-surface scroll-mt-20 overflow-hidden">
+            <div className="on-dark bg-ink px-4 pb-5 pt-4 text-white sm:px-6 sm:pt-5">
+              <div className="flex items-center justify-between gap-3"><p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-200"><Icon className="h-5 w-5 shrink-0 text-glow" aria-hidden="true" />{booking.travelType}, {formatDate(booking.journeyDate)}</p><StatusBadge label={statusMeta.label} variant={statusMeta.variant} /></div>
+              <h2 className="journey-way mt-4 text-xl sm:text-2xl"><span className="block">{booking.source}</span><span className="sr-only"> to </span><span className="block">{booking.destination}</span></h2>
+              <dl className="mt-4 flex flex-wrap gap-x-7 gap-y-3 text-sm [&_dd]:mt-0.5 [&_dd]:font-bold [&_dt]:text-xs [&_dt]:text-slate-300">
+                {booking.ticket?.ticketNumber ? <div><dt>{booking.travelType === 'Flight' ? 'PNR' : 'PNR / ticket'}</dt><dd className="tabular-nums">{booking.ticket.ticketNumber}</dd></div> : null}
+                <div><dt>Passengers</dt><dd>{people}</dd></div>
+                <div><dt>Reference</dt><dd className="tabular-nums">{booking.reference}</dd></div>
+              </dl>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                  Reference
-                </p>
-                <p className="text-lg font-bold text-slate-900">
-                  {booking.reference}
-                </p>
-              </div>
-              {booking.ticket?.ticketNumber ? <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">{booking.travelType === 'Flight' ? 'PNR' : 'PNR / ticket'}</p><p className="font-mono text-lg font-bold text-slate-900">{booking.ticket.ticketNumber}</p></div> : null}
-              <StatusBadge label={statusMeta.label} variant={statusMeta.variant} />
+            <div className="space-y-4 px-4 py-4 sm:px-6 sm:py-5">
+              {['refund_processing', 'refunded'].includes(booking.status) ? <BookingSteps slim steps={REFUND_PROGRESS_STEPS.map((s) => s.label)} current={booking.status === 'refunded' ? 3 : 1} label="Refund progress" />
+                : !['cancelled', 'quotation_rejected', 'payment_rejected'].includes(booking.status) ? <BookingSteps slim steps={PROGRESS_STEPS.map((s) => s.label)} current={booking.status === 'confirmed' ? PROGRESS_STEPS.length : progressIdx} label="Booking progress" /> : null}
+              {whatToDoNow ? <div><p className="text-[15px] text-slate-700">{whatToDoNow}</p>{left ? <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-amber-900"><Clock className="h-4 w-4" aria-hidden="true" />Price valid: {left}</p> : null}</div> : null}
             </div>
-
-            {booking.status === 'refund_processing' ||
-            booking.status === 'refunded' ? (
-              <BookingSteps steps={REFUND_PROGRESS_STEPS.map((s) => s.label)} current={booking.status === 'refunded' ? 3 : 1} label="Refund progress" />
-            ) : !['cancelled', 'quotation_rejected', 'payment_rejected'].includes(booking.status) ? (
-              <BookingSteps steps={PROGRESS_STEPS.map((s) => s.label)} current={booking.status === 'confirmed' ? PROGRESS_STEPS.length : progressIdx} label="Booking progress" />
-            ) : null}
-
-            {whatToDoNow ? (
-              <div className="rounded-lg border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">
-                <p className="text-xs font-semibold uppercase tracking-wide text-brand-800">
-                  What to do now
-                </p>
-                <p className="mt-1">{whatToDoNow}</p>
-                {left ? <p className="mt-2 flex items-center gap-1.5 font-semibold"><Clock className="h-4 w-4" aria-hidden="true" />Price valid: {left}</p> : null}
-              </div>
-            ) : null}
-
-            <details className="border-t border-slate-200 pt-3">
-              <summary className="cursor-pointer text-sm font-semibold text-brand-800">Journey details</summary>
-            <dl className="mt-3 grid gap-x-6 gap-y-4 border-t border-slate-200 pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <dt className="text-xs font-medium text-slate-500">Travel type</dt>
-                <dd className="mt-1 font-medium text-slate-900">{booking.travelType}</dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-slate-500">Route</dt>
-                <dd className="mt-1 font-medium text-slate-900">
-                  {booking.source} to {booking.destination}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-slate-500">Journey date</dt>
-                <dd className="mt-1 font-medium text-slate-900">
-                  {formatDate(booking.journeyDate)}
-                </dd>
-              </div>
-              {booking.returnDate ? (
-                <div>
-                  <dt className="text-xs font-medium text-slate-500">Return date</dt>
-                  <dd className="mt-1 font-medium text-slate-900">
-                    {formatDate(booking.returnDate)}
-                  </dd>
-                </div>
-              ) : null}
-              {booking.specialRequirements ? (
-                <div className="sm:col-span-2 lg:col-span-4">
-                  <dt className="text-xs font-medium text-slate-500">
-                    Special requirements
-                  </dt>
-                  <dd className="mt-1 text-slate-800">
-                    {booking.specialRequirements}
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
-            {booking.travelType === 'Train' ? (
-              <div className="border-t border-slate-200 pt-4">
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Train details
-                </h3>
-                <dl className="mt-3 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                  <div>
-                    <dt className="text-xs font-medium text-slate-500">
-                      Booking type
-                    </dt>
-                    <dd className="mt-1 font-medium text-slate-900">
-                      {booking.bookingType
-                        ? booking.bookingType === 'tatkal'
-                          ? 'Tatkal'
-                          : 'Normal'
-                        : 'Not provided'}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs font-medium text-slate-500">
-                      Train number or name
-                    </dt>
-                    <dd className="mt-1 font-medium text-slate-900">
-                      {booking.trainNumberOrName || 'Not provided'}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs font-medium text-slate-500">Class</dt>
-                    <dd className="mt-1 font-medium text-slate-900">
-                      {booking.trainClass || 'Not provided'}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs font-medium text-slate-500">
-                      Boarding station
-                    </dt>
-                    <dd className="mt-1 font-medium text-slate-900">
-                      {booking.boardingStation || 'Not provided'}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-            ) : null}
-            <FlightDetails title="What you asked for" rows={wishRows(booking.flight)} className="mt-4 border-t border-slate-200 pt-4" />
-            </details>
           </section>
 
           {booking.quotation && booking.quotation.status !== 'draft' ? (
@@ -403,7 +290,7 @@ export default function BookingDetailsPage() {
           ) : null}
 
           {['quotation_sent', 'payment_pending'].includes(booking.status) && isQuotationExpired ? (
-            <section className="card-surface p-6">
+            <section className="card-surface p-4 sm:p-6">
               <div
                 role="alert"
                 className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
@@ -414,8 +301,8 @@ export default function BookingDetailsPage() {
           ) : null}
 
           {showPaymentSection ? (
-            <section id="pay" className="card-surface scroll-mt-20 space-y-5 p-6">
-              <h2 className="text-lg font-semibold text-slate-900">Payment</h2>
+            <section id="pay" className="card-surface scroll-mt-20 space-y-4 p-4 sm:p-6">
+              <h2 className="text-lg font-bold text-ink">Payment</h2>
               <RazorpayCheckout bookingId={booking.id} quotationId={booking.quotation.id} gatewayOrderState={booking.gatewayOrderState} onUpdate={fetchDetails} onVerified={() => navigate('/customer/bookings/' + booking.id + '/payment-success')} />
             </section>
           ) : null}
@@ -424,8 +311,8 @@ export default function BookingDetailsPage() {
             <PaymentSuccess booking={booking} />
           ) : null}
           {booking.payment && booking.payment.gatewayProvider !== 'razorpay' && !showPaymentSection ? (
-            <section className="card-surface p-6">
-              <h2 className="text-lg font-semibold text-slate-900">Payment</h2>
+            <section className="card-surface p-4 sm:p-6">
+              <h2 className="text-lg font-bold text-ink">Payment</h2>
               {booking.payment.status === 'verified' && <div role="status" className="motion-enter mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
                 <p className="font-semibold">Payment verified</p>
                 <p>Your payment for {booking.reference} has been verified.</p>
@@ -449,32 +336,15 @@ export default function BookingDetailsPage() {
           ) : null}
 
           {booking.ticket ? (
-            <section className="card-surface p-6">
-              <h2 className="text-lg font-semibold text-slate-900">Ticket</h2>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-4 text-sm">
-                <div>
-                  <p className="font-medium text-slate-900">
-                    {booking.travelType === 'Flight' ? 'Airline PNR' : 'Ticket number'}: {booking.ticket.ticketNumber || 'Issued'}
-                  </p>
-                  {booking.ticket.uploadedAt ? (
-                    <p className="text-xs text-slate-500">
-                      Uploaded: {formatDateTime(booking.ticket.uploadedAt)}
-                    </p>
-                  ) : null}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleDownloadTicket(booking.ticket.id)}
-                  className="btn-primary"
-                >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  <span>Download ticket</span>
-                </button>
-              </div>
+            <section className="card-surface flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-6">
+              <Ticket className="h-7 w-7 shrink-0 text-emerald-700" aria-hidden="true" />
+              <div className="min-w-0 flex-1"><h2 className="font-bold text-ink">Your ticket</h2><p className="text-sm text-slate-600">{booking.travelType === 'Flight' ? 'Airline PNR' : 'Ticket number'}: <span className="font-bold tabular-nums text-ink">{booking.ticket.ticketNumber || 'Issued'}</span></p>
+                {booking.ticket.uploadedAt ? <p className="text-xs text-slate-600">Issued {formatDateTime(booking.ticket.uploadedAt)}</p> : null}</div>
+              <button type="button" onClick={() => handleDownloadTicket(booking.ticket.id)} className="btn-primary min-h-[48px] max-sm:w-full"><Download className="h-5 w-5" aria-hidden="true" />Download ticket</button>
             </section>
           ) : booking.status === 'confirmed' ? (
-            <section className="card-surface p-6">
-              <h2 className="text-lg font-semibold text-slate-900">Ticket</h2>
+            <section className="card-surface p-4 sm:p-6">
+              <h2 className="text-lg font-bold text-ink">Ticket</h2>
               <p className="mt-2 text-sm text-slate-600">
                 Booking confirmed. Your ticket will appear here soon.
               </p>
@@ -484,8 +354,8 @@ export default function BookingDetailsPage() {
           {booking.refund &&
           (booking.status === 'refund_processing' ||
             booking.status === 'refunded') ? (
-            <section className="card-surface space-y-4 p-6">
-              <h2 className="text-lg font-semibold text-slate-900">
+            <section className="card-surface space-y-4 p-4 sm:p-6">
+              <h2 className="text-lg font-bold text-ink">
                 {booking.status === 'refunded'
                   ? 'Refund completed'
                   : 'Ticket not available. Refund is processing'}
@@ -596,110 +466,62 @@ export default function BookingDetailsPage() {
             </section>
           ) : null}
 
-          {booking.passengers?.length ? (
-            <section className="card-surface p-6">
-              <h2 className="text-lg font-semibold text-slate-900">Passengers</h2>
-              <ul className="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200">
-                {booking.passengers.map((p, idx) => (
-                  <li
-                    key={p.id || idx}
-                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
-                  >
-                    <span className="font-medium text-slate-900">{p.fullName}</span>
-                    <span className="capitalize text-slate-600">
-                      {p.age} yrs · {p.gender} · {p.passengerType}
-                      {booking.travelType === 'Train'
-                        ? ` · Berth: ${p.berthPreference || 'Not provided'}`
-                        : ''}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
+          <section className="list-card" aria-label="What you asked for">
+            {booking.passengers?.length ? (
+              <details className="group" open={booking.passengers.length < 4 ? true : undefined}>
+                <summary className={FOLD}><span className="flex-1">Passengers</span><ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+                <ul className="divide-y divide-slate-100 px-4 pb-2 sm:px-6">
+                  {booking.passengers.map((p, i) => (
+                    <li key={p.id || i} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2.5 text-sm"><span className="font-semibold text-ink">{p.fullName}</span>
+                      <span className="text-slate-600">{p.age} years, <span className="capitalize">{p.gender}</span>{p.passengerType && p.passengerType !== 'adult' ? <>, <span className="capitalize">{p.passengerType}</span></> : null}{booking.travelType === 'Train' && p.berthPreference ? `, berth: ${p.berthPreference}` : ''}</span></li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+            <details className="group">
+              <summary className={FOLD}><span className="flex-1">Journey details</span><ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+              <div className="space-y-4 px-4 pb-5 sm:px-6">
+                <Facts rows={[
+                  ['Journey date', formatDate(booking.journeyDate)], booking.returnDate ? ['Return date', formatDate(booking.returnDate)] : null,
+                  ...(booking.travelType === 'Train' ? [['Booking type', booking.bookingType ? (booking.bookingType === 'tatkal' ? 'Tatkal' : 'Normal') : 'Not provided'], ['Train', booking.trainNumberOrName || 'Not provided'], ['Class', booking.trainClass || 'Not provided'], ['Boarding station', booking.boardingStation || 'Not provided']] : []),
+                ]} />
+                <FlightDetails title="What you asked for" rows={wishRows(booking.flight)} />
+                {booking.specialRequirements ? <p className="text-sm text-slate-700"><span className="font-bold text-ink">Your note: </span>{booking.specialRequirements}</p> : null}
+              </div>
+            </details>
+            {booking.history?.length ? (
+              <details className="group">
+                <summary className={FOLD}><span className="flex-1">Status history</span><ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+                <ol className="mx-5 mb-5 space-y-3 border-l-2 border-slate-200 pl-4 text-sm sm:mx-7">{booking.history.map((h) => <li key={h.id}><span className="block font-semibold text-ink">{getBookingStatusMeta(h.newStatus).label}</span>{h.remarks ? <span className="block text-slate-700">{h.remarks}</span> : null}<span className="text-xs text-slate-600">{formatDateTime(h.createdAt)}</span></li>)}</ol>
+              </details>
+            ) : null}
+          </section>
 
           <BookingFeedbackCard
             bookingId={booking.id}
             isEligible={booking.status === 'confirmed' && Boolean(booking.ticket)}
           />
 
-          <section className="card-surface space-y-4 p-6" aria-labelledby="help">
-            <div><h2 id="help" className="text-base font-semibold text-slate-900">Need help?</h2>
-              <p className="mt-1 text-sm text-slate-600">Tell us your reference {booking.reference}. Fares, cancellation charges and refunds follow the rules of the railway or airline and our <Link to="/refund-and-cancellation" className="font-semibold text-brand-800 underline">refund policy</Link>.</p></div>
-            <div className="flex flex-wrap gap-3">
-              {settings?.site?.whatsapp ? <a {...supportLink(settings, booking.reference)} className="btn-secondary min-h-[44px]"><MessageCircle className="h-4 w-4" aria-hidden="true" />WhatsApp</a> : null}
-              {settings?.phone ? <a href={`tel:${settings.phone}`} className="btn-secondary min-h-[44px]"><Phone className="h-4 w-4" aria-hidden="true" />Call</a> : null}
-              {settings?.email ? <a href={`mailto:${settings.email}?subject=${encodeURIComponent(`Booking Help: ${booking.reference}`)}`} className="btn-secondary min-h-[44px]"><Mail className="h-4 w-4" aria-hidden="true" />Email</a> : null}
-              <Link className="btn-secondary min-h-[44px]" to={`/customer/refunds?booking=${id}`}>Request refund or payment review</Link>
-            </div>
-          </section>
-
-          {booking.history?.length ? (
-            <section className="card-surface p-6">
-              <h2 className="text-lg font-semibold text-slate-900">
-                Status history
-              </h2>
-              <ol className="mt-3 space-y-2 text-sm">
-                {booking.history.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-2 last:border-b-0"
-                  >
-                    <div>
-                      <span className="font-medium text-slate-900">
-                        {getBookingStatusMeta(entry.newStatus).label}
-                      </span>
-                      {entry.remarks ? (
-                        <span className="ml-2 text-slate-600">
-                          — {entry.remarks}
-                        </span>
-                      ) : null}
-                    </div>
-                    <span className="text-xs text-slate-500">
-                      {formatDateTime(entry.createdAt)}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          ) : null}
-
-          {canCancel ? (
-            <section className="card-surface space-y-3 p-6">
-              <h2 className="text-base font-semibold text-slate-900">
-                Cancel booking
-              </h2>
-              <div className="max-w-md">
-                <label htmlFor="cancel-remarks" className="field-label">
-                  Reason for cancellation (optional)
-                </label>
-                <input
-                  id="cancel-remarks"
-                  type="text"
-                  value={cancelRemarks}
-                  onChange={(e) => setCancelRemarks(e.target.value)}
-                  className="field-input"
-                />
+          </div>
+          <aside className="space-y-4 lg:sticky lg:top-24">
+            <section className="card-surface p-4 sm:p-5" aria-labelledby="help">
+              <h2 id="help" className="font-bold text-ink">Need help?</h2>
+              <p className="mt-1 text-sm text-slate-600">Tell us your reference {booking.reference}.</p>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {settings?.site?.whatsapp ? <a {...supportLink(settings, booking.reference)} className={HELP}><MessageCircle className="h-5 w-5 text-emerald-700" aria-hidden="true" />WhatsApp</a> : null}
+                {settings?.phone ? <a href={`tel:${settings.phone}`} className={HELP}><Phone className="h-5 w-5 text-action-700" aria-hidden="true" />Call</a> : null}
+                {settings?.email ? <a href={`mailto:${settings.email}?subject=${encodeURIComponent(`Booking Help: ${booking.reference}`)}`} className={HELP}><Mail className="h-5 w-5 text-action-700" aria-hidden="true" />Email</a> : null}
               </div>
-              <button
-                type="button"
-                onClick={() => setCancelOpen(true)}
-                className="btn-secondary border-red-300 text-red-700 hover:bg-red-50"
-              >
-                Cancel booking
-              </button>
-
-              <ConfirmDialog
-                open={cancelOpen}
-                title="Cancel booking?"
-                message={`Confirm cancelling booking ${booking.reference}. This action cannot be undone.`}
-                confirmLabel="Cancel booking"
-                onConfirm={handleConfirmCancel}
-                onCancel={() => setCancelOpen(false)}
-                busy={cancelling}
-              />
+              <Link className="btn-secondary mt-2 w-full" to={`/customer/refunds?booking=${id}`}>Request refund or payment review</Link>
+              <p className="mt-3 text-[13px] text-slate-600">Fares, cancellation charges and refunds follow the rules of the railway or airline and our <Link to="/refund-and-cancellation" className="font-semibold text-action-700 underline underline-offset-2">refund policy</Link>.</p>
             </section>
-          ) : null}
+            {canCancel ? <button type="button" onClick={() => setCancelOpen(true)} className="flex min-h-[48px] w-full items-center justify-center rounded-xl text-sm font-bold text-red-700 hover:bg-red-50">Cancel booking</button> : null}
+          </aside>
+          <Sheet open={cancelOpen} title="Cancel booking?" onClose={() => { if (!cancelling) setCancelOpen(false); }}
+            footer={<><button type="button" disabled={cancelling} onClick={() => setCancelOpen(false)} className="btn-secondary min-h-[48px] flex-1">Keep it</button><button type="button" disabled={cancelling} onClick={handleConfirmCancel} className="btn-primary min-h-[48px] flex-1 !bg-red-700 !text-white">{cancelling ? 'Please wait...' : 'Cancel booking'}</button></>}>
+            <p className="text-slate-700">{booking.reference}: {booking.source} to {booking.destination}. This cannot be undone.</p>
+            <label className="mt-4 block"><span className="field-label">Reason for cancellation (optional)</span><input type="text" value={cancelRemarks} onChange={(e) => setCancelRemarks(e.target.value)} className="field-input" /></label>
+          </Sheet>
           {step ? (
             <div className="above-tabs sticky z-10 -mx-4 flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-2.5 shadow-[0_-8px_24px_-16px_rgb(11_23_57/0.35)] sm:-mx-6 sm:px-6 lg:hidden">
               <span className="min-w-0 truncate font-display text-lg font-bold tabular-nums text-ink">{step.note}</span><button type="button" onClick={takeStep} className="btn-primary shrink-0">{step.label}</button>

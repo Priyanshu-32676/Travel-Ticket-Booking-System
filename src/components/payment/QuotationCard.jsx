@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import ConfirmDialog from '../common/ConfirmDialog';
+import { Clock } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
+import { Sheet } from '../ridemate/ui';
 import FlightDetails from '../booking/FlightDetails';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
 import { offerRows } from '../../utils/flight';
@@ -36,133 +37,47 @@ export default function QuotationCard({ quotation, onAccept, onReject, hideAccep
   }
 
   return (
-    <section className="card-surface p-6" aria-labelledby="quotation-heading">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="quotation-heading" className="text-lg font-semibold text-slate-900">
-          Quotation
-        </h2>
+    <section className="card-surface overflow-hidden" aria-labelledby="quotation-heading">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-6 sm:pt-6">
+        <h2 id="quotation-heading" className="text-lg font-bold text-ink">Your price</h2>
         <StatusBadge
           label={isExpired && isSent ? 'Expired' : { sent: 'Waiting for your answer', accepted: 'Accepted', rejected: 'Rejected', expired: 'Expired' }[quotation.status] ?? quotation.status}
-          variant={
-            isExpired && isSent
-              ? 'danger'
-              : quotation.status === 'accepted'
-                ? 'success'
-                : quotation.status === 'rejected'
-                  ? 'danger'
-                  : 'info'
-          }
+          variant={isExpired && isSent ? 'danger' : quotation.status === 'accepted' ? 'success' : quotation.status === 'rejected' ? 'danger' : 'info'}
         />
       </div>
 
-      <dl className="mt-4 space-y-2.5 text-sm [&>div]:flex [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-4 [&_dd]:tabular-nums">
-        <div>
-          <dt className="text-slate-600">Base price</dt>
-          <dd className="mt-0.5 font-medium text-slate-900">
-            {formatCurrency(quotation.amount, currency)}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-slate-600">Service charge</dt>
-          <dd className="mt-0.5 font-medium text-slate-900">
-            {formatCurrency(quotation.serviceCharge, currency)}
-          </dd>
-        </div>
-        {Number(quotation.discount) > 0 ? (
-          <div className="text-emerald-800">
-            <dt>Coupon discount</dt>
-            <dd className="font-semibold">-{formatCurrency(quotation.discount, currency)}</dd>
+      <div className="px-4 pb-4 sm:px-6 sm:pb-6">
+        <dl className="mt-4 space-y-2.5 text-[15px] [&>div]:flex [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-4 [&_dd]:tabular-nums">
+          <div><dt className="text-slate-600">Ticket fare</dt><dd className="font-semibold text-ink">{formatCurrency(quotation.amount, currency)}</dd></div>
+          <div><dt className="text-slate-600">Service charge</dt><dd className="font-semibold text-ink">{formatCurrency(quotation.serviceCharge, currency)}</dd></div>
+          {Number(quotation.discount) > 0 ? <div className="text-emerald-800"><dt>Coupon discount</dt><dd className="font-bold">-{formatCurrency(quotation.discount, currency)}</dd></div> : null}
+          <div className="border-t border-dashed border-slate-300 pt-3"><dt className="font-bold text-ink">Total amount</dt><dd className="text-[26px] font-extrabold leading-none text-ink">{formatCurrency(quotation.totalAmount, currency)}</dd></div>
+        </dl>
+        {quotation.validUntil && !isExpired && ['sent', 'accepted'].includes(quotation.status) ? <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-amber-900"><Clock className="h-4 w-4 shrink-0" aria-hidden="true" />Valid for {timeLeft(quotation.validUntil).replace(/ left$/, '')}, until {formatDateTime(quotation.validUntil)}</p>
+          : quotation.validUntil ? <p className="mt-3 text-sm text-slate-600">Valid until: {formatDateTime(quotation.validUntil)}</p> : null}
+
+        {children ? <div className="mt-5">{children}</div> : null}
+        <FlightDetails title="Your flight" rows={offerRows(quotation.offer)} note={quotation.offer?.cancellation} className="mt-5 border-t border-slate-200 pt-4" />
+        {quotation.notes ? <p className="mt-4 rounded-xl bg-slate-50 p-3.5 text-sm text-slate-700"><span className="font-bold text-ink">From our team: </span>{quotation.notes}</p> : null}
+        {isExpired && isSent ? <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800" role="alert">This quotation has expired and can no longer be accepted.</p> : null}
+
+        {isSent ? (
+          <div className="mt-5 grid gap-2 sm:flex sm:flex-row-reverse sm:justify-end sm:gap-3">
+            {!hideAccept ? <button type="button" disabled={!canRespond || !onAccept} onClick={() => setConfirmAction('accept')} className="btn-primary min-h-[50px] sm:px-8">Accept quotation</button> : null}
+            <button type="button" disabled={!canRespond || !onReject} onClick={() => setConfirmAction('reject')} className="btn-secondary min-h-[48px]">Reject quotation</button>
           </div>
         ) : null}
-        <div className="border-t border-dashed border-slate-300 pt-3">
-          <dt className="font-semibold text-ink">Total amount</dt>
-          <dd className="font-display text-2xl font-bold text-ink">
-            {formatCurrency(quotation.totalAmount, currency)}
-          </dd>
-        </div>
-      </dl>
+      </div>
 
-      {children ? <div className="mt-5">{children}</div> : null}
-
-      <FlightDetails title="Your flight" rows={offerRows(quotation.offer)} note={quotation.offer?.cancellation} className="mt-5 border-t border-slate-200 pt-4" />
-
-      {quotation.validUntil ? (
-        <p className="mt-3 text-xs text-slate-600">
-          Valid until: {formatDateTime(quotation.validUntil)}{!isExpired && ['sent', 'accepted'].includes(quotation.status) ? ` (${timeLeft(quotation.validUntil)})` : ''}
-        </p>
-      ) : null}
-
-      {quotation.notes ? (
-        <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-          {quotation.notes}
-        </p>
-      ) : null}
-
-      {isExpired && isSent ? (
-        <p
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800"
-          role="alert"
-        >
-          This quotation has expired and can no longer be accepted.
-        </p>
-      ) : null}
-
-      {isSent ? (
-        <div className="mt-5 space-y-3">
-          {canRespond ? (
-            <div>
-              <label htmlFor="quotation-remarks" className="field-label">
-                Remarks (optional if rejecting)
-              </label>
-              <input
-                id="quotation-remarks"
-                type="text"
-                value={remarks}
-                onChange={(e) => setRemarks(e.target.value)}
-                placeholder="Reason for rejecting, if applicable"
-                className="field-input"
-              />
-            </div>
-          ) : null}
-
-          <div className="flex flex-wrap gap-3">
-            {!hideAccept ? <button
-              type="button"
-              disabled={!canRespond || !onAccept}
-              onClick={() => setConfirmAction('accept')}
-              className="btn-primary"
-            >
-              Accept quotation
-            </button> : null}
-            <button
-              type="button"
-              disabled={!canRespond || !onReject}
-              onClick={() => setConfirmAction('reject')}
-              className="btn-secondary"
-            >
-              Reject quotation
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      <ConfirmDialog
-        open={Boolean(confirmAction)}
-        title={
-          confirmAction === 'accept' ? 'Accept quotation?' : 'Reject quotation?'
-        }
-        message={
-          confirmAction === 'accept'
-            ? `Confirm accepting this quotation for ${formatCurrency(quotation.totalAmount, currency)}.`
-            : 'Confirm rejecting this quotation. This action cannot be undone.'
-        }
-        confirmLabel={
-          confirmAction === 'accept' ? 'Accept quotation' : 'Reject quotation'
-        }
-        onConfirm={handleConfirm}
-        onCancel={() => setConfirmAction(null)}
-        busy={submitting}
-      />
+      <Sheet open={Boolean(confirmAction)} title={confirmAction === 'accept' ? 'Accept quotation?' : 'Reject quotation?'} onClose={() => { if (!submitting) setConfirmAction(null); }}
+        footer={<><button type="button" disabled={submitting} onClick={() => setConfirmAction(null)} className="btn-secondary min-h-[48px] flex-1">Back</button><button type="button" disabled={submitting} onClick={handleConfirm} className="btn-primary min-h-[48px] flex-1">{submitting ? 'Please wait...' : confirmAction === 'accept' ? 'Accept quotation' : 'Reject quotation'}</button></>}>
+        {confirmAction === 'accept' ? <p className="text-slate-700">You accept <strong className="text-ink">{formatCurrency(quotation.totalAmount, currency)}</strong>. Nothing is charged yet: you pay in the next step.</p> : (
+          <>
+            <p className="text-slate-700">This cannot be undone. We may send you another price.</p>
+            <label className="mt-4 block"><span className="field-label">Why? (optional)</span><input type="text" value={remarks} onChange={(e) => setRemarks(e.target.value)} className="field-input" placeholder="Too expensive, other timing" /></label>
+          </>
+        )}
+      </Sheet>
     </section>
   );
 }

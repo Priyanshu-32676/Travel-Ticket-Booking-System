@@ -56,8 +56,8 @@ export default function RideMateMyRidesPage() {
   const empty = EMPTY[tab];
   return (
     <>
-      <PageTitle title="My trips" action={<Button to={role === 'driver' ? `${P}/offer` : `${P}/find`} small className="max-sm:hidden">{role === 'driver' ? 'Publish a ride' : 'Find a ride'}</Button>} />
-      <Tabs label="My trips" even value={tab} onChange={(t) => setParams({ tab: t }, { replace: true })} items={[{ id: 'booked', label: 'Booked' }, { id: 'requests', label: 'Requests', count: waiting }, { id: 'offered', label: 'Offered' }, { id: 'history', label: 'History' }]} />
+      <PageTitle title="My rides" action={<Button to={role === 'driver' ? `${P}/offer` : `${P}/find`} small className="max-sm:hidden">{role === 'driver' ? 'Publish a ride' : 'Find a ride'}</Button>} />
+      <Tabs label="My rides" even value={tab} onChange={(t) => setParams({ tab: t }, { replace: true })} items={[{ id: 'booked', label: 'Booked' }, { id: 'requests', label: 'Requests', count: waiting }, { id: 'offered', label: 'Offered' }, { id: 'history', label: 'History' }]} />
       {loading ? <Skeleton n={3} className="h-40" /> : error && !data ? <Failed message={error} onRetry={reload} /> : (
         <>
           {error ? <div className="mb-4"><Failed message={error} onRetry={reload} /></div> : null}

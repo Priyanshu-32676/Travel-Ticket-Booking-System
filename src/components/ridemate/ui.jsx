@@ -48,13 +48,14 @@ export function Notice({ tone = 'grey', title, action, className, children, ...r
   );
 }
 
-export function PageTitle({ title, text, back, action, className }) {
+// keep: the title is a fact of the page (a date), so a phone shows it below the header too.
+export function PageTitle({ title, text, back, action, className, keep = false }) {
   return (
-    <div className={cx('mb-4 sm:mb-6', className)}>
+    <div className={cx('rm-title mb-4 sm:mb-6', className)}>
       {back ? <Link to={back.to} className="-ml-1 mb-2 inline-flex max-md:hidden min-h-[36px] items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-slate-600 hover:text-ink"><ArrowLeft className="h-4 w-4" aria-hidden="true" />{back.label}</Link> : null}
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0"><h1 className="rm-h1">{title}</h1>{text ? <p className="mt-1 max-w-2xl text-sm text-slate-600 sm:text-base">{text}</p> : null}</div>
-        {action}
+        <div className="min-w-0"><h1 className={cx('rm-h1', keep && 'rm-title-more is-kept')}>{title}</h1>{text ? <p className="rm-title-more mt-1 max-w-2xl text-sm text-slate-600 sm:text-base">{text}</p> : null}</div>
+        {action ? <div className="rm-title-more contents">{action}</div> : null}
       </div>
     </div>
   );
@@ -151,12 +152,12 @@ export function Segments({ label, options, value, onChange, className }) {
 }
 // Two place lines in one box, joined by a dotted way, with a button that turns them round.
 // plain: without the box, for fields that have a frame of their own.
-export function PlacePair({ children, onSwap, plain = false }) {
+export function PlacePair({ children, onSwap, plain = false, label = 'Swap locations' }) {
   const [turned, setTurned] = useState(0);
   return (
     <div className={cx('relative pr-14', !plain && 'rm-places rounded-2xl border border-slate-300 bg-white')}>
       <div className={plain ? 'space-y-2' : 'divide-y divide-slate-200'}>{children}</div>
-      <button type="button" aria-label="Swap locations" onClick={() => { setTurned((n) => n + 180); onSwap(); }} className="press absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-slate-50 text-ink"><ArrowUpDown className="h-4 w-4 transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `rotate(${turned}deg)` }} aria-hidden="true" /></button>
+      <button type="button" aria-label={label} onClick={() => { setTurned((n) => n + 180); onSwap(); }} className="press absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-slate-50 text-ink"><ArrowUpDown className="h-4 w-4 transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `rotate(${turned}deg)` }} aria-hidden="true" /></button>
     </div>
   );
 }
@@ -264,13 +265,17 @@ export function Sheet({ open, title, onClose, footer, wide = false, tall = false
 
 // Asks one question and waits for the answer: `const reason = await ask({ ... })`.
 // Resolves with the text (or true when there is nothing to type), or null when the person closes it.
-let show = null;
-export const ask = (question) => new Promise((resolve) => { if (show) show({ ...question, resolve }); else resolve(null); });
+const hosts = []; // the newest one on the page asks
+export const ask = (question) => new Promise((resolve) => { const show = hosts.at(-1); if (show) show({ ...question, resolve }); else resolve(null); });
 export function AskHost() {
   const [q, setQ] = useState(null);
   const [text, setText] = useState('');
   const [ticked, setTicked] = useState([]);
-  useEffect(() => { show = (next) => { setText(next.input?.value ?? ''); setTicked([]); setQ(next); }; return () => { show = null; }; }, []);
+  useEffect(() => {
+    const show = (next) => { setText(next.input?.value ?? ''); setTicked([]); setQ(next); };
+    hosts.push(show);
+    return () => { hosts.splice(hosts.indexOf(show), 1); };
+  }, []);
   if (!q) return null;
   const { input } = q;
   const ready = (!input || input.optional || text.trim().length >= (input.min ?? 1)) && (!q.points || everyPoint(q.points, ticked));

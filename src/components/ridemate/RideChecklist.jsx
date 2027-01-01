@@ -8,15 +8,18 @@ const MARK = {
 };
 
 // What is finished, what we are checking and what the member must do next.
-export default function RideChecklist({ steps, links = true }) {
+// short: a phone shows the bar and what comes next, the same list stands below on that page.
+export default function RideChecklist({ steps, links = true, short = false }) {
   const done = progress(steps);
+  const next = steps.find((s) => ['problem', 'todo'].includes(s.state));
   return (
     <div>
       <div className="flex items-center gap-3 text-sm">
         <div role="progressbar" aria-label="Verification progress" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} aria-valuetext={`${done} of ${steps.length} done`} className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-700 transition-[width] duration-300" style={{ width: `${(100 * done) / steps.length}%` }} /></div>
         <span className="font-semibold text-ink">{Math.round((100 * done) / steps.length)}%</span><span className="text-slate-600">{done} of {steps.length}</span>
       </div>
-      <ol className="mt-3 divide-y divide-slate-100">
+      {short ? <p className="mt-2.5 text-sm text-slate-700 lg:hidden">{next ? <>Next: <strong className="text-ink">{next.label}</strong></> : 'Everything is done or with our team.'}</p> : null}
+      <ol className={`mt-3 divide-y divide-slate-100 ${short ? 'max-lg:hidden' : ''}`}>
         {steps.map((s) => {
           const [tone, Icon, said] = MARK[s.state];
           return (

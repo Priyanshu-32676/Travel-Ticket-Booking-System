@@ -6,9 +6,9 @@ import SignedReceiptActions from '../history/SignedReceiptActions';
 import { formatCurrency, formatIndiaDateTime } from '../../utils/formatters';
 
 const states = ['REQUESTED','UNDER_REVIEW','AWAITING_RECONCILIATION','APPROVED','REJECTED','PROCESSING','REFUNDED','REFUND_FAILED'];
-const reasons = [['booking_failed','Ticket could not be issued'],['cancellation','Cancellation request'],['debit_reported','Payment failed but debit reported'],['other','Other']];
-const label = value => String(value || '').toLowerCase().replace(/_/g, ' ').replace(/^./, x => x.toUpperCase());
-const money = (paise, currency) => formatCurrency(Number(paise || 0) / 100, currency || 'INR');
+export const reasons = [['booking_failed','Ticket could not be issued'],['cancellation','Cancellation request'],['debit_reported','Payment failed but debit reported'],['other','Other']];
+export const label = value => String(value || '').toLowerCase().replace(/_/g, ' ').replace(/^./, x => x.toUpperCase());
+export const money = (paise, currency) => formatCurrency(Number(paise || 0) / 100, currency || 'INR');
 function parsePaise(value) {
   if (!/^\d+(\.\d{1,2})?$/.test(value)) return null;
   const [whole, fraction = ''] = value.split('.');
@@ -16,7 +16,7 @@ function parsePaise(value) {
   return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
 }
 
-function CaseActions({ row, admin, external, run, busy }) {
+export function CaseActions({ row, admin, external, run, busy }) {
   const [amount, setAmount] = useState(String((row.requested_paise || 0) / 100));
   const [remarks, setRemarks] = useState('');
   const [reference, setReference] = useState('');

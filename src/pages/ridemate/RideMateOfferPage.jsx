@@ -115,7 +115,7 @@ function OfferForm() {
     setOpened({ loading: false, ride: data, error: failed || '' });
   }, [rideId, copy]);
   useEffect(() => { if (rideId) openRide(); }, [rideId, openRide]);
-  // What is typed survives a reload of the page. A ride opened from My trips does not replace it.
+  // What is typed survives a reload of the page. A ride opened from My rides does not replace it.
   useEffect(() => { if (!rideId) try { sessionStorage.setItem(draftKey, JSON.stringify({ ...form, stops })); } catch { /* storage is full or blocked */ } }, [draftKey, form, stops, rideId]);
   const loadGarage = useCallback(async () => {
     const { data, error: failed } = await getMyRideVerification();
@@ -236,7 +236,7 @@ function OfferForm() {
       const { error: e } = await updateRide(id, { waitingTimeMinutes: form.waitingMinutes, notes: form.notes, options: { luggage_allowance: luggageCode(form.luggage), instant_booking: form.instant, ac_available: form.ac, smoking_allowed: form.smoking, pets_allowed: form.pets } });
       if (e) { stop(e); return; }
     }
-    if (!publish) { setSaving(''); toast.success('Draft saved. Find it under My trips.'); return; }
+    if (!publish) { setSaving(''); toast.success('Draft saved. Find it under My rides.'); return; }
     const { data, error: e } = await publishRide(id);
     if (e) { stop(e); return; }
     setSaving('');
@@ -270,9 +270,9 @@ function OfferForm() {
         <h1 className="rm-h1 mt-4">{editing ? 'Changes published' : 'Ride published'}</h1>
         <p className="mt-1 text-slate-700">{formatISTDateTime(journeyDate, departureTime)}. Reference <strong className="text-ink">{published}</strong></p>
         <RouteLine from={pickup?.displayName} to={destination?.displayName} className="mx-auto mt-5 max-w-sm text-left" />
-        <p className="mx-auto mt-5 max-w-sm text-sm text-slate-600">We tell you when a passenger asks for a seat. You can repeat this ride, change its time or cancel it under My trips.</p>
+        <p className="mx-auto mt-5 max-w-sm text-sm text-slate-600">We tell you when a passenger asks for a seat. You can repeat this ride, change its time or cancel it under My rides.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3 pb-2">
-          <Button to="/customer/ridemate/rides?tab=offered">My trips</Button>
+          <Button to="/customer/ridemate/rides?tab=offered">My rides</Button>
           {editing ? null : <Button variant="secondary" onClick={() => { setPublished(''); setForm({ ...form, pickup: null, destination: null, stops: [] }); setTicked([]); go(1); }}>Publish another ride</Button>}
         </div>
       </Card>
