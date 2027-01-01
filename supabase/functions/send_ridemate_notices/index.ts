@@ -27,7 +27,7 @@ async function handler(req: Request): Promise<Response> {
     if (await call('save_ride_push_key', { p_public: made.public, p_private: made.private })) keys = made;
   }
   const { data: agency } = await admin.from('agency_settings').select('agency_name, email, phone, address').limit(1).maybeSingle();
-  const brand = { name: agency?.agency_name || COMPANY, tagline: '', email: agency?.email || '', phone: agency?.phone || '', address: agency?.address || '', websiteUrl: site, logoUrl: `${site}/favicon.png` };
+  const brand = { name: agency?.agency_name || COMPANY, tagline: '', email: agency?.email || '', phone: agency?.phone || '', address: agency?.address || '', websiteUrl: site, logoUrl: `${site}/logo-email.png` };
 
   // deno-lint-ignore no-explicit-any
   async function mail(job: any): Promise<Outcome> {

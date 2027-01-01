@@ -94,7 +94,7 @@ Deno.serve(withCors(async (req) => {
     phone: settings?.phone || '',
     address: settings?.address || '',
     websiteUrl: appBaseUrl,
-    logoUrl: `${appBaseUrl}/favicon.png`,
+    logoUrl: `${appBaseUrl}/logo-email.png`,
   };
 
   const { data: events, error } = await adminClient.rpc('claim_email_outbox_batch', {

@@ -40,8 +40,8 @@ export function renderEmailLayout(opts: LayoutOptions): string {
             <td style="background-color:#0B1739;padding:20px 24px;border-bottom:4px solid #FF9A5C;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td style="vertical-align:middle;width:56px;">
-                    <img src="${escapeHtml(opts.brand.logoUrl)}" alt="${escapeHtml(opts.brand.name)}" width="48" height="48" style="display:block;border-radius:8px;background-color:#FFFFFF;padding:2px;" />
+                  <td style="vertical-align:middle;width:60px;">
+                    <img src="${escapeHtml(opts.brand.logoUrl)}" alt="${escapeHtml(opts.brand.name)}" width="56" height="56" style="display:block;border-radius:10px;background-color:#FFFFFF;" />
                   </td>
                   <td style="vertical-align:middle;padding-left:12px;">
                     <div style="font-size:20px;font-weight:800;color:#FFFFFF;line-height:1.2;">${escapeHtml(opts.brand.name)}</div>
