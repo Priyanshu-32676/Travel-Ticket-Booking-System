@@ -481,8 +481,8 @@
 @keyframes sceneRoad { to { transform: translateX(-120px); } }
 @keyframes sceneBob { to { transform: translateY(-2.5px); } }
 @keyframes sceneTurn { to { transform: rotate(360deg); } }
-/* A part far below waits with its drawing until the visitor comes near it. */
-.later { content-visibility: auto; contain-intrinsic-size: auto 720px; }
+/* A part far below waits with its drawing until the visitor comes near it. Only where the browser keeps the page still when such a part turns out taller (not Safari). */
+@supports (overflow-anchor: auto) { .later { content-visibility: auto; contain-intrinsic-size: auto 720px; } }
 .scene-paused *, .scene-paused ~ .way * { animation-play-state: paused !important; }
 
 /* The bridge of the brand at the foot of each dark hero, with a car and a bike that cross it together. */

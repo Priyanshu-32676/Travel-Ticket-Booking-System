@@ -213,7 +213,7 @@ export default function PublicLayout() {
           </div>
 
           <div className="web-only">
-            <h3 className="text-base font-semibold text-white">Services</h3>
+            <h2 className="text-base font-semibold text-white">Services</h2>
             <ul className="mt-4 space-y-3 text-sm">
               <li>{isRideMateEnabled() ? <Link to="/ridemate" className="hover:text-white">RideMate</Link> : (<button type="button" onClick={() => scrollToSection('ridemate-promo')} className="hover:text-white">RideMate (Coming Soon)</button>)}</li>
               <li><Link to="/services" className="hover:text-white">Train Tickets</Link></li>
@@ -224,7 +224,7 @@ export default function PublicLayout() {
           </div>
 
           <div className="web-only">
-            <h3 className="text-base font-semibold text-white">Quick Links</h3>
+            <h2 className="text-base font-semibold text-white">Quick Links</h2>
             <ul className="mt-4 space-y-3 text-sm">
               <li><Link to="/" className="hover:text-white">Home</Link></li>
               <li><Link to="/services" className="hover:text-white">Services</Link></li>
@@ -239,7 +239,7 @@ export default function PublicLayout() {
           </div>
 
           <div className="col-span-2 lg:col-span-1">
-            <h3 className="text-base font-semibold text-white">Support &amp; Policies</h3>
+            <h2 className="text-base font-semibold text-white">Support &amp; Policies</h2>
             <ul className="mt-4 space-y-3 text-sm">
               {settings?.email?.trim() ? <li><a href={`mailto:${settings.email.trim()}`} className="hover:text-white">{settings.email.trim()}</a></li> : null}
               {settings?.phone?.trim() ? <li><a href={`tel:${settings.phone.trim().replace(/\s+/g, '')}`} className="hover:text-white">{settings.phone.trim()}</a></li> : null}
