@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { useBackend } from './support/ridemate';
 
-test('the home page puts shared rides first and keeps the tickets', async ({ page }) => {
+test('the home page puts shared rides first and keeps the tickets', async ({ page, browserName }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Har safar, yaari ke saath/);
   const panel = page.locator('#booking-panel');
@@ -23,6 +23,8 @@ test('the home page puts shared rides first and keeps the tickets', async ({ pag
   await panel.getByLabel(/^From/).fill('Vijayawada');
   await panel.getByLabel(/^To\b/).fill('Delhi');
   await panel.getByLabel(/^To\b/).press('Enter');
+  // In Safari the list of places is open now. There the first Enter closes the list, as in every field with a list, and the next one goes on.
+  if (browserName === 'webkit') await page.waitForURL(/\/login/, { timeout: 2000 }).catch(() => panel.getByLabel(/^To\b/).press('Enter'));
   await expect(page).toHaveURL(/\/login/);
 
   await page.goto('/');

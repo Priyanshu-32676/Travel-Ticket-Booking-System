@@ -52,7 +52,8 @@ test('filters open as a sheet on a phone, and Escape closes it', async ({ page }
   const before = await page.locator('main li a[href*="/rides/"]').count();
   await page.getByRole('button', { name: /^Filters/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Filters' });
-  await sheet.getByRole('group', { name: 'Vehicle Type' }).getByRole('radio').nth(1).check({ force: true });
+  await sheet.getByRole('group', { name: 'Vehicle Type' }).getByText('Car', { exact: true }).click();
+  await expect(sheet.getByRole('radio', { name: 'Car', exact: true })).toBeChecked();
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeVisible();
