@@ -6,7 +6,9 @@ const policy = Object.fromEntries(/Content-Security-Policy = "([^"]+)"/.exec(tom
 
 it('allows no script inside a page', () => {
   expect(policy['script-src']).not.toMatch(/unsafe|sha256|\*(?!\.razorpay)|data:|blob:|http:/);
-  expect(readFileSync('index.html', 'utf8')).not.toMatch(/<script(?![^>]*type="module" src=)|\son\w+=/);
+  // One small file of our own runs before the page is drawn, for the light or dark theme. Everything else is a module; nothing is written into the page.
+  const page = readFileSync('index.html', 'utf8').replace('<script src="/theme.js"></script>', '');
+  expect(page).not.toMatch(/<script(?![^>]*type="module" src=)|\son\w+=/);
 });
 
 it('lets nobody frame the site, change its base address or send forms elsewhere', () => {

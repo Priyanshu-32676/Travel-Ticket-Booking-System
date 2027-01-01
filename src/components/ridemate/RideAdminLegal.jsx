@@ -101,7 +101,7 @@ export function RideFraudPanel() {
               {c.status === 'SUBMITTED' ? <><Button small variant="dark" disabled={!flags?.fraud_assistance_enabled} onClick={() => setForm({ id: c.id, approve: true, verified: '', recovered: '0', approved: '', code: '', reason: '' })}>Approve</Button><Button small variant="secondary" onClick={() => setForm({ id: c.id, approve: false, verified: '', recovered: '0', approved: '', code: '', reason: '' })}>Decline</Button></> : null}
               {c.status === 'APPROVED' ? <Button small variant="dark" onClick={() => pay(c)}>I have paid it</Button> : null}
             </div>
-            {c.history.length ? <details className="mt-3"><summary className="cursor-pointer font-semibold text-slate-700">History</summary><ul className="mt-2 space-y-1 text-slate-600">{c.history.map((h) => <li key={h.created_at}>{h.action === 'PAY_FRAUD_CLAIM' ? 'Marked as paid' : h.details.approved ? 'Approved' : 'Declined'}, {formatRideTime(h.created_at)}</li>)}</ul></details> : null}
+            {c.history.length ? <details className="mt-3"><summary className="fold font-semibold text-slate-700">History</summary><ul className="mt-2 space-y-1 text-slate-600">{c.history.map((h) => <li key={h.created_at}>{h.action === 'PAY_FRAUD_CLAIM' ? 'Marked as paid' : h.details.approved ? 'Approved' : 'Declined'}, {formatRideTime(h.created_at)}</li>)}</ul></details> : null}
           </article>
         )}
       </Pages>

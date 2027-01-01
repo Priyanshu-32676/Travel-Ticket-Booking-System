@@ -112,7 +112,7 @@ export default function PolicyPage({ type }) {
   );
 
   return (
-    <div className="bg-[#F7F8FA]">
+    <div className="bg-slate-50">
       {policyHeroSection}
 
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-12">
@@ -131,11 +131,11 @@ export default function PolicyPage({ type }) {
           <div className={`${tocOpen ? 'mt-3 block' : 'hidden'} card-surface p-5 lg:sticky lg:top-24 lg:block`}>
             <h2 className="text-lg font-semibold text-ink">Related Policies</h2>
             <ul className="mt-3 space-y-3 text-sm font-semibold">
-              <li><Link to="/terms" className={type === 'terms' ? 'text-action-700' : 'text-[#566074] hover:text-ink'}>Terms and Conditions</Link></li>
-              <li><Link to="/privacy" className={type === 'privacy' ? 'text-action-700' : 'text-[#566074] hover:text-ink'}>Privacy Policy</Link></li>
-              <li><Link to="/refund-policy" className={type === 'refund' ? 'text-action-700' : 'text-[#566074] hover:text-ink'}>Refund and Cancellation Policy</Link></li>
+              <li><Link to="/terms" className={type === 'terms' ? 'text-action-700' : 'text-slate-600 hover:text-ink'}>Terms and Conditions</Link></li>
+              <li><Link to="/privacy" className={type === 'privacy' ? 'text-action-700' : 'text-slate-600 hover:text-ink'}>Privacy Policy</Link></li>
+              <li><Link to="/refund-policy" className={type === 'refund' ? 'text-action-700' : 'text-slate-600 hover:text-ink'}>Refund and Cancellation Policy</Link></li>
             </ul>
-            <div className="mt-5 border-t border-[#E4E7EC] pt-4">
+            <div className="mt-5 border-t border-slate-200 pt-4">
               <Link to="/contact" className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink-soft">
                 Contact Customer Support
               </Link>

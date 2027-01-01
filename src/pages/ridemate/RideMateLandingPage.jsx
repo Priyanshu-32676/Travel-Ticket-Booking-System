@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, CalendarClock, ChevronDown, FileCheck2, HardHat, KeyRound, LifeBuoy, PhoneCall, UserRoundCheck } from 'lucide-react';
 import { HERO, HERO_AVIF, HERO_SIZES } from '../../utils/rideHero';
 import Vehicle from '../../components/art/Vehicles';
+import PopularRoutes from '../../components/ridemate/PopularRoutes';
 import RideLimits from '../../components/ridemate/RideLimits';
 import RideSearchForm, { searchProblem } from '../../components/ridemate/RideSearchForm';
 import { useRide } from '../../components/ridemate/rideContext';
@@ -14,7 +15,7 @@ import { BRAND, COMPANY } from '../../config/brand';
 
 const P = '/customer/ridemate';
 const MODES = {
-  find: { label: 'Find a ride', to: `${P}/find`, submit: 'Search', text: 'See members who are already driving your way.' },
+  find: { label: 'Find a ride', to: `${P}/find`, submit: 'Find a ride', text: 'See members who drive your way anyway, and your share before you book.' },
   offer: { label: 'Offer a ride', to: `${P}/offer`, submit: 'Continue', text: 'Share the empty seats of a journey you are making anyway.' },
   request: { label: 'Request a ride', to: `${P}/request`, submit: 'Continue', text: 'No ride yet? Tell drivers where and when you want to go.' },
 };
@@ -63,12 +64,12 @@ export default function RideMateLandingPage() {
   const start = isAuthenticated ? { to: P, label: 'Open RideMate' } : { to: `${P}/join`, label: 'Join RideMate' };
   return (
     <>
-      <section className="on-dark overflow-hidden bg-ink pb-24 pt-6 text-white sm:pb-32 sm:pt-12">
+      <section className="on-dark overflow-hidden bg-hero pb-24 pt-6 text-white sm:pb-32 sm:pt-12">
         <div className="mx-auto grid grid-cols-1 max-w-6xl items-center gap-2 px-4 sm:gap-6 sm:px-6 lg:grid-cols-2">
           <div>
             <h1 className="font-display text-[30px] font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-[54px]">Share the Journey. <span className="block text-glow">Share the Cost.</span></h1>
             <p className="mt-2.5 max-w-lg text-[15px] leading-relaxed text-slate-200 sm:mt-4 sm:text-lg">Share a bike, scooty or car with members who are going your way anyway. The driver pays a part too, and nobody earns from the ride.</p>
-            <div className="mt-4 flex flex-wrap gap-3 sm:mt-6">{joinable ? <Button to={start.to}>{start.label}</Button> : null}<Button href="#how-it-works" variant="quiet" className="!px-5 !text-white ring-1 ring-inset ring-white/30 hover:!bg-white/10">How it works</Button></div>
+            <div className="mt-4 flex flex-wrap gap-3 sm:mt-6">{joinable ? <Button to={start.to}>{start.label}</Button> : null}<Button href="#how-it-works" variant="quiet" className="!px-5 !text-white ring-1 ring-inset ring-white/30 hover:!bg-snow/10">How it works</Button></div>
           </div>
           <picture className="block"><source type="image/avif" srcSet={HERO_AVIF} sizes={HERO_SIZES} /><img {...HERO} width="1120" height="747" alt="A motorcycle and a car on a shared journey" {...{ fetchpriority: 'high' }} className="mx-auto h-auto w-full max-w-[250px] sm:max-w-[400px] lg:max-w-[520px]" /></picture>
         </div>
@@ -78,14 +79,10 @@ export default function RideMateLandingPage() {
         <div className="rm-card min-h-[19rem] p-5 shadow-lift sm:p-7 lg:min-h-[16rem]">
           {!flags && joinable ? <Skeleton n={2} className="h-24" /> : open ? (
             <>
-              <div role="group" aria-label="What do you want to do?" className="rm-scroll -mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 py-0.5">{Object.entries(MODES).map(([id, m]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => { setMode(id); setProblem(''); }} className="rm-chip shrink-0 grow justify-center max-sm:px-2 sm:grow-0">{m.label}</button>)}</div>
+              <div role="group" aria-label="What do you want to do?" className="rm-segments mb-4 sm:max-w-md" style={{ '--n': 3, '--at': Object.keys(MODES).indexOf(mode) }}>{Object.entries(MODES).map(([id, m]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => { setMode(id); setProblem(''); }} className="!px-1 max-sm:!text-[13px]">{m.label}</button>)}</div>
               <p className="mb-3 text-sm text-slate-600">{MODES[mode].text}</p>
               <RideSearchForm value={search} onChange={setSearch} onSubmit={submit} error={problem} submitLabel={MODES[mode].submit} />
-              {routes.length ? (
-                <div className="mt-5 border-t border-slate-100 pt-4"><h2 className="text-sm font-semibold text-slate-600">Often driven in the last 90 days</h2>
-                  <ul className="mt-2 flex flex-wrap gap-2">{routes.map((r) => <li key={`${r.pickup_name}${r.destination_name}`}><button type="button" className="rm-chip" onClick={() => navigate(`${P}/find`, { state: { ...search, pickup: { displayName: r.pickup_name, latitude: r.pickup_lat, longitude: r.pickup_lon }, destination: { displayName: r.destination_name, latitude: r.dest_lat, longitude: r.dest_lon } } })}>{r.pickup_name} to {r.destination_name}</button></li>)}</ul>
-                </div>
-              ) : null}
+              <PopularRoutes routes={routes} search={search} className="mt-5 border-t border-slate-100 pt-4" />
             </>
           ) : (
             <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[1fr_auto]">

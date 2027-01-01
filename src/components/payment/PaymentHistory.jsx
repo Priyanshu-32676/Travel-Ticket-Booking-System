@@ -20,7 +20,7 @@ function PaymentTable({ rows }) {
         <td className="p-3">{row.customer_name || 'Unavailable'}</td>
         <td className="whitespace-nowrap p-3 font-semibold">{formatCurrency(row.amount_paise / 100, row.currency)}</td>
         <td className="p-3">{labels[row.gateway_refund_state || row.gateway_status] || row.gateway_refund_state || row.gateway_status}</td>
-        <td className="min-w-32 p-3"><details><summary className="cursor-pointer font-medium text-brand-800">View details</summary>
+        <td className="min-w-32 p-3"><details><summary className="fold font-medium text-brand-800">View details</summary>
           <div className="mt-3"><PaymentRow row={row} admin /></div></details></td>
       </tr>)}</tbody>
     </table>

@@ -4,8 +4,23 @@ const STYLE_URL = import.meta.env.VITE_LIVE_MAP_STYLE || 'https://tiles.openfree
 // Left out: what a traveller does not need, what is slow to draw, and every border between countries.
 const SKIP = /^(natural_earth|building-3d|boundary_|landuse_(pitch|track)|landcover_ice|poi_r20|poi_r7|highway-shield-us|road_shield_us|label_country|road_area_pattern|highway-name-path|.*_rail_hatching|aeroway_taxiway)/;
 const PAINT = { background: { 'background-color': '#F4F5F8' }, water: { 'fill-color': '#BBD8F2' }, landuse_residential: { 'fill-color': '#ECEEF3' }, road_motorway: { 'line-color': '#FFD08A' }, road_trunk_primary: { 'line-color': '#FFE3AE' } };
+// The same map at night. The first pattern that fits the name of a layer gives its colour; words get a dark edge.
+const NIGHT = [[/^background/, '#121B33'], [/residential|hospital|school|cemetery/, '#151F3A'], [/^(park|landcover)/, '#16302F'], [/^water|^landcover_wetland/, '#0D2A4D'], [/_casing$/, '#0E162B'], [/motorway/, '#8A6233'], [/trunk_primary/, '#6E5636'], [/secondary_tertiary|_link$/, '#3F4C72'], [/rail/, '#3B4869'], [/^(road|bridge|tunnel)/, '#2C3859'], [/^(building|aeroway)/, '#1C2745']];
+const NIGHT_WORDS = [[/^water/, '#7FB2EE'], [/^highway/, '#A9B5D0'], [/^poi/, '#93A1C2'], [/./, '#E3EAF8']];
+const pick = (list, id) => list.find(([p]) => p.test(id))?.[1];
+function atNight(l) {
+  const paint = { ...l.paint }, c = pick(NIGHT, l.id);
+  if (l.type === 'symbol') { if (paint['text-color']) Object.assign(paint, { 'text-color': pick(NIGHT_WORDS, l.id), 'text-halo-color': '#0E162B', 'text-halo-width': 1.2 }); } else if (c) {
+    for (const k of Object.keys(paint)) if (/color$/.test(k)) paint[k] = c;
+    delete paint['fill-pattern'];
+    if (l.type === 'fill') paint['fill-color'] = c;
+  }
+  return { ...l, paint };
+}
+export const night = (style) => ({ ...style, layers: style.layers.map(atNight) });
 let style = null;
-export function loadStyle() {
+export function loadStyle(dark = false) { return dark ? loadDay().then(night) : loadDay(); }
+function loadDay() {
   style ??= fetch(STYLE_URL, { signal: AbortSignal.timeout?.(10000) }).then(async (r) => {
     if (!r.ok) throw new Error(`map ${r.status}`);
     const all = await r.json();

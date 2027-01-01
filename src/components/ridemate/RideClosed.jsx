@@ -12,8 +12,8 @@ export default function RideClosed({ driver = false, paused = '' }) {
   if (paused) return <section className="rm-card mx-auto max-w-2xl p-6 sm:p-8"><h1 className="font-display text-2xl font-bold text-ink">{title}</h1><p className="mt-2 text-slate-700">{text}</p><div className="mt-5 flex flex-wrap gap-3"><Button to="/customer/ridemate/rides">My trips</Button>{paused === 'requests' ? <Button variant="secondary" to="/customer/ridemate/find">Find a ride</Button> : null}</div></section>;
   return (
     <section className="rm-card mx-auto max-w-2xl overflow-hidden">
-      <div className="bg-ink px-6 py-8 text-white sm:px-8">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/10"><CalendarClock className="h-6 w-6" aria-hidden="true" /></span>
+      <div className="on-dark bg-hero px-6 py-8 text-white sm:px-8">
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-snow/10"><CalendarClock className="h-6 w-6" aria-hidden="true" /></span>
         <h1 className="mt-4 font-display text-2xl font-bold">{title}</h1>
         <p className="mt-2 text-slate-200">{text}</p>
       </div>

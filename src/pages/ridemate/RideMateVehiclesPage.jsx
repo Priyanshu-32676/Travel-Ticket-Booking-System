@@ -146,7 +146,7 @@ export default function RideMateVehiclesPage() {
   const open = vehicles.length && v.profile?.membership_status ? driverSteps(v).filter((s) => s.id !== 'vehicle' && ['todo', 'problem'].includes(s.state)) : [];
   return (
     <>
-      <PageTitle title="My vehicles" action={vehicles.length ? <Button to="/customer/ridemate/vehicles/new" icon={Plus} className="max-md:hidden">Add vehicle</Button> : null} />
+      <PageTitle title="My vehicles" className="max-md:!mb-0" action={vehicles.length ? <Button to="/customer/ridemate/vehicles/new" icon={Plus} className="max-md:hidden">Add vehicle</Button> : null} />
       {error ? <div className="mb-5"><Failed message={error} onRetry={reload} /></div> : null}
       {v?.conflicts ? <Notice tone="amber" className="mb-5" title="We are checking a number plate">You entered a number plate that another member already uses. We tell you when it is decided.</Notice> : null}
       {open.length ? <Notice tone="amber" className="mb-5" title={`${open.length} step${open.length === 1 ? '' : 's'} left before you can offer a ride`} action={<Button small to={open[0].to ?? '/customer/ridemate/verification'}>{open[0].label}</Button>}>{open.map((s) => s.label).join(', ')}</Notice> : null}

@@ -51,7 +51,7 @@ export function ServiceCards({ ticketsOnly = false }) {
       {list.map((s, i) => (
         <Reveal as="li" key={s.id} order={i < 2 ? i : i - 2} className={i < 2 || list.length < 4 ? 'md:col-span-3' : 'md:col-span-2'}>
           <Link to={s.to} state={s.state} className={`card-lift service group relative flex h-full flex-col overflow-hidden rounded-3xl p-6 sm:p-7 ${i === 0 ? 'service-ink on-dark text-white' : i === 1 ? 'service-glow' : 'border border-slate-200 bg-white shadow-card'}`}>
-            <span className={i === 1 ? 'icon-tile bg-white/60 text-ink' : i === 0 ? 'icon-tile bg-white/10' : 'icon-tile'}><s.icon className={`h-6 w-6 go-${s.id}`} aria-hidden="true" /></span>
+            <span className={i === 1 ? 'icon-tile bg-snow/60 text-ink' : i === 0 ? 'icon-tile bg-snow/10' : 'icon-tile'}><s.icon className={`h-6 w-6 go-${s.id}`} aria-hidden="true" /></span>
             <span className={`mt-8 block font-display font-bold ${i < 2 ? 'text-3xl' : 'text-2xl text-ink'}`}>{s.title}</span>
             <span className={`mt-2 block leading-relaxed ${i === 0 ? 'text-slate-300' : i === 1 ? 'text-ink' : 'text-slate-600'}`}>{s.text}</span>
             <span className={`mt-5 flex items-center gap-1.5 font-semibold ${i === 0 ? 'text-glow' : i === 1 ? 'text-ink' : 'text-action-700'}`}>{s.action}<ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" /></span>

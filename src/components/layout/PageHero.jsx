@@ -3,7 +3,7 @@ import SetuBridge from './SetuBridge';
 
 export default function PageHero({ title, highlight, intro, image, imageAlt, action, breadcrumb, compact = false }) {
   return (
-    <section className="on-dark relative overflow-hidden bg-ink text-white">
+    <section className="on-dark relative overflow-hidden bg-hero text-white">
       <SetuBridge />
       <div className={`relative mx-auto grid max-w-6xl items-center gap-4 px-4 sm:gap-8 sm:px-6 lg:grid-cols-12 ${compact ? 'pb-14 pt-6 sm:pb-28 sm:pt-10' : 'pb-14 pt-7 sm:pb-28 sm:pt-12'}`}>
         <div className="lg:col-span-6">

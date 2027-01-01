@@ -263,7 +263,7 @@ export default function BookingDetailsPage() {
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
           <div className="min-w-0 space-y-4">
           <section id="booking-summary" className="card-surface scroll-mt-20 overflow-hidden">
-            <div className="on-dark bg-ink px-4 pb-5 pt-4 text-white sm:px-6 sm:pt-5">
+            <div className="on-dark bg-hero px-4 pb-5 pt-4 text-white sm:px-6 sm:pt-5">
               <div className="flex items-center justify-between gap-3"><p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-200"><Icon className="h-5 w-5 shrink-0 text-glow" aria-hidden="true" />{booking.travelType}, {formatDate(booking.journeyDate)}</p><StatusBadge label={statusMeta.label} variant={statusMeta.variant} /></div>
               <h2 className="journey-way mt-4 text-xl sm:text-2xl"><span className="block">{booking.source}</span><span className="sr-only"> to </span><span className="block">{booking.destination}</span></h2>
               <dl className="mt-4 flex flex-wrap gap-x-7 gap-y-3 text-sm [&_dd]:mt-0.5 [&_dd]:font-bold [&_dt]:text-xs [&_dt]:text-slate-300">

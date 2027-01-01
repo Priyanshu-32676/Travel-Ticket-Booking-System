@@ -49,7 +49,7 @@ export default function VerifyReceiptPage() {
     // The URL controls automatic QR verification.
   }, [token]);
   return <main className="mx-auto max-w-3xl space-y-6 px-4 py-10">
-    <header className="flex items-center gap-4"><img src={logo} alt={COMPANY} className="h-14 w-14 object-contain" />
+    <header className="flex items-center gap-4"><img src={logo} alt={COMPANY} className="logo h-14 w-14 object-contain" />
       <div><h1 className="page-heading">Verify a receipt</h1><p className="text-sm text-slate-600">Check a {COMPANY} receipt or refund acknowledgement. Receipts issued before 2027 carry our former name, {FORMERLY}.</p></div></header>
     <form className="card-surface space-y-4 p-5 sm:p-7" onSubmit={e => { e.preventDefault(); verify(code,file); }}>
       <label className="block"><span className="field-label">Verification code</span>

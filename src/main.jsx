@@ -3,12 +3,15 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import '@fontsource-variable/manrope';
 import App from './App';
 import './index.css';
+import './look.css';
 import { preloadPage } from './routes/publicPages';
+import { watchTheme } from './utils/theme';
 
 // The build wrote some pages as finished HTML (class "still"). They stay on the screen until their program is here, and nothing slides in a second time.
 const root = document.getElementById('root');
 // Installed on a phone, as the Android app or from the browser: some things of a website are left out, and the bar with the four places is always there.
 if (window.matchMedia?.('(display-mode: standalone)').matches || new URLSearchParams(window.location.search).get('from') === 'app') document.documentElement.classList.add('in-app');
+watchTheme();
 const app = <StrictMode><App /></StrictMode>;
 const fresh = () => createRoot(root).render(app);
 // The date and what the browser knows about the visitor differ from the build: React puts that right by itself.

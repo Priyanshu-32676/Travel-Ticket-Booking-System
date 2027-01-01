@@ -46,7 +46,7 @@ export default function ForgotPasswordPage() {
 
         {sent ? (
           <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-[#12B76A]" />
+            <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-700" />
             <p className="mt-3 text-sm font-bold text-ink">Reset link sent</p>
             <p className="mt-1 text-xs text-slate-600">
               If an account exists for that email, you will receive password reset instructions shortly.
@@ -75,7 +75,7 @@ export default function ForgotPasswordPage() {
             </div>
 
             {error ? (
-              <div role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-[#DC2626]">
+              <div role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">
                 {error}
               </div>
             ) : null}

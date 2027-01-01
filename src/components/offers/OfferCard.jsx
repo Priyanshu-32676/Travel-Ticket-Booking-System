@@ -11,7 +11,7 @@ export default function OfferCard({ offer: o, onUse, busy }) {
     try { await navigator.clipboard.writeText(o.code); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* The code can still be read and typed. */ }
   }
   return (
-    <article className={`coupon ${off ? 'opacity-70' : ''}`}>
+    <article className={`coupon ${off ? 'is-off' : ''}`}>
       <div className="min-w-0 flex-1 p-4 sm:p-5">
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-action-50 text-action-700"><BadgePercent className="h-5 w-5" aria-hidden="true" /></span>

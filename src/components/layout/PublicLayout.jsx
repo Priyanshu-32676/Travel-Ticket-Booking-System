@@ -48,18 +48,18 @@ export default function PublicLayout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F8FA] text-[#101828]">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <PublicHeader />
 
       <main className="flex-1">
         <Suspense fallback={<div className="min-h-[70vh]"><LoadingState label="Loading..." /></div>}><Outlet /></Suspense>
       </main>
 
-      <footer className="on-dark bg-ink text-slate-300">
+      <footer className="on-dark bg-hero text-slate-300">
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-x-6 px-4 py-8 sm:grid-cols-2 sm:gap-y-7 lg:py-12 sm:px-6 lg:grid-cols-4">
           <div className="sm:col-span-2 lg:col-span-1 max-sm:pb-4">
             <div className="flex items-center gap-2.5">
-              <img src={logo} alt={COMPANY} className="h-9 w-9 rounded-lg bg-white p-0.5 object-contain" />
+              <img src={logo} alt={COMPANY} className="logo h-9 w-9 rounded-lg bg-snow p-0.5 object-contain" />
               <span className="font-display text-lg font-bold text-white">{COMPANY}</span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">

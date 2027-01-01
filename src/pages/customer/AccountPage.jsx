@@ -1,6 +1,7 @@
 import { useContext } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { BadgePercent, Bell, Car, ChevronRight, FileText, HeartPulse, History, LifeBuoy, LogOut, MapPin, ReceiptIndianRupee, RotateCcw, ShieldCheck, Ticket, Trash2, Users, Wallet } from 'lucide-react';
+import { BadgePercent, Bell, Car, ChevronRight, FileText, HeartPulse, History, LifeBuoy, LogOut, MapPin, ReceiptIndianRupee, RotateCcw, ShieldCheck, Ticket, Trash2, SunMoon, Users, Wallet } from 'lucide-react';
+import ThemeSwitch from '../../components/common/ThemeSwitch';
 import { Face } from '../../components/layout/AppHeader';
 import { Group, Row } from '../../components/ridemate/Group';
 import { Badge, useLoad } from '../../components/ridemate/ui';
@@ -50,6 +51,7 @@ export default function AccountPage() {
           <Group title="Preferences">
             <Row icon={Users} label="Saved passengers" to={`${C}/profile/edit#passengers`} />
             <Row icon={Bell} label="Notifications" to={`${C}/notifications`} />
+            <div className="flex min-h-[64px] items-center gap-3 px-4 py-2"><SunMoon className="h-5 w-5 shrink-0 text-slate-600" aria-hidden="true" /><span className="flex-1 font-semibold text-ink">Theme</span><ThemeSwitch names className="w-[230px] max-[359px]:w-[150px]" /></div>
           </Group>
         </div>
         <div className="space-y-6">

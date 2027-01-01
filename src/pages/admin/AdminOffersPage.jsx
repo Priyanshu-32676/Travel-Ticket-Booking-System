@@ -26,7 +26,7 @@ function Report() {
     <section aria-labelledby="promo-report" className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><h2 id="promo-report" className="text-xl font-semibold text-ink">Results</h2><p className="text-sm text-slate-600">Real bookings only. Test payments are left out.</p></div>
-        <div className="flex gap-3"><Text label="From" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /><Text label="To" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></div>
+        <div className="flex min-w-0 flex-wrap gap-3"><Text label="From" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /><Text label="To" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></div>
       </div>
       {loading ? <Skeleton n={1} className="h-24" /> : error ? <ErrorState message={error} onRetry={reload} /> : (<>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

@@ -14,9 +14,9 @@ function getPasswordStrength(pw) {
   if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score += 1;
   if (/\d/.test(pw)) score += 1;
   if (/[^A-Za-z0-9]/.test(pw)) score += 1;
-  if (score <= 1) return { label: 'Weak', color: 'text-[#DC2626]', bar: 'bg-[#DC2626] w-1/3' };
+  if (score <= 1) return { label: 'Weak', color: 'text-red-700', bar: 'bg-[#DC2626] w-1/3' };
   if (score <= 3) return { label: 'Moderate', color: 'text-amber-600', bar: 'bg-amber-500 w-2/3' };
-  return { label: 'Strong', color: 'text-[#12B76A]', bar: 'bg-[#12B76A] w-full' };
+  return { label: 'Strong', color: 'text-emerald-700', bar: 'bg-[#12B76A] w-full' };
 }
 
 export default function RegisterPage() {
@@ -205,7 +205,7 @@ export default function RegisterPage() {
               </button>
             </div>
             {form.confirmPassword ? (
-              <p className={`mt-1 text-[11px] font-semibold ${passwordsMatch ? 'text-[#12B76A]' : 'text-[#DC2626]'}`}>
+              <p className={`mt-1 text-[11px] font-semibold ${passwordsMatch ? 'text-emerald-700' : 'text-red-700'}`}>
                 {passwordsMatch ? 'Passwords match' : 'Passwords do not match'}
               </p>
             ) : null}
@@ -227,7 +227,7 @@ export default function RegisterPage() {
           </label>
 
           {error ? (
-            <div role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-[#DC2626]">
+            <div role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">
               {error}
             </div>
           ) : null}

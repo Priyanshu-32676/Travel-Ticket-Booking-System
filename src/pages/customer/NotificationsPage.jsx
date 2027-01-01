@@ -50,8 +50,8 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex items-center justify-between gap-3"><h1 className="page-title">Notifications</h1><p className="text-sm font-semibold text-slate-600">{unreadCount > 0 ? `${unreadCount} new` : ''}</p></div>
+    <div className="mx-auto max-w-3xl md:space-y-4">
+      <div className="flex items-center justify-between gap-3"><h1 className="page-title">Notifications</h1>{unreadCount > 0 ? <p className="text-sm font-semibold text-slate-600 max-md:pb-3">{unreadCount} new</p> : null}</div>
       {loading ? <div role="status" aria-label="Loading notifications" className="skeleton h-60 rounded-2xl" /> : null}
       {!loading && error ? <ErrorState message={error} onRetry={fetchNotifications} /> : null}
       {!loading && !error && !notifications.length ? <EmptyState icon={Bell} title="Nothing new" description="Prices, payments and tickets: we tell you here when something changes." /> : null}

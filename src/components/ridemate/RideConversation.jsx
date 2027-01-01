@@ -112,7 +112,7 @@ export default function RideConversation({ bookingId, onBack }) {
       </div>
       {canWrite ? (
         <footer className="border-t border-slate-200 p-3">
-          <div className="rm-scroll -mx-1 mb-2 flex gap-2 overflow-x-auto px-1 py-0.5">{QUICK[booking.role].map((q) => <button key={q} type="button" onClick={() => send(q)} className="rm-chip shrink-0 !min-h-[36px] !font-medium">{q}</button>)}</div>
+          <div className="rm-scroll fade-end -mx-1 mb-2 flex gap-2 overflow-x-auto px-1 py-0.5">{QUICK[booking.role].map((q) => <button key={q} type="button" onClick={() => send(q)} className="rm-chip shrink-0 !min-h-[36px] !font-medium">{q}</button>)}</div>
           <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex gap-2">
             <input aria-label="Message" maxLength={500} autoComplete="off" enterKeyHint="send" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message" className="rm-input min-w-0 flex-1" />
             <Button type="submit" disabled={!text.trim()} aria-label="Send message" className="!px-4"><Send className="h-5 w-5" aria-hidden="true" /></Button>

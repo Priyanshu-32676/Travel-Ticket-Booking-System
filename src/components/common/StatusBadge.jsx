@@ -13,7 +13,7 @@ export default function StatusBadge({ label, variant = 'neutral' }) {
   const styles = VARIANT_CLASSES[variant] || VARIANT_CLASSES.neutral;
   // A status that changes while the page is open is pointed out once; a list of statuses stays quiet.
   return (
-    <span key={label} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${styles} ${label === first ? '' : 'motion-enter'}`}>
+    <span key={label} className={`badge inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${styles} ${label === first ? '' : 'motion-enter'}`}>
       <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" />
       {label}
     </span>

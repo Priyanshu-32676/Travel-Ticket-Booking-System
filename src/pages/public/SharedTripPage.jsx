@@ -44,7 +44,7 @@ export default function SharedTripPage() {
   const age = positionAge(trip?.position, state.at);
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="on-dark bg-ink text-white"><div className="mx-auto flex h-16 max-w-2xl items-center px-4"><Link to="/ridemate" className="font-display text-lg font-bold">{BRAND} <span className="text-glow">RideMate</span></Link></div></header>
+      <header className="on-dark bg-hero text-white"><div className="mx-auto flex h-16 max-w-2xl items-center px-4"><Link to="/ridemate" className="font-display text-lg font-bold">{BRAND} <span className="text-glow">RideMate</span></Link></div></header>
       <main className="badge-room mx-auto max-w-2xl space-y-5 px-4 py-6">
         {state.loading ? <Skeleton n={2} className="h-44" /> : !trip && state.error ? <Failed message={state.error} onRetry={load} /> : !trip ? (
           <><h1 className="rm-h1">This trip link does not work</h1><Empty icon={Unlink} title="Ask the traveller for a new link" text="This one has ended, was stopped, or was not copied completely." /></>

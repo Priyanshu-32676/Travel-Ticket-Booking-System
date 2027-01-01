@@ -1,15 +1,18 @@
 import { Suspense, lazy, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, List, Map as MapIcon, Pencil, SlidersHorizontal } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, List, Map as MapIcon, Pencil, SlidersHorizontal } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
+import Scene from '../../components/look/Scene';
+import PopularRoutes from '../../components/ridemate/PopularRoutes';
 import RideCard from '../../components/ridemate/RideCard';
 import RideClosed from '../../components/ridemate/RideClosed';
+import RideConsole, { DayStrip } from '../../components/ridemate/RideConsole';
 import RideSavedRoutes from '../../components/ridemate/RideSavedRoutes';
-import RideSearchForm, { searchProblem } from '../../components/ridemate/RideSearchForm';
+import { searchProblem } from '../../components/ridemate/RideSearchForm';
 import { useRide } from '../../components/ridemate/rideContext';
-import { Button, Card, CheckRow, Empty, Failed, PageTitle, Sheet, Skeleton } from '../../components/ridemate/ui';
+import { Button, Card, CheckRow, Empty, Failed, Sheet, Skeleton } from '../../components/ridemate/ui';
 import { getRideContributions, rideCostPaise } from '../../services/ridePaymentService';
-import { getMatchingRides } from '../../services/rideService';
+import { getMatchingRides, getPopularRideRoutes } from '../../services/rideService';
 import { explainMatch, meetingAdvice } from '../../utils/rideFormat';
 import { istIso } from '../../utils/rideOffer';
 import { NO_FILTERS, SORTS, TIME_FILTERS, VEHICLE_FILTERS, addRecentSearch, countFilters, describeSearch, filterRides, sortRides, startingSearch } from '../../utils/rideSearch';
@@ -62,6 +65,7 @@ export default function RideMateFindPage() {
   const [sheet, setSheet] = useState(false);
   const [selected, setSelected] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [routes, setRoutes] = useState([]);
   const turn = useRef(0);
 
   async function run(more = false, form = search) {
@@ -83,6 +87,7 @@ export default function RideMateFindPage() {
     setResult({ state: 'done', rides: more ? [...result.rides, ...found] : found, more: data.length === PAGE_SIZE, error: '' });
   }
   useEffect(() => { if (!back && location.state?.pickup?.latitude && location.state?.destination?.latitude) run(); return () => { turn.current += 1; }; }, []);
+  useEffect(() => { let live = true; getPopularRideRoutes().then((r) => { if (live) setRoutes(r); }).catch(() => {}); return () => { live = false; }; }, []);
   useEffect(() => { if (result.state === 'done') last = { user: userId, key: location.key, search, filters, sort, result }; });
 
   const rides = useMemo(() => sortRides(filterRides(result.rides, filters, search.requiredSeats), sort), [result.rides, filters, search.requiredSeats, sort]);
@@ -100,28 +105,31 @@ export default function RideMateFindPage() {
   );
   const chosen = rides.find((r) => r.ride_id === selected);
   const card = (r) => (
-    <li key={r.ride_id}>
+    <li key={r.ride_id} className="v-ride-item">
       <RideCard ride={r} state={{ pickup: search.pickup, destination: search.destination, requiredSeats: search.requiredSeats }} selected={r.ride_id === selected} onSelect={() => setSelected(r.ride_id)} />
-      {explainMatch(r) ? <p className="px-1 pt-1.5 text-sm text-slate-600">{explainMatch(r)}</p> : null}
-      {meetingAdvice(r) ? <details className="rm-more px-1 text-sm text-slate-600"><summary className="inline-flex min-h-[44px] items-center gap-1 font-semibold text-ink">Where you meet<ChevronDown className="h-4 w-4" aria-hidden="true" /></summary><p>{meetingAdvice(r)}</p></details> : null}
+      {explainMatch(r) || meetingAdvice(r) ? <div className="v-why">{explainMatch(r) ? <p>{explainMatch(r)}</p> : null}{meetingAdvice(r) ? <details><summary>Where you meet<ChevronDown className="h-4 w-4" aria-hidden="true" /></summary><p>{meetingAdvice(r)}</p></details> : null}</div> : null}
     </li>
   );
 
   return (
     <>
-      <PageTitle title="Find a ride" text={result.state === 'idle' ? 'Search for members already driving your way.' : null} />
+      <Scene compact><div className="v-hello"><h1 className="v-h1 is-page">Find a ride</h1><p className="v-hi v-wide-only">Search for members already driving your way.</p></div></Scene>
       {editing ? (
-        <Card className="mb-6 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:shadow-none">
+        <div className="v-find">
           <div className="mb-3 empty:hidden"><RideSavedRoutes signedIn={Boolean(userId)} onPick={(r) => { const next = { ...search, pickup: r.from, destination: r.to }; setSearch(next); run(false, next); }} /></div>
-          <RideSearchForm value={search} onChange={setSearch} onSubmit={() => run()} error={problem} vehicle={filters.vehicle} onVehicle={(vehicle) => setFilters({ ...filters, vehicle })} start={Boolean(location.state?.destination || location.state?.pickup)} />
-        </Card>
+          <RideConsole days value={search} onChange={setSearch} onSubmit={() => run()} error={problem} vehicle={filters.vehicle} onVehicle={(vehicle) => setFilters({ ...filters, vehicle })} start={Boolean(location.state?.destination || location.state?.pickup)} />
+        </div>
       ) : (
-        <button type="button" onClick={() => setEditing(true)} className="rm-card rm-card-link mb-5 flex w-full items-center gap-3 p-4 text-left">
-          <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-ink">{search.pickup?.displayName} to {search.destination?.displayName}</span><span className="block text-sm text-slate-600">{describeSearch(search)}</span></span>
-          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink"><Pencil className="h-4 w-4" aria-hidden="true" />Change</span>
-        </button>
+        <div className="v-found">
+          <button type="button" onClick={() => setEditing(true)} className="v-trip press">
+            <span className="v-legs min-w-0 flex-1"><span className="truncate">{search.pickup?.displayName}</span><span className="sr-only"> to </span><span className="truncate">{search.destination?.displayName}</span></span>
+            <span className="sr-only">{describeSearch(search)}</span><span className="v-trip-edit"><Pencil className="h-4 w-4" aria-hidden="true" />Change</span>
+          </button>
+          <DayStrip value={search.journeyDate} onChange={(journeyDate) => { const next = { ...search, journeyDate }; setSearch(next); run(false, next); }} />
+        </div>
       )}
 
+      {result.state === 'idle' ? <PopularRoutes routes={routes} onPick={(places) => { const next = { ...search, ...places }; setSearch(next); run(false, next); }} /> : null}
       {result.state === 'loading' ? <><p role="status" className="mb-2 font-semibold text-ink">Looking for rides on your way…</p><div className="rm-searching mb-4" aria-hidden="true" /></> : null}
       {result.state === 'loading' ? <Skeleton n={3} className="h-44" /> : null}
       {result.state === 'failed' ? <Failed message={result.error} onRetry={() => run()} /> : null}
@@ -129,10 +137,10 @@ export default function RideMateFindPage() {
         <div className={`grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)] ${map ? 'xl:grid-cols-[260px_minmax(0,1fr)_minmax(0,1fr)]' : ''}`}>
           <aside aria-label="Filters" className="hidden lg:sticky lg:top-24 lg:block"><Card title="Filters" action={active ? <button type="button" onClick={() => setFilters(NO_FILTERS)} className="rm-link text-sm">Clear all</button> : null}><Filters value={filters} onChange={setFilters} /></Card></aside>
           <div className="min-w-0">
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-              <p role="status" className="mr-auto font-semibold text-ink max-sm:w-full">{rides.length} {rides.length === 1 ? 'ride' : 'rides'}{result.rides.length > rides.length ? <span className="font-normal text-slate-600"> of {result.rides.length}</span> : null}</p>
+            <div className="v-tools">
+              <p role="status" className="v-h2 mr-auto max-sm:w-full">{rides.length} {rides.length === 1 ? 'ride' : 'rides'}{result.rides.length > rides.length ? <span className="font-normal text-slate-600"> of {result.rides.length}</span> : null}</p>
               <button type="button" onClick={() => setSheet(true)} className="rm-chip lg:hidden"><SlidersHorizontal className="h-4 w-4" aria-hidden="true" />Filters{active ? ` (${active})` : ''}</button>
-              <label className="rm-chip cursor-pointer !pr-1"><span className="sr-only">Sort by</span><select value={sort} onChange={(e) => setSort(e.target.value)} className="min-h-[36px] cursor-pointer bg-transparent pr-1 focus:outline-none">{options(SORTS)}</select></label>
+              <label className="rm-chip cursor-pointer !pr-1"><ArrowUpDown className="h-4 w-4" aria-hidden="true" /><span className="sr-only">Sort by</span><select value={sort} onChange={(e) => setSort(e.target.value)} className="min-h-[36px] cursor-pointer bg-transparent pr-1 focus:outline-none">{options(SORTS)}</select></label>
               <button type="button" onClick={() => setMap((m) => !m)} className="rm-chip">{map ? <><List className="h-4 w-4" aria-hidden="true" />List</> : <><MapIcon className="h-4 w-4" aria-hidden="true" />Map</>}</button>
             </div>
             {map ? <div className="space-y-3 xl:hidden">{mapPanel}{chosen ? <ul>{card(chosen)}</ul> : rides.length ? <p className="text-center text-sm text-slate-600">Tap a vehicle to see the ride.</p> : null}</div> : null}

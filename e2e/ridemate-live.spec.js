@@ -119,3 +119,19 @@ for (const size of [{ width: 320, height: 568 }, { width: 430, height: 932 }, { 
     expect(d.y + d.height).toBeLessThanOrEqual(size.height + 1);
   });
 }
+
+test('the whole route stands in the middle of the free part of the map, not behind or far from the panel', async ({ page }) => {
+  await start(page, { size: { width: 844, height: 390 } });
+  await page.goto(`${TRIP}/b1`);
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 20000 });
+  test.skip(!(await webgl(page)), 'the big map needs WebGL');
+  await expect(page.getByRole('img', { name: 'Vehicle' })).toBeVisible();
+  await page.waitForTimeout(900);
+  await page.getByRole('button', { name: 'Show the whole route' }).click();
+  await page.waitForTimeout(1200);
+  // The vehicle stands in the middle already before the click, so measure when the camera has arrived.
+  const car = page.getByRole('img', { name: 'Vehicle' });
+  await expect(async () => { const a = await car.boundingBox(); await page.waitForTimeout(400); expect(await car.boundingBox()).toEqual(a); }).toPass({ timeout: 10000, intervals: [1200] });
+  const sheet = await page.getByRole('region', { name: 'Trip' }).boundingBox(), at = await car.boundingBox();
+  expect(Math.abs(at.x + at.width / 2 - (sheet.x + sheet.width + 844) / 2)).toBeLessThan(70);
+});

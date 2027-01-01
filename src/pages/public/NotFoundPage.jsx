@@ -7,7 +7,7 @@ export default function NotFoundPage() {
   useDocumentTitle('Page not found');
   const { pathname } = useLocation();
   return (
-    <section className="on-dark border-b border-white/10 bg-ink text-white">
+    <section className="on-dark border-b border-white/10 bg-hero text-white">
       <div className="mx-auto max-w-4xl px-4 py-12 text-center sm:px-6 sm:py-16">
         <BusScene className="mx-auto max-w-2xl" />
         <p className="mt-8 font-semibold text-glow">Error 404</p>
