@@ -29,7 +29,7 @@ export default function VerifyReceiptPage() {
   async function verify(value, selected) {
     setError(''); setResult(null);
     const normalized = normalizeCode(value);
-    if (!/^(?:[a-f0-9]{64}|YST-RCP-[0-9]{4}-[0-9]{6,})$/.test(normalized)) {
+    if (!/^(?:[a-f0-9]{64}|YST-RCP-[0-9]{4}(?:[0-9]{4})?-[0-9]{6,})$/.test(normalized)) {
       setError('Enter the verification code printed on the receipt.'); return;
     }
     if (!supabase) { setError('Verification is temporarily unavailable.'); return; }

@@ -26,6 +26,14 @@ describe('public receipt verification', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
     expect(invoke).not.toHaveBeenCalled();
   });
+  it.each(['YST-RCP-2027-000008','YST-RCP-20270105-000009'])('accepts the receipt number %s', async number => {
+    invoke.mockResolvedValue({data:{state:'not_found'}});
+    render(<MemoryRouter><VerifyReceiptPage /></MemoryRouter>);
+    fireEvent.change(screen.getByPlaceholderText('Enter code from the receipt'),{target:{value:number}});
+    fireEvent.click(screen.getByText('Verify receipt'));
+    await screen.findByText('Receipt not found');
+    expect(invoke).toHaveBeenCalledWith('verify_receipt',{body:{token:number,pdf_hash:null}});
+  });
   it('rejects non-PDF files locally', async () => {
     await expect(localPdfHash({size:10,arrayBuffer:async () => new TextEncoder().encode('not a pdf').buffer})).rejects.toThrow('not a PDF');
   });

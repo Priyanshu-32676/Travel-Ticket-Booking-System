@@ -3,6 +3,7 @@ import { CheckCircle2, Eye, FileText, Save, UploadCloud } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { AuthContext } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { toFriendlyError } from '../../utils/errorMessages';
 
 const POLICIES = [
   { key: 'terms', dbField: 'terms_and_conditions', label: 'Terms and Conditions' },
@@ -75,16 +76,11 @@ export default function AdminPolicyManager() {
     }
     setSaving(true);
     setError('');
-    const { data: updatedRow, error: uErr } = await supabase
-      .from('agency_settings')
-      .update({ [currentPolicy.dbField]: currentDraft })
-      .eq('id', settingsId)
-      .select(`id, ${currentPolicy.dbField}`)
-      .maybeSingle();
+    const { data: saved, error: uErr } = await supabase.rpc('publish_agency_policy', { p_policy: activeKey, p_text: currentDraft });
     setSaving(false);
     setConfirming(false);
-    if (uErr || !updatedRow) {
-      const msg = uErr?.message || 'Update failed: no agency settings row was updated.';
+    if (uErr || !saved) {
+      const msg = uErr ? toFriendlyError(uErr) : 'The policy was not saved. Please try again.';
       setError(msg);
       toast.error(msg);
       return;

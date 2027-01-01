@@ -24,6 +24,7 @@ describe('the name of the service stands in one file', () => {
   });
   it('says under which name an earlier receipt was issued', () => {
     expect(mail.issuerOn('2026-12-31T10:00:00Z')).toBe('YatraSetu Travels (now Yaarido)');
+    expect(mail.issuerOn('2026-12-31T23:33:01Z')).toBe('Yaarido'); // already 2027 in India, and the file says Yaarido
     expect(mail.issuerOn('2027-01-02T10:00:00Z')).toBe('Yaarido');
   });
   it('links the Android app only with a complete fingerprint', () => {

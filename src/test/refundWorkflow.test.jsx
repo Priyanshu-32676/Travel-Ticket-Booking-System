@@ -26,7 +26,6 @@ vi.mock('../services/adminService', () => ({
 }));
 
 vi.mock('../services/refundService', () => ({
-  initiateRefund: vi.fn(),
   submitRefundUpi: vi.fn(),
   lockRefundDestination: vi.fn(),
   uploadRefundProof: vi.fn(),

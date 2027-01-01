@@ -24,6 +24,18 @@ for (const u of [DRIVER, ANITA, BALA, STAFF, BOSS, CLERK]) {
 for (const u of [STAFF, BOSS, CLERK]) await root("INSERT INTO public.user_roles (user_id, role) VALUES ($1, 'admin') ON CONFLICT (user_id) DO UPDATE SET role = 'admin'", [u]);
 await root('INSERT INTO public.ride_reviewers (user_id, is_super_admin) VALUES ($1, false), ($2, true)', [STAFF, BOSS]);
 for (const f of ['membership_enabled', 'vehicle_registration_enabled', 'public_rides_enabled', 'bookings_enabled']) await call(BOSS, `public.set_ride_feature_flag('${f}', true, 'Approved for this test')`);
+
+// The three website policies are published by administrators, through the function only.
+await root("INSERT INTO public.agency_settings (agency_name, phone, email) SELECT 'Office', '9999999999', 'office@example.com' WHERE NOT EXISTS (SELECT 1 FROM public.agency_settings)");
+await fails(call(ANITA, "public.publish_agency_policy('terms', 'Mine')"), /FORBIDDEN_ROLE/);
+await fails(call(CLERK, "public.publish_agency_policy('address', 'x')"), /VALIDATION_ERROR/);
+await call(CLERK, "public.publish_agency_policy('privacy', ' Final text ')");
+assert.deepEqual(await root('SELECT terms_and_conditions t, privacy_policy p, refund_policy r FROM public.agency_settings'), [{ t: null, p: 'Final text', r: null }]);
+await call(CLERK, "public.publish_agency_policy('privacy', '')");
+assert.equal(await val('SELECT privacy_policy FROM public.agency_settings'), null);
+assert.equal(await val("SELECT count(*)::int FROM public.audit_logs WHERE action = 'PUBLISH_POLICY'"), 2);
+ok('administrators publish and take back website policies, members cannot');
+
 for (const [u, name] of [[DRIVER, 'Dev Kumar'], [ANITA, 'Anita Rao'], [BALA, 'Bala Reddy']]) {
   await call(u, `public.register_ride_member('${name}', 'v1', true, true)`);
   await db.exec(memberPapers(u));
