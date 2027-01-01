@@ -92,7 +92,8 @@ for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
     test.setTimeout(120000);
     const faults = [];
     page.on('pageerror', (e) => faults.push(`${page.url()} ${e.message}`));
-    page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|ERR_/.test(m.text())) faults.push(`${page.url()} ${m.text().slice(0, 200)}`); });
+    // 2152398850 is Firefox's code for a font it stopped loading because the test went on to the next page. Any other font fault still counts.
+    page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|ERR_|download failed.*status=2152398850/s.test(m.text())) faults.push(`${page.url()} ${m.text().slice(0, 200)}`); });
     await page.setViewportSize({ width, height: width < 768 ? 780 : 900 });
     await page.emulateMedia({ reducedMotion: width % 20 ? 'no-preference' : 'reduce' });
     const visit = async (urls) => {
