@@ -18,7 +18,7 @@ function PhoneField({ value, onChange, placeholder, ariaLabel, kind, bare, ask, 
   useEffect(() => { if (ask) setOpen(true); }, [ask]);
   return (
     <div className="min-w-0">
-      <div className={`flex items-center ${bare ? '' : 'rounded-xl border border-slate-300 bg-white'}`}>
+      <div className={`flex items-center ${bare ? '' : 'v-fieldbox rounded-xl border border-slate-300 bg-white'}`}>
         <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 px-3.5 text-left">
           <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full border-[3px] ${DOT[kind] ?? DOT.stop}`} />
           <span className="min-w-0 flex-1"><span className="sr-only">{ariaLabel}: </span><span className={`block truncate ${value ? 'font-semibold text-ink' : 'text-slate-500'}`}>{value?.displayName || value?.formattedAddress || placeholder}</span></span>

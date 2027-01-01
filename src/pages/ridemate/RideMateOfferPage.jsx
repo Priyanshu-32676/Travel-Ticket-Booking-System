@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUp, Car, Check, MapPinned, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { ArrowUp, Car, Check, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SuccessTick from '../../components/common/SuccessTick';
 import DayPicker from '../../components/common/DayPicker';
@@ -11,6 +11,7 @@ import RideAudience, { useMyCommunities } from '../../components/ridemate/RideAu
 import RideBookedEdit from '../../components/ridemate/RideBookedEdit';
 import RideClosed from '../../components/ridemate/RideClosed';
 import RideContributionFields from '../../components/ridemate/RideContributionFields';
+import RoadAhead from '../../components/look/RoadAhead';
 import RideLocationSelector from '../../components/ridemate/RideLocationSelector';
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
 import RideSavedRoutes from '../../components/ridemate/RideSavedRoutes';
@@ -334,7 +335,7 @@ function OfferForm() {
                     const state = v.licence_fits === false ? { label: 'Not on your licence', tone: 'red' } : !gap ? { label: 'Verified', tone: 'green' } : gap.status === 'expired' ? { label: `Expired ${ITEMS[gap.item].label}`, tone: 'red' } : { label: 'Not verified yet', tone: 'amber' };
                     return (
                       <button key={v.id} type="button" aria-pressed={on} disabled={!usable(v)} onClick={() => { set({ vehicleId: v.id, occupants: 1, seats: Math.min(1, computeMaxOfferableSeats(v, 1)) }); setError(''); }} className="pick-card">
-                        <span className="pick-card-art"><VehicleCardArtwork type={v.vehicle_type} className="h-9 w-auto" /></span>
+                        <span className="pick-card-art"><VehicleCardArtwork type={v.vehicle_type} colour={v.vehicle_colour} className="w-full" /></span>
                         <span className="min-w-0 flex-1"><span className="block truncate font-bold text-ink">{v.manufacturer} {v.model}</span>
                           <span className="block truncate text-sm text-slate-600">{formatRegistrationNumber(v.registration_number)} &middot; {v.vehicle_colour}</span>
                           {on ? null : <span className={`mt-0.5 block text-xs font-bold ${state.tone === 'green' ? 'text-emerald-700' : state.tone === 'red' ? 'text-rose-700' : 'text-amber-800'}`}>{state.label}</span>}</span>
@@ -406,7 +407,7 @@ function OfferForm() {
             <Suspense fallback={<Skeleton n={1} className="h-56" />}>
               <RideRouteMap pickup={pickup} destination={destination} stops={stops} onRouteStateChange={onRoute} summary={false} near={form.road?.key === routeKey ? form.road.meters : null} onPick={onPick} className="h-52 sm:h-72" />
             </Suspense>
-          ) : <p className="flex items-center gap-3 rounded-2xl bg-slate-100 p-4 text-sm text-slate-600"><MapPinned className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />Your road, its length and the time appear here when both places are known.</p>}
+          ) : <RoadAhead>Your road, its length and the time appear here when both places are known.</RoadAhead>}
           {goodPlaces ? (
             <Card className="max-lg:!p-3.5">
               {route.routeStatus === 'error' ? null : <p className="text-sm text-slate-600 lg:mb-4">{routeReady ? <><strong className="text-base text-ink">{distance}</strong> by road, about <strong className="text-base text-ink">{duration}</strong></> : 'Finding the road route…'}</p>}

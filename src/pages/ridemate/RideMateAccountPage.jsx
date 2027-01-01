@@ -82,13 +82,13 @@ export default function RideMateAccountPage() {
     <>
       <h1 className="sr-only">Profile</h1>
       {error ? <div className="mb-5"><Failed message={error} onRetry={reload} /></div> : null}
-      <div className="mb-6 flex items-center gap-4">
-        <Avatar name={profile.display_name} className="h-16 w-16 text-xl" />
-        <div className="min-w-0 flex-1"><p className="truncate font-display text-2xl font-bold text-ink">{profile.display_name}</p><div className="mt-1 flex flex-wrap items-center gap-2"><Badge tone={STATUS[profile.membership_status]?.[0]}>{STATUS[profile.membership_status]?.[1]}</Badge>{average ? <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink"><Star className="h-4 w-4 fill-amber-400 text-amber-500" aria-hidden="true" />{average}</span> : null}</div></div>
+      <div className="v-me on-dark">
+        <Avatar name={profile.display_name} className="h-20 w-20 text-2xl" />
+        <div className="min-w-0 flex-1"><p className="v-me-name">{profile.display_name}</p><div className="mt-2 flex flex-wrap items-center gap-2"><Badge tone={STATUS[profile.membership_status]?.[0]}>{STATUS[profile.membership_status]?.[1]}</Badge>{average ? <span className="inline-flex items-center gap-1 text-sm font-bold text-white"><Star className="h-4 w-4 fill-amber-400 text-amber-500" aria-hidden="true" />{average}</span> : null}</div></div>
       </div>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <div className="space-y-6">
-          <Group title="You">
+          <Group title="You" tone="sun">
             <Row icon={Pencil} label="Name" hint={profile.display_name} onClick={rename} />
             <Row icon={Phone} label="Phone and email" to="/customer/profile" />
             <Row icon={ShieldCheck} label="Verification" hint="Your ID and your status" to={`${P}/verification`} />
@@ -98,12 +98,12 @@ export default function RideMateAccountPage() {
               ) : <p className="text-sm text-slate-600">No reviews yet. They appear after both people have rated, or after 7 days.</p>}
             </Fold>
           </Group>
-          <Group title="Driving">
+          <Group title="Driving" tone="sky">
             <Row icon={Gauge} label="Driver dashboard" hint="Seat requests and your rides" to={`${P}/drive`} />
             <Row icon={Car} label="My vehicles" to={`${P}/vehicles`} />
             <Row icon={IdCard} label="Driving documents" hint="Licence, registration, insurance" to={`${P}/verification`} />
           </Group>
-          <Group title="Places">
+          <Group title="Places" tone="leaf">
             <Fold id="places" icon={MapPin} label="Saved places" hint={places?.length ? places.map((p) => p.label).join(', ') : 'Home, college, work'}>
               {!places ? <Skeleton n={1} className="h-14" /> : places.length ? <ul className="divide-y divide-slate-100">{places.map((p) => <li key={p.id} className="flex items-center gap-3 py-1 text-sm"><span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{p.label}</span><span className="block truncate text-slate-600">{p.name}</span></span><button type="button" aria-label={`Remove ${p.label}`} onClick={() => askToRemovePlace(p)} className={iconButton}><Trash2 className="h-5 w-5" /></button></li>)}</ul> : <p className="text-sm text-slate-600">No places yet. Only you can see them.</p>}
               {places && places.length < 5 ? <Button small variant="secondary" className="mt-3" onClick={() => setAdding('place')}>Add a place</Button> : null}
@@ -115,18 +115,18 @@ export default function RideMateAccountPage() {
           </Group>
         </div>
         <div className="space-y-6">
-          <Group title="Money and messages">
+          <Group title="Money and messages" tone="dusk">
             <Row icon={Wallet} label="Payment history" to={`${P}/payments`} />
             <Row icon={Bell} label="Notifications" hint="E-mail, browser notices and reminders" to={`${P}/notifications?settings=1`} />
           </Group>
-          <Group title="Safety and help">
+          <Group title="Safety and help" tone="leaf">
             <Row icon={HeartPulse} label="Emergency contacts" to={`${P}/safety#contacts`} />
             <Row icon={LifeBuoy} label="Safety Centre" hint="Complaints, blocked members, help" to={`${P}/safety`} />
             <Row icon={FileText} label="Policies" to="/ridemate/policies" />
           </Group>
           <RideCommunities />
           {['pending', 'active'].includes(profile.membership_status) ? <RideInvite /> : null}
-          <Group title="Privacy">
+          <Group title="Privacy" tone="sky">
             <Fold id="data" icon={Database} label="My data" hint="A copy, or ask us to delete it">
               <p className="mb-3 text-sm text-slate-700">A copy of your RideMate data, without the pictures of your documents.</p>
               <div className="flex flex-wrap gap-2"><Button small variant="secondary" busy={copying} onClick={download}>Download my data</Button><Button small variant="quiet" className="!text-rose-700" onClick={askToDelete}>Ask to delete my data</Button></div>

@@ -41,7 +41,7 @@ const NOTICE_ICON = { amber: AlertTriangle, red: AlertTriangle, green: CheckCirc
 export function Notice({ tone = 'grey', title, action, className, children, ...rest }) {
   const Icon = NOTICE_ICON[tone];
   return (
-    <div className={cx('flex gap-3 rounded-2xl p-4 text-sm ring-1 ring-inset', TONES[tone], className)} {...rest}>
+    <div className={cx('v-note flex gap-3 rounded-2xl p-4 text-sm ring-1 ring-inset', TONES[tone], className)} {...rest}>
       <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
       <div className="min-w-0 flex-1">{title ? <p className="font-semibold">{title}</p> : null}{children ? <div className={title ? 'mt-0.5' : ''}>{children}</div> : null}{action ? <div className="mt-3">{action}</div> : null}</div>
     </div>
@@ -79,7 +79,8 @@ export function Failed({ message, onRetry }) {
 }
 
 export function Avatar({ name, className = 'h-11 w-11 text-sm' }) {
-  return <span aria-hidden="true" className={cx('grid shrink-0 place-items-center rounded-full bg-ink font-bold text-white', className)}>{String(name || 'M').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>;
+  const tone = [...String(name || 'M')].reduce((n, c) => n + c.charCodeAt(0), 0) % 5;
+  return <span aria-hidden="true" data-tone={tone} className={cx('v-face grid shrink-0 place-items-center rounded-full bg-ink font-bold text-white', className)}>{String(name || 'M').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>;
 }
 // Only what the other person agreed to show: first name, rating and finished rides.
 export function Person({ person, note, size }) {
@@ -101,7 +102,7 @@ export function Person({ person, note, size }) {
 export function RouteLine({ from, to, stops = [], fromTime, toTime, fromNote, toNote, className }) {
   const rows = [{ name: from, time: fromTime, note: fromNote, dot: 'border-action-700 bg-white' }, ...stops.map((s) => ({ ...(typeof s === 'string' ? { name: s } : s), dot: 'border-slate-400 bg-white', small: true })), { name: to, time: toTime, note: toNote, dot: 'border-emerald-600 bg-emerald-600' }];
   return (
-    <ol className={cx('relative', className)}>
+    <ol className={cx('v-line relative', className)}>
       {rows.map((r, i) => (
         <li key={i} className="relative flex gap-3 pb-3 last:pb-0">
           {i < rows.length - 1 ? <span aria-hidden="true" className="absolute bottom-0 left-[5px] top-4 w-0.5 bg-slate-200" /> : null}
@@ -168,7 +169,7 @@ export function BackButton({ onClick, disabled }) {
 }
 export function Steps({ steps, current, onGo }) {
   return (
-    <nav aria-label="Steps" className="mb-5">
+    <nav aria-label="Steps" className="v-stepper mb-5">
       <div className="lg:hidden">
         <p className="flex justify-between text-sm"><span className="font-semibold text-ink">{steps[current - 1]}</span><span className="text-slate-600">Step {current} of {steps.length}</span></p>
         <div className="mt-2 flex gap-1.5" aria-hidden="true">{steps.map((s, i) => <span key={s} className={cx('h-1.5 flex-1 rounded-full transition-colors', i < current ? 'bg-glow' : 'bg-slate-200')} />)}</div>
@@ -197,7 +198,7 @@ export function Field({ label, hint, error, children, className }) {
 export function Counter({ label, text, value, min = 1, max = 9, onChange, name = label.toLowerCase() }) {
   const btn = 'grid h-11 w-11 place-items-center rounded-full border border-slate-300 bg-white text-ink transition hover:border-ink disabled:opacity-40';
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="v-counter flex items-center justify-between gap-3">
       <div><p className="text-sm font-semibold text-ink">{label}</p>{text ? <p className="text-sm text-slate-600">{text}</p> : null}</div>
       <div className="flex items-center gap-2">
         <button type="button" className={btn} aria-label={`Decrease ${name}`} disabled={value <= min} onClick={() => onChange(value - 1)}><Minus className="h-4 w-4" /></button>
@@ -210,7 +211,7 @@ export function Counter({ label, text, value, min = 1, max = 9, onChange, name =
 
 export function CheckRow({ checked, onChange, label, text, className }) {
   return (
-    <label className={cx('flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm transition-colors', checked ? 'border-ink bg-slate-50' : 'border-slate-200 hover:border-slate-300', className)}>
+    <label className={cx('v-check flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm transition-colors', checked ? 'border-ink bg-slate-50' : 'border-slate-200 hover:border-slate-300', className)}>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-ink" />
       <span><span className="font-semibold text-ink">{label}</span>{text ? <span className="block text-slate-600">{text}</span> : null}</span>
     </label>

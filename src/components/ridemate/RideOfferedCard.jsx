@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarClock, ChevronDown, Copy, Pencil, Repeat, UserSearch } from 'lucide-react';
+import { Armchair, CalendarClock, ChevronDown, Copy, Pencil, Repeat, UserSearch } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideMatchingRequests from './RideMatchingRequests';
 import RideStatusBadge from './RideStatusBadge';
@@ -46,9 +46,10 @@ export default function RideOfferedCard({ ride: r, onChange }) {
   }
 
   return (
-    <article className="rm-card p-4 sm:p-5">
-      <div className="mb-3 flex items-center justify-between gap-3"><p className="text-sm font-semibold text-slate-600">{formatDay(r.departure_at)}, {formatClock(r.departure_at)}</p><span className="flex gap-2">{r.series_id ? <Badge icon={Repeat}>Repeats</Badge> : null}<RideStatusBadge status={r.status} /></span></div>
+    <article className="v-offered rm-card p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3"><p><span className="v-over">{formatDay(r.departure_at)}</span> <span className="v-offered-time">{formatClock(r.departure_at)}</span></p><span className="flex flex-wrap justify-end gap-2">{r.series_id ? <Badge icon={Repeat}>Repeats</Badge> : null}<RideStatusBadge status={r.status} /></span></div>
       <RouteLine from={r.pickup_name} to={r.destination_name} />
+      {r.status === 'DRAFT' ? null : <span aria-hidden="true" className="v-seats">{Array.from({ length: Math.min(r.seats_offered, 8) }, (_, i) => <span key={i} className={i < r.reserved_seats ? 'is-taken' : ''}><Armchair className="h-4 w-4" /></span>)}</span>}
       <p className="mt-3 text-sm text-slate-700">{r.status === 'DRAFT' ? 'Passengers cannot see a draft.' : <>Up to <strong className="text-ink">{r.reserved_seats} of {r.seats_offered}</strong> seats taken</>} &middot; {r.ride_reference}</p>
       {onChange ? null : <div className="mt-3 border-t border-slate-100 pt-3"><Button small variant="secondary" icon={Copy} to={OFFER} state={{ rideId: r.id, copy: true }}>Offer again</Button></div>}
       {onChange && ['DRAFT', 'PUBLISHED', 'FULL'].includes(r.status) ? (

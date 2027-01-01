@@ -76,7 +76,7 @@ export default function RideConversation({ bookingId, onBack }) {
   if (error && !booking) return <Empty title="Conversation unavailable" text={error} action={<Button onClick={loadBooking}>Try again</Button>} />;
   if (!booking || !messages) return <div className="p-4"><Skeleton n={2} className="h-24" /></div>;
   const canWrite = enabled && isLiveBooking(booking.status);
-  const bubble = (mine) => `max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm ${mine ? 'rounded-br-md bg-ink text-white' : 'rounded-bl-md bg-white text-ink ring-1 ring-inset ring-slate-200'}`;
+  const bubble = (mine) => `v-bubble ${mine ? 'is-mine' : ''}`;
   return (
     <section aria-label={`Conversation with ${booking.other?.name ?? 'member'}`} className="rm-card flex h-[calc(100dvh-13rem)] min-h-[24rem] flex-col overflow-hidden md:h-[calc(100dvh-11rem)]">
       <header className="border-b border-slate-200 px-4 py-3">
@@ -89,7 +89,7 @@ export default function RideConversation({ bookingId, onBack }) {
         <div className="mt-2 flex items-center justify-between gap-3 text-sm"><p className="min-w-0 truncate text-slate-600">{booking.pickup_name} to {booking.drop_name} &middot; {formatDay(booking.departure_at)}, {formatClock(booking.departure_at)}</p><Button to={`/customer/ridemate/bookings/${bookingId}`} variant="secondary" small className="shrink-0">Open booking</Button></div>
       </header>
       {connected ? null : <p role="status" className="flex items-center justify-center gap-2 bg-amber-50 px-4 py-1.5 text-sm font-semibold text-amber-950"><WifiOff className="h-4 w-4" aria-hidden="true" />Reconnecting. New messages may be late.</p>}
-      <div ref={list} role="log" aria-live="polite" aria-label="Messages" tabIndex={0} className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain bg-slate-50 px-4 py-4">
+      <div ref={list} role="log" aria-live="polite" aria-label="Messages" tabIndex={0} className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain v-chat px-4 py-4">
         {!messages.length && !outbox.length ? <p className="py-6 text-center text-sm text-slate-600">No messages yet. Agree on the exact meeting point here.</p> : null}
         {messages.length === 100 ? <p className="text-center text-sm text-slate-600">Showing the last 100 messages.</p> : null}
         {messages.map((m, i) => {
@@ -99,13 +99,13 @@ export default function RideConversation({ bookingId, onBack }) {
           return (
             <div key={m.id}>
               {first ? <p className="py-2 text-center text-xs font-semibold text-slate-600">{label}</p> : null}
-              <div className={`flex ${mine ? 'justify-end' : m.created_at > opened ? 'motion-enter' : ''}`}><p className={bubble(mine)}><span className="sr-only">{mine ? 'You: ' : `${booking.other?.name ?? 'Member'}: `}</span><span>{m.body}</span><span className={`mt-0.5 block text-right text-xs ${mine ? 'text-slate-300' : 'text-slate-600'}`}>{formatClock(m.created_at)}</span></p></div>
+              <div className={`flex ${mine ? 'justify-end' : m.created_at > opened ? 'motion-enter' : ''}`}><p className={bubble(mine)}><span className="sr-only">{mine ? 'You: ' : `${booking.other?.name ?? 'Member'}: `}</span><span>{m.body}</span><span className={`mt-0.5 block v-bubble-time`}>{formatClock(m.created_at)}</span></p></div>
             </div>
           );
         })}
         {outbox.map((m) => (
           <div key={m.id} className="motion-enter flex flex-col items-end gap-1">
-            <p className={`${bubble(true)} ${m.failed ? 'opacity-70' : ''}`}><span>{m.body}</span>{m.failed ? null : <span className="mt-0.5 block text-right text-xs text-slate-300">Sending…</span>}</p>
+            <p className={`${bubble(true)} ${m.failed ? 'opacity-70' : ''}`}><span>{m.body}</span>{m.failed ? null : <span className="mt-0.5 block v-bubble-time">Sending…</span>}</p>
             {m.failed ? <p role="alert" className="flex flex-wrap items-center justify-end gap-x-2 text-sm text-rose-700">Not sent. {m.failed}<button type="button" onClick={() => retry(m)} className="inline-flex min-h-[40px] items-center gap-1 font-semibold underline"><RotateCw className="h-4 w-4" aria-hidden="true" />Send again</button></p> : null}
           </div>
         ))}

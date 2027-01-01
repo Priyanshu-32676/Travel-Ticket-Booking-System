@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MessageSquareText } from 'lucide-react';
+import Landscape from '../../components/look/Landscape';
 import RideConversation from '../../components/ridemate/RideConversation';
 import { useRide } from '../../components/ridemate/rideContext';
 import { Avatar, Button, Empty, Failed, Notice, PageTitle, Skeleton } from '../../components/ridemate/ui';
@@ -22,10 +23,10 @@ export default function RideMateMessagesPage() {
     <Empty icon={MessageSquareText} title="No conversations yet" text="A conversation opens when a seat is confirmed. Use it to agree on the exact meeting point." action={<Button to="/customer/ridemate/rides" variant="secondary">My trips</Button>} />
   ) : (
     <>
-      <ul className="rm-card divide-y divide-slate-100 overflow-hidden">
+      <ul className="v-talks">
         {state.items.map((c) => (
           <li key={c.booking_id}>
-            <button type="button" onClick={() => setParams({ with: c.booking_id })} aria-current={open === c.booking_id ? 'true' : undefined} className={`flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50 ${open === c.booking_id ? 'bg-slate-100' : ''}`}>
+            <button type="button" onClick={() => setParams({ with: c.booking_id })} aria-current={open === c.booking_id ? 'true' : undefined} className={`v-talk ${c.unread ? 'is-new' : ''}`}>
               <Avatar name={c.other?.name} />
               <span className="min-w-0 flex-1 text-sm">
                 <span className="flex justify-between gap-2"><span className="truncate font-semibold text-ink">{c.other?.name}</span><span className="shrink-0 text-slate-600">{c.last_at ? formatAgo(c.last_at) : ''}</span></span>
@@ -47,7 +48,7 @@ export default function RideMateMessagesPage() {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
         <div className={open ? 'max-lg:hidden' : ''}>{list}</div>
         {open ? <RideConversation key={open} bookingId={open} onBack={() => setParams({})} />
-          : state.items.length ? <div className="hidden min-h-[24rem] place-items-center rounded-2xl border border-dashed border-slate-300 text-sm text-slate-600 lg:grid">Choose a conversation to read it.</div> : null}
+          : state.items.length ? <div className="v-quiet hidden lg:flex"><Landscape type="bike" /><p>Choose a conversation to read it.</p></div> : null}
       </div>
     </>
   );

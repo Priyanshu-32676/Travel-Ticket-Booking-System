@@ -61,10 +61,16 @@ const Scooter = ({ id }) => (
   </>
 );
 
-export function VehicleCardArtwork({ type = '', className = 'h-24 w-auto' }) {
+// The colour a member wrote for the vehicle, as light, body and shade. Without one it is our orange, or green for an electric one.
+const PAINTS = [
+  [/white|pearl|cream/i, ['#FFFFFF', '#E3E8F2', '#A9B4CB']], [/silver/i, ['#F4F6FB', '#BAC4D6', '#7C89A4']], [/gr[ea]y|steel|titanium/i, ['#AEB8CC', '#6F7C97', '#3F4A63']], [/black|night/i, ['#56617E', '#262E45', '#0E1426']],
+  [/maroon|wine/i, ['#C96A78', '#8A1F34', '#500E1D']], [/red/i, ['#FF8A80', '#D3262E', '#8A1118']], [/orange|copper/i, ['#FFB27A', '#F26B2E', '#A8360A']], [/yellow|gold/i, ['#FFE79A', '#F0B429', '#A87108']],
+  [/green|olive/i, ['#8FE0B4', '#2C9463', '#125237']], [/blue|navy/i, ['#96B8FF', '#2F62D0', '#173684']], [/brown|beige|bronze/i, ['#D9BFA3', '#96714E', '#573D25']], [/purple|violet/i, ['#C4A8FF', '#6F45C9', '#3E2382']],
+];
+export function VehicleCardArtwork({ type = '', colour = '', className = 'h-24 w-auto' }) {
   const id = useId().replace(/:/g, '');
   const electric = type.startsWith('electric');
-  const paint = electric ? ['#7CF0C0', '#1FA971', '#0C5F41'] : ['#FFB27A', '#F26B2E', '#A8360A'];
+  const paint = PAINTS.find(([name]) => name.test(colour))?.[1] ?? (electric ? ['#7CF0C0', '#1FA971', '#0C5F41'] : ['#FFB27A', '#F26B2E', '#A8360A']);
   const Body = type.endsWith('motorcycle') ? Motorcycle : type.endsWith('scooter') ? Scooter : Car;
   const fade = (key, stops, box = { x2: 0, y2: 1 }) => <linearGradient id={`${id}${key}`} x1="0" y1="0" {...box}>{stops.map((c, i) => <stop key={i} offset={i / (stops.length - 1)} stopColor={c} />)}</linearGradient>;
   return (

@@ -34,7 +34,7 @@ function Receipt({ r, onClose }) {
 }
 
 function Totals({ rows }) {
-  return <dl className="rm-card mb-5 flex flex-wrap gap-y-3 py-4">{rows.map(([k, v]) => <div key={k} className="min-w-[33%] flex-1 border-slate-200 px-4 [&:not(:first-child)]:border-l"><dt className="text-[13px] text-slate-600">{k}</dt><dd className="text-lg font-extrabold tabular-nums text-ink sm:text-xl">{rupees(v)}</dd></div>)}</dl>;
+  return <dl className="v-purse on-dark">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{rupees(v)}</dd></div>)}</dl>;
 }
 
 // A driver can take back at any time what was agreed when offering a ride.
@@ -73,16 +73,16 @@ export default function RideMatePaymentsPage() {
         <>
           <Totals rows={totals} />
           {driver ? <Notice className="mb-5" title="This is your fuel cost coming back, not income">Passengers share the running cost of a journey you make anyway. You always bear your own part.</Notice> : null}
-          <ul className="space-y-3">
+          <ul className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
             {list.map((r) => {
               const [label, tone] = (driver ? driverState : passengerState)(r);
               const due = !driver && OPEN.includes(r.state) && r.enabled && !r.disputed;
               const link = `/customer/ridemate/bookings/${r.booking_id}`;
               return (
-                <Card as="li" key={r.booking_id}>
+                <Card as="li" key={r.booking_id} className={`v-slip is-${tone}`}>
                   <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
                     <div className="min-w-0"><p className="break-words font-semibold text-ink">{r.from} to {r.to}</p><p className="text-sm text-slate-600">{formatDate(r.departure_at)} &middot; {driver ? r.passenger : r.driver} &middot; {r.booking_reference}</p></div>
-                    <p className="font-display text-xl font-bold tabular-nums text-ink">{rupees(driver ? r.share_paise : r.amount_paise)}</p>
+                    <p className="v-price">{rupees(driver ? r.share_paise : r.amount_paise)}</p>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-700"><Badge tone={tone}>{label}</Badge>{r.test ? <Badge tone="blue">Sandbox, no real money</Badge> : null}
                     {driver && r.payout_utr ? <span className="break-all">{formatDate(r.payout_at)}, UTR <strong className="text-ink">{r.payout_utr}</strong></span> : null}

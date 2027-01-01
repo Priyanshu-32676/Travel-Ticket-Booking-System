@@ -31,8 +31,8 @@ export default function RideMateJoinPage() {
   if (loading) return <Skeleton n={1} className="h-96" />;
   return (
     <div className="rm-card mx-auto grid grid-cols-1 max-w-5xl overflow-hidden lg:grid-cols-[1fr_1.4fr]">
-      <aside className="on-dark bg-hero p-6 text-white sm:p-8">
-        <h1 className="font-display text-2xl font-bold sm:text-3xl">Join RideMate</h1>
+      <aside className="v-join on-dark">
+        <h1 className="v-h1 !text-white">Join RideMate</h1>
         {invitedBy() ? <p className="mt-2 font-semibold text-glow">A member has invited you.</p> : null}
         <p className="mt-2 text-slate-200">One account for finding rides and offering rides. A person checks every member before the first ride.</p>
         <h2 className="mt-8 font-semibold">What happens next</h2>
