@@ -19,7 +19,7 @@ android {
     compileSdk = 36
     defaultConfig {
         applicationId = packageId
-        minSdk = 23
+        minSdk = 24
         targetSdk = 36
         versionCode = (shell["versionCode"] as Number).toInt()
         versionName = shell["versionName"] as String
