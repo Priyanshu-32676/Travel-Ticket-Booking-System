@@ -55,7 +55,7 @@ test('the customer sees the flight, its airport times and the price before accep
   await signIn(page);
   await page.goto('/customer/bookings/bk-1');
   await expect(page.getByText('IndiGo 6E 204')).toBeVisible();
-  await expect(page.getByText(/, 06:05/)).toBeVisible();
+  await expect(page.getByText(/^\d+ \w+ \d{4}, 06:05$/)).toBeVisible();
   await expect(page.getByText(/5,650/).first()).toBeVisible();
 });
 

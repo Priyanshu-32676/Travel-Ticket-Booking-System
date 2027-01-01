@@ -252,14 +252,14 @@ export default function HomePage() {
 
       {rides ? <HomeRides /> : null}
 
-      <section className="mx-auto max-w-7xl px-4 pb-8 pt-20 sm:px-6 sm:pt-24">
+      <section className="later mx-auto max-w-7xl px-4 pb-8 pt-20 sm:px-6 sm:pt-24">
         <CampaignBanner className="mb-14" />
         <h2 className="display-title">{rides ? 'Going further? Tickets too' : 'Travel your way'}</h2>
         <p className="mb-9 mt-3 max-w-xl text-lg leading-relaxed text-slate-600">Tell us where and when. Our team finds the ticket, and you always see the price before you pay.</p>
         <ServiceCards ticketsOnly={rides} />
       </section>
 
-      <section id={rides ? 'how-tickets-work' : 'how-it-works'} className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-24">
+      <section id={rides ? 'how-tickets-work' : 'how-it-works'} className="later mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-24">
         <h2 className="display-title">{rides ? 'How a ticket request works' : 'How It Works'}</h2>
         <ol className="mt-10 grid lg:grid-cols-4">
           {STEPS.map((st, i) => {
@@ -279,7 +279,7 @@ export default function HomePage() {
         </ol>
       </section>
 
-      <section className="border-y border-slate-200 bg-white">
+      <section className="later border-y border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
           <h2 className="display-title">Why Choose {BRAND}</h2>
           <dl className="mt-10 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-6">
@@ -301,7 +301,7 @@ export default function HomePage() {
 
       {rides ? null : <RideMatePromoBanner />}
 
-      <section id="faq" className="mx-auto grid max-w-7xl scroll-mt-20 gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-12">
+      <section id="faq" className="later mx-auto grid max-w-7xl scroll-mt-20 gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <h2 className="display-title">Frequently Asked Questions</h2>
           <p className="mt-3 text-lg text-slate-600">

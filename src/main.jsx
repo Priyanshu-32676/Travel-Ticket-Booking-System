@@ -20,7 +20,11 @@ else fresh();
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
 // A page file can be missing for a moment after an update. Load the page again, at most once a minute.
+// Who leaves while a file is still on its way makes Firefox and Safari report the same fault: loading again then would hold the visitor on the old page.
+let leftAt = -Infinity;
+window.addEventListener('beforeunload', () => { leftAt = performance.now(); });
 window.addEventListener('vite:preloadError', (event) => {
+  if (performance.now() - leftAt < 15000) return;
   if (Date.now() - Number(sessionStorage.getItem('yatrasetu_reloaded_at') || 0) < 60000) return;
   sessionStorage.setItem('yatrasetu_reloaded_at', String(Date.now()));
   event.preventDefault();

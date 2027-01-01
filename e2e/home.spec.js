@@ -37,3 +37,20 @@ test('terms, privacy and refund show a draft and say so', async ({ page }) => {
     await expect(page.locator('#policy-content')).toContainText(words);
   }
 });
+
+test('a page file that is missing after an update loads the page again, but never holds back who is leaving', async ({ page }) => {
+  const missing = (leaving) => page.evaluate((go) => {
+    window.same = true;
+    if (go) window.dispatchEvent(new Event('beforeunload'));
+    window.dispatchEvent(new Event('vite:preloadError', { cancelable: true }));
+  }, leaving);
+  await page.goto('/about');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await missing(true);
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => window.same)).toBe(true);
+  await page.goto('/contact');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await missing(false).catch(() => {});
+  await expect.poll(() => page.evaluate(() => window.same === undefined).catch(() => false)).toBe(true);
+});
