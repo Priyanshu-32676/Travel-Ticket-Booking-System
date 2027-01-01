@@ -60,6 +60,32 @@ dependencies {
     implementation("com.google.androidbrowserhelper:locationdelegation:1.1.2")
 }
 
+// The short ways in the menu of the icon. The file has to name the package and the address, so it is written during the build.
+abstract class ShortcutsTask : DefaultTask() {
+    @get:Input abstract val packageId: Property<String>
+    @get:Input abstract val site: Property<String>
+    @get:OutputDirectory abstract val out: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        val ways = listOf("find" to "/customer/ridemate/find", "offer" to "/customer/ridemate/offer", "ticket" to "/customer/bookings/new", "trips" to "/customer/bookings")
+        val body = ways.joinToString("\n") { (id, path) ->
+            """    <shortcut android:shortcutId="$id" android:enabled="true" android:icon="@drawable/way_$id" android:shortcutShortLabel="@string/way_$id">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="${packageId.get()}" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="${site.get()}$path" />
+    </shortcut>"""
+        }
+        out.get().file("xml/shortcuts.xml").asFile.apply { parentFile.mkdirs() }
+            .writeText("<shortcuts xmlns:android=\"http://schemas.android.com/apk/res/android\">\n$body\n</shortcuts>\n")
+    }
+}
+androidComponents.onVariants { variant ->
+    val task = tasks.register<ShortcutsTask>("shortcuts${variant.name.replaceFirstChar { it.uppercase() }}") {
+        packageId.set(variant.applicationId)
+        site.set("https://${brand["domain"]}")
+    }
+    variant.sources.res?.addGeneratedSourceDirectory(task, ShortcutsTask::out)
+}
+
 // A package name can never be changed after the first upload to Google Play. A signed build therefore needs the final one.
 gradle.taskGraph.whenReady {
     if (keyFile != null && packageId.startsWith("com.example") && allTasks.any { it.name == "bundleRelease" || it.name == "assembleRelease" }) {

@@ -26,13 +26,13 @@ test('the dashboard shows what waits and My trips filters by service, group and 
   await expect(card).toBeVisible();
 });
 
-test('a phone has the five places at the bottom and a way back', async ({ page }) => {
+test('a phone has the four places at the bottom and a way back', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await useBackend(page, withOffers(travelSample()));
   await signIn(page);
   await page.goto('/customer');
   const bar = page.getByRole('navigation', { name: 'Main places' });
-  await expect(bar.getByRole('link')).toHaveText(['Home', 'RideMate', 'My trips', 'Offers', 'Profile']);
+  await expect(bar.getByRole('link')).toHaveText(['Home', 'Rides', 'My trips', 'Profile']);
   await expect(page.getByRole('link', { name: 'Back', exact: true })).toHaveCount(0);
   await bar.getByRole('link', { name: 'My trips' }).click();
   await expect(bar.getByRole('link', { name: 'My trips' })).toHaveAttribute('aria-current', 'page');
@@ -79,4 +79,51 @@ test('the booking form swaps places, counts people, fills in a saved passenger a
   await expect(page.locator('#booking-destination')).toHaveValue('Agra');
   await page.goto('/customer/profile');
   await expect(page.getByRole('button', { name: 'Remove Sample Friend' })).toBeVisible();
+});
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 800 } });
+  const pull = async (page, far) => {
+    const client = await page.context().newCDPSession(page);
+    const at = (type, y) => client.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 200, y }] });
+    await at('touchStart', 300);
+    for (let y = 320; y <= 300 + far; y += 20) await at('touchMove', y);
+    await at('touchEnd');
+  };
+  test('a pull from the top loads the trips again, a short one does not, and a form is never lost', async ({ page }) => {
+    await useBackend(page, withOffers(travelSample()));
+    await signIn(page);
+    let asked = 0;
+    await page.route('**/rest/v1/bookings**', (route) => { asked += 1; return route.fallback(); });
+    await page.goto('/customer/bookings');
+    await expect(page.getByRole('article').first()).toBeVisible();
+    const first = asked;
+    await pull(page, 60);
+    await page.waitForTimeout(300);
+    expect(asked).toBe(first);
+    await pull(page, 260);
+    await expect.poll(() => asked).toBeGreaterThan(first);
+    await expect(page.getByRole('article').first()).toBeVisible();
+    await page.goto('/customer/bookings/new?travelType=Train');
+    await page.locator('#booking-source').fill('Agra');
+    await pull(page, 260);
+    await page.waitForTimeout(300);
+    await expect(page.locator('#booking-source')).toHaveValue('Agra');
+  });
+});
+
+test('installed as an app: the four places are on the public pages too, and who is signed in starts on their own page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await useBackend(page, withOffers(travelSample()));
+  await page.goto('/');
+  const bar = page.getByRole('navigation', { name: 'Main places' });
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(bar).toBeHidden(); // on the website
+  await page.goto('/?from=app');
+  await expect(bar.getByRole('link')).toHaveText(['Home', 'Rides', 'My trips', 'Profile']);
+  await bar.getByRole('link', { name: 'My trips' }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await signIn(page);
+  await page.goto('/?from=app');
+  await expect(page).toHaveURL(/\/customer$/);
 });

@@ -28,11 +28,11 @@ function Waiting({ now }) {
   return (
     <section aria-labelledby="needs-action" className="space-y-3">
       <h2 id="needs-action" className="text-xl font-semibold text-ink">Needs action now</h2>
-      {open.length ? <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{open.map(([label, n, paise, to]) => (
-        <li key={label}><Link to={to} className="card-surface flex min-h-[76px] items-center gap-4 p-4 transition-colors hover:border-ink">
-          <span className="min-w-[3rem] rounded-lg bg-ink px-3 py-2 text-center font-display text-xl font-bold tabular-nums text-glow">{n}</span>
+      {open.length ? <ul className="grid grid-cols-2 gap-3 xl:grid-cols-3">{open.map(([label, n, paise, to]) => (
+        <li key={label} className="last:odd:max-sm:col-span-2"><Link to={to} className="card-surface card-lift flex h-full min-h-[76px] gap-3 p-4 max-sm:flex-col sm:items-center sm:gap-4">
+          <span className="min-w-[3rem] self-start rounded-lg bg-ink sm:self-auto px-3 py-2 text-center font-display text-xl font-bold tabular-nums text-glow">{n}</span>
           <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{label}</span>{paise ? <span className="block text-sm text-slate-600">{money(paise)}</span> : null}</span>
-          <ArrowRight className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" /></Link></li>
+          <ArrowRight className="h-4 w-4 shrink-0 text-slate-500 max-sm:hidden" aria-hidden="true" /></Link></li>
       ))}</ul> : <p className="card-surface p-4 text-sm text-slate-700">Nothing is waiting for you.</p>}
       {open.length && done.length ? <p className="text-sm text-slate-600">Nothing open: {done.join(', ')}.</p> : null}
     </section>

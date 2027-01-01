@@ -31,10 +31,10 @@ export default function TripCard({ trip: t, settings }) {
           <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-600"><Icon className="h-5 w-5 shrink-0 text-action-700" aria-hidden="true" /><span className="truncate">{NAME[t.service] ?? t.kind}</span></p>
           <StatusBadge label={t.status.label} variant={t.status.variant} />
         </div>
-        <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
-          <p className="line-clamp-2 break-words font-display text-lg font-bold leading-tight text-ink">{t.from}</p>
+        <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+          <p className="line-clamp-2 break-words font-display text-[15px] font-bold leading-tight text-ink sm:text-lg">{t.from}</p>
           <span className="trip-way" aria-label="to"><Icon className="h-4 w-4" aria-hidden="true" /></span>
-          <p className="line-clamp-2 break-words text-right font-display text-lg font-bold leading-tight text-ink">{t.to}</p>
+          <p className="line-clamp-2 break-words text-right font-display text-[15px] font-bold leading-tight text-ink sm:text-lg">{t.to}</p>
         </div>
         <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
           <div><dt className="text-xs text-slate-600">Date</dt><dd className="font-semibold text-ink">{formatDate(t.date)}{t.at ? `, ${formatClock(t.at)}` : ''}</dd></div>

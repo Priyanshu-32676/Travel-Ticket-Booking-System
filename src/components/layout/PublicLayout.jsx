@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import LoadingState from '../common/LoadingState';
 import { Menu, TrainFront, X } from 'lucide-react';
+import BottomNav from './BottomNav';
 import logo from '../../assets/logo-small.webp';
 import SiteNotice from '../common/SiteNotice';
 import { useAuth } from '../../hooks/useAuth';
@@ -36,6 +37,11 @@ export default function PublicLayout() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  // The app starts here. Who is signed in goes on to their own first page.
+  useEffect(() => {
+    if (isAuthenticated && role && location.pathname === '/' && new URLSearchParams(location.search).get('from') === 'app') navigate(role === 'admin' ? '/admin' : '/customer', { replace: true });
+  }, [isAuthenticated, role, location.pathname, location.search, navigate]);
 
   function scrollToSection(id) {
     setMenuOpen(false);
@@ -206,7 +212,7 @@ export default function PublicLayout() {
             {SOCIAL.some(([k]) => site[k]) ? <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">{SOCIAL.filter(([k]) => site[k]).map(([k, name]) => <li key={k}><a href={site[k]} target="_blank" rel="noopener noreferrer" className="hover:text-white">{name}</a></li>)}</ul> : null}
           </div>
 
-          <div>
+          <div className="web-only">
             <h3 className="text-base font-semibold text-white">Services</h3>
             <ul className="mt-4 space-y-3 text-sm">
               <li>{isRideMateEnabled() ? <Link to="/ridemate" className="hover:text-white">RideMate</Link> : (<button type="button" onClick={() => scrollToSection('ridemate-promo')} className="hover:text-white">RideMate (Coming Soon)</button>)}</li>
@@ -217,7 +223,7 @@ export default function PublicLayout() {
             </ul>
           </div>
 
-          <div>
+          <div className="web-only">
             <h3 className="text-base font-semibold text-white">Quick Links</h3>
             <ul className="mt-4 space-y-3 text-sm">
               <li><Link to="/" className="hover:text-white">Home</Link></li>
@@ -251,6 +257,7 @@ export default function PublicLayout() {
           &copy; {new Date().getFullYear()} {COMPANY}. All rights reserved. &middot; Built by Kumar Priyanshu &amp; Ashu Kumar
         </div>
       </footer>
+      <BottomNav outside />
       <SiteNotice low />
     </div>
   );

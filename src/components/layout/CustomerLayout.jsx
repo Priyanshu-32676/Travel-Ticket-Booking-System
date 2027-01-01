@@ -1,7 +1,8 @@
 import { isRideMateEnabled } from '../../services/rideFeatureFlag';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import BottomNav from './BottomNav';
+import PullRefresh from './PullRefresh';
 import SiteNotice from '../common/SiteNotice';
 import {
   ArrowLeft,
@@ -34,8 +35,10 @@ function sidebarLinkClass({ isActive }) {
   }`;
 }
 
-// On a phone the arrow leads one level up. The five places of the bottom bar have none.
-const PLACES = ['/customer', '/customer/bookings', '/customer/offers', '/customer/profile'];
+// On a phone the arrow leads one level up. The places of the bottom bar have none.
+const PLACES = ['/customer', '/customer/bookings', '/customer/profile'];
+// Lists that a pull from the top loads again. Forms are not among them: what somebody typed must stay.
+const LISTS = /^\/customer(\/(bookings|offers|tickets|payments|refunds|history|notifications))?\/?$/;
 function placeAbove(path) {
   const here = path.replace(/\/$/, '');
   if (PLACES.includes(here)) return null;
@@ -47,6 +50,7 @@ export default function CustomerLayout() {
   const { pathname } = useLocation();
   const above = placeAbove(pathname);
   const filling = pathname === '/customer/bookings/new'; // the form has its own bar with the next step
+  const [round, setRound] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const { user, signOut } = useAuth();
@@ -193,8 +197,9 @@ export default function CustomerLayout() {
         </header>
 
         <main id="main-content" className={`mx-auto w-full min-w-0 max-w-7xl flex-1 p-4 sm:p-6 lg:p-8 ${filling ? '' : 'pb-24 sm:pb-24'}`}>
+          <PullRefresh on={LISTS.test(pathname)} onRefresh={() => setRound((n) => n + 1)} />
           <InactivityWarningBanner />
-          <Outlet />
+          <Fragment key={round}><Outlet /></Fragment>
         </main>
       </div>
       {filling ? null : <><BottomNav /><SiteNotice high={above === '/customer/bookings'} /></>}

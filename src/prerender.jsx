@@ -14,7 +14,7 @@ import { FINISHED, PAGES, SITE_NAME, SITE_URL, headFor } from './utils/seo';
 const facts = {
   '/': { '@context': 'https://schema.org', '@graph': [
     { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: SITE_NAME, slogan: TAGLINE, url: `${SITE_URL}/`, logo: `${SITE_URL}/icon-512.png`, image: `${SITE_URL}/og.jpg`, areaServed: 'IN' },
-    { '@type': 'WebSite', url: `${SITE_URL}/`, name: SITE_NAME, publisher: { '@id': `${SITE_URL}/#organization` } },
+    { '@type': 'WebSite', url: `${SITE_URL}/`, name: SITE_NAME, alternateName: [`${SITE_NAME} Travel`, `${SITE_NAME} RideMate`, new URL(SITE_URL).host], inLanguage: 'en-IN', publisher: { '@id': `${SITE_URL}/#organization` } },
     { '@type': 'FAQPage', mainEntity: FAQS.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
   ] },
 };

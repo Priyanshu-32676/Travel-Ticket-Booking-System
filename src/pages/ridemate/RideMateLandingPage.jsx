@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, CalendarClock, ChevronDown, FileCheck2, HardHat, KeyRound, LifeBuoy, PhoneCall, UserRoundCheck } from 'lucide-react';
 import { HERO, HERO_AVIF, HERO_SIZES } from '../../utils/rideHero';
-import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
+import Vehicle from '../../components/art/Vehicles';
 import RideLimits from '../../components/ridemate/RideLimits';
 import RideSearchForm, { searchProblem } from '../../components/ridemate/RideSearchForm';
 import { useRide } from '../../components/ridemate/rideContext';
@@ -18,6 +18,7 @@ const MODES = {
   offer: { label: 'Offer a ride', to: `${P}/offer`, submit: 'Continue', text: 'Share the empty seats of a journey you are making anyway.' },
   request: { label: 'Request a ride', to: `${P}/request`, submit: 'Continue', text: 'No ride yet? Tell drivers where and when you want to go.' },
 };
+const ART = { motorcycle: 'bike', scooter: 'scooty', hatchback: 'car' };
 const POOLING = [
   { type: 'motorcycle', filter: 'motorcycle', title: 'Bike pooling', text: 'One passenger. Both wear a helmet. Good for the daily way to college or work.' },
   { type: 'scooter', filter: 'scooter', title: 'Scooty pooling', text: 'One passenger. Short trips inside the city, also on electric scooters.' },
@@ -106,7 +107,7 @@ export default function RideMateLandingPage() {
         <h2 id="pooling" className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">Pick the ride that fits</h2>
         <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
           {POOLING.map((v) => {
-            const body = <><VehicleCardArtwork type={v.type} className="h-20 w-auto" /><span className="mt-4 flex items-center gap-1.5 font-display text-lg font-semibold text-ink">{v.title}{open ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}</span><span className="mt-1 block text-sm text-slate-700">{v.text}</span></>;
+            const body = <><Vehicle type={ART[v.type]} className="h-20 w-auto" /><span className="mt-4 flex items-center gap-1.5 font-display text-lg font-semibold text-ink">{v.title}{open ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}</span><span className="mt-1 block text-sm text-slate-700">{v.text}</span></>;
             return <li key={v.type}>{open ? <Link to={`${P}/find`} state={{ ...search, vehicle: v.filter }} className="rm-card rm-card-link h-full p-5">{body}</Link> : <div className="rm-card h-full p-5">{body}</div>}</li>;
           })}
         </ul>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Download, Ticket } from 'lucide-react';
+import { Download } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
@@ -68,7 +68,7 @@ export default function MyTicketsPage() {
 
       {!loading && !error && tickets.length === 0 ? (
         <EmptyState
-          icon={Ticket}
+          art="train"
           title="No tickets issued yet"
           description="When your payment is verified and your ticket is uploaded by the agency, it will appear here for download."
           action={

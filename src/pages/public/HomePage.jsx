@@ -131,7 +131,7 @@ export default function HomePage() {
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-300">
               {TAGLINE_ENGLISH} {rides ? 'Share a bike or car with people going your way, to college, to work or to another city. Train and flight tickets too.' : 'Personal help for your train and flight tickets.'}
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap gap-3" data-nosnippet>
               <button type="button" onClick={() => { setServiceTab(null); scrollToId('booking-panel'); }} className="btn-glow">
                 {rides ? 'Find a ride' : 'Start Booking'}
               </button>

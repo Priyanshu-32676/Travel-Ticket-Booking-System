@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import EmptyArt from '../art/EmptyArt';
 import { AlertTriangle, ArrowLeft, BadgeCheck, Check, CheckCircle2, Info, Loader2, Minus, Plus, RefreshCw, Star, X } from 'lucide-react';
 
 // RideMate building blocks. Colours and sizes live here and in the rm-* classes of index.css, not in the pages.
@@ -62,10 +63,10 @@ export function PageTitle({ title, text, back, action }) {
 export function Skeleton({ n = 3, className = 'h-28' }) {
   return <div role="status" aria-label="Loading" className="space-y-3">{Array.from({ length: n }, (_, i) => <div key={i} className={cx('skeleton rounded-2xl', className)} />)}</div>;
 }
-export function Empty({ icon: Icon = Info, title, text, action, className }) {
+export function Empty({ icon: Icon = Info, art, title, text, action, className }) {
   return (
     <div className={cx('rm-card flex flex-col items-center px-5 py-10 text-center', className)}>
-      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-ink"><Icon className="h-6 w-6" aria-hidden="true" /></span>
+      {art ? <EmptyArt type={art} /> : <span className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-ink"><Icon className="h-6 w-6" aria-hidden="true" /></span>}
       <p className="mt-4 font-display text-lg font-semibold text-ink">{title}</p>
       {text ? <p className="mt-1 max-w-md text-sm text-slate-600">{text}</p> : null}
       {action ? <div className="mt-5 flex flex-wrap justify-center gap-3">{action}</div> : null}

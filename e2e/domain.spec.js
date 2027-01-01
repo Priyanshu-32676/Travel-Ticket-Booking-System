@@ -7,8 +7,8 @@ const OPEN = ['/', '/services', '/bus', '/offers', '/about', '/contact', '/live-
 const MINE = ['', '/bookings', '/bookings/new', '/bookings/bk-1', '/payments', '/tickets', '/live-train-status', '/history', '/refunds', '/offers', '/notifications', '/profile',
   '/ridemate', '/ridemate/find', '/ridemate/offer', '/ridemate/rides', '/ridemate/drive', '/ridemate/messages', '/ridemate/payments', '/ridemate/account', '/ridemate/bookings/b1'].map((p) => `/customer${p}`);
 const OFFICE = ['', '/bookings', '/bookings/bk-1', '/customers', '/quotations', '/payments', '/refunds', '/tickets', '/settings', '/coupons', '/campaigns', '/website', '/security', '/reports', '/history', '/feedback', '/account-deletions', '/ridemate'].map((p) => `/admin${p}`);
-// Opened on purpose, in a new tab or by the phone: WhatsApp, maps, the social pages of the office and the railway's own site.
-const ELSEWHERE = /^(wa\.me|api\.whatsapp\.com|(www\.)?(google\.com|openstreetmap\.org|instagram\.com|facebook\.com|x\.com|youtube\.com|linkedin\.com|ola\.maps|olamaps\.io|olakrutrim\.com)|maps\.google\.com|([\w-]+\.)*(gov\.in|nic\.in|irctc\.co\.in)|play\.google\.com)$/;
+// Opened on purpose, in a new tab or by the phone: WhatsApp, maps and the credit line on them, the social pages of the office and the railway's own site.
+const ELSEWHERE = /^(wa\.me|api\.whatsapp\.com|(www\.)?(google\.com|openstreetmap\.org|instagram\.com|facebook\.com|x\.com|youtube\.com|linkedin\.com|ola\.maps|olamaps\.io|olakrutrim\.com|leafletjs\.com)|maps\.olakrutrim\.com|maps\.google\.com|([\w-]+\.)*(gov\.in|nic\.in|irctc\.co\.in)|play\.google\.com)$/;
 
 for (const [who, paths, data] of [['visitor', OPEN], ['customer', MINE, travelSample], ['office', OFFICE, () => withOffers(travelAdmin())]]) {
   test(`every page for the ${who} stays on our own address`, async ({ page, baseURL }) => {

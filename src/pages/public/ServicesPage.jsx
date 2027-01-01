@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom';
-import { Bus, CheckCircle2, IndianRupee, Plane, Train } from 'lucide-react';
+import { CheckCircle2, IndianRupee } from 'lucide-react';
 import { SERVICES_HERO } from '../../utils/heroes';
 import RideMatePromoBanner from '../../components/ridemate/RideMatePromoBanner';
+import Vehicle from '../../components/art/Vehicles';
 import Reveal from '../../components/common/Reveal';
 import PageHero from '../../components/layout/PageHero';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
@@ -12,7 +13,6 @@ import { COMPANY } from '../../config/brand';
 const SERVICE_SECTIONS = [
   {
     id: 'train-normal',
-    icon: Train,
     title: 'Train Ticket Booking',
     serviceType: 'train',
     bookingType: 'normal',
@@ -23,7 +23,6 @@ const SERVICE_SECTIONS = [
   },
   {
     id: 'flight',
-    icon: Plane,
     title: 'Flight Ticket Booking',
     serviceType: 'flight',
     bookingType: 'normal',
@@ -34,7 +33,6 @@ const SERVICE_SECTIONS = [
   },
   {
     id: 'bus',
-    icon: Bus,
     title: 'Bus Ticket Booking',
     serviceType: 'bus',
     bookingType: 'normal',
@@ -79,13 +77,10 @@ export default function ServicesPage() {
       <section id="services-list" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-8 sm:px-6 sm:py-12">
         <div className="divide-y divide-slate-200">
           {SERVICE_SECTIONS.map((s) => {
-            const Icon = s.icon;
             return (
               <Reveal as="article" key={s.id} className="grid gap-8 py-12 lg:grid-cols-12 lg:gap-12">
                 <div className="lg:col-span-5">
-                  <span className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-ink text-glow">
-                    <Icon className="h-7 w-7" aria-hidden="true" />
-                  </span>
+                  <span className="service flex h-20 w-44 items-end"><Vehicle type={s.serviceType} className="w-full max-h-full" /></span>
                   <h2 className="mt-5 text-2xl font-bold text-ink sm:text-3xl">{s.title}</h2>
                   {soon(s) ? <p className="mt-2 inline-block rounded-full bg-amber-100 px-3 py-1 text-sm font-bold text-amber-900">Coming soon</p> : null}
                   <p className="mt-3 text-lg leading-relaxed text-slate-600">{s.description}</p>
