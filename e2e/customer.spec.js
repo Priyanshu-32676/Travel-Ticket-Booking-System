@@ -82,7 +82,8 @@ test('the booking form swaps places, counts people, fills in a saved passenger a
 });
 
 test.describe('with a finger', () => {
-  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 800 } });
+  test.skip(({ browserName }) => browserName !== 'chromium', 'only Chrome lets a test send real touch events');
+  test.use({ hasTouch: true, viewport: { width: 390, height: 800 } });
   const pull = async (page, far) => {
     const client = await page.context().newCDPSession(page);
     const at = (type, y) => client.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 200, y }] });

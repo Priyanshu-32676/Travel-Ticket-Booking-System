@@ -33,7 +33,7 @@ export default function TripCard({ trip: t, settings }) {
         </div>
         <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
           <p className="line-clamp-2 break-words font-display text-[15px] font-bold leading-tight text-ink sm:text-lg">{t.from}</p>
-          <span className="trip-way" aria-label="to"><Icon className="h-4 w-4" aria-hidden="true" /></span>
+          <span className="trip-way"><span className="sr-only">to</span><Icon className="h-4 w-4" aria-hidden="true" /></span>
           <p className="line-clamp-2 break-words text-right font-display text-[15px] font-bold leading-tight text-ink sm:text-lg">{t.to}</p>
         </div>
         <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">

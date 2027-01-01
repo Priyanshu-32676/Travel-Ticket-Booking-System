@@ -1,6 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
 const PORT = 5175;
+// BROWSER=firefox or BROWSER=webkit (the engine of Safari) runs the same tests there; without it, Chrome.
+const other = ['firefox', 'webkit'].includes(process.env.BROWSER) ? process.env.BROWSER : '';
 // The browser tests never reach a real backend: e2e/support/ridemate.js answers for this made-up address.
 process.env.VITE_SUPABASE_URL ||= 'https://sample-project.supabase.co';
 
@@ -11,7 +13,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || `http://localhost:${PORT}`,
-    ...(process.env.CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.CHROMIUM_PATH } } : { channel: 'chrome' }),
+    ...(other ? { browserName: other } : process.env.CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.CHROMIUM_PATH } } : { channel: 'chrome' }),
     headless: true,
     serviceWorkers: 'block',
   },
