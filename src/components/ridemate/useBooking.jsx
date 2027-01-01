@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { Navigation } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { buzz } from '../../utils/haptics';
 import { AuthContext } from '../../context/AuthContext';
 import { stopsChanged } from '../../services/liveSharing';
 import {
@@ -58,6 +59,7 @@ export function useBooking(bookingId) {
     setBusy(true);
     const { data, error: err } = await action();
     setBusy(false);
+    buzz(err ? 'warn' : 'done');
     if (err) { toast.error(err); return null; }
     if (success) toast.success(success);
     load();

@@ -12,6 +12,8 @@ for (const width of [390, 1366]) {
     await page.getByRole('button', { name: 'Toggle navigation' }).click();
     await page.getByRole('link', { name: 'Back to Yaarido' }).click();
     await expect(page).toHaveURL(/\/$/);
+    // As in domain.spec.js: Safari's engine loses a step that comes while the page is still starting.
+    await page.waitForFunction(() => { const h = document.querySelector('main h1'); return h && !/Share the Journey/.test(h.textContent) && Object.keys(h).some((k) => k.startsWith('__reactFiber')); });
     await page.getByRole('link', {name: 'More about RideMate'}).click();
     await expect(page).toHaveURL(/\/ridemate$/);
     await page.goto('/customer/ridemate/offer');

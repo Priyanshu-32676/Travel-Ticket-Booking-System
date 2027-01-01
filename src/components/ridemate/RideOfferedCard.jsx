@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarClock, Copy, Pencil, Repeat, UserSearch } from 'lucide-react';
+import { CalendarClock, ChevronDown, Copy, Pencil, Repeat, UserSearch } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideMatchingRequests from './RideMatchingRequests';
 import RideStatusBadge from './RideStatusBadge';
@@ -56,12 +56,14 @@ export default function RideOfferedCard({ ride: r, onChange }) {
           {r.status === 'DRAFT' && upcoming ? <Button small busy={busy} onClick={publish}>Publish</Button> : null}
           {r.status === 'DRAFT' ? <Button small variant={upcoming ? 'secondary' : 'primary'} icon={Pencil} to={OFFER} state={{ rideId: r.id }}>{upcoming ? 'Edit' : 'Choose a new time'}</Button> : null}
           {published ? <Button small icon={UserSearch} onClick={() => setMatching(true)}>Find passengers</Button> : null}
-          {published ? <Button small variant="secondary" icon={CalendarClock} disabled={busy} onClick={move}>Change time</Button> : null}
           {published ? <Button small variant="secondary" icon={Pencil} to={OFFER} state={{ rideId: r.id }}>Edit</Button> : null}
+          <details className="rm-more"><summary className="rm-btn rm-btn-small rm-btn-quiet">More<ChevronDown className="h-4 w-4" aria-hidden="true" /></summary><div className="mt-2 flex flex-wrap gap-2">
+          {published ? <Button small variant="secondary" icon={CalendarClock} disabled={busy} onClick={move}>Change time</Button> : null}
           {published ? <Button small variant="secondary" icon={Repeat} disabled={busy} onClick={() => setRepeating(true)}>Repeat</Button> : null}
           {published ? <Button small variant="quiet" icon={Copy} to={OFFER} state={{ rideId: r.id, copy: true }}>Copy</Button> : null}
           <Button small variant="quiet" className="!text-rose-700" disabled={busy} onClick={cancel}>{r.status === 'DRAFT' ? 'Delete draft' : 'Cancel ride'}</Button>
           {published && r.series_id ? <Button small variant="quiet" className="!text-rose-700" disabled={busy} onClick={cancelSeries}>Cancel all repeats</Button> : null}
+          </div></details>
         </div>
       ) : null}
       <Sheet open={matching} title="Passengers going your way" onClose={() => setMatching(false)}><RideMatchingRequests ride={r} /></Sheet>

@@ -52,7 +52,9 @@ test('the big map starts in this browser, and the simple one takes over when it 
   await start(page);
   await page.goto(`${TRIP}/b1`);
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 20000 });
-  if (await webgl(page)) {
+  const big = await webgl(page);
+  console.log(`${test.info().project.name}: ${big ? 'the big map' : 'no WebGL here, the simple map'}`);
+  if (big) {
     await expect(page.getByRole('img', { name: 'Vehicle' })).toBeVisible();
     await page.getByRole('button', { name: 'Show the whole route' }).click();
     await expect(page.getByRole('button', { name: 'Recentre' })).toBeVisible();

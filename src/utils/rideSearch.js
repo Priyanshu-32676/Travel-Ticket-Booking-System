@@ -1,7 +1,7 @@
 import { formatClock, formatDay, isTwoWheeler } from './rideFormat';
 import { getDefaultFutureIST, istIso } from './rideOffer';
 
-export const VEHICLE_FILTERS = { any: 'Any vehicle', motorcycle: 'Motorcycle', scooter: 'Scooter', electric: 'Electric', car: 'Car', suv: 'SUV or MUV' };
+export const VEHICLE_FILTERS = { any: 'Any vehicle', cars: 'Car', bikes: 'Bike or scooter', motorcycle: 'Motorcycle', scooter: 'Scooter', electric: 'Electric', car: 'Hatchback or sedan', suv: 'SUV or MUV' };
 export const TIME_FILTERS = { any: 'Any time', early: 'Before 8 am', morning: '8 am to 12 noon', afternoon: '12 noon to 5 pm', evening: '5 pm to 9 pm', night: 'After 9 pm' };
 export const NO_FILTERS = { vehicle: 'any', time: 'any', walk: 5000, rating: 0, luggage: 'none', free: false, instant: false, helmet: false, ac: false };
 export const SORTS = { best: 'Best match', earliest: 'Earliest first', nearest: 'Nearest pickup', rating: 'Highest rated', seats: 'Most seats' };
@@ -10,7 +10,7 @@ const HOUR = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 
 const HOURS = { early: [0, 8], morning: [8, 12], afternoon: [12, 17], evening: [17, 21], night: [21, 24] };
 
 const VEHICLE_TEST = {
-  any: () => true, motorcycle: (t) => /motorcycle/.test(t), scooter: (t) => /scooter/.test(t), electric: (t) => /electric/.test(t),
+  any: () => true, cars: (t) => !isTwoWheeler(t), bikes: (t) => isTwoWheeler(t), motorcycle: (t) => /motorcycle/.test(t), scooter: (t) => /scooter/.test(t), electric: (t) => /electric/.test(t),
   suv: (t) => /^(suv|muv)$/.test(t), car: (t) => !isTwoWheeler(t) && !/^(suv|muv)$/.test(t),
 };
 export function filterRides(rides, f, seats = 1) {
@@ -50,4 +50,9 @@ export function addRecentSearch(userId, { pickup, destination }) {
   const same = (a, b) => Math.abs(a.latitude - b.latitude) < 1e-4 && Math.abs(a.longitude - b.longitude) < 1e-4;
   const list = [{ pickup, destination }, ...getRecentSearches(userId).filter((r) => !same(r.pickup, pickup) || !same(r.destination, destination))].slice(0, 4);
   try { sessionStorage.setItem(key(userId), JSON.stringify(list)); } catch { /* storage is full or blocked */ }
+}
+// The single places of those searches, newest first.
+export function getRecentPlaces(userId, only) {
+  const all = getRecentSearches(userId).flatMap((r) => (only ? [r[only]] : [r.destination, r.pickup]));
+  return all.filter((p, i) => p?.latitude != null && all.findIndex((q) => Math.abs(q.latitude - p.latitude) < 1e-4 && Math.abs(q.longitude - p.longitude) < 1e-4) === i).slice(0, 5);
 }

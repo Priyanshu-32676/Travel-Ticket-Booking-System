@@ -12,7 +12,12 @@ async function start(page, { data = sample(), flags = flagsOn, size = phone } = 
   await signIn(page);
   return (name) => calls.filter((c) => c.name === name).map((c) => c.body);
 }
+// On a phone the place opens its own screen first, and the next empty one opens by itself.
 async function choose(page, label, text, option) {
+  const sheet = page.getByRole('dialog', { name: label });
+  const line = page.getByRole('button', { name: new RegExp(`^${label}: `) });
+  await expect(sheet.or(line).or(page.getByRole('combobox', { name: label })).first()).toBeVisible();
+  if (!(await sheet.isVisible()) && await line.isVisible()) await line.click();
   await page.getByRole('combobox', { name: label }).fill(text);
   await page.getByRole('option', { name: option }).first().click();
 }
@@ -103,7 +108,7 @@ test('drivers and passengers have their own dashboard and navigation', async ({ 
   await page.getByRole('button', { name: 'Toggle navigation' }).click();
   await page.getByRole('dialog').getByRole('link', { name: 'Driver', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Driver dashboard');
-  await expect(page.getByRole('navigation').getByRole('link', { name: 'Offer', exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Publish ride', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Accept' }).first().click();
   await expect.poll(() => sent('respond_ride_booking').length).toBe(1);
 });

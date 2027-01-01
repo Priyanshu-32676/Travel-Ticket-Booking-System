@@ -14,18 +14,19 @@ async function visit(page, url) {
   await page.goto(url);
   await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 15000 });
   await expect(page.getByText('Loading...')).toHaveCount(0);
-  await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0, { timeout: 20000 }); // the live map has started, or the simple one took over
+  // The live map has started, or the simple one took over. Leaving while it loads is reported as a fault by Firefox and Safari.
+  if (/\/trip\/[bd]/.test(url)) await expect(page.locator('main [aria-busy="false"], main .leaflet-container').first()).toBeAttached({ timeout: 20000 });
   await expect(page.locator('main [aria-label="Loading"], dialog [aria-label="Loading"]')).toHaveCount(0);
 }
 
 for (const [who, screens, data] of [['member', MEMBER, sample], ['admin', ADMIN, adminSample]]) {
-  for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+  for (const width of [320, 360, 375, 390, 414, 430, 768, 844, 1024, 1440]) {
     test(`every ${who} screen fits ${width}px, without errors or accessibility faults`, async ({ page }) => {
       test.setTimeout(120000);
       const faults = [];
       page.on('pageerror', (e) => faults.push(`${page.url()} ${e.message}`));
       page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|ERR_/.test(m.text())) faults.push(`${page.url()} ${m.text().slice(0, 200)}`); });
-      await page.setViewportSize({ width, height: width < 768 ? 780 : 900 });
+      await page.setViewportSize({ width, height: width === 844 ? 390 : width < 768 ? 780 : 900 });
       const answers = data();
       answers.flags = flagsOn;
       await useBackend(page, answers);

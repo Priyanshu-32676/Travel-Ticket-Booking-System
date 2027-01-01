@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import EmptyArt from '../art/EmptyArt';
-import { AlertTriangle, ArrowLeft, BadgeCheck, Check, CheckCircle2, Info, Loader2, Minus, Plus, RefreshCw, Star, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowUpDown, BadgeCheck, Check, CheckCircle2, Info, Loader2, Minus, Plus, RefreshCw, Star, X } from 'lucide-react';
 
 // RideMate building blocks. Colours and sizes live here and in the rm-* classes of index.css, not in the pages.
 const cx = (...c) => c.filter(Boolean).join(' ');
@@ -51,7 +51,7 @@ export function Notice({ tone = 'grey', title, action, className, children, ...r
 export function PageTitle({ title, text, back, action }) {
   return (
     <div className="mb-5 sm:mb-6">
-      {back ? <Link to={back.to} className="-ml-1 mb-2 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-slate-600 hover:text-ink"><ArrowLeft className="h-4 w-4" aria-hidden="true" />{back.label}</Link> : null}
+      {back ? <Link to={back.to} className="-ml-1 mb-2 inline-flex max-md:hidden min-h-[36px] items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-slate-600 hover:text-ink"><ArrowLeft className="h-4 w-4" aria-hidden="true" />{back.label}</Link> : null}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0"><h1 className="rm-h1">{title}</h1>{text ? <p className="mt-1 max-w-2xl text-sm text-slate-600 sm:text-base">{text}</p> : null}</div>
         {action}
@@ -117,7 +117,8 @@ export function RouteLine({ from, to, stops = [], fromTime, toTime, fromNote, to
   );
 }
 
-export function Tabs({ items, value, onChange, label }) {
+// even: the tabs share the width of a phone, so that nothing has to be pushed sideways.
+export function Tabs({ items, value, onChange, label, even = false }) {
   const refs = useRef({});
   function onKeyDown(e) {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -131,10 +132,30 @@ export function Tabs({ items, value, onChange, label }) {
     <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="rm-scroll -mx-4 mb-5 flex gap-1 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0">
       {items.map((t) => (
         <button key={t.id} ref={(el) => { refs.current[t.id] = el; }} type="button" role="tab" aria-selected={value === t.id} tabIndex={value === t.id ? 0 : -1} onClick={() => onChange(t.id)}
-          className={cx('-mb-px min-h-[44px] shrink-0 border-b-2 px-3 text-sm font-semibold transition-colors', value === t.id ? 'border-action-700 text-ink' : 'border-transparent text-slate-600 hover:text-ink')}>
+          className={cx('-mb-px min-h-[44px] border-b-2 text-sm font-semibold transition-colors', even ? 'px-1 max-sm:flex-1 sm:px-3' : 'shrink-0 px-3', value === t.id ? 'border-action-700 text-ink' : 'border-transparent text-slate-600 hover:text-ink')}>
           {t.label}{t.count ? <span className="ml-1.5 rounded-full bg-action-700 px-1.5 py-0.5 text-xs text-white">{t.count}</span> : null}
         </button>
       ))}
+    </div>
+  );
+}
+
+// Two to four choices of which one is on. The mark slides to the chosen one.
+export function Segments({ label, options, value, onChange, className }) {
+  const at = Math.max(0, options.findIndex(([v]) => v === value));
+  return (
+    <div role="group" aria-label={label} className={cx('rm-segments', className)} style={{ '--n': options.length, '--at': at }}>
+      {options.map(([v, text]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)}>{text}</button>)}
+    </div>
+  );
+}
+// Two place lines in one box, joined by a dotted way, with a button that turns them round.
+export function PlacePair({ children, onSwap }) {
+  const [turned, setTurned] = useState(0);
+  return (
+    <div className="rm-places relative rounded-2xl border border-slate-300 bg-white pr-14">
+      <div className="divide-y divide-slate-200">{children}</div>
+      <button type="button" aria-label="Swap locations" onClick={() => { setTurned((n) => n + 180); onSwap(); }} className="press absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-slate-50 text-ink"><ArrowUpDown className="h-4 w-4 transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `rotate(${turned}deg)` }} aria-hidden="true" /></button>
     </div>
   );
 }
@@ -202,8 +223,16 @@ export function CheckList({ points, ticked, onChange, label = 'Please confirm' }
 }
 
 // A dialog on large screens and a bottom sheet on phones. The browser keeps the focus inside and closes it with Escape.
-export function Sheet({ open, title, onClose, footer, wide = false, children }) {
+// On a phone it can also be pulled down by its top. tall: uses the whole height there.
+export function Sheet({ open, title, onClose, footer, wide = false, tall = false, children }) {
   const ref = useRef(null);
+  const pull = useRef(null);
+  const grab = {
+    onPointerDown: (e) => { if (e.pointerType !== 'mouse' && !e.target.closest('button')) { pull.current = e.clientY; e.currentTarget.setPointerCapture?.(e.pointerId); } },
+    onPointerMove: (e) => { if (pull.current != null) { ref.current.style.transition = 'none'; ref.current.style.transform = `translateY(${Math.max(0, e.clientY - pull.current)}px)`; } },
+    onPointerUp: (e) => { if (pull.current == null) return; const far = e.clientY - pull.current; pull.current = null; ref.current.style.transition = ''; if (far > 90) onClose(); ref.current && (ref.current.style.transform = ''); },
+    onPointerCancel: () => { pull.current = null; if (ref.current) ref.current.style.transform = ''; },
+  };
   const id = useId();
   useEffect(() => {
     const el = ref.current;
@@ -216,9 +245,9 @@ export function Sheet({ open, title, onClose, footer, wide = false, children }) 
   }, [open]);
   if (!open) return null;
   return (
-    <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }} className={cx('rm-sheet', wide && 'rm-sheet-wide')}>
-      <div className="flex max-h-[inherit] flex-col">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
+    <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }} className={cx('rm-sheet', wide && 'rm-sheet-wide', tall && 'rm-sheet-tall')}>
+      <div className="flex h-full max-h-[inherit] flex-col">
+        <div className="rm-sheet-top" {...grab}>
           <h2 id={id} className="rm-h2">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 grid h-11 w-11 place-items-center rounded-full text-slate-600 hover:bg-slate-100"><X className="h-5 w-5" /></button>
         </div>

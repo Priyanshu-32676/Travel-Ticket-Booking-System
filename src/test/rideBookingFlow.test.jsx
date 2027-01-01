@@ -181,7 +181,7 @@ it('My Rides separates open requests from history', async () => {
   rideService.getMyRides.mockResolvedValue({ data: [], error: null });
   render(<MemoryRouter><RideMateMyRidesPage /></MemoryRouter>);
   await screen.findByText('You have no upcoming bookings.');
-  fireEvent.click(screen.getByRole('tab', { name: /Seat requests/ }));
+  fireEvent.click(screen.getByRole('tab', { name: /Requests/ }));
   expect(screen.getByText('Anita')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'History' }));
   expect(screen.getByText('Completed')).toBeInTheDocument();

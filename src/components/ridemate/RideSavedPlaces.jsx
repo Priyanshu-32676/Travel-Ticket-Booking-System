@@ -22,8 +22,8 @@ export function useSavedPlaces(signedIn) {
   return places;
 }
 
-export async function askToSavePlace(value) {
-  const label = await ask({ title: 'Save this place', text: value.displayName, input: { label: 'Name', hint: 'For example Home or College. Only you can see it.', max: 30 }, confirm: 'Save place' });
+export async function askToSavePlace(value, name = '') {
+  const label = await ask({ title: 'Save this place', text: value.displayName, input: { label: 'Name', value: name, hint: 'For example Home or College. Only you can see it.', max: 30 }, confirm: 'Save place' });
   if (!label) return;
   const { error } = await savePlace(label, value);
   if (error) toast.error(error);

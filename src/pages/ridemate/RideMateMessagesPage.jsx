@@ -19,7 +19,7 @@ export default function RideMateMessagesPage() {
   useEffect(() => { load(); }, [load, counts.messages, open]);
 
   const list = state.loading ? <Skeleton n={4} className="h-20" /> : state.error ? <Failed message={state.error} onRetry={() => load()} /> : !state.items.length ? (
-    <Empty icon={MessageSquareText} title="No conversations yet" text="A conversation opens when a seat is confirmed. Use it to agree on the exact meeting point." action={<Button to="/customer/ridemate/rides" variant="secondary">My rides</Button>} />
+    <Empty icon={MessageSquareText} title="No conversations yet" text="A conversation opens when a seat is confirmed. Use it to agree on the exact meeting point." action={<Button to="/customer/ridemate/rides" variant="secondary">My trips</Button>} />
   ) : (
     <>
       <ul className="rm-card divide-y divide-slate-100 overflow-hidden">
