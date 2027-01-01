@@ -164,7 +164,7 @@ export default function RideMateTripPage() {
           ) : (
             <div className="mt-3 flex items-center gap-3">
               <Avatar name={booking.other?.name} className="h-12 w-12" />
-              <div className="min-w-0 flex-1"><p className="truncate font-semibold text-ink">{booking.other?.name}{booking.other?.rating ? <span className="font-normal text-slate-600"> · {booking.other.rating} ★</span> : null}</p><p className="line-clamp-2 text-sm leading-snug text-slate-600">{booking.vehicle}{booking.other?.verified ? <span className="font-semibold text-emerald-700"> · Verified</span> : null}</p></div>
+              <div className="min-w-0 flex-1"><p className="truncate font-semibold text-ink">{booking.other?.name}{booking.other?.rating ? <span className="font-normal text-slate-600"> · {booking.other.rating} ★</span> : null}</p><p className="line-clamp-2 text-sm leading-snug text-slate-600">{booking.other?.verified ? <><span className="font-semibold text-emerald-700">Verified</span> · </> : null}{booking.vehicle}</p></div>
               <p className="plate shrink-0 !px-2.5 !py-1.5 !text-[15px]"><span className="sr-only">Number plate </span>{formatRegistrationNumber(booking.registration)}</p>
             </div>
           )}

@@ -736,7 +736,7 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
   .top-link::after { content: ''; @apply absolute inset-x-3.5 bottom-0 h-[3px] rounded-t-full bg-glow; transform: scaleX(0); transition: transform var(--calm) var(--move); }
   .top-link[aria-current='page'] { @apply font-bold text-ink; }
   .top-link[aria-current='page']::after { transform: none; }
-  .sub-link { @apply flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold text-slate-600 transition-colors hover:text-ink; }
+  .sub-link { @apply flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 lg:px-3.5 text-sm font-semibold text-slate-600 transition-colors hover:text-ink; }
   .sub-link[aria-current='page'] { @apply bg-slate-100 font-bold text-ink; }
 
   /* The four places. The mark is one thing that slides, so the eye follows the change. */

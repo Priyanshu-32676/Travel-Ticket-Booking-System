@@ -123,7 +123,7 @@ export default function LiveMap({ track, places, vehicleType, turning = false, r
   const sides = `${room.top},${room.bottom},${room.left},${room.right}`;
   useEffect(() => {
     if (!ready || mode === 'free') return;
-    const m = map.current, pad = { top: room.top + 50, bottom: room.bottom + 40, left: room.left + 40, right: room.right + 60 };
+    const m = map.current, pad = { top: room.top + 50, bottom: room.bottom + 76, left: room.left + 40, right: room.right + 60 }; // 76: the Recentre button
     if (mode === 'follow' && at.current) {
       m.easeTo({ center: [at.current.at[1], at.current.at[0]], zoom: Math.max(m.getZoom(), heading ? 17 : 15.5), pitch: heading ? 50 : 0, padding: free(box.current, room, heading), duration: calm() ? 0 : 700, essential: false });
       held.current = true; setTimeout(() => { held.current = false; }, 720); // let the camera arrive before it follows again
@@ -131,7 +131,7 @@ export default function LiveMap({ track, places, vehicleType, turning = false, r
     }
     const b = new LngLatBounds();
     for (const p of [...(route?.line ?? []), ...(view ? [view.at] : []), ...places.filter((x) => x.lat != null).map((x) => [x.lat, x.lon])]) b.extend([p[1], p[0]]);
-    if (!b.isEmpty()) { const high = m.getContainer().clientHeight; if (pad.top + pad.bottom > high - 80) { pad.top = room.top + 10; pad.bottom = Math.max(20, high - pad.top - 120); } m.fitBounds(b, { padding: pad, maxZoom: 16, bearing: 0, pitch: 0, duration: calm() ? 0 : 700 }); }
+    if (!b.isEmpty()) { const high = m.getContainer().clientHeight; if (pad.top + pad.bottom > high - 80) { pad.top = room.top + 10; pad.bottom = Math.max(20, high - pad.top - 120); } m.fitBounds(b, { padding: pad, absolutePadding: true, maxZoom: 16, bearing: 0, pitch: 0, duration: calm() ? 0 : 700 }); }
   }, [mode, heading, ready, sides, route?.version, key]);  
 
   // Where the person who looks stands. Only on this phone: it is not sent anywhere.

@@ -110,11 +110,11 @@ export default function RideMateLayout({ landing = false, children }) {
     <RideContext.Provider value={value}>
       {liveTrip ? null : (
         <div className="sub-bar hidden md:block">
-          <div className="mx-auto flex h-14 max-w-[1180px] items-center gap-4 px-6">
+          <div className="mx-auto flex h-14 max-w-[1180px] items-center gap-3 px-6 lg:gap-4">
             <nav aria-label="RideMate" className="rm-scroll -ml-3 flex h-full min-w-0 items-center overflow-x-auto">
               {items.map((i) => <NavLink key={i.to} to={i.to} end={i.end} className="sub-link">{i.label}<Count n={counts[i.count]} /></NavLink>)}
             </nav>
-            <div className="ml-auto w-56 shrink-0"><RoleSwitch role={role} /></div>
+            <div className="ml-auto w-44 shrink-0 lg:w-56"><RoleSwitch role={role} /></div>
           </div>
         </div>
       )}
