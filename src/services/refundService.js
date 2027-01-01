@@ -35,22 +35,6 @@ export function mapRefundRow(row) {
   };
 }
 
-export async function initiateRefund(bookingId, reason) {
-  const notReady = assertSupabaseReady();
-  if (notReady) return { data: null, error: notReady };
-
-  try {
-    const { data, error } = await supabase.rpc('initiate_refund', {
-      p_booking_id: bookingId,
-      p_reason: (reason || '').trim(),
-    });
-    if (error) return { data: null, error: toFriendlyError(error) };
-    return { data: mapRefundRow(data), error: null };
-  } catch (err) {
-    return { data: null, error: toFriendlyError(err) };
-  }
-}
-
 export async function submitRefundUpi(bookingId, upiId) {
   const notReady = assertSupabaseReady();
   if (notReady) return { data: null, error: notReady };

@@ -209,7 +209,7 @@ export async function getAdminBookingDetail(bookingId) {
         .order('created_at', { ascending: false }),
       supabase
         .from('tickets')
-        .select('id, ticket_number, file_path, file_name, actual_ticket_cost, uploaded_at')
+        .select('id, ticket_number, file_path, file_name, uploaded_at')
         .eq('booking_id', bookingId)
         .order('uploaded_at', { ascending: false }),
       supabase
@@ -588,47 +588,6 @@ export async function listAdminPayments() {
     };
   } catch (err) {
     return { data: [], error: toFriendlyError(err) };
-  }
-}
-
-export async function startPaymentVerification(paymentId) {
-  const notReady = assertSupabaseReady();
-  if (notReady) return { error: notReady };
-  try {
-    const { error } = await supabase.rpc('start_payment_verification', {
-      p_payment_id: paymentId,
-    });
-    return { error: error ? toFriendlyError(error) : null };
-  } catch (err) {
-    return { error: toFriendlyError(err) };
-  }
-}
-
-export async function verifyPayment(paymentId) {
-  const notReady = assertSupabaseReady();
-  if (notReady) return { error: notReady };
-  try {
-    const { error } = await supabase.rpc('verify_payment', {
-      p_payment_id: paymentId,
-      p_bank_verified: true,
-    });
-    return { error: error ? toFriendlyError(error) : null };
-  } catch (err) {
-    return { error: toFriendlyError(err) };
-  }
-}
-
-export async function rejectPayment(paymentId, reason) {
-  const notReady = assertSupabaseReady();
-  if (notReady) return { error: notReady };
-  try {
-    const { error } = await supabase.rpc('reject_payment', {
-      p_payment_id: paymentId,
-      p_rejection_reason: reason.trim(),
-    });
-    return { error: error ? toFriendlyError(error) : null };
-  } catch (err) {
-    return { error: toFriendlyError(err) };
   }
 }
 

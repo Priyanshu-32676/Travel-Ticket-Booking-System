@@ -40,7 +40,7 @@ async function handler(req: Request): Promise<Response> {
     let key: string;
     try { key = rideKeys(payment.mode).key; } catch {
       // Without keys no order can exist at Razorpay. Drop the empty record, or the passenger could never pay later.
-      if (payment.fresh) await admin.from('ride_payments').delete().eq('id', payment.id).eq('state', 'creating');
+      if (payment.fresh) await admin.rpc('release_ride_payment', { p_payment: payment.id });
       return json({ error: 'GATEWAY_NOT_CONFIGURED' }, 503);
     }
     let orderId: string | null = payment.gateway_order_id;

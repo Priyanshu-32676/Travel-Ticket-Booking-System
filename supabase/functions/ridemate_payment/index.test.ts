@@ -135,10 +135,10 @@ Deno.test('a sandbox payment uses only the test keys, from the order to the refu
 Deno.test('a live payment is refused while only test keys are saved', async () => {
   Deno.env.set('RAZORPAY_KEY_ID', 'rzp_test_y');
   try {
-    const answer = await post({ action: 'create', id: BOOKING }, { [RESERVE]: { ...ROW, booking_reference: 'RB-1', fresh: true } });
+    const answer = await post({ action: 'create', id: BOOKING }, { [RESERVE]: { ...ROW, booking_reference: 'RB-1', fresh: true }, 'rpc/release_ride_payment': true });
     assertEquals(answer, [503, { error: 'GATEWAY_NOT_CONFIGURED' }]);
     assertEquals(called('razorpay.com').length, 0);
-    assertEquals(called(`DELETE http://db.test/rest/v1/ride_payments?id=eq.${ROW.id}&state=eq.creating`).length, 1); // the passenger can pay once the keys are there
+    assertEquals(called('rpc/release_ride_payment').map((c) => c.body), [{ p_payment: ROW.id }]); // the passenger can pay once the keys are there
   } finally { Deno.env.set('RAZORPAY_KEY_ID', 'rzp_live_x'); }
 });
 

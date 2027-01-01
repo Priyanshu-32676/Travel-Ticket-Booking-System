@@ -3,11 +3,12 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import AdminPolicyManager from '../components/admin/AdminPolicyManager';
 import { supabase } from '../lib/supabase';
 
-const mockUpdate = vi.fn();
+const publish = vi.hoisted(() => vi.fn());
 
 vi.mock('../lib/supabase', () => ({
   supabase: {
     from: vi.fn(),
+    rpc: publish,
   },
 }));
 
@@ -15,16 +16,7 @@ describe('Phase 13C.2 AdminPolicyManager', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
-    mockUpdate.mockReturnValue({
-      eq: vi.fn().mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          maybeSingle: vi.fn().mockResolvedValue({
-            data: { id: 'settings-1', terms_and_conditions: 'Updated terms draft' },
-            error: null,
-          }),
-        }),
-      }),
-    });
+    publish.mockResolvedValue({ data: { policy: 'terms', published: true }, error: null });
     vi.mocked(supabase.from).mockReturnValue({
       select: vi.fn().mockReturnValue({
         limit: vi.fn().mockReturnValue({
@@ -39,7 +31,6 @@ describe('Phase 13C.2 AdminPolicyManager', () => {
           }),
         }),
       }),
-      update: mockUpdate,
     });
   });
 
@@ -62,22 +53,17 @@ describe('Phase 13C.2 AdminPolicyManager', () => {
     expect(screen.getByText(/Publish Terms and Conditions to the public website\?/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Confirm Publish/i }));
-    await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith({ terms_and_conditions: 'Updated terms draft' }));
+    await waitFor(() => expect(publish).toHaveBeenCalledWith('publish_agency_policy', { p_policy: 'terms', p_text: 'Updated terms draft' }));
+    await waitFor(() => expect(localStorage.getItem('admin_policy_draft_anon_terms')).toBeNull());
   });
 
   it('handles permission/update errors gracefully without clearing draft', async () => {
-    mockUpdate.mockReturnValue({
-      eq: vi.fn().mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          maybeSingle: vi.fn().mockResolvedValue({ data: null, error: { message: 'Forbidden: admin only' } }),
-        }),
-      }),
-    });
+    publish.mockResolvedValue({ data: null, error: { message: 'FORBIDDEN_ROLE: Verified admin required' } });
     render(<AdminPolicyManager />);
     await screen.findByDisplayValue('Published terms');
 
     fireEvent.click(screen.getByRole('button', { name: /Publish \/ Update/i }));
     fireEvent.click(screen.getByRole('button', { name: /Confirm Publish/i }));
-    await screen.findByText(/Forbidden: admin only/i);
+    await screen.findByText('You do not have permission to perform this action.');
   });
 });
