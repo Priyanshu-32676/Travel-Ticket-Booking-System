@@ -11,6 +11,8 @@ export default function RideLocationAutocomplete({
   ariaLabel = 'Location search',
   kind = 'pickup',
   places = [], // saved places, offered while the field is empty
+  inline = false, // the list stands below the field, for a sheet that has the whole screen
+  onText,
 }) {
   const listId = useId();
   const [searched, setSearched] = useState(false);
@@ -22,6 +24,12 @@ export default function RideLocationAutocomplete({
   const [activeIdx, setActiveIdx] = useState(-1);
   const abortRef = useRef(null);
   const typingRef = useRef(false);
+  const field = useRef(null);
+  useEffect(() => { // after the sheet has opened
+    if (!inline) return undefined;
+    const t = setTimeout(() => field.current?.focus(), 60);
+    return () => clearTimeout(t);
+  }, [inline]);
 
   useEffect(() => {
     // Editing a chosen place clears the choice, but must keep what was typed.
@@ -77,7 +85,7 @@ export default function RideLocationAutocomplete({
   }
 
   function handleKeyDown(e) {
-    if (e.key === 'Escape' && showing) { e.stopPropagation(); setOpen(false); return; }
+    if (e.key === 'Escape' && showing && !inline) { e.stopPropagation(); setOpen(false); return; }
     if (!showing || options.length === 0) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -93,11 +101,12 @@ export default function RideLocationAutocomplete({
 
   const saved = !text.trim() ? places : [];
   const options = saved.length ? saved : suggestions;
-  const showing = open && (saved.length > 0 || Boolean(error) || (text.trim().length >= 3 && !value));
+  const showing = (open || inline) && (saved.length > 0 || Boolean(error) || (text.trim().length >= 3 && !value));
   return (
     <div className="relative w-full" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <MapPin className={`pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 ${kind === 'destination' ? 'text-emerald-700' : 'text-action-700'}`} aria-hidden="true" />
       <input
+        ref={field}
         type="text"
         role="combobox"
         enterKeyHint="search"
@@ -105,6 +114,7 @@ export default function RideLocationAutocomplete({
         onChange={(e) => {
           typingRef.current = true;
           setText(e.target.value);
+          onText?.(e.target.value);
           if (value) onClear?.();
         }}
         onKeyDown={handleKeyDown}
@@ -123,7 +133,7 @@ export default function RideLocationAutocomplete({
       ) : text ? (
         <button
           type="button"
-          onClick={() => { typingRef.current = false; setText(''); setSuggestions([]); setError(''); onClear?.(); }}
+          onClick={() => { typingRef.current = false; setText(''); onText?.(''); setSuggestions([]); setError(''); onClear?.(); }}
           aria-label="Clear location"
           className="absolute right-1 top-0.5 grid h-11 w-11 place-items-center rounded-lg text-slate-500 hover:text-ink"
         >
@@ -132,7 +142,7 @@ export default function RideLocationAutocomplete({
       ) : null}
 
       {showing ? (
-        <div className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lift">
+        <div className={inline ? '-mx-2 mt-2' : 'absolute inset-x-0 top-full z-50 mt-1.5 max-h-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lift'}>
           {error && !saved.length ? <p role="alert" className="px-3 py-2.5 text-sm text-rose-700">{error}</p>
             : loading && !options.length ? <p className="px-3 py-2.5 text-sm text-slate-600">Searching…</p>
               : !options.length ? <p className="px-3 py-2.5 text-sm text-slate-600">{searched ? 'No matching locations found in India.' : 'Searching…'}</p> : null}
@@ -140,7 +150,7 @@ export default function RideLocationAutocomplete({
             {options.map((item, idx) => (
               <li key={item.id || item.placeId || item.formattedAddress} id={`${listId}-${idx}`} role="option" aria-selected={idx === activeIdx}
                 onMouseDown={(e) => e.preventDefault()} onClick={() => handlePick(item)}
-                className={`flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-sm ${idx === activeIdx ? 'bg-slate-100' : 'hover:bg-slate-50'}`}>
+                className={`flex cursor-pointer items-start gap-3 rounded-xl px-3 ${inline ? 'py-3 text-base' : 'py-2.5 text-sm'} ${idx === activeIdx ? 'bg-slate-100' : 'hover:bg-slate-50'}`}>
                 {saved.length ? <Star className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" /> : <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />}
                 <span className="min-w-0">
                   <span className="block truncate font-semibold text-ink">{item.label || item.displayName}</span>

@@ -9,7 +9,7 @@ const PAUSED = {
 };
 export default function RideClosed({ driver = false, paused = '' }) {
   const [title, text] = PAUSED[paused] ?? ['Rides are not open yet', 'We are finishing the safety and legal checks for each state. Nothing you do here can create a ride until then, so please do not travel with anyone on the basis of this page.'];
-  if (paused) return <section className="rm-card mx-auto max-w-2xl p-6 sm:p-8"><h1 className="font-display text-2xl font-bold text-ink">{title}</h1><p className="mt-2 text-slate-700">{text}</p><div className="mt-5 flex flex-wrap gap-3"><Button to="/customer/ridemate/rides">My rides</Button>{paused === 'requests' ? <Button variant="secondary" to="/customer/ridemate/find">Find a ride</Button> : null}</div></section>;
+  if (paused) return <section className="rm-card mx-auto max-w-2xl p-6 sm:p-8"><h1 className="font-display text-2xl font-bold text-ink">{title}</h1><p className="mt-2 text-slate-700">{text}</p><div className="mt-5 flex flex-wrap gap-3"><Button to="/customer/ridemate/rides">My trips</Button>{paused === 'requests' ? <Button variant="secondary" to="/customer/ridemate/find">Find a ride</Button> : null}</div></section>;
   return (
     <section className="rm-card mx-auto max-w-2xl overflow-hidden">
       <div className="bg-ink px-6 py-8 text-white sm:px-8">

@@ -91,6 +91,7 @@ const RideMateFindPage = lazy(() => import('../pages/ridemate/RideMateFindPage')
 const RideMateRequestPage = lazy(() => import('../pages/ridemate/RideMateRequestPage'));
 const RideMateMyRidesPage = lazy(() => import('../pages/ridemate/RideMateMyRidesPage'));
 const RideMateMessagesPage = lazy(() => import('../pages/ridemate/RideMateMessagesPage'));
+const RideMateTripPage = lazy(() => import('../pages/ridemate/RideMateTripPage'));
 const RideMateBookingPage = lazy(() => import('../pages/ridemate/RideMateBookingPage'));
 const SharedTripPage = lazy(() => import('../pages/public/SharedTripPage'));
 const RideMateRideDetailsPage = lazy(() => import('../pages/ridemate/RideMateRideDetailsPage'));
@@ -212,6 +213,7 @@ export default function AppRoutes() {
               <Route path="rides" element={<RideFeatureGuard rideOperation><RideMateMyRidesPage /></RideFeatureGuard>} />
               <Route path="messages" element={<RideFeatureGuard rideOperation><RideMateMessagesPage /></RideFeatureGuard>} />
               <Route path="bookings/:bookingId" element={<RideFeatureGuard rideOperation><RideMateBookingPage /></RideFeatureGuard>} />
+              <Route path="trip/:bookingId" element={<RideFeatureGuard rideOperation><RideMateTripPage /></RideFeatureGuard>} />
               <Route path="rides/:rideId" element={<RideFeatureGuard rideOperation><RideMateRideDetailsPage /></RideFeatureGuard>} />
             </Route>
           </Route>

@@ -15,8 +15,8 @@ const TABS = ['booked', 'requests', 'offered', 'history'];
 const OPEN_RIDE = ['DRAFT', 'PUBLISHED', 'FULL', 'IN_PROGRESS'];
 const EMPTY = {
   booked: { icon: TicketCheck, title: 'You have no upcoming bookings.', text: 'Rides you book appear here with the driver, the vehicle and your start code.', to: `${P}/find`, label: 'Find a ride' },
-  requests: { icon: Inbox, title: 'No one has asked for a seat yet.', text: 'Passengers who want to join your rides appear here.', to: `${P}/offer`, label: 'Offer a ride' },
-  offered: { icon: CarFront, title: 'You have no open rides.', text: 'Rides you publish and drafts you save appear here.', to: `${P}/offer`, label: 'Offer a ride' },
+  requests: { icon: Inbox, title: 'No one has asked for a seat yet.', text: 'Passengers who want to join your rides appear here.', to: `${P}/offer`, label: 'Publish a ride' },
+  offered: { icon: CarFront, title: 'You have no open rides.', text: 'Rides you publish and drafts you save appear here.', to: `${P}/offer`, label: 'Publish a ride' },
   history: { icon: History, title: 'No finished rides yet', text: 'Completed, declined and cancelled rides stay here.' },
 };
 
@@ -56,8 +56,8 @@ export default function RideMateMyRidesPage() {
   const empty = EMPTY[tab];
   return (
     <>
-      <PageTitle title="My rides" action={<Button to={role === 'driver' ? `${P}/offer` : `${P}/find`} small>{role === 'driver' ? 'Offer a ride' : 'Find a ride'}</Button>} />
-      <Tabs label="My rides" value={tab} onChange={(t) => setParams({ tab: t }, { replace: true })} items={[{ id: 'booked', label: 'My bookings' }, { id: 'requests', label: 'Seat requests', count: waiting }, { id: 'offered', label: 'Rides I offer' }, { id: 'history', label: 'History' }]} />
+      <PageTitle title="My trips" action={<Button to={role === 'driver' ? `${P}/offer` : `${P}/find`} small className="max-sm:hidden">{role === 'driver' ? 'Publish a ride' : 'Find a ride'}</Button>} />
+      <Tabs label="My trips" even value={tab} onChange={(t) => setParams({ tab: t }, { replace: true })} items={[{ id: 'booked', label: 'Booked' }, { id: 'requests', label: 'Requests', count: waiting }, { id: 'offered', label: 'Offered' }, { id: 'history', label: 'History' }]} />
       {loading ? <Skeleton n={3} className="h-40" /> : error && !data ? <Failed message={error} onRetry={reload} /> : (
         <>
           {error ? <div className="mb-4"><Failed message={error} onRetry={reload} /></div> : null}

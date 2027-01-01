@@ -18,6 +18,8 @@ it('lets nobody frame the site, change its base address or send forms elsewhere'
 
 it('still lets through what the site needs: Supabase with its live line, Razorpay, the map and the check for robots', () => {
   expect(policy['connect-src']).toMatch(/https:\/\/\w+\.supabase\.co wss:\/\/\w+\.supabase\.co https:\/\/\*\.razorpay\.com/);
+  expect(policy['connect-src']).toMatch(/ https:\/\/tiles\.openfreemap\.org$/); // the map of a running ride
+  expect(policy['worker-src']).toBe("'self'");
   expect(policy['img-src']).toMatch(/blob: .*tile\.openstreetmap\.org/);
   expect(policy['frame-src']).toMatch(/supabase\.co https:\/\/\*\.razorpay\.com https:\/\/challenges\.cloudflare\.com$/);
   expect(policy['script-src']).toBe("'self' https://*.razorpay.com https://challenges.cloudflare.com");

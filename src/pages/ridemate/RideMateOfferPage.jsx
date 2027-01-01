@@ -1,7 +1,9 @@
 import { Suspense, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUp, ArrowUpDown, Car, CheckCircle2, MapPinned, Pencil, Plus, X } from 'lucide-react';
+import { ArrowUp, ArrowUpDown, Car, MapPinned, Pencil, Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import SuccessTick from '../../components/common/SuccessTick';
+import { buzz } from '../../utils/haptics';
 import { AuthContext } from '../../context/AuthContext';
 import RideAudience, { useMyCommunities } from '../../components/ridemate/RideAudience';
 import RideBookedEdit from '../../components/ridemate/RideBookedEdit';
@@ -107,7 +109,7 @@ function OfferForm() {
     setOpened({ loading: false, ride: data, error: failed || '' });
   }, [rideId, copy]);
   useEffect(() => { if (rideId) openRide(); }, [rideId, openRide]);
-  // What is typed survives a reload of the page. A ride opened from My rides does not replace it.
+  // What is typed survives a reload of the page. A ride opened from My trips does not replace it.
   useEffect(() => { if (!rideId) try { sessionStorage.setItem(draftKey, JSON.stringify({ ...form, stops })); } catch { /* storage is full or blocked */ } }, [draftKey, form, stops, rideId]);
   const loadGarage = useCallback(async () => {
     const { data, error: failed } = await getMyRideVerification();
@@ -228,10 +230,11 @@ function OfferForm() {
       const { error: e } = await updateRide(id, { waitingTimeMinutes: form.waitingMinutes, notes: form.notes, options: { luggage_allowance: luggageCode(form.luggage), instant_booking: form.instant, ac_available: form.ac, smoking_allowed: form.smoking, pets_allowed: form.pets } });
       if (e) { stop(e); return; }
     }
-    if (!publish) { setSaving(''); toast.success('Draft saved. Find it under My rides.'); return; }
+    if (!publish) { setSaving(''); toast.success('Draft saved. Find it under My trips.'); return; }
     const { data, error: e } = await publishRide(id);
     if (e) { stop(e); return; }
     setSaving('');
+    buzz('done');
     setPublished(data?.ride_reference || id.slice(0, 8).toUpperCase());
     setDraft({ id: null, live: false });
     wasLive.current = false;
@@ -257,14 +260,14 @@ function OfferForm() {
   if (published) {
     return (
       <Card className="mx-auto max-w-xl text-center">
-        <CheckCircle2 className="mx-auto mt-4 h-14 w-14 text-emerald-700" aria-hidden="true" />
+        <SuccessTick className="mx-auto mt-4 h-20 w-20" />
         <h1 className="rm-h1 mt-4">{editing ? 'Changes published' : 'Ride Published'}</h1>
         <p className="mt-1 text-slate-700">{formatISTDateTime(journeyDate, departureTime)}. Reference <strong className="text-ink">{published}</strong></p>
         <RouteLine from={pickup?.displayName} to={destination?.displayName} className="mx-auto mt-5 max-w-sm text-left" />
-        <p className="mx-auto mt-5 max-w-sm text-sm text-slate-600">We tell you when a passenger asks for a seat. You can repeat this ride, change its time or cancel it under My rides.</p>
+        <p className="mx-auto mt-5 max-w-sm text-sm text-slate-600">We tell you when a passenger asks for a seat. You can repeat this ride, change its time or cancel it under My trips.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3 pb-2">
-          <Button to="/customer/ridemate/rides?tab=offered">My rides</Button>
-          {editing ? null : <Button variant="secondary" onClick={() => { setPublished(''); setForm({ ...form, pickup: null, destination: null, stops: [] }); setTicked([]); go(1); }}>Offer another ride</Button>}
+          <Button to="/customer/ridemate/rides?tab=offered">My trips</Button>
+          {editing ? null : <Button variant="secondary" onClick={() => { setPublished(''); setForm({ ...form, pickup: null, destination: null, stops: [] }); setTicked([]); go(1); }}>Publish another ride</Button>}
         </div>
       </Card>
     );
@@ -272,7 +275,7 @@ function OfferForm() {
 
   return (
     <div ref={top} className="scroll-mt-20">
-      <PageTitle back={editing ? { to: '/customer/ridemate/rides?tab=offered', label: 'Rides I offer' } : null} title={editing ? 'Change your ride' : 'Offer a ride'} text={editing ? `Ride ${opened.ride.ride_reference}${opened.ride.status === 'PUBLISHED' ? '. It stays in the search until you save.' : ''}` : copy ? 'Copied from an earlier ride. Check the date, then publish.' : 'Share a trip you are already making.'} action={!editing && (form.pickup || form.destination) ? <Button variant="quiet" small onClick={startAgain}>Start again</Button> : null} />
+      <PageTitle back={editing ? { to: '/customer/ridemate/rides?tab=offered', label: 'Rides I offer' } : null} title={editing ? 'Change your ride' : 'Publish a ride'} text={editing ? `Ride ${opened.ride.ride_reference}${opened.ride.status === 'PUBLISHED' ? '. It stays in the search until you save.' : ''}` : copy ? 'Copied from an earlier ride. Check the date, then publish.' : 'For a trip you are already making. Passengers share the cost: it is no income.'} action={!editing && (form.pickup || form.destination) ? <Button variant="quiet" small onClick={startAgain}>Start again</Button> : null} />
       <Steps steps={STEPS} current={step} onGo={go} />
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <Card className="space-y-5 lg:col-span-7">
@@ -309,7 +312,7 @@ function OfferForm() {
               <Field label="Waiting time at pickup" hint="How long you wait for a passenger who is late.">
                 <select value={form.waitingMinutes} onChange={(e) => set({ waitingMinutes: Number(e.target.value) })} className="rm-input">{[0, 5, 10, 15, 20, 30].map((m) => <option key={m} value={m}>{m ? `${m} minutes` : 'I cannot wait'}</option>)}</select>
               </Field>
-              <Notice tone="grey" title={`You leave ${formatISTDateTime(journeyDate, departureTime)}`}>{arrival ? `You should arrive about ${arrival}.` : null} After publishing you can repeat this ride on other days from My rides.</Notice>
+              <Notice tone="grey" title={`You leave ${formatISTDateTime(journeyDate, departureTime)}`}>{arrival ? `You should arrive about ${arrival}.` : null} After publishing you can repeat this ride on other days from My trips.</Notice>
             </>
           ) : null}
 

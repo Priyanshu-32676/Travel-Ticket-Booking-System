@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { buzz } from '../../utils/haptics';
 import { useNavigate } from 'react-router-dom';
 import { FareDetails, Lines, TOLL } from './RideFare';
 import RideLocationSelector from './RideLocationSelector';
@@ -52,6 +53,7 @@ export default function RideBookingForm({ ride, initial = {} }) {
     setError('');
     const { data, error: err } = await requestRideBooking({ rideId: ride.id, seats, pickup, drop, note, idempotencyKey: key.current });
     setBusy(false);
+    buzz(err ? 'warn' : 'done');
     if (err) setError(err);
     else navigate(`/customer/ridemate/bookings/${data.booking_id}`, { replace: true, state: { justSent: true } });
   }

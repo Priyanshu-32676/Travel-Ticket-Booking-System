@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import jsQR from 'jsqr';
-import { TOKEN, adminSample, flagsOff, flagsOn, sample, signIn, useBackend } from './support/ridemate';
+import { TOKEN, adminSample, flagsOff, flagsOn, sample, signIn, track, useBackend } from './support/ridemate';
 
 const P = '/customer/ridemate';
 const phone = { width: 390, height: 844 };
@@ -12,7 +12,13 @@ async function start(page, { data = sample(), flags = flagsOn, size = phone } = 
   await signIn(page);
   return (name) => calls.filter((c) => c.name === name).map((c) => c.body);
 }
+// On a phone the place opens its own screen first, and the next empty one opens by itself.
 async function choose(page, label, text, option) {
+  const sheet = page.getByRole('dialog', { name: label });
+  const line = page.getByRole('button', { name: new RegExp(`^${label}: `) });
+  await expect(sheet.or(line).or(page.getByRole('combobox', { name: label })).first()).toBeVisible();
+  // The screen of the next place may still be on its way, and then it covers the line.
+  if (await line.isVisible()) await expect(async () => { if (!(await sheet.isVisible())) await line.click({ timeout: 700 }); await expect(sheet).toBeVisible({ timeout: 700 }); }).toPass({ timeout: 15000 });
   await page.getByRole('combobox', { name: label }).fill(text);
   await page.getByRole('option', { name: option }).first().click();
 }
@@ -76,7 +82,7 @@ test('an active ride shows the last real position, and says when it is old', asy
   await page.goto(`${P}/bookings/b1`);
   await expect(page.getByText(/^Live · updated/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Call 112' })).toHaveAttribute('href', 'tel:112');
-  data.tables.ride_live_locations = [{ lat: 16.47, lon: 80.615, accuracy_meters: 14, updated_at: new Date(Date.now() - 600000).toISOString() }];
+  data.rpc.get_ride_track = track({ age: 600 });
   await page.reload();
   await expect(page.getByText(/^Not live · last seen/)).toBeVisible();
   await page.context().setOffline(true);
@@ -103,7 +109,7 @@ test('drivers and passengers have their own dashboard and navigation', async ({ 
   await page.getByRole('button', { name: 'Toggle navigation' }).click();
   await page.getByRole('dialog').getByRole('link', { name: 'Driver', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Driver dashboard');
-  await expect(page.getByRole('navigation').getByRole('link', { name: 'Offer', exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Publish ride', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Accept' }).first().click();
   await expect.poll(() => sent('respond_ride_booking').length).toBe(1);
 });

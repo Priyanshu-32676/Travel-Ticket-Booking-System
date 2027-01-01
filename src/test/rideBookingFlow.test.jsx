@@ -57,7 +57,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   service.getRideFlags.mockResolvedValue({ bookings_enabled: true, chat_enabled: true, live_location_enabled: true });
   service.getRideMessages.mockResolvedValue({ data: [], error: null });
-  service.getRideLocation.mockResolvedValue({ data: null, error: null });
+  service.getRideTrack.mockResolvedValue({ data: null, error: null });
+  service.subscribeToRideTrack.mockReturnValue(() => {});
   service.subscribeToRideBooking.mockReturnValue(() => {});
   payments.getRideContributions.mockResolvedValue({});
   payments.getRideBookingPayment.mockResolvedValue({ data: { amount_paise: 0 }, error: null });
@@ -158,7 +159,7 @@ describe('booking page', () => {
   });
 
   it('never calls an old position live', async () => {
-    service.getRideLocation.mockResolvedValue({ data: { lat: 1, lon: 1, updated_at: new Date(Date.now() - 5 * 60000).toISOString() }, error: null });
+    service.getRideTrack.mockResolvedValue({ data: { now: new Date().toISOString(), position: { lat: 16.5, lon: 80.6, seq: 1, accuracy_meters: 9, updated_at: new Date(Date.now() - 5 * 60000).toISOString() }, route: null, trail: [] }, error: null });
     openBooking();
     await screen.findByText(/^Not live/);
     expect(screen.queryByText(/^Live ·/)).not.toBeInTheDocument();
@@ -180,7 +181,7 @@ it('My Rides separates open requests from history', async () => {
   rideService.getMyRides.mockResolvedValue({ data: [], error: null });
   render(<MemoryRouter><RideMateMyRidesPage /></MemoryRouter>);
   await screen.findByText('You have no upcoming bookings.');
-  fireEvent.click(screen.getByRole('tab', { name: /Seat requests/ }));
+  fireEvent.click(screen.getByRole('tab', { name: /Requests/ }));
   expect(screen.getByText('Anita')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'History' }));
   expect(screen.getByText('Completed')).toBeInTheDocument();

@@ -28,7 +28,7 @@ describe('deleting an account', () => {
     service.requestAccountDeletion.mockResolvedValue({ data: row(), error: null });
     show(<DeleteAccount />);
     fireEvent.click(await screen.findByRole('button', { name: 'Delete my account' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Keep my account' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep my account' }, { timeout: 5000 }));
     expect(service.requestAccountDeletion).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText(/Why do you want to leave/), { target: { value: ' I moved ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }));

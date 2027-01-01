@@ -7,7 +7,7 @@
 - A picture of one ID, and for students a college ID: to check your identity and your status
 - Licence, registration certificate, insurance, pollution certificate and photos of the vehicle: to check drivers
 - Rides, requests, bookings, places and times: to match and carry out rides
-- Position of a driver's phone, only while the driver shares it: to show it to the passenger
+- Position, speed and direction of a driver's phone, and the road driven so far, only while the driver shares it: to show the passenger where the vehicle is and to calculate the route again when the driver takes another road
 - Messages, ratings, complaints and evidence: to help members and to decide complaints
 - Payment references, amounts and a driver's UPI ID, when payment is open: to pay, refund and settle. If passengers pay the driver directly and the driver agreed to it, the passenger of a completed ride sees the driver's UPI ID and the name on that account until the payment is confirmed
 - Emergency contacts: only for you, so that you can call them quickly
@@ -23,7 +23,7 @@ We ask for your consent when you join and upload documents. You give it for thes
 - Your documents and phone number: our reviewers. Each time a reviewer opens a document or evidence, it is recorded.
 - First name, photo, rating and vehicle: members who look at your ride or booking
 - Exact pickup point and full number plate: the other person, after the booking is confirmed
-- Position: the passenger with a confirmed booking, and people who have the trip link, while it is shared
+- Position and the road driven: the passengers with a confirmed booking on that ride, while it is shared. People who have the trip link see the position
 - Emergency contacts: only you
 - Evidence in a complaint: reviewers only
 We do not sell data and do not show advertising that follows you.
@@ -74,7 +74,7 @@ We keep data as long as we need it for its purpose, for an open complaint or bec
 These periods wait for the approval of a lawyer and the owner. Until then nothing is deleted automatically, and we delete by hand when you ask and the law allows it.
 - Documents that were refused, replaced or have ended: the file 90 days later
 - Valid documents: while you are a member, then 90 days
-- The last shared position: deleted when sharing stops or the ride ends
+- The shared position, the road driven and the calculated route: deleted when sharing stops or the ride ends
 - Messages: 90 days after the ride, longer if a complaint is open
 - Trip links: 30 days after they end
 - Notices in the app: 180 days

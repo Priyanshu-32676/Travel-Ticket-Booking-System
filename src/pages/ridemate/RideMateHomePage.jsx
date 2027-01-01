@@ -1,16 +1,19 @@
 import { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BadgePercent, ReceiptIndianRupee, CalendarClock, History, LifeBuoy, Megaphone, MessageSquareText, Search, ShieldCheck, Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
+import useMedia, { PHONE } from '../../hooks/useMedia';
 import RideBookingCard from '../../components/ridemate/RideBookingCard';
 import RideCard from '../../components/ridemate/RideCard';
 import RideChecklist from '../../components/ridemate/RideChecklist';
+import RideHomeTop from '../../components/ridemate/RideHomeTop';
 import RideNear from '../../components/ridemate/RideNear';
 import RideRequestCard, { requestStatus } from '../../components/ridemate/RideRequestCard';
 import RideSavedRoutes from '../../components/ridemate/RideSavedRoutes';
 import RideSearchForm, { searchProblem } from '../../components/ridemate/RideSearchForm';
 import { useRide } from '../../components/ridemate/rideContext';
-import { Button, Card, Failed, Notice, Skeleton, useLoad } from '../../components/ridemate/ui';
+import { Avatar, Button, Card, Failed, Notice, Skeleton, useLoad } from '../../components/ridemate/ui';
 import { getMyRideBookings } from '../../services/rideBookingService';
 import { getMyRideVerification } from '../../services/rideMemberService';
 import { getMyPassengerRideRequests, getMyRideInvites, getNearbyRides } from '../../services/rideService';
@@ -33,6 +36,7 @@ const LINKS = [
 export default function RideMateHomePage() {
   const navigate = useNavigate();
   const user = useContext(AuthContext)?.user;
+  const phone = useMedia(PHONE);
   const { flags, counts } = useRide();
   const { loading, data, error, reload } = useLoad(load);
   const [search, setSearch] = useState(() => startingSearch());
@@ -46,6 +50,9 @@ export default function RideMateHomePage() {
   const active = Boolean(verification?.badges?.member);
   const closed = ['suspended', 'deactivated'].includes(profile?.membership_status);
   const live = bookings.filter((b) => isLiveBooking(b.status)).sort((a, b) => ORDER[a.status] - ORDER[b.status] || (a.departure_at < b.departure_at ? -1 : 1));
+  const moving = live.find((b) => ORDER[b.status] < 2);
+  // On a phone the ride on the way is in the dark bar at the top, not a second time here.
+  const coming = phone ? live.filter((b) => b !== moving) : live;
   const past = bookings.filter((b) => !isLiveBooking(b.status)).slice(0, 2);
   const waiting = requests.filter((q) => requestStatus(q) === 'OPEN');
   const name = profile?.display_name?.split(' ')[0];
@@ -62,19 +69,22 @@ export default function RideMateHomePage() {
   ) : active || closed ? null : <Card title="Finish your verification" text="You can book your first ride when all of it is approved."><RideChecklist steps={memberSteps(verification)} /></Card>;
   return (
     <>
-      <h1 className="rm-h1 mb-5">{name ? `Hello, ${name}` : 'Welcome to RideMate'}</h1>
+      <div className="mb-1 flex items-center justify-between gap-3 sm:mb-5"><h1 className="rm-h1">{name ? `Hello, ${name}` : 'Welcome to RideMate'}</h1>{phone ? <Link to={`${P}/account`} className="press rounded-full"><Avatar name={profile?.display_name} /><span className="sr-only">Your profile</span></Link> : null}</div>
+      {phone && moving ? <Link to={`${P}/trip/${moving.id}`} className="press mb-2 flex min-h-[60px] items-center gap-3 rounded-2xl bg-ink px-4 py-2.5 text-white"><span aria-hidden="true" className="live-dot shrink-0 text-emerald-400" /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{moving.status === 'IN_PROGRESS' ? `On the way to ${moving.drop_name}` : 'Your driver is at the pickup'}</span><span className="block truncate text-sm text-slate-300">{moving.other?.name}, {moving.vehicle}</span></span><span className="shrink-0 text-sm font-semibold text-glow">Live map</span></Link> : null}
+      {phone && open ? <div className="mb-6"><RideHomeTop /></div> : null}
       {error ? <div className="mb-5"><Failed message={error} onRetry={reload} /></div> : null}
       {profile?.membership_status === 'suspended' ? <Notice tone="red" className="mb-5" title="Your membership is suspended">{profile.suspension_reason || 'Please contact us.'}</Notice> : null}
       {counts.unpaid ? <Notice tone="amber" className="mb-5" title={counts.unpaid === 1 ? 'One ride is not paid yet' : `${counts.unpaid} rides are not paid yet`} action={<Button small to={`${P}/payments`}>Open payments</Button>}>{counts.booking_paused ? 'You can book a paid seat again as soon as you have paid. Is an amount wrong? Question that booking on its page.' : 'Please pay your share, so that the driver gets the fuel cost back.'}</Notice> : null}
+      {counts.booking_requests ? <Notice tone="blue" className="mb-5" title={counts.booking_requests === 1 ? 'Someone asks for a seat in your ride' : `${counts.booking_requests} people ask for a seat in your rides`} action={<Button small variant="dark" to={`${P}/rides?tab=requests`}>Answer</Button>} /> : null}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="min-w-0 space-y-6 lg:col-span-8">
-          {live.length ? (
+          {coming.length ? (
             <section aria-labelledby="upcoming">
-              <div className="mb-3 flex items-center justify-between"><h2 id="upcoming" className="rm-h2">{ORDER[live[0].status] < 2 ? 'Happening now' : 'Your next trips'}</h2>{live.length > 3 ? <Button variant="quiet" small to={`${P}/rides?tab=booked`}>All {live.length}</Button> : null}</div>
-              <ul className="space-y-4">{live.slice(0, 3).map((b) => <li key={b.id}><RideBookingCard booking={b} /></li>)}</ul>
+              <div className="mb-3 flex items-center justify-between"><h2 id="upcoming" className="rm-h2">{ORDER[coming[0].status] < 2 ? 'Happening now' : 'Your next trips'}</h2>{live.length > 3 ? <Button variant="quiet" small to={`${P}/rides?tab=booked`}>All {live.length}</Button> : null}</div>
+              <ul className="space-y-4">{coming.slice(0, 3).map((b) => <li key={b.id}><RideBookingCard booking={b} /></li>)}</ul>
             </section>
           ) : null}
-          {open ? (
+          {open && phone ? null : open ? (
             <Card title="Where are you going?" action={<Button variant="quiet" small icon={Megaphone} to={`${P}/request`}>Request a ride</Button>}>
               <div className="mb-3 empty:hidden"><RideSavedRoutes signedIn={Boolean(user)} onPick={(r) => go({ ...search, pickup: r.from, destination: r.to })} /></div>
               <RideSearchForm value={search} onChange={setSearch} onSubmit={() => go(search)} error={problem} submitLabel="Search" />
@@ -98,7 +108,7 @@ export default function RideMateHomePage() {
         </div>
         <div className="space-y-6 lg:col-span-4">
           {verify}
-          <nav aria-label="Shortcuts" className="rm-card grid grid-cols-2 gap-px overflow-hidden bg-slate-200/70">
+          <nav aria-label="Shortcuts" className="rm-card hidden sm:grid grid-cols-2 gap-px overflow-hidden bg-slate-200/70">
             {LINKS.map((l) => <Button key={l.to} variant="quiet" to={l.to} className="!min-h-[84px] !flex-col !rounded-none bg-white !px-3 hover:!bg-slate-50"><l.icon className="h-5 w-5 text-slate-600" aria-hidden="true" /><span>{l.label}{counts[l.count] ? <span className="ml-1.5 rounded-full bg-action-700 px-1.5 text-xs text-white">{counts[l.count]}</span> : null}</span></Button>)}
           </nav>
         </div>

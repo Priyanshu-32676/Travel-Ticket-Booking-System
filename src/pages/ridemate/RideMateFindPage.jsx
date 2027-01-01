@@ -1,6 +1,6 @@
 import { Suspense, lazy, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { List, Map as MapIcon, Pencil, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, List, Map as MapIcon, Pencil, SlidersHorizontal } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import RideCard from '../../components/ridemate/RideCard';
 import RideClosed from '../../components/ridemate/RideClosed';
@@ -74,7 +74,7 @@ export default function RideMateFindPage() {
     if (mine !== turn.current) return;
     setLoadingMore(false);
     if (error) { setResult({ ...result, state: 'failed', error }); return; }
-    const found = data.map((r) => ({ ...r, cost_paise: rideCostPaise(shares?.[r.ride_id]) }));
+    const found = data.map((r) => ({ ...r, cost: shares?.[r.ride_id], cost_paise: rideCostPaise(shares?.[r.ride_id]) }));
     setResult({ state: 'done', rides: more ? [...result.rides, ...found] : found, more: data.length === PAGE_SIZE, error: '' });
   }
   useEffect(() => { if (!back && location.state?.pickup?.latitude && location.state?.destination?.latitude) run(); return () => { turn.current += 1; }; }, []);
@@ -97,7 +97,8 @@ export default function RideMateFindPage() {
   const card = (r) => (
     <li key={r.ride_id}>
       <RideCard ride={r} state={{ pickup: search.pickup, destination: search.destination, requiredSeats: search.requiredSeats }} selected={r.ride_id === selected} onSelect={() => setSelected(r.ride_id)} />
-      {explainMatch(r) ? <p className="px-1 pt-1.5 text-sm text-slate-600">{explainMatch(r)} {meetingAdvice(r)}</p> : null}
+      {explainMatch(r) ? <p className="px-1 pt-1.5 text-sm text-slate-600">{explainMatch(r)}</p> : null}
+      {meetingAdvice(r) ? <details className="rm-more px-1 text-sm text-slate-600"><summary className="inline-flex min-h-[44px] items-center gap-1 font-semibold text-ink">Where you meet<ChevronDown className="h-4 w-4" aria-hidden="true" /></summary><p>{meetingAdvice(r)}</p></details> : null}
     </li>
   );
 
@@ -105,9 +106,9 @@ export default function RideMateFindPage() {
     <>
       <PageTitle title="Find a ride" text={result.state === 'idle' ? 'Search for members already driving your way.' : null} />
       {editing ? (
-        <Card className="mb-6">
+        <Card className="mb-6 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:shadow-none">
           <div className="mb-3 empty:hidden"><RideSavedRoutes signedIn={Boolean(userId)} onPick={(r) => { const next = { ...search, pickup: r.from, destination: r.to }; setSearch(next); run(false, next); }} /></div>
-          <RideSearchForm value={search} onChange={setSearch} onSubmit={() => run()} error={problem} />
+          <RideSearchForm value={search} onChange={setSearch} onSubmit={() => run()} error={problem} vehicle={filters.vehicle} onVehicle={(vehicle) => setFilters({ ...filters, vehicle })} start={Boolean(location.state?.destination || location.state?.pickup)} />
         </Card>
       ) : (
         <button type="button" onClick={() => setEditing(true)} className="rm-card rm-card-link mb-5 flex w-full items-center gap-3 p-4 text-left">
@@ -116,6 +117,7 @@ export default function RideMateFindPage() {
         </button>
       )}
 
+      {result.state === 'loading' ? <><p role="status" className="mb-2 font-semibold text-ink">Looking for rides on your way…</p><div className="rm-searching mb-4" aria-hidden="true" /></> : null}
       {result.state === 'loading' ? <Skeleton n={3} className="h-44" /> : null}
       {result.state === 'failed' ? <Failed message={result.error} onRetry={() => run()} /> : null}
       {result.state === 'done' ? (

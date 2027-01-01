@@ -17,9 +17,9 @@ const MESSAGES = {
 const OFFLINE = 'Could not reach the location service. Check your connection and try again.';
 const FAILED = 'The location service is not available right now. Please try again.';
 
-async function ask(body, signal) {
+async function ask(body, signal, keep = true) {
   const key = JSON.stringify(body);
-  const cached = CACHE.get(key);
+  const cached = keep ? CACHE.get(key) : null;
   if (cached && Date.now() - cached.ts < CACHE_TTL_MS) return { data: cached.data, error: null };
 
   const base = import.meta.env.VITE_SUPABASE_URL;
@@ -52,7 +52,8 @@ async function ask(body, signal) {
     clearTimeout(timer);
     signal?.removeEventListener('abort', stop);
   }
-  if (!res.ok) return { data: null, error: MESSAGES[data?.error] ?? FAILED };
+  if (!res.ok) return { data: null, error: MESSAGES[data?.error] ?? FAILED, wait: Number(data?.retry_after) || 0 };
+  if (!keep) return { data, error: null };
   if (CACHE.size >= CACHE_MAX) CACHE.delete(CACHE.keys().next().value);
   CACHE.set(key, { ts: Date.now(), data });
   return { data, error: null };
@@ -80,4 +81,10 @@ export async function fetchRoadRoute(waypoints, { signal } = {}) {
   }
   const { data, error } = await ask({ op: 'route', waypoints: waypoints.map((w) => [Number(w.latitude), Number(w.longitude)]) }, signal);
   return { route: data?.route ?? null, others: data?.others ?? [], error };
+}
+
+// A new road for a ride under way. The server starts it at the last place the driver shared. Passengers get the same one.
+export async function askLiveRoute(rideId, reason) {
+  const { data, error, wait } = await ask({ op: 'live_route', ride_id: rideId, reason }, undefined, false);
+  return { route: data?.route ?? null, error, wait: (wait || 0) * 1000 };
 }

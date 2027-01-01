@@ -67,7 +67,7 @@ export default function RideMateSafetyPage() {
       {error ? <div className="mb-5"><Failed message={error} onRetry={reload} /></div> : null}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
         <MyDecisions actions={actions} onChange={reload} />
-        <Card title="Emergency contacts" text="For you to call quickly. We do not message them on our own. Only you can see them.">
+        <Card id="contacts" className="scroll-mt-20" title="Emergency contacts" text="For you to call quickly. We do not message them on our own. Only you can see them.">
           {loading ? <Skeleton n={1} className="h-16" /> : (
             <ul className="space-y-2">
               {contacts.map((c) => (

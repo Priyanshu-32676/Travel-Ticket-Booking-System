@@ -4,6 +4,8 @@ import { checkRidePayment, getRideBookingPayment, payRideShare, rupees } from '.
 import { FareDetails, Lines, TOLL } from './RideFare';
 import { Button, Card, CheckList, Notice, everyPoint } from './ui';
 import RideSharePay from './RideSharePay';
+import SuccessTick from '../common/SuccessTick';
+import { buzz } from '../../utils/haptics';
 import CouponBox from '../offers/CouponBox';
 import { consentPoints } from '../../content/ridemate/consent';
 import { BRAND } from '../../config/brand';
@@ -40,6 +42,7 @@ export default function RidePaymentPanel({ booking, onPaid }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [ticked, setTicked] = useState([]);
+  const [justPaid, setJustPaid] = useState(false); // only after the server has confirmed it
   const { id, role, status } = booking;
 
   const load = useCallback(async () => {
@@ -60,7 +63,7 @@ export default function RidePaymentPanel({ booking, onPaid }) {
   async function finish(result) {
     setBusy(false);
     if (result.error) { setNotice(result.error); return; }
-    if (result.status === 'paid') { setNotice(''); toast.success('Payment received'); await load(); onPaid?.(); return; }
+    if (result.status === 'paid') { setNotice(''); setJustPaid(true); buzz('done'); toast.success('Payment received'); await load(); onPaid?.(); return; }
     setNotice(result.status === 'pending' ? 'Your payment is being checked. Please do not pay again yet.' : 'Payment was not completed.');
   }
   async function pay() { setBusy(true); setNotice(''); finish(await payRideShare(id, direct)); }
@@ -94,6 +97,7 @@ export default function RidePaymentPanel({ booking, onPaid }) {
   return (
     <Card title={driver ? 'Fuel share' : direct ? `Fee of ${BRAND}` : 'Ride payment'} action={<span className="shrink-0 text-right">{open && ahead && !(direct && status !== 'REQUESTED') ? <span className="block text-xs text-slate-600">At most</span> : null}<strong className="font-display text-xl text-ink">{rupees(payment.amount_paise)}</strong></span>}>
       {payment.test ? <Notice className="mb-3" title="Sandbox: this is a test">No real money moves. Pay with a Razorpay test card or test UPI only.</Notice> : null}
+      {justPaid && !open ? <SuccessTick className="mx-auto mb-3 h-16 w-16" /> : null}
       <p className="text-sm text-slate-700">{text}</p>
       {!driver && (direct || payment.share_paise < payment.amount_paise) ? (
         <div className="mt-3"><Lines rows={[direct ? null : ['Fuel share, for the driver', payment.share_paise], ['Platform fee', payment.platform_fee_paise], ['Coupon discount', -(payment.discount_paise ?? 0)], ['Fixed fee', payment.transaction_fee_paise], ['Tax on the fees', payment.tax_paise]].filter((r) => r?.[1]).map(([l, paise]) => [l, paise < 0 ? `-${rupees(-paise)}` : rupees(paise)])} />

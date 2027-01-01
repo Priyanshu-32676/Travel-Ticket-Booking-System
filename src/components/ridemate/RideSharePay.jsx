@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
+import { buzz } from '../../utils/haptics';
 import { answerRideShare, markRideShareSent, openShareUpi, rupees, shareUpiLink } from '../../services/ridePaymentService';
 import { Button, Notice, ask } from './ui';
 import { BRAND } from '../../config/brand';
@@ -35,6 +36,7 @@ export default function RideSharePay({ bookingId, driver, state, paise, disputed
     setBusy(name); setError('');
     const { error: failed } = await promise;
     setBusy('');
+    buzz(failed ? 'warn' : 'done');
     if (failed) { setError(failed); return; }
     toast.success(message);
     setAccount(null);

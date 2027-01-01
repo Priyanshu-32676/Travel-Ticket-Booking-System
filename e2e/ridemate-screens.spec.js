@@ -6,7 +6,7 @@ import { TOKEN, adminSample, flagsOn, sample, signIn, useBackend } from './suppo
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8'); // put in from outside: the security policy blocks foreign scripts
 const P = '/customer/ridemate';
 const MEMBER = ['/ridemate', '/ridemate/policies', '/ridemate/policies/terms', '/ridemate/policies/fraud-assistance', `/trip#${TOKEN}`, P, `${P}/drive`, `${P}/verification`, `${P}/vehicles`, `${P}/vehicles/new`, `${P}/offer`, `${P}/find`, `${P}/request`, `${P}/rides`, `${P}/rides?tab=offered`, `${P}/rides/c1`, `${P}/bookings/b1`, `${P}/bookings/d1`,
-  `${P}/messages`, `${P}/messages?with=b1`, `${P}/notifications`, `${P}/notifications?settings=1`, `${P}/safety`, `${P}/account`, `${P}/payments`, `${P}/payments?as=driver`];
+  `${P}/trip/b1`, `${P}/trip/d2`, `${P}/messages`, `${P}/messages?with=b1`, `${P}/notifications`, `${P}/notifications?settings=1`, `${P}/safety`, `${P}/account`, `${P}/payments`, `${P}/payments?as=driver`];
 const ADMIN = ['overview', 'health', 'communication', 'corrected', 'driver', 'photos', 'papers', 'insurance', 'check-members', 'check-vehicles', 'conflicts', 'flagged', 'expired', 'documents', 'reports', 'appeals', 'claims', 'legal', 'members', 'drivers', 'vehicles', 'communities', 'reviews', 'active', 'rides', 'requests', 'bookings', 'payments', 'maps', 'states', 'settings', 'audit'].map((s) => `/admin/ridemate?section=${s}`)
   .concat('/admin/ridemate?section=check-documents&member=x&document=doc-10', '/admin/security');
 
@@ -14,17 +14,19 @@ async function visit(page, url) {
   await page.goto(url);
   await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 15000 });
   await expect(page.getByText('Loading...')).toHaveCount(0);
+  // The live map has started, or the simple one took over. Leaving while it loads is reported as a fault by Firefox and Safari.
+  if (/\/trip\/[bd]/.test(url)) await expect(page.locator('main [aria-busy="false"], main .leaflet-container').first()).toBeAttached({ timeout: 20000 });
   await expect(page.locator('main [aria-label="Loading"], dialog [aria-label="Loading"]')).toHaveCount(0);
 }
 
 for (const [who, screens, data] of [['member', MEMBER, sample], ['admin', ADMIN, adminSample]]) {
-  for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+  for (const width of [320, 360, 375, 390, 414, 430, 768, 844, 1024, 1440]) {
     test(`every ${who} screen fits ${width}px, without errors or accessibility faults`, async ({ page }) => {
       test.setTimeout(120000);
       const faults = [];
       page.on('pageerror', (e) => faults.push(`${page.url()} ${e.message}`));
       page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|ERR_/.test(m.text())) faults.push(`${page.url()} ${m.text().slice(0, 200)}`); });
-      await page.setViewportSize({ width, height: width < 768 ? 780 : 900 });
+      await page.setViewportSize({ width, height: width === 844 ? 390 : width < 768 ? 780 : 900 });
       const answers = data();
       answers.flags = flagsOn;
       await useBackend(page, answers);
