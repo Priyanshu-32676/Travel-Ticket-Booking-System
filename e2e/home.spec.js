@@ -55,3 +55,15 @@ test('a page file that is missing after an update loads the page again, but neve
   await missing(false).catch(() => {});
   await expect.poll(() => page.evaluate(() => window.same === undefined).catch(() => false)).toBe(true);
 });
+
+test('the bottom menu makes room for the badge of the host only while the badge is drawn', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?from=app');
+  const menu = page.getByRole('navigation', { name: 'Main places' });
+  await expect(menu).toBeVisible();
+  const plain = (await menu.boundingBox()).height;
+  await page.evaluate(() => { const f = document.createElement('iframe'); f.id = 'nl-badge-frame'; f.title = 'badge'; f.style.cssText = 'position:fixed;bottom:0;right:0;width:216px;height:92px;clip-path:path("M 0 0 Z")'; document.body.append(f); });
+  expect((await menu.boundingBox()).height).toBe(plain);
+  await page.evaluate(() => { document.getElementById('nl-badge-frame').style.clipPath = 'path("M 10 10 H 200 V 80 H 10 Z")'; });
+  expect((await menu.boundingBox()).height).toBeGreaterThan(plain + 40);
+});
