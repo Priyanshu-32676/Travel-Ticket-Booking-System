@@ -69,6 +69,12 @@ export default function AppHeader() {
   const { user, signOut } = useAuth();
   const { unread, ride } = useShell();
   const name = user?.user_metadata?.full_name ?? '';
+  const bar = useRef(null);
+  useEffect(() => { // over the picture of a main page the header is clear, until the page moves below it
+    const look = () => bar.current?.toggleAttribute('data-moved', window.scrollY > 12);
+    look(); window.addEventListener('scroll', look, { passive: true });
+    return () => window.removeEventListener('scroll', look);
+  }, [pathname]);
   const inRide = pathname.startsWith(R);
   const above = placeAbove(pathname);
   const home = pathname.replace(/\/+$/, '') === C;
@@ -80,7 +86,7 @@ export default function AppHeader() {
   // In the app itself the arrow goes back the way one came; after opening a link it goes one level up. Around a payment it is always one level up.
   const back = (e) => { if (window.history.state?.idx > 0 && !/^\/customer\/bookings\//.test(pathname)) { e.preventDefault(); navigate(-1); } };
   return (
-    <header className="app-header">
+    <header ref={bar} className="app-header">
       <div className="flex h-14 items-center gap-1 px-2 md:hidden">
         {above ? <><Link to={above} onClick={back} aria-label="Back" className="top-button"><ArrowLeft className="h-[22px] w-[22px]" aria-hidden="true" /></Link><p aria-hidden="true" className="bar-title min-w-0 flex-1 truncate text-[17px] font-bold tracking-tight text-ink">{titleOf(pathname)}</p></>
           : home || rideHome ? (

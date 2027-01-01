@@ -3,7 +3,7 @@ import { flagsOn, signIn, useBackend } from './support/ridemate';
 import { travelSample, withOffers } from './support/travel';
 
 const surface = (page) => page.evaluate(() => getComputedStyle(document.querySelector('.shell') ?? document.body).backgroundColor);
-const LIGHT = 'rgb(247, 248, 250)', DARK = 'rgb(11, 19, 38)';
+const LIGHT = 'rgb(247, 248, 250)', DARK = 'rgb(7, 11, 24)';
 const open = async (page, path) => { const d = withOffers(travelSample()); d.flags = flagsOn; await useBackend(page, d); await signIn(page); await page.goto(path); };
 
 test('the theme is chosen in the account and stays on every page and after loading again', async ({ page }) => {

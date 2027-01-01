@@ -42,7 +42,7 @@ export const TONES = {
     blue: { 200: ['#bfdbfe', '#2E4684'] },
   },
   // Parts of drawings and shadows in src/index.css.
-  x: { shade: ['#101D3D', '#000000'], page: ['#F7F8FA', '#0B1326'], road: ['#D0D5DD', '#415078'], tint: ['#EAF3FF', '#1A2A52'], veil: ['#101D3D', '#04070F'],
+  x: { shade: ['#101D3D', '#000000'], page: ['#F7F8FA', '#070B18'], road: ['#D0D5DD', '#415078'], tint: ['#EAF3FF', '#1A2A52'], veil: ['#101D3D', '#04070F'],
     // track and raise: a groove and the part that lies raised in it. live: the card of a journey on the road.
     track: ['#F1F3F6', '#0E1830'], raise: ['#FFFFFF', '#344673'], live: ['#101D3D', '#1E3064'] },
 };

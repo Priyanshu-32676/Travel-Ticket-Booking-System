@@ -12,8 +12,8 @@ export default function BottomNav({ outside = false, counts = {} }) {
   const at = items.findIndex((i) => i.to === open);
   return (
     <nav aria-label="Main places" className={`${outside ? 'app-only ' : ''}tabs badge-room rm-safe-bottom md:hidden`} style={{ '--n': items.length, '--at': Math.max(at, 0) }}>
-      {at < 0 ? null : <span aria-hidden="true" className="tabs-mark" />}
-      <ul className="mx-auto flex max-w-xl">
+      <ul className="tabs-in">
+        {at < 0 ? null : <li aria-hidden="true" className="tabs-mark" />}
         {items.map((i) => {
           const on = i.to === open; const n = counts[i.to];
           return (

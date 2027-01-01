@@ -8,3 +8,15 @@
 - **Maps:** the live trip has its own night colours (`night()` in `mapStyle.js`); the simple map is turned with a filter.
 - **Print** is always light.
 - **Checked by:** `src/test/theme.test.jsx` (contrast 4.5 : 1 of the text colours in both themes, switch, start file) and `e2e/theme.spec.js`.
+
+## The new look (visual round 2)
+
+`src/look.css` holds the second layer of the design. Every class begins with `v-`, every colour is a `--v-*` variable with its own value per theme (not an inversion): a morning in the light theme, a night with lit lamps in the dark one.
+
+- **Type**: headings, times and prices use Yaarido Sans, a subset of Mona Sans (SIL Open Font License, `src/assets/fonts/OFL.txt`). The ₹ sign is a second small file.
+- **Scene** (`components/look/Scene.jsx`): the top of a main page. The stylesheet names the pictures of both themes, so the browser fetches only the one that is seen.
+- **Photo** (`components/look/Photo.jsx`): the cut-out car, bike, train, plane and bus.
+- **Panel, console, pass, ride card, dock**: the surfaces of the three first screens (RideMate home, Find a ride, customer home).
+- Paper stays white: the dark values apply to `@media screen` only.
+
+The other pages still use the earlier layer and follow once the three screens are approved.

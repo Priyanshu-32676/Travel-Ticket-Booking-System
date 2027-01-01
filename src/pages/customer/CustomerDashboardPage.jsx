@@ -2,7 +2,8 @@ import { useContext, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, BadgePercent, Briefcase, ChevronRight, Clock3, GraduationCap, Home, LifeBuoy, MapPin, TrainFront } from 'lucide-react';
 import ErrorState from '../../components/common/ErrorState';
-import Vehicle from '../../components/art/Vehicles';
+import Photo from '../../components/look/Photo';
+import Scene from '../../components/look/Scene';
 import CustomerAnnouncement from '../../components/announcements/CustomerAnnouncement';
 import SiteNotice from '../../components/common/SiteNotice';
 import GoSearch, { ServiceRow } from '../../components/home/GoSearch';
@@ -42,20 +43,19 @@ function Again({ userId }) {
   if (!places?.length && !recent.length) return null;
   return (
     <section aria-labelledby="again">
-      <h2 id="again" className="home-h2 mb-3">Go again</h2>
+      <h2 id="again" className="v-h2 mb-3">Go again</h2>
       {places?.length ? <ul aria-label="Saved places" className="rm-scroll -mx-4 mb-2 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">{places.map((p) => { const Icon = PLACE_ICON[p.label.toLowerCase()] ?? MapPin; return <li key={p.id}><Link to={`${P}/find`} state={{ pickup: here, destination: toLocation(p) }} title={p.name} className="rm-chip press whitespace-nowrap"><Icon className="h-4 w-4 text-slate-500" aria-hidden="true" />{p.label}</Link></li>; })}</ul> : null}
-      {recent.length ? <ul aria-label="Recent searches" className="divide-y divide-slate-100">{recent.map((r) => (
-        <li key={r.key}><Link to={r.link} state={r.state} className="press flex min-h-[56px] items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600"><Clock3 className="h-5 w-5" aria-hidden="true" /></span>
-          <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-ink">{r.from} to {r.to}</span><span className="block text-[13px] text-slate-500">{r.what}</span></span><ArrowUpRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" /></Link></li>))}</ul> : null}
+      {recent.length ? <ul aria-label="Recent searches" className="v-recent">{recent.map((r) => (
+        <li key={r.key}><Link to={r.link} state={r.state}><span aria-hidden="true" className="v-round"><Clock3 className="h-[18px] w-[18px]" /></span><span className="min-w-0 flex-1 truncate">{r.from} to {r.to}</span><span className="text-[13px] font-medium text-slate-500">{r.what}</span><ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" /></Link></li>))}</ul> : null}
     </section>
   );
 }
 
 const RideMateCard = () => (
-  <section aria-labelledby="ridemate-card" className="ride-promo">
-    <div className="min-w-0 flex-1"><h2 id="ridemate-card" className="text-lg font-extrabold leading-snug tracking-tight text-ink">Same way? Share the ride.</h2><p className="mt-1 text-sm text-slate-700">Go with a verified member and split the fuel. Nobody earns from it.</p>
-      <div className="mt-4 flex flex-wrap gap-2"><Link to={`${P}/find`} className="rm-btn rm-btn-small rm-btn-dark">Find a ride</Link><Link to={`${P}/offer`} className="rm-btn rm-btn-small rm-btn-secondary">Offer a ride</Link></div></div>
-    <Vehicle type="bike" className="h-auto w-28 shrink-0 self-end max-[359px]:hidden sm:w-32" />
+  <section aria-labelledby="ridemate-card" className="v-share">
+    <div className="relative z-10"><h2 id="ridemate-card" className="v-drive-title">Same way?<br />Share the ride.</h2><p className="mt-2 max-w-[15rem] text-sm leading-snug">Go with a verified member and split the fuel. Nobody earns from it.</p>
+      <div className="mt-5 flex flex-wrap gap-2"><Link to={`${P}/find`} className="rm-btn rm-btn-small v-btn-ink">Find a ride</Link><Link to={`${P}/offer`} className="rm-btn rm-btn-small v-btn-line">Offer a ride</Link></div></div>
+    <Photo type="bike" />
   </section>
 );
 
@@ -68,14 +68,9 @@ export default function CustomerDashboardPage() {
   const offers = data?.offers ?? [];
   return (
     <>
-      <div className="home-top on-dark">
-        <div className="home-top-in">
-          <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-white md:text-[32px]">{greeting()}{name ? `, ${name}` : ''}</h1>
-          <div className="mt-3 md:mt-5"><GoSearch /></div>
-        </div>
-      </div>
-      <div className="home-services"><ServiceRow /></div>
-      <div className="home-grid">
+      <Scene art="travel"><div className="v-hello"><h1 className="v-h1"><span className="v-hi">{greeting()}{name ? `, ${name}` : ''}</span> Where to<br />next?</h1></div></Scene>
+      <div className="v-lift"><div className="v-panel v-start"><GoSearch /><ServiceRow /></div></div>
+      <div className="v-page">
         <div className="min-w-0 space-y-7">
           <SiteNotice inline />
           <CustomerAnnouncement />
@@ -86,12 +81,12 @@ export default function CustomerDashboardPage() {
           {isRideMateEnabled() ? <RideMateCard /> : null}
           <CampaignBanner />
           {offers.length ? (
-            <section aria-labelledby="offers"><div className="mb-3 flex items-center justify-between"><h2 id="offers" className="home-h2">Offers for you</h2><Link to="/customer/offers" className="more-link">See all</Link></div>
-              <ul className="cards-row is-small">{offers.slice(0, 5).map((o) => <li key={o.code}><Link to="/customer/offers" className="offer-mini press"><BadgePercent className="h-5 w-5 text-action-700" aria-hidden="true" /><span className="mt-2 block font-bold leading-snug text-ink">{offerTitle(o)}</span><span className="mt-1 block text-[13px] text-slate-500">Until {offerDay(o.ends_at)}</span></Link></li>)}</ul></section>
+            <section aria-labelledby="offers"><div className="v-head"><h2 id="offers" className="v-h2">Offers for you</h2><Link to="/customer/offers" className="more-link">See all</Link></div>
+              <ul className="v-stubs">{offers.slice(0, 4).map((o) => <li key={o.code}><Link to="/customer/offers" className="v-stub press"><span aria-hidden="true" className="v-stub-mark"><BadgePercent className="h-5 w-5" /></span><span className="min-w-0 flex-1"><span className="block truncate font-bold text-ink">{offerTitle(o)}</span><span className="block text-[13px] text-slate-600">Until {offerDay(o.ends_at)}</span></span><ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" /></Link></li>)}</ul></section>
           ) : null}
-          <ul className="list-card">
-            <li><Link to="/customer/live-train-status" className="list-row"><TrainFront className="h-5 w-5 text-slate-500" aria-hidden="true" /><span className="flex-1">Live train status</span><ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" /></Link></li>
-            <li><a {...supportLink(settings)} className="list-row"><LifeBuoy className="h-5 w-5 text-slate-500" aria-hidden="true" /><span className="flex-1">Get help</span><ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" /></a></li>
+          <ul className="v-duo">
+            <li><Link to="/customer/live-train-status" className="press"><span aria-hidden="true" className="v-quick-icon is-sky"><TrainFront className="h-[22px] w-[22px]" /></span>Live train status</Link></li>
+            <li><a {...supportLink(settings)} className="press"><span aria-hidden="true" className="v-quick-icon is-leaf"><LifeBuoy className="h-[22px] w-[22px]" /></span>Get help</a></li>
           </ul>
         </div>
       </div>
