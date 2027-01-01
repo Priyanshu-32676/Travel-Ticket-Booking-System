@@ -37,7 +37,7 @@ export default function MyBookingsPage() {
   return (
     <div className="animate-page-fade space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold text-ink">My trips</h1>
+        <h1 className="page-title">My trips</h1>
         <Link to="/customer/bookings/new" className="btn-primary"><PlusCircle className="h-4 w-4" aria-hidden="true" />New booking</Link>
       </header>
       <div className="space-y-3">

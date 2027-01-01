@@ -60,7 +60,7 @@ export default function ServicesPage() {
   }
 
   return (
-    <div className="bg-[#F5F7FB]">
+    <div className="bg-[#F7F8FA]">
       <PageHero
         title="Travel services for"
         highlight=" every journey."

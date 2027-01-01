@@ -50,7 +50,7 @@ export default function NotificationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-ink">
+        <h1 className="page-title">
           Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}
         </h1>
         <p className="mt-1 text-sm text-slate-600">

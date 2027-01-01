@@ -1,5 +1,5 @@
 // Our own drawings of the five ways to travel. Flat shapes in the colours of the brand, all facing right, wheels that can turn.
-const INK = '#0B1739', GLOW = '#FF9A5C', FIRE = '#F26B2E', GLASS = '#BFD4F7', STEEL = '#DCE4F2';
+const INK = '#101D3D', GLOW = '#F58236', FIRE = '#F26B2E', GLASS = '#BFD4F7', STEEL = '#DCE4F2';
 
 const Wheel = ({ x, y, r }) => (
   <g transform={`translate(${x} ${y})`}>

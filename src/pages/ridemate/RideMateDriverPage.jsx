@@ -1,13 +1,17 @@
-import { useState } from 'react';
-import { CirclePlus, Star } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Car, CirclePlus, ListChecks, ReceiptIndianRupee, ShieldCheck, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideBookingCard from '../../components/ridemate/RideBookingCard';
 import RideChecklist from '../../components/ridemate/RideChecklist';
 import { RideNearbyPassengers, RideSentOffers } from '../../components/ridemate/RideDriverRequests';
 import RideDriverShares from '../../components/ridemate/RideDriverShares';
 import RideOfferedCard from '../../components/ridemate/RideOfferedCard';
+import RideLocationSelector from '../../components/ridemate/RideLocationSelector';
+import useHere from '../../components/ridemate/useHere';
+import useMedia, { PHONE } from '../../hooks/useMedia';
 import { useRide } from '../../components/ridemate/rideContext';
-import { Badge, Button, Card, Empty, Failed, Notice, PageTitle, Person, RouteLine, Skeleton, ask, useLoad } from '../../components/ridemate/ui';
+import { Badge, Button, Card, Empty, Failed, Notice, Person, PlacePair, RouteLine, Skeleton, ask, useLoad } from '../../components/ridemate/ui';
 import { getMyRideBookings, getMyRideReviews, respondRideBooking } from '../../services/rideBookingService';
 import { getMyRideVerification } from '../../services/rideMemberService';
 import { getMyRidePayments } from '../../services/ridePaymentService';
@@ -21,6 +25,32 @@ const load = async () => {
   const [v, r, b, s, p] = await Promise.all([getMyRideVerification(), getMyRides(), getMyRideBookings('driver'), getMyRideReviews(), getMyRidePayments('driver')]);
   return { data: { verification: v.data, rides: r.data, bookings: b.data, reviews: s.data, payments: p.data }, error: v.error || r.error || b.error };
 };
+
+const LINKS = [
+  { to: `${P}/rides?tab=offered`, icon: ListChecks, label: 'My rides' }, { to: `${P}/vehicles`, icon: Car, label: 'Vehicles' },
+  { to: `${P}/verification`, icon: ShieldCheck, label: 'Verification' }, { to: `${P}/payments`, icon: ReceiptIndianRupee, label: 'Payments' },
+];
+
+// The way of the next ride. The five steps of the offer go on from here.
+function OfferStart() {
+  const navigate = useNavigate();
+  const phone = useMedia(PHONE);
+  const { here } = useHere();
+  const [way, setWay] = useState({ pickup: here ?? null, destination: null });
+  useEffect(() => { if (here) setWay((w) => (w.pickup ? w : { ...w, pickup: here })); }, [here]);
+  const set = (key) => (place) => setWay((w) => ({ ...w, [key]: place }));
+  return (
+    <section aria-labelledby="offer-start" className="rm-card p-3.5 sm:p-5">
+      <h2 id="offer-start" className="rm-h2">Where are you driving?</h2>
+      <p className="mb-3 mt-0.5 text-sm text-slate-600">Share the cost of a journey you make anyway.</p>
+      <PlacePair plain={!phone} onSwap={() => setWay({ pickup: way.destination, destination: way.pickup })}>
+        <RideLocationSelector bare={phone} value={way.pickup} onChange={set('pickup')} placeholder="Where do you start?" ariaLabel="Pickup location" />
+        <RideLocationSelector bare={phone} value={way.destination} onChange={set('destination')} placeholder="Where are you going?" ariaLabel="Destination location" kind="destination" />
+      </PlacePair>
+      <Button icon={CirclePlus} className="mt-3 w-full !min-h-[52px] !text-base sm:w-auto sm:!px-8" onClick={() => navigate(`${P}/offer`, { state: way.pickup || way.destination ? way : null })}>Offer a ride</Button>
+    </section>
+  );
+}
 
 function SeatRequest({ booking: b, onDone }) {
   const [busy, setBusy] = useState(false);
@@ -63,7 +93,7 @@ export default function RideMateDriverPage() {
   const done = rides.filter((r) => r.status === 'COMPLETED').length;
   return (
     <>
-      <PageTitle title="Driver dashboard" action={<div className="flex flex-wrap items-center gap-3">{ready ? <Badge tone="green">Ready to drive</Badge> : <Badge tone="amber">{progress(steps)} of {steps.length} checks done</Badge>}{open && ready ? <Button small icon={CirclePlus} to={`${P}/offer`}>Publish a ride</Button> : null}</div>} />
+      <h1 className="rm-h1 mb-5">Drive and share</h1>
       {error ? <div className="mb-5"><Failed message={error} onRetry={reload} /></div> : null}
       {verification.rides_to_fix ? <Notice tone="red" className="mb-5" title={`${verification.rides_to_fix} of your rides cannot start`} action={<Button small to={`${P}/verification`}>Check my papers</Button>}>Your papers no longer cover the date of the ride.</Notice> : null}
       {warnings.length ? (
@@ -71,17 +101,18 @@ export default function RideMateDriverPage() {
           <ul>{warnings.map((w) => <li key={`${w.item}${w.vehicle?.id ?? ''}`}>{ITEMS[w.item].label}{w.vehicle ? ` of ${w.vehicle.manufacturer} ${w.vehicle.model}` : ''}: {w.status === 'expired' ? 'expired' : `${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'} left`}. <Button variant="quiet" small className="!-my-2 !min-h-0 !px-0 !py-2 underline" to={w.to}>Send the new one</Button></li>)}</ul>
         </Notice>
       ) : null}
-      <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[['Seat requests', requests.length], ['Passengers accepted', accepted.reduce((n, b) => n + b.seats, 0)], ['Rides I offer', offered.length], ['Rides completed', done]].map(([k, v]) => <div key={k} className="rm-card p-4"><dt className="text-sm text-slate-600">{k}</dt><dd className="font-display text-2xl font-bold tabular-nums text-ink">{v}</dd></div>)}
-      </dl>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="min-w-0 space-y-6 lg:col-span-8">
-          {ready ? null : <Card title="Before your first ride" text="Each point is checked by a person in our team."><RideChecklist steps={steps} /></Card>}
+          {open && ready ? <OfferStart /> : null}
+          <nav aria-label="Shortcuts" className="quick-row">
+            {LINKS.map((l) => <Link key={l.to} to={l.to} className="quick-pick"><span className="quick-icon"><l.icon className="h-[22px] w-[22px]" aria-hidden="true" /></span>{l.label}</Link>)}
+          </nav>
+          {ready ? null : <Card title="Before your first ride" text={`${progress(steps)} of ${steps.length} checks done. Each point is checked by a person in our team.`}><RideChecklist steps={steps} /></Card>}
           {requests.length ? <section aria-labelledby="seat-requests"><h2 id="seat-requests" className="rm-h2 mb-3">Seat requests</h2><ul className="space-y-4">{requests.map((b) => <SeatRequest key={b.id} booking={b} onDone={reload} />)}</ul></section> : null}
           {accepted.length ? <section aria-labelledby="accepted"><h2 id="accepted" className="rm-h2 mb-3">{accepted.some((b) => b.status !== 'CONFIRMED') ? 'Active trips' : 'Accepted passengers'}</h2><ul className="space-y-4">{accepted.map((b) => <li key={b.id}><RideBookingCard booking={b} /></li>)}</ul></section> : null}
           {offered.length ? (
             <section aria-labelledby="offered"><div className="mb-3 flex items-center justify-between"><h2 id="offered" className="rm-h2">Rides I offer</h2>{offered.length > 3 ? <Button small variant="quiet" to={`${P}/rides?tab=offered`}>All {offered.length}</Button> : null}</div><ul className="space-y-4">{offered.slice(0, 3).map((r) => <li key={r.id}><RideOfferedCard ride={r} onChange={reload} /></li>)}</ul></section>
-          ) : ready ? <Empty art="car" title={open ? 'No rides published' : 'You are ready'} text={open ? 'Publish a journey you are making anyway. Passengers on your route can then ask for a seat.' : 'You can publish your first ride when we open your state.'} action={open ? <Button to={`${P}/offer`}>Publish a ride</Button> : null} /> : null}
+          ) : ready && !open ? <Empty art="car" title="You are ready" text="You can publish your first ride when we open your state." /> : null}
           {ready && open ? <><RideSentOffers /><RideNearbyPassengers /></> : null}
         </div>
         <div className="space-y-6 lg:col-span-4">

@@ -1,133 +1,100 @@
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bell, Clock, History, LifeBuoy, PlusCircle, ReceiptIndianRupee, RotateCcw, ShieldCheck, Ticket, TrainFront, Users } from 'lucide-react';
+import { ArrowUpRight, BadgePercent, Briefcase, ChevronRight, Clock3, GraduationCap, Home, LifeBuoy, MapPin, TrainFront } from 'lucide-react';
 import ErrorState from '../../components/common/ErrorState';
-import { ServiceTiles } from '../../components/common/ServiceTiles';
-import StatusBadge from '../../components/common/StatusBadge';
+import Vehicle from '../../components/art/Vehicles';
 import CustomerAnnouncement from '../../components/announcements/CustomerAnnouncement';
+import SiteNotice from '../../components/common/SiteNotice';
+import GoSearch, { ServiceRow } from '../../components/home/GoSearch';
+import JourneyCards from '../../components/home/JourneyCards';
 import CampaignBanner from '../../components/offers/CampaignBanner';
-import TripCard, { TRIP_ICON, TripsLoading, nextStep } from '../../components/trips/TripCard';
+import { useSavedPlaces } from '../../components/ridemate/RideSavedPlaces';
 import { useLoad } from '../../components/ridemate/ui';
+import useHere from '../../components/ridemate/useHere';
 import { AuthContext } from '../../context/AuthContext';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { isRideMateEnabled } from '../../services/rideFeatureFlag';
-import { getMyRideVerification } from '../../services/rideMemberService';
-import { listNotifications } from '../../services/notificationService';
 import { getOffers } from '../../services/couponService';
-import { getSavedPassengers } from '../../services/savedPassengerService';
-import { filterTrips, getMyTrips } from '../../services/tripService';
-import { formatCurrency, formatDate } from '../../utils/formatters';
-import { formatClock } from '../../utils/rideFormat';
-import { supportLink, timeLeft } from '../../utils/support';
+import { isRideMateEnabled } from '../../services/rideFeatureFlag';
+import { toLocation } from '../../services/ridePlaceService';
+import { getMyTrips } from '../../services/tripService';
+import { offerDay, offerTitle } from '../../utils/offers';
+import { getRecentRoutes } from '../../utils/places';
+import { getRecentSearches } from '../../utils/rideSearch';
+import { supportLink } from '../../utils/support';
 
+const P = '/customer/ridemate';
 const load = async () => {
-  const quiet = (p) => p.catch(() => ({}));
-  const [trips, notes, people, offers, member] = await Promise.all([getMyTrips(), quiet(listNotifications()), quiet(getSavedPassengers()), quiet(getOffers()), isRideMateEnabled() ? quiet(getMyRideVerification()) : {}]);
-  return { data: trips.data && { ...trips.data, unread: notes.unreadCount ?? 0, people: people.data ?? [], offers: (offers.data ?? []).filter((o) => !o.problem), member: member.data ?? null }, error: trips.error };
+  const [trips, offers] = await Promise.all([getMyTrips(), getOffers().catch(() => ({}))]);
+  return { data: trips.data && { ...trips.data, offers: (offers.data ?? []).filter((o) => !o.problem) }, error: trips.error };
 };
 const greeting = () => { const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }).format(new Date())); return h >= 4 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening'; };
-const LINKS = [
-  { to: '/customer/tickets', icon: Ticket, label: 'My tickets' }, { to: '/customer/payments', icon: ReceiptIndianRupee, label: 'Payments and receipts' }, { to: '/customer/refunds', icon: RotateCcw, label: 'Refunds' },
-  { to: '/customer/live-train-status', icon: TrainFront, label: 'Live train status' }, { to: '/customer/history', icon: History, label: 'Travel history' },
-];
+const PLACE_ICON = { home: Home, college: GraduationCap, work: Briefcase };
 
-function NextJourney({ trip: t }) {
-  const Icon = TRIP_ICON[t.service];
+// Places the customer keeps and ways they looked for before. One touch fills the form.
+function Again({ userId }) {
+  const places = useSavedPlaces(Boolean(userId) && isRideMateEnabled());
+  const { here } = useHere();
+  const [recent] = useState(() => [
+    ...(isRideMateEnabled() ? getRecentSearches(userId).slice(0, 2).map((r) => ({ key: `r${r.pickup.latitude}${r.destination.longitude}`, from: r.pickup.displayName, to: r.destination.displayName, what: 'Ride', link: `${P}/find`, state: { pickup: r.pickup, destination: r.destination } })) : []),
+    ...getRecentRoutes(userId).slice(0, 3).map((r) => ({ key: `${r.type}${r.from}${r.to}`, from: r.from, to: r.to, what: r.type, link: '/customer/bookings/new', state: { serviceType: r.type.toLowerCase(), origin: r.from, destination: r.to } })),
+  ].slice(0, 4));
+  if (!places?.length && !recent.length) return null;
   return (
-    <article className="pass motion-enter [--pass-notch-top:#f5f7fb]">
-      <div className="min-w-0 p-5 sm:p-7">
-        <div className="flex flex-wrap items-center gap-3"><StatusBadge label={t.status.label} variant={t.status.variant} /><span className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600"><Icon className="h-4 w-4 text-action-700" aria-hidden="true" />{t.kind}</span></div>
-        <p className="mt-4 flex flex-wrap items-center gap-x-3 font-display text-2xl font-bold text-ink sm:text-3xl"><span className="break-words">{t.from}</span><ArrowRight className="h-5 w-5 shrink-0 text-action-700" aria-label="to" /><span className="break-words">{t.to}</span></p>
-        <p className="mt-2 text-sm text-slate-600">{t.reference}</p>
-      </div>
-      <div className="pass-stub flex flex-col justify-between gap-5 p-5 pt-6 sm:p-7">
-        <dl className="grid grid-cols-2 gap-4">
-          <div><dt className="text-sm text-slate-600">Date</dt><dd className="mt-0.5 font-semibold text-ink">{formatDate(t.date)}{t.at ? <span className="block">{formatClock(t.at)}</span> : null}</dd></div>
-          <div><dt className="text-sm text-slate-600">{t.pnr ? 'PNR / ticket' : t.kind === 'RideMate' ? 'Seats' : 'Passengers'}</dt><dd className="mt-0.5 break-words font-semibold text-ink">{t.pnr ?? t.people}</dd></div>
-        </dl>
-        <Link className="btn-primary" to={t.link}>{nextStep(t)}</Link>
-      </div>
-    </article>
-  );
-}
-
-// What waits for the customer: a price to answer or something to pay.
-function ToDo({ trips }) {
-  if (!trips.length) return null;
-  return (
-    <section aria-labelledby="to-do" className="space-y-3">
-      <h2 id="to-do" className="text-xl font-semibold text-ink">Waiting for you</h2>
-      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        {trips.slice(0, 4).map((t) => {
-          const Icon = TRIP_ICON[t.service];
-          return (
-            <li key={t.kind + t.id} className="min-w-0"><Link to={t.link} className="card-surface h-full card-lift flex items-center gap-4 p-4">
-              <span className="icon-tile shrink-0"><Icon className="h-6 w-6" aria-hidden="true" /></span>
-              <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{t.need === 'quotation' ? 'Your price is ready' : 'Payment is open'}{t.amount != null ? `: ${formatCurrency(t.amount, t.currency)}` : ''}</span>
-                <span className="block truncate text-sm text-slate-600">{t.from} to {t.to}, {formatDate(t.date)}</span>
-                {t.validUntil ? <span className="mt-0.5 flex items-center gap-1 text-sm font-medium text-amber-900"><Clock className="h-3.5 w-3.5" aria-hidden="true" />{timeLeft(t.validUntil)}</span> : null}</span>
-              <ArrowRight className="h-5 w-5 shrink-0 text-action-700" aria-hidden="true" />
-            </Link></li>
-          );
-        })}
-      </ul>
+    <section aria-labelledby="again">
+      <h2 id="again" className="home-h2 mb-3">Go again</h2>
+      {places?.length ? <ul aria-label="Saved places" className="rm-scroll -mx-4 mb-2 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">{places.map((p) => { const Icon = PLACE_ICON[p.label.toLowerCase()] ?? MapPin; return <li key={p.id}><Link to={`${P}/find`} state={{ pickup: here, destination: toLocation(p) }} title={p.name} className="rm-chip press whitespace-nowrap"><Icon className="h-4 w-4 text-slate-500" aria-hidden="true" />{p.label}</Link></li>; })}</ul> : null}
+      {recent.length ? <ul aria-label="Recent searches" className="divide-y divide-slate-100">{recent.map((r) => (
+        <li key={r.key}><Link to={r.link} state={r.state} className="press flex min-h-[56px] items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600"><Clock3 className="h-5 w-5" aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-ink">{r.from} to {r.to}</span><span className="block text-[13px] text-slate-500">{r.what}</span></span><ArrowUpRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" /></Link></li>))}</ul> : null}
     </section>
   );
 }
-const MEMBER = { active: ['Verified member', 'success'], suspended: ['Suspended', 'danger'], deactivated: ['Closed', 'neutral'] };
+
+const RideMateCard = () => (
+  <section aria-labelledby="ridemate-card" className="ride-promo">
+    <div className="min-w-0 flex-1"><h2 id="ridemate-card" className="text-lg font-extrabold leading-snug tracking-tight text-ink">Same way? Share the ride.</h2><p className="mt-1 text-sm text-slate-700">Go with a verified member and split the fuel. Nobody earns from it.</p>
+      <div className="mt-4 flex flex-wrap gap-2"><Link to={`${P}/find`} className="rm-btn rm-btn-small rm-btn-dark">Find a ride</Link><Link to={`${P}/offer`} className="rm-btn rm-btn-small rm-btn-secondary">Offer a ride</Link></div></div>
+    <Vehicle type="bike" className="h-auto w-28 shrink-0 self-end max-[359px]:hidden sm:w-32" />
+  </section>
+);
 
 export default function CustomerDashboardPage() {
-  useDocumentTitle('Dashboard');
+  useDocumentTitle('Home');
   const user = useContext(AuthContext)?.user;
   const { settings } = useAgencySettings();
   const { loading, data, error, reload } = useLoad(load);
-  const trips = data?.trips ?? [];
-  const show = (stage) => filterTrips(trips, { stage });
-  const upcoming = show('upcoming'); const recent = filterTrips(trips, {}).filter((t) => t.id !== upcoming[0]?.id).slice(0, 4);
-  const need = trips.filter((t) => t.need); const name = user?.user_metadata?.full_name?.trim().split(' ')[0];
-  const numbers = [['Upcoming', upcoming.length, '?show=upcoming'], ['In progress', show('open').length, '?show=open'], ['Completed', show('completed').length, '?show=completed'], ['Refund pending', show('refund').length, '?show=refund']];
-  const profile = data?.member?.profile; const status = profile?.membership_status;
-  const row = 'flex min-h-[48px] items-center gap-3 px-1 text-sm font-semibold text-ink hover:text-action-700';
+  const name = user?.user_metadata?.full_name?.trim().split(' ')[0];
+  const offers = data?.offers ?? [];
   return (
-    <div className="animate-page-fade space-y-7">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="text-3xl font-bold text-ink">{greeting()}{name ? `, ${name}` : ''}</h1>
-          <p className="mt-1 min-h-[1.5rem] text-slate-600">{!data ? '' : need.length ? `${need.length === 1 ? 'One booking needs' : `${need.length} bookings need`} your answer.` : upcoming.length ? `Your next journey is on ${formatDate(upcoming[0].date)}.` : 'Where would you like to go?'}</p></div>
-        <Link className="btn-primary max-sm:hidden" to="/customer/bookings/new"><PlusCircle className="h-4 w-4" aria-hidden="true" />Book a ticket</Link>
-      </header>
-      <CustomerAnnouncement />
-      <section aria-labelledby="where-next" className="space-y-3"><h2 id="where-next" className="text-xl font-semibold text-ink">Where to next?</h2><ServiceTiles /></section>
-      {loading && !data ? <TripsLoading n={2} /> : !data ? <ErrorState message={error} onRetry={reload} /> : (
-        <>
-          <ToDo trips={need} />
-          {upcoming.length ? <section aria-labelledby="next" className="space-y-3"><h2 id="next" className="text-xl font-semibold text-ink">Next journey</h2><NextJourney trip={upcoming[0]} /></section> : null}
+    <>
+      <div className="home-top on-dark">
+        <div className="home-top-in">
+          <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-white md:text-[32px]">{greeting()}{name ? `, ${name}` : ''}</h1>
+          <div className="mt-3 md:mt-5"><GoSearch /></div>
+        </div>
+      </div>
+      <div className="home-services"><ServiceRow /></div>
+      <div className="home-grid">
+        <div className="min-w-0 space-y-7">
+          <SiteNotice inline />
+          <CustomerAnnouncement />
+          {loading && !data ? <div role="status" aria-label="Loading your trips" className="skeleton h-40 rounded-2xl" /> : !data ? <ErrorState message={error} onRetry={reload} /> : <JourneyCards trips={data.trips} />}
+          <Again userId={user?.id} />
+        </div>
+        <div className="min-w-0 space-y-7">
+          {isRideMateEnabled() ? <RideMateCard /> : null}
           <CampaignBanner />
-          {trips.length ? (
-            <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Your trips in numbers">
-              {numbers.map(([label, n, to]) => <li key={label}><Link to={`/customer/bookings${to}`} className="card-surface card-lift flex min-h-[72px] items-center justify-between gap-3 px-4"><span className="text-sm font-medium text-slate-700">{label}</span><span className="font-display text-2xl font-bold tabular-nums text-ink">{n}</span></Link></li>)}
-            </ul>
+          {offers.length ? (
+            <section aria-labelledby="offers"><div className="mb-3 flex items-center justify-between"><h2 id="offers" className="home-h2">Offers for you</h2><Link to="/customer/offers" className="more-link">See all</Link></div>
+              <ul className="cards-row is-small">{offers.slice(0, 5).map((o) => <li key={o.code}><Link to="/customer/offers" className="offer-mini press"><BadgePercent className="h-5 w-5 text-action-700" aria-hidden="true" /><span className="mt-2 block font-bold leading-snug text-ink">{offerTitle(o)}</span><span className="mt-1 block text-[13px] text-slate-500">Until {offerDay(o.ends_at)}</span></Link></li>)}</ul></section>
           ) : null}
-          <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_340px]">
-            <section aria-labelledby="recent" className="min-w-0 space-y-3">
-              <div className="flex items-center justify-between"><h2 id="recent" className="text-xl font-semibold text-ink">Recent trips</h2>{trips.length ? <Link to="/customer/bookings" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-action-700 hover:underline">All trips</Link> : null}</div>
-              {recent.length ? <ul className="space-y-4">{recent.map((t) => <li key={t.kind + t.id}><TripCard trip={t} settings={settings} /></li>)}</ul>
-                : <p className="card-surface p-5 text-slate-600">{trips.length ? 'No other trips yet.' : 'Your trips appear here after your first request. You get a price first and pay only if you accept it.'}</p>}
-            </section>
-            <aside aria-label="Your account" className="space-y-4">
-              <nav aria-label="Quick links" className="card-surface divide-y divide-slate-100 px-4 py-1 lg:hidden">
-                <Link to="/customer/notifications" className={row}><Bell className="h-5 w-5 text-slate-600" aria-hidden="true" /><span className="flex-1">Notifications</span>{data.unread ? <span className="rounded-full bg-action-700 px-2 py-0.5 text-xs text-white">{data.unread} new</span> : null}</Link>
-                {LINKS.map((l) => <Link key={l.to} to={l.to} className={row}><l.icon className="h-5 w-5 text-slate-600" aria-hidden="true" />{l.label}</Link>)}
-              </nav>
-              {data.offers.length ? <Link to="/customer/offers" className="coupon card-lift flex-row items-center justify-between gap-3 p-4"><span className="font-semibold text-ink">{data.offers.length === 1 ? 'One offer is open for you' : `${data.offers.length} offers are open for you`}</span><ArrowRight className="h-5 w-5 shrink-0 text-action-700" aria-hidden="true" /></Link> : null}
-              {isRideMateEnabled() ? <Link to={status ? '/customer/ridemate/verification' : '/customer/ridemate/join'} className="card-surface card-lift flex items-center gap-3 p-4"><ShieldCheck className="h-5 w-5 shrink-0 text-slate-600" aria-hidden="true" /><span className="flex-1 text-sm font-semibold text-ink">RideMate</span>
-                {data.member?.badges?.member ? <StatusBadge label="Verified member" variant="success" /> : status ? <StatusBadge label={MEMBER[status]?.[0] ?? 'Verification open'} variant={MEMBER[status]?.[1] ?? 'warning'} /> : <span className="text-sm font-semibold text-action-700">Join</span>}</Link> : null}
-              <Link to="/customer/profile#passengers" className="card-surface card-lift flex items-center gap-3 p-4"><Users className="h-5 w-5 shrink-0 text-slate-600" aria-hidden="true" /><span className="flex-1 text-sm font-semibold text-ink">Saved passengers</span><span className="text-sm text-slate-600">{data.people.length || 'None yet'}</span></Link>
-              <a {...supportLink(settings)} className="card-surface card-lift flex items-center gap-3 p-4 text-sm font-semibold text-ink"><LifeBuoy className="h-5 w-5 shrink-0 text-slate-600" aria-hidden="true" />Get help</a>
-            </aside>
-          </div>
-        </>
-      )}
-    </div>
+          <ul className="list-card">
+            <li><Link to="/customer/live-train-status" className="list-row"><TrainFront className="h-5 w-5 text-slate-500" aria-hidden="true" /><span className="flex-1">Live train status</span><ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" /></Link></li>
+            <li><a {...supportLink(settings)} className="list-row"><LifeBuoy className="h-5 w-5 text-slate-500" aria-hidden="true" /><span className="flex-1">Get help</span><ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" /></a></li>
+          </ul>
+        </div>
+      </div>
+    </>
   );
 }

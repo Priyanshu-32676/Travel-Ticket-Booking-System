@@ -112,7 +112,7 @@ export default function LiveMap({ track, places, vehicleType, turning = false, r
     if (!ready) return;
     const m = map.current;
     m.getSource('route').setData(route ? lineOf(view?.along != null && !view.off ? ahead(route, view.along) : route.line) : NO_LINE);
-    m.setPaintProperty('route', 'line-color', off ? '#64748B' : '#1D4ED8');
+    m.setPaintProperty('route', 'line-color', off ? '#667085' : '#1D4ED8');
     m.setPaintProperty('route', 'line-opacity', off ? 0.55 : 1);
   }, [route, off, ready]);  
   useEffect(() => { if (ready) map.current.getSource('trail').setData(lineOf(view ? [...trail, view.at] : trail)); }, [trail, ready]);  

@@ -31,7 +31,10 @@ function KeepMap({ onMap }) {
   const map = useMap();
   useEffect(() => {
     onMap(map);
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => map.invalidateSize({ pan: false })); // hidden and shown again, or a phone that is turned
+    watch?.observe(map.getContainer());
     map.on('unload', () => { map._animatingZoom = false; }); // a zoom that still runs when the map goes away must not touch it any more
+    return () => watch?.disconnect();
   }, [map]);
   return null;
 }

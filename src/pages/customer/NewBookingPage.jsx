@@ -244,7 +244,7 @@ export default function NewBookingPage() {
         <div className="card-surface overflow-hidden">
           <div className="flex flex-col items-center border-b border-dashed border-slate-300 p-6 text-center sm:p-8">
             <SuccessTick />
-            <h1 className="mt-4 text-3xl font-bold text-ink">Booking request received</h1>
+            <h1 className="page-title">Booking request received</h1>
             <p className="mt-2 text-slate-600">{journey.source} to {journey.destination}, {formatDate(journey.journeyDate)}</p>
             <p className="mt-3 rounded-lg bg-slate-100 px-4 py-2 font-mono text-sm font-bold text-ink"><span className="sr-only">Your booking reference is </span>{submittedBooking.reference}</p>
           </div>
@@ -264,7 +264,7 @@ export default function NewBookingPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-ink">New booking</h1>
+        <h1 className="page-title">New booking</h1>
         <p className="mt-1 text-sm text-slate-600">
           Complete your journey details, add passengers, and review before sending your request.
         </p>

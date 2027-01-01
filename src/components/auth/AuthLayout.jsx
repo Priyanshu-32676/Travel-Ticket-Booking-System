@@ -18,7 +18,7 @@ export default function AuthLayout({
   children,
 }) {
   return (
-    <div className="bg-[#F5F7FB] px-4 pb-8 sm:px-6 sm:pb-12 lg:pt-12">
+    <div className="bg-[#F7F8FA] px-4 pb-8 sm:px-6 sm:pb-12 lg:pt-12">
       <div className="relative -mx-4 h-44 overflow-hidden sm:-mx-6 sm:h-56 lg:hidden">
         <RoadScene className="scene-fill scene-low"><span className="scene-ride"><Vehicle type="car" className="h-auto w-full" /></span></RoadScene>
       </div>

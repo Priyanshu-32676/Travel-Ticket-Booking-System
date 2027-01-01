@@ -188,14 +188,12 @@ describe('RideMateOfferPage behavioral workflow', () => {
   });
 
   it('rejects past departure timestamps in IST', async () => {
-    renderOfferPage();
-    fireEvent.click(screen.getByTestId('select-kl-Pickup location'));
-    fireEvent.click(screen.getByTestId('select-vja-Destination location'));
+    // The calendar offers no day that is over. A form that was left open until the next day still has one.
+    renderOfferPage({ pickup: PICKUP_KL, destination: DEST_VJA, journeyDate: '2020-01-01' });
     fireEvent.click(screen.getByRole('button', { name: /Continue to Schedule/i }));
     await screen.findByText(/Schedule Your Journey/i);
-
-    fireEvent.change(screen.getByLabelText(/Journey Date \(IST\)/i), { target: { value: '2020-01-01' } });
-    fireEvent.change(screen.getByLabelText(/Departure Time \(IST\)/i), { target: { value: '09:00' } });
+    expect(screen.getByRole('button', { name: 'Month before' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/Departure time/i), { target: { value: '09:00' } });
     fireEvent.click(screen.getByRole('button', { name: /Continue to Vehicle/i }));
 
     expect(screen.getByText(/Departure date and time must be in the future \(IST\)/i)).toBeInTheDocument();
@@ -401,7 +399,7 @@ describe('RideMateOfferPage behavioral workflow', () => {
     rideService.publishRide.mockResolvedValueOnce({ data: null, error: 'Your papers end before that day.' });
     fireEvent.click(screen.getByRole('button', { name: 'Save and publish' }));
     expect(await screen.findByText(/Passengers cannot see this ride until you publish it again/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Publish Ride' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish ride' }));
     await screen.findByText('Changes published');
     const order = (fn) => vi.mocked(fn).mock.invocationCallOrder[0];
     expect(order(rideService.reopenRide)).toBeLessThan(order(rideService.changeRideDraft));
@@ -416,7 +414,7 @@ describe('RideMateOfferPage behavioral workflow', () => {
     renderOfferPage({ rideId: 'r7', copy: true });
     await screen.findByText(/Copied from an earlier ride/);
     await toPublish();
-    fireEvent.click(screen.getByRole('button', { name: 'Publish Ride' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish ride' }));
     await screen.findByText(/Ride Published/i);
     expect(new Date(rideService.createRide.mock.calls[0][0].departureAt).getTime()).toBeGreaterThan(Date.now());
     expect(rideService.reopenRide).not.toHaveBeenCalled();

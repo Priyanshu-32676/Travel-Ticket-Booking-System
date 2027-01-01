@@ -141,7 +141,7 @@ export default function AdminSidebarLayout() {
   const exact = GROUPS.some(([, items]) => items.some((i) => i.to === here)); // "Train" is open, not also "All bookings"
 
   return (
-    <div className="min-h-[100dvh] bg-[#F5F7FB] text-slate-900">
+    <div className="min-h-[100dvh] bg-[#F7F8FA] text-slate-900">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-brand-800 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"

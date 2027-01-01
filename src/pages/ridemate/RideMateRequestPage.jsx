@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ArrowUpDown, CheckCircle2, MapPinned, Pencil } from 'lucide-react';
+import { CheckCircle2, MapPinned, Pencil } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import RideAudience, { useMyCommunities } from '../../components/ridemate/RideAudience';
 import RideClosed from '../../components/ridemate/RideClosed';
@@ -8,7 +8,9 @@ import RideLocationSelector from '../../components/ridemate/RideLocationSelector
 import RideRequestCard, { requestStatus } from '../../components/ridemate/RideRequestCard';
 import RideSavedRoutes from '../../components/ridemate/RideSavedRoutes';
 import { useRide } from '../../components/ridemate/rideContext';
-import { Button, Card, CheckRow, Counter, Failed, Field, Notice, PageTitle, RouteLine, Skeleton, Steps, useLoad } from '../../components/ridemate/ui';
+import DayPicker from '../../components/common/DayPicker';
+import useMedia, { PHONE } from '../../hooks/useMedia';
+import { BackButton, Button, Card, CheckRow, Counter, Failed, Field, Notice, PageTitle, PlacePair, RouteLine, Skeleton, Steps, useLoad } from '../../components/ridemate/ui';
 import { createPassengerRideRequest, getMyPassengerRideRequests, getMyRideInvites } from '../../services/rideService';
 import { LUGGAGE_LABELS, formatDuration, formatKm } from '../../utils/rideFormat';
 import { formatISTDateTime, getDefaultFutureIST, isDepartureInPastIST, isSameLocation, istIso } from '../../utils/rideOffer';
@@ -42,6 +44,9 @@ export default function RideMateRequestPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sentId, setSentId] = useState('');
+  const phone = useMedia(PHONE);
+  const [ask, setAsk] = useState({ pickup: 0, destination: 0 }); // on a phone the next empty place opens by itself
+  const choose = (key, other) => (place) => { set({ [key]: place }); if (phone && place && !form[other]) setAsk((n) => ({ ...n, [other]: n[other] + 1 })); };
   const top = useRef(null);
   const communities = useMyCommunities();
   const { hash } = useLocation();
@@ -98,12 +103,12 @@ export default function RideMateRequestPage() {
 
   const rows = [['When', `${formatISTDateTime(form.date, form.time)}, up to ${FLEX[form.flex]} earlier or later`, 2], ['Seats', seats, 2], ['Vehicle', VEHICLES[vehicle], 3], ['Luggage', LUGGAGE_LABELS[form.luggage], 3], ['Walk to the pickup', `Up to ${formatKm(form.walk)}`, 3]];
   return (
-    <div ref={top} className="scroll-mt-20">
+    <div ref={top} className={sentId ? '' : 'form-page scroll-mt-20'}>
       {sentId ? (
         <section className="mx-auto mb-8 max-w-2xl">
           <div className="mb-5 text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-700" aria-hidden="true" />
-            <h1 className="rm-h1 mt-3">Ride Request Submitted</h1>
+            <h1 className="rm-h1 mt-3">Ride request submitted</h1>
             <p className="mx-auto mt-2 max-w-lg text-slate-700">Drivers going your way see your first name, your time and how far you are from their route. They cannot see your places. We tell you here when a driver offers a seat.</p>
           </div>
           {sent ? <ul>{card(sent)}</ul> : null}
@@ -111,37 +116,34 @@ export default function RideMateRequestPage() {
         </section>
       ) : (
         <>
-          <PageTitle title="Request a ride" text="Tell drivers where you want to go. They can offer you a seat." />
+          <PageTitle title="Request a ride" text="Tell drivers where you want to go. They can offer you a seat." className={step > 1 ? 'max-md:hidden' : ''} />
           <Steps steps={STEPS} current={step} onGo={go} />
-          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-            <Card className="space-y-5 lg:col-span-7">
+          <div className="form-grid grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-5">
+            <Card key={step} className="step-in space-y-5 lg:col-span-7">
               {step === 1 ? (
                 <>
                   <h2 className="rm-h2">Your journey</h2>
+                  <PlacePair plain={!phone} onSwap={() => set({ pickup: destination, destination: pickup })}>
+                    <RideLocationSelector bare={phone} ask={ask.pickup} value={pickup} onChange={choose('pickup', 'destination')} placeholder="Where do you start?" ariaLabel="Pickup location" />
+                    <RideLocationSelector bare={phone} ask={ask.destination} value={destination} onChange={choose('destination', 'pickup')} placeholder="Where are you going?" ariaLabel="Destination location" kind="destination" />
+                  </PlacePair>
                   <RideSavedRoutes signedIn={Boolean(userId)} onPick={(r) => set({ pickup: r.from, destination: r.to })} />
-                  <div className="space-y-3">
-                    <p className="text-sm font-semibold text-ink">Pickup</p>
-                    <RideLocationSelector value={pickup} onChange={(v) => set({ pickup: v })} placeholder="Pickup location" ariaLabel="Pickup location" />
-                    <Button variant="secondary" small icon={ArrowUpDown} onClick={() => set({ pickup: destination, destination: pickup })}>Swap</Button>
-                    <p className="text-sm font-semibold text-ink">Destination</p>
-                    <RideLocationSelector value={destination} onChange={(v) => set({ destination: v })} placeholder="Destination location" ariaLabel="Destination location" kind="destination" />
-                  </div>
                 </>
               ) : null}
               {step === 2 ? (
                 <>
-                  <h2 className="rm-h2">Schedule &amp; Seats</h2>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Field label="Journey Date (IST)"><input type="date" value={form.date} min={getDefaultFutureIST(0).date} onChange={(e) => set({ date: e.target.value })} className="rm-input" /></Field>
-                    <Field label="Leave at (IST)"><input type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} className="rm-input" /></Field>
+                  <h2 className="rm-h2">Schedule &amp; seats</h2>
+                  <DayPicker value={form.date} min={getDefaultFutureIST(0).date} onChange={(date) => set({ date })} />
+                  <div className="divide-y divide-slate-100 border-t border-slate-100">
+                    <label className="flex min-h-[64px] items-center justify-between gap-4 text-[15px] font-bold text-ink"><span>Leave at<span className="block text-sm font-normal text-slate-500">Indian time (IST)</span></span><input type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} className="rm-input !w-40 !text-base font-bold" /></label>
+                    <label className="flex min-h-[64px] items-center justify-between gap-4 text-[15px] font-bold text-ink">Earlier or later by<select value={form.flex} onChange={(e) => set({ flex: Number(e.target.value) })} className="rm-input !w-40 shrink-0">{Object.entries(FLEX).map(([m, l]) => <option key={m} value={m}>{l}</option>)}</select></label>
+                    <div className="pt-4"><Counter label="Seats you need" name="seats" value={seats} max={6} onChange={(n) => set({ seats: n })} /></div>
                   </div>
-                  <Field label="I can leave earlier or later by"><select value={form.flex} onChange={(e) => set({ flex: Number(e.target.value) })} className="rm-input">{Object.entries(FLEX).map(([m, l]) => <option key={m} value={m}>{l}</option>)}</select></Field>
-                  <Counter label="Seats you need" name="seats" value={seats} max={6} onChange={(n) => set({ seats: n })} />
                 </>
               ) : null}
               {step === 3 ? (
                 <>
-                  <h2 className="rm-h2">Passenger Preferences</h2>
+                  <h2 className="rm-h2">Passenger preferences</h2>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field label="Vehicle" hint={seats > 1 ? 'Bikes and scooters carry one passenger.' : ''}><select value={vehicle} onChange={(e) => set({ vehicle: e.target.value })} className="rm-input">{Object.entries(VEHICLES).map(([v, l]) => <option key={v} value={v} disabled={seats > 1 && ['motorcycle', 'scooter'].includes(v)}>{l}</option>)}</select></Field>
                     <Field label="Longest walk to the pickup"><select value={form.walk} onChange={(e) => set({ walk: Number(e.target.value) })} className="rm-input">{[500, 1000, 2000, 5000].map((m) => <option key={m} value={m}>Up to {formatKm(m)}</option>)}</select></Field>
@@ -153,33 +155,33 @@ export default function RideMateRequestPage() {
               ) : null}
               {step === 4 ? (
                 <>
-                  <h2 className="rm-h2">Review &amp; Submit Request</h2>
-                  <div className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 p-4"><RouteLine from={pickup?.displayName} to={destination?.displayName} className="min-w-0 flex-1" /><Button variant="quiet" small icon={Pencil} onClick={() => go(1)}>Edit<span className="sr-only"> journey</span></Button></div>
-                  <dl className="divide-y divide-slate-200 rounded-2xl border border-slate-200 text-sm">
-                    {rows.map(([k, v, at]) => <div key={k} className="flex items-center gap-3 px-4 py-2"><dt className="w-32 shrink-0 text-slate-600">{k}</dt><dd className="min-w-0 flex-1 font-semibold text-ink">{v}</dd><Button variant="quiet" small onClick={() => go(at)}>Edit<span className="sr-only"> {k}</span></Button></div>)}
+                  <h2 className="rm-h2">Review &amp; submit request</h2>
+                  <div className="flex items-start justify-between gap-3"><RouteLine from={pickup?.displayName} to={destination?.displayName} className="min-w-0 flex-1" /><Button variant="quiet" small icon={Pencil} onClick={() => go(1)}>Edit<span className="sr-only"> journey</span></Button></div>
+                  <dl className="divide-y divide-slate-100 border-y border-slate-100 text-sm">
+                    {rows.map(([k, v, at]) => <div key={k} className="flex items-center gap-3 py-2"><dt className="w-28 shrink-0 text-slate-500">{k}</dt><dd className="min-w-0 flex-1 font-semibold text-ink">{v}</dd><Button variant="quiet" small onClick={() => go(at)}>Edit<span className="sr-only"> {k}</span></Button></div>)}
                   </dl>
                   <CheckRow checked={agreed} onChange={setAgreed} label="I want to share a trip, not hire a taxi" text="I will check the driver, the vehicle and the number plate before I get in." />
                 </>
               ) : null}
               {error ? <Notice tone="red" role="alert">{error}</Notice> : null}
-              <div className="flex gap-3 border-t border-slate-200 pt-4">
-                {step > 1 ? <Button variant="secondary" disabled={busy} onClick={() => go(step - 1)}>Back</Button> : null}
-                {step < 4 ? <Button className="flex-1" onClick={next}>{['Continue to Schedule', 'Continue to Preferences', 'Review Request'][step - 1]}</Button> : <Button className="flex-1" busy={busy} disabled={!agreed} onClick={submit}>{busy ? 'Sending…' : 'Submit Ride Request'}</Button>}
-              </div>
             </Card>
-            <aside aria-label="Your journey on the map" className="lg:sticky lg:top-24 lg:col-span-5">
+            <aside aria-label="Your journey on the map" className={`lg:sticky lg:top-36 lg:col-span-5 lg:row-span-2 ${[1, 4].includes(step) ? '' : 'max-lg:hidden'}`}>
               {goodPlaces ? (
-                <Suspense fallback={<Skeleton n={1} className="h-72" />}><RideRouteMap pickup={pickup} destination={destination} onRouteStateChange={setRoute} summary={false} className="h-56 sm:h-72" /></Suspense>
-              ) : <div className="hidden h-72 place-items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 text-center text-sm text-slate-600 lg:grid"><span><MapPinned className="mx-auto mb-2 h-6 w-6 text-slate-500" aria-hidden="true" />Choose a pickup and a destination to see the route here.</span></div>}
+                <Suspense fallback={<Skeleton n={1} className="h-72" />}><RideRouteMap pickup={pickup} destination={destination} onRouteStateChange={setRoute} summary={false} className="h-52 sm:h-72" /></Suspense>
+              ) : <p className="flex items-center gap-3 rounded-2xl bg-slate-100 p-4 text-sm text-slate-600"><MapPinned className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />Your road, its length and the time appear here when both places are known.</p>}
               {goodPlaces && route.routeStatus === 'success' ? <p className="mt-2 text-sm text-slate-700"><strong className="text-ink">{formatKm(route.distanceMeters)}</strong> by road, about <strong className="text-ink">{formatDuration(route.durationSeconds)}</strong></p> : null}
             </aside>
+            <div className="action-bar lg:col-span-7 lg:!mt-0">
+              {step > 1 ? <BackButton disabled={busy} onClick={() => go(step - 1)} /> : null}
+              {step < 4 ? <Button className="flex-1 sm:min-w-[240px] sm:flex-none" onClick={next}>{['Continue to schedule', 'Continue to preferences', 'Review request'][step - 1]}</Button> : <Button className="flex-1 sm:min-w-[240px] sm:flex-none" busy={busy} disabled={!agreed} onClick={submit}>{busy ? 'Sending…' : 'Submit ride request'}</Button>}
+            </div>
           </div>
         </>
       )}
 
       {mine.error ? <div className="mt-8"><Failed message={mine.error} onRetry={mine.reload} /></div> : null}
-      {open.length ? <section className="mt-8"><h2 className="rm-h2 mb-3">Your open requests</h2><ul className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">{open.map(card)}</ul></section> : null}
-      {ended.length ? <section className="mt-8"><h2 className="rm-h2 mb-3">Earlier requests</h2><ul className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">{ended.map(card)}</ul></section> : null}
+      {open.length && (sentId || step === 1) ? <section className="mt-8"><h2 className="rm-h2 mb-3">Your open requests</h2><ul className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">{open.map(card)}</ul></section> : null}
+      {ended.length && (sentId || step === 1) ? <section className="mt-8"><h2 className="rm-h2 mb-3">Earlier requests</h2><ul className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">{ended.map(card)}</ul></section> : null}
     </div>
   );
 }

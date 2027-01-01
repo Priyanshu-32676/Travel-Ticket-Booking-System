@@ -54,9 +54,9 @@ export default function PublicLayout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F5F7FB] text-[#0F172A]">
+    <div className="flex min-h-screen flex-col bg-[#F7F8FA] text-[#101828]">
       <header
-        className={`sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur transition-shadow ${
+        className={`sticky top-0 z-40 border-b border-[#E4E7EC] bg-white/95 backdrop-blur transition-shadow ${
           scrolled ? 'shadow-card' : ''
         }`}
       >
@@ -104,7 +104,7 @@ export default function PublicLayout() {
               <>
                 <Link
                   to={role === 'admin' ? '/admin' : '/customer'}
-                  className="inline-flex min-h-[44px] items-center rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-semibold text-ink hover:bg-slate-50"
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-[#E4E7EC] px-4 py-2 text-sm font-semibold text-ink hover:bg-slate-50"
                 >
                   Dashboard
                 </Link>
@@ -132,7 +132,7 @@ export default function PublicLayout() {
                 </Link>
                 <Link
                   to="/#booking-panel"
-                  className="inline-flex min-h-[44px] items-center rounded-lg bg-action-700 px-4 py-2 text-sm font-bold text-white hover:bg-action-800"
+                  className="inline-flex min-h-[44px] items-center rounded-xl bg-glow px-4 py-2 text-sm font-bold text-ink hover:bg-glow-strong"
                 >
                   {isRideMateEnabled() ? 'Find a ride' : 'Book Now'}
                 </Link>
@@ -145,14 +145,14 @@ export default function PublicLayout() {
             aria-label="Toggle navigation menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((o) => !o)}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#E2E8F0] text-ink xl:hidden"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#E4E7EC] text-ink xl:hidden"
           >
             {menuOpen ? <X className="pop h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
 
         {menuOpen ? (
-          <div className="menu-drop border-t border-[#E2E8F0] bg-white px-4 py-4 xl:hidden">
+          <div className="menu-drop border-t border-[#E4E7EC] bg-white px-4 py-4 xl:hidden">
             <div className="flex flex-col gap-1">
               <NavLink to="/" end className={navLinkClass}>Home</NavLink>
               {isRideMateEnabled() ? <NavLink to="/ridemate" className={navLinkClass}>RideMate</NavLink> : (<button
@@ -177,16 +177,16 @@ export default function PublicLayout() {
               >
                 How It Works
               </button>
-              <div className="mt-3 flex gap-2 border-t border-[#E2E8F0] pt-3">
+              <div className="mt-3 flex gap-2 border-t border-[#E4E7EC] pt-3">
                 {isAuthenticated ? (
                   <>
-                    <Link to={role === 'admin' ? '/admin' : '/customer'} className="flex-1 rounded-lg border border-[#E2E8F0] py-2.5 text-center text-sm font-semibold text-ink">Dashboard</Link>
+                    <Link to={role === 'admin' ? '/admin' : '/customer'} className="flex-1 rounded-lg border border-[#E4E7EC] py-2.5 text-center text-sm font-semibold text-ink">Dashboard</Link>
                     <button type="button" onClick={signOut} className="flex-1 rounded-lg bg-ink py-2.5 text-sm font-semibold text-white">Logout</button>
                   </>
                 ) : (
                   <>
-                    <Link to="/login" className="flex-1 rounded-lg border border-[#E2E8F0] py-2.5 text-center text-sm font-semibold text-ink">Login</Link>
-                    <Link to="/#booking-panel" className="flex-1 rounded-lg bg-action-700 py-2.5 text-center text-sm font-bold text-white">{isRideMateEnabled() ? 'Find a ride' : 'Book Now'}</Link>
+                    <Link to="/login" className="flex-1 rounded-lg border border-[#E4E7EC] py-2.5 text-center text-sm font-semibold text-ink">Login</Link>
+                    <Link to="/#booking-panel" className="flex-1 rounded-xl bg-glow py-2.5 text-center text-sm font-bold text-ink">{isRideMateEnabled() ? 'Find a ride' : 'Book Now'}</Link>
                   </>
                 )}
               </div>

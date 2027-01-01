@@ -97,7 +97,7 @@ export default function VerifyEmailPage() {
 
         <Link
           to="/login"
-          className="mt-3 inline-flex h-12 w-full items-center justify-center rounded-lg bg-action-700 text-base font-semibold text-white hover:bg-action-800"
+          className="mt-3 inline-flex h-12 w-full items-center justify-center rounded-xl bg-glow text-base font-semibold text-ink hover:bg-glow-strong"
         >
           Back to Login
         </Link>

@@ -256,7 +256,7 @@ export default function BookingDetailsPage() {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Back to My trips</span>
         </Link>
-        <h1 className="mt-2 text-3xl font-bold text-ink">Booking details</h1>
+        <h1 className="page-title">Booking details</h1>
       </div>
 
       {loading ? <div role="status" aria-label="Loading booking details" className="space-y-6"><div className="skeleton h-64 rounded-xl" /><div className="skeleton h-40 rounded-xl" /></div> : null}

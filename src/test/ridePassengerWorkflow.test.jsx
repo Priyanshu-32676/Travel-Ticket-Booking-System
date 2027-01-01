@@ -1,3 +1,4 @@
+import { getTodayIST } from '../utils/istDate';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -73,10 +74,11 @@ function renderWithRouter(ui, initialEntries = ['/']) {
   );
 }
 
+const tomorrow = getTodayIST(new Date(Date.now() + 86400000));
 async function searchFor() {
   fireEvent.click(screen.getByTestId('select-kl-Pickup location'));
   fireEvent.click(screen.getByTestId('select-vja-Destination location'));
-  fireEvent.click(screen.getByRole('button', { name: /Search Rides/i }));
+  fireEvent.click(screen.getByRole('button', { name: /Find a ride/i }));
 }
 
 describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
@@ -96,12 +98,12 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
 
   it('validates missing and identical locations on RideMateFindPage', () => {
     renderWithRouter(<RideMateFindPage />);
-    fireEvent.click(screen.getByRole('button', { name: /Search Rides/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Find a ride/i }));
     expect(screen.getByText(/Please select both pickup and destination/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('select-kl-Pickup location'));
     fireEvent.click(screen.getByTestId('select-kl-Destination location'));
-    fireEvent.click(screen.getByRole('button', { name: /Search Rides/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Find a ride/i }));
     expect(screen.getByText(/Pickup and destination cannot be identical/i)).toBeInTheDocument();
   });
 
@@ -136,12 +138,18 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
 
   it('asks the server for the place, Indian time and seats that were chosen', async () => {
     renderWithRouter(<RideMateFindPage />);
-    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2099-01-10' } });
+    fireEvent.click(screen.getByRole('button', { name: /^When/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tomorrow' }));
     fireEvent.change(screen.getByLabelText('Time (IST)'), { target: { value: '09:30' } });
-    fireEvent.change(screen.getByLabelText('Passengers'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Passengers/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Increase passengers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getByRole('button', { name: /^When/ })).toHaveTextContent('Tomorrow, 9:30 am');
+    expect(screen.getByRole('button', { name: /^Passengers/ })).toHaveTextContent('2 passengers');
     await searchFor();
     await screen.findByText(/No matching rides found yet/);
-    expect(rideService.getMatchingRides).toHaveBeenCalledWith(expect.objectContaining({ pickupLat: 16.4419, destLat: 16.5186, desiredDepartureAt: '2099-01-10T04:00:00.000Z', requiredSeats: 2, offset: 0 }));
+    expect(rideService.getMatchingRides).toHaveBeenCalledWith(expect.objectContaining({ pickupLat: 16.4419, destLat: 16.5186, desiredDepartureAt: `${tomorrow}T04:00:00.000Z`, requiredSeats: 2, offset: 0 }));
   });
 
   it('shows empty state when no matching rides exist and preserves data to Request a Ride', async () => {
@@ -155,7 +163,7 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
     );
     fireEvent.click(screen.getByTestId('select-kl-Pickup location'));
     fireEvent.click(screen.getByTestId('select-vja-Destination location'));
-    fireEvent.click(screen.getByRole('button', { name: /Search Rides/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Find a ride/i }));
     await screen.findByText(/No matching rides found yet\./i);
 
     fireEvent.click(screen.getByRole('button', { name: /Request a Ride/i }));
@@ -168,7 +176,7 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
     renderWithRouter(<RideMateFindPage />);
     fireEvent.click(screen.getByTestId('select-kl-Pickup location'));
     fireEvent.click(screen.getByTestId('select-vja-Destination location'));
-    fireEvent.click(screen.getByRole('button', { name: /Search Rides/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Find a ride/i }));
     await screen.findByText(/Service unavailable/i);
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
@@ -209,12 +217,13 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
     await screen.findByText(/Schedule & Seats/i);
 
     fireEvent.click(screen.getByRole('button', { name: 'Increase seats' }));
-    fireEvent.change(screen.getByLabelText(/Journey Date \(IST\)/i), { target: { value: '2020-01-01' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+    fireEvent.change(screen.getByLabelText(/Leave at/), { target: { value: '00:00' } });
     fireEvent.click(screen.getByRole('button', { name: /Continue to Preferences/i }));
     expect(screen.getByRole('alert')).toHaveTextContent('The departure must be in the future (IST).');
 
-    fireEvent.change(screen.getByLabelText(/Journey Date \(IST\)/i), { target: { value: '2099-01-10' } });
-    fireEvent.change(screen.getByLabelText('Leave at (IST)'), { target: { value: '10:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tomorrow' }));
+    fireEvent.change(screen.getByLabelText(/Leave at/), { target: { value: '10:00' } });
     fireEvent.click(screen.getByRole('button', { name: /Continue to Preferences/i }));
     await screen.findByText(/Passenger Preferences/i);
     expect(screen.getByRole('option', { name: 'Motorcycle' })).toBeDisabled();
@@ -231,7 +240,7 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
 
     await screen.findByText(/Ride Request Submitted/i);
     expect(rideService.createPassengerRideRequest).toHaveBeenCalledTimes(1);
-    expect(rideService.createPassengerRideRequest).toHaveBeenCalledWith(expect.objectContaining({ desiredDepartureAt: '2099-01-10T04:30:00.000Z', requiredSeats: 2, vehicle: null, luggage: 'medium' }));
+    expect(rideService.createPassengerRideRequest).toHaveBeenCalledWith(expect.objectContaining({ desiredDepartureAt: `${tomorrow}T04:30:00.000Z`, requiredSeats: 2, vehicle: null, luggage: 'medium' }));
 
     fireEvent.click(screen.getByRole('button', { name: /Cancel Request/i }));
     expect(rideService.cancelPassengerRideRequest).not.toHaveBeenCalled();
@@ -256,7 +265,7 @@ describe('Phase 12C.4 Find a Ride, Request a Ride & Ride Details', () => {
         <MemoryRouter><RideMateFindPage /></MemoryRouter>
       </RideContext.Provider>,
     );
-    expect(screen.queryByRole('button', { name: /Search Rides/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Find a ride/i })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/not open/i);
     expect(rideService.getMatchingRides).not.toHaveBeenCalled();
   });

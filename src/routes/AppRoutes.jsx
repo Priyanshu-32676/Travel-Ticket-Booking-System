@@ -28,6 +28,7 @@ const MyTicketsPage = lazy(() => import('../pages/customer/MyTicketsPage'));
 const NotificationsPage = lazy(
   () => import('../pages/customer/NotificationsPage')
 );
+const AccountPage = lazy(() => import('../pages/customer/AccountPage'));
 const ProfilePage = lazy(() => import('../pages/customer/ProfilePage'));
 const CustomerPaymentsPage = lazy(() => import('../pages/customer/CustomerPaymentsPage'));
 const PaymentSuccessPage = lazy(() => import('../pages/customer/PaymentSuccessPage'));
@@ -151,7 +152,28 @@ export default function AppRoutes() {
               <Route path="refunds" element={<RefundManagement />} />
               <Route path="offers" element={<OffersPage inside />} />
               <Route path="notifications" element={<NotificationsPage />} />
-              <Route path="profile" element={<ProfilePage />} />
+              <Route path="profile" element={<AccountPage />} />
+              <Route path="profile/edit" element={<ProfilePage />} />
+              <Route path="ridemate" element={<RideFeatureGuard><RideMateLayout /></RideFeatureGuard>}>
+                <Route index element={<RideMateHomePage />} />
+                <Route path="join" element={<RideMateJoinPage />} />
+                <Route path="verification" element={<RideMateVerificationPage />} />
+                <Route path="vehicles" element={<RideMateVehiclesPage />} />
+                <Route path="vehicles/new" element={<RideMateAddVehiclePage />} />
+                <Route path="drive" element={<RideMateDriverPage />} />
+                <Route path="account" element={<RideMateAccountPage />} />
+                <Route path="notifications" element={<RideMateNotificationsPage />} />
+                <Route path="payments" element={<RideMatePaymentsPage />} />
+                <Route path="safety" element={<RideMateSafetyPage />} />
+                <Route path="offer" element={<RideFeatureGuard rideOperation><RideMateOfferPage /></RideFeatureGuard>} />
+                <Route path="find" element={<RideFeatureGuard rideOperation><RideMateFindPage /></RideFeatureGuard>} />
+                <Route path="request" element={<RideFeatureGuard rideOperation><RideMateRequestPage /></RideFeatureGuard>} />
+                <Route path="rides" element={<RideFeatureGuard rideOperation><RideMateMyRidesPage /></RideFeatureGuard>} />
+                <Route path="messages" element={<RideFeatureGuard rideOperation><RideMateMessagesPage /></RideFeatureGuard>} />
+                <Route path="bookings/:bookingId" element={<RideFeatureGuard rideOperation><RideMateBookingPage /></RideFeatureGuard>} />
+                <Route path="trip/:bookingId" element={<RideFeatureGuard rideOperation><RideMateTripPage /></RideFeatureGuard>} />
+                <Route path="rides/:rideId" element={<RideFeatureGuard rideOperation><RideMateRideDetailsPage /></RideFeatureGuard>} />
+              </Route>
             </Route>
           </Route>
 
@@ -194,30 +216,6 @@ export default function AppRoutes() {
           <Route path="/ridemate/policies/:slug" element={<RideMatePoliciesPage />} />
         </Route>
         <Route path="/trip" element={<RideFeatureGuard landing><SharedTripPage /></RideFeatureGuard>} />
-        <Route element={<ProtectedRoute />}>
-          <Route element={<RoleRoute allowedRoles={['customer']} />}>
-            <Route path="/customer/ridemate" element={<RideFeatureGuard><RideMateLayout /></RideFeatureGuard>}>
-              <Route index element={<RideMateHomePage />} />
-              <Route path="join" element={<RideMateJoinPage />} />
-              <Route path="verification" element={<RideMateVerificationPage />} />
-              <Route path="vehicles" element={<RideMateVehiclesPage />} />
-              <Route path="vehicles/new" element={<RideMateAddVehiclePage />} />
-              <Route path="drive" element={<RideMateDriverPage />} />
-              <Route path="account" element={<RideMateAccountPage />} />
-              <Route path="notifications" element={<RideMateNotificationsPage />} />
-              <Route path="payments" element={<RideMatePaymentsPage />} />
-              <Route path="safety" element={<RideMateSafetyPage />} />
-              <Route path="offer" element={<RideFeatureGuard rideOperation><RideMateOfferPage /></RideFeatureGuard>} />
-              <Route path="find" element={<RideFeatureGuard rideOperation><RideMateFindPage /></RideFeatureGuard>} />
-              <Route path="request" element={<RideFeatureGuard rideOperation><RideMateRequestPage /></RideFeatureGuard>} />
-              <Route path="rides" element={<RideFeatureGuard rideOperation><RideMateMyRidesPage /></RideFeatureGuard>} />
-              <Route path="messages" element={<RideFeatureGuard rideOperation><RideMateMessagesPage /></RideFeatureGuard>} />
-              <Route path="bookings/:bookingId" element={<RideFeatureGuard rideOperation><RideMateBookingPage /></RideFeatureGuard>} />
-              <Route path="trip/:bookingId" element={<RideFeatureGuard rideOperation><RideMateTripPage /></RideFeatureGuard>} />
-              <Route path="rides/:rideId" element={<RideFeatureGuard rideOperation><RideMateRideDetailsPage /></RideFeatureGuard>} />
-            </Route>
-          </Route>
-        </Route>
         <Route element={<ProtectedRoute />}>
           <Route element={<RoleRoute allowedRoles={['admin']} />}>
             <Route path="/admin/ridemate" element={<RideFeatureGuard><AdminRideMatePage /></RideFeatureGuard>} />

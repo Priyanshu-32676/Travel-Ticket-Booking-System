@@ -3,7 +3,7 @@ import { buzz } from '../../utils/haptics';
 import { useNavigate } from 'react-router-dom';
 import { FareDetails, Lines, TOLL } from './RideFare';
 import RideLocationSelector from './RideLocationSelector';
-import { Button, Card, CheckList, Counter, Field, Notice, RouteLine, Skeleton, Steps, everyPoint } from './ui';
+import { BackButton, Button, Card, CheckList, Counter, Field, Notice, RouteLine, Skeleton, Steps, everyPoint } from './ui';
 import { consentPoints } from '../../content/ridemate/consent';
 import { getRideFlags, requestRideBooking } from '../../services/rideBookingService';
 import { getRideContributions, rideCostPaise, rideFeesPaise, rideTaxPaise, rupees } from '../../services/ridePaymentService';
@@ -115,7 +115,7 @@ export default function RideBookingForm({ ride, initial = {} }) {
         ) : null}
         {error ? <Notice tone="red" role="alert">{error}</Notice> : null}
         <div className="flex gap-3">
-          {step > 1 ? <Button variant="secondary" disabled={busy} onClick={() => { setError(''); setStep(step - 1); }}>Back</Button> : null}
+          {step > 1 ? <BackButton disabled={busy} onClick={() => { setError(''); setStep(step - 1); }} /> : null}
           {step < 3 ? <Button className="flex-1" onClick={next}>Continue</Button> : <Button className="flex-1" busy={busy} onClick={submit}>{busy ? 'Sending…' : verb}</Button>}
         </div>
       </div>

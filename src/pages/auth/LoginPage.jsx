@@ -76,7 +76,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-sm text-[#0F172A] focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/15"
+                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-sm text-[#101828] focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/15"
               />
             </div>
           </div>
@@ -98,7 +98,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-sm text-[#0F172A] focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/15"
+                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-sm text-[#101828] focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/15"
               />
               <button
                 type="button"
@@ -120,7 +120,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-action-700 text-base font-semibold text-white shadow-sm transition hover:bg-action-800 disabled:opacity-60"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-glow text-base font-semibold text-ink shadow-sm transition hover:bg-glow-strong disabled:opacity-60"
           >
             {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Signing in...</> : 'Log In'}
           </button>

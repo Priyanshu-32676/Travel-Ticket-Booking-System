@@ -19,12 +19,12 @@ export function loadStyle() {
 const pin = (color, letter) => `<svg width="34" height="42" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 37C15 37 28 22.6 28 14A13 13 0 1 0 2 14C2 22.6 15 37 15 37Z" fill="${color}" stroke="#fff" stroke-width="2"/><text x="15" y="19" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">${letter}</text></svg>`;
 export const PIN = {
   pickup: pin('#C2410C', 'A'), drop: pin('#047857', 'B'),
-  stop: '<span style="display:block;width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid #0B1739;box-shadow:0 1px 3px rgb(0 0 0/.4)"></span>',
+  stop: '<span style="display:block;width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid #101D3D;box-shadow:0 1px 3px rgb(0 0 0/.4)"></span>',
   me: '<span style="display:block;width:16px;height:16px;border-radius:50%;background:#1D4ED8;border:3px solid #fff;box-shadow:0 0 0 6px rgb(29 78 216/.2)"></span>',
 };
 // Seen from above, with the front at the top, so that it can be turned into the direction it drives.
-const CAR = '<rect x="17" y="10" width="22" height="38" rx="8" fill="#fff" stroke="#0B1739" stroke-width="2"/><path d="M20 21c5-3 11-3 16 0l-1.6 6H21.6z" fill="#0B1739"/><path d="M21 41h14l-1-5H22z" fill="#0B1739" opacity=".75"/><path d="M19.5 13.5h4M32.5 13.5h4" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round"/>';
-const BIKE = '<rect x="25.5" y="8" width="5" height="13" rx="2.5" fill="#0B1739"/><rect x="25.5" y="36" width="5" height="13" rx="2.5" fill="#0B1739"/><path d="M18 21q10-5 20 0" fill="none" stroke="#0B1739" stroke-width="3" stroke-linecap="round"/><rect x="23" y="20" width="10" height="20" rx="5" fill="#fff" stroke="#0B1739" stroke-width="2"/><circle cx="28" cy="29" r="4.5" fill="#C2410C"/>';
+const CAR = '<rect x="17" y="10" width="22" height="38" rx="8" fill="#fff" stroke="#101D3D" stroke-width="2"/><path d="M20 21c5-3 11-3 16 0l-1.6 6H21.6z" fill="#101D3D"/><path d="M21 41h14l-1-5H22z" fill="#101D3D" opacity=".75"/><path d="M19.5 13.5h4M32.5 13.5h4" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round"/>';
+const BIKE = '<rect x="25.5" y="8" width="5" height="13" rx="2.5" fill="#101D3D"/><rect x="25.5" y="36" width="5" height="13" rx="2.5" fill="#101D3D"/><path d="M18 21q10-5 20 0" fill="none" stroke="#101D3D" stroke-width="3" stroke-linecap="round"/><rect x="23" y="20" width="10" height="20" rx="5" fill="#fff" stroke="#101D3D" stroke-width="2"/><circle cx="28" cy="29" r="4.5" fill="#C2410C"/>';
 export const vehicleSvg = (two) => `<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle class="live-halo" cx="28" cy="28" r="26"/><path class="live-nose" d="M28 0l6 8H22z"/>${two ? BIKE : CAR}</svg>`;
 export const NO_LINE = { type: 'FeatureCollection', features: [] };
 const flip = ([lat, lon]) => [lon, lat];
