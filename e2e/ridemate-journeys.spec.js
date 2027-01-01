@@ -17,7 +17,8 @@ async function choose(page, label, text, option) {
   const sheet = page.getByRole('dialog', { name: label });
   const line = page.getByRole('button', { name: new RegExp(`^${label}: `) });
   await expect(sheet.or(line).or(page.getByRole('combobox', { name: label })).first()).toBeVisible();
-  if (!(await sheet.isVisible()) && await line.isVisible()) await line.click();
+  // The screen of the next place may still be on its way, and then it covers the line.
+  if (await line.isVisible()) await expect(async () => { if (!(await sheet.isVisible())) await line.click({ timeout: 700 }); await expect(sheet).toBeVisible({ timeout: 700 }); }).toPass({ timeout: 15000 });
   await page.getByRole('combobox', { name: label }).fill(text);
   await page.getByRole('option', { name: option }).first().click();
 }
