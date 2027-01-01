@@ -12,7 +12,7 @@ import RideMatePaymentsPage from '../pages/ridemate/RideMatePaymentsPage';
 import { payRideShare, rideCostPaise, rideFees, shareWith } from '../services/ridePaymentService';
 import * as bookings from '../services/rideBookingService';
 
-const db = vi.hoisted(() => ({ rpc: vi.fn(), functions: { invoke: vi.fn() } }));
+const db = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } }));
 vi.mock('../lib/supabase', () => ({ supabase: db, isSupabaseConfigured: true }));
 vi.mock('../services/rideBookingService');
 vi.mock('../components/ridemate/RideLocationSelector', () => ({ default: () => null }));
@@ -20,6 +20,7 @@ vi.mock('../components/ridemate/RideLocationSelector', () => ({ default: () => n
 let checkout;
 beforeEach(() => {
   vi.resetAllMocks();
+  db.from.mockReturnValue({ select: () => ({ maybeSingle: async () => ({ data: null }) }) }); // no UPI ID saved
   db.functions.invoke.mockResolvedValue({ data: { test: 'ready', live: 'ready' }, error: null }); // which Razorpay keys work
   window.Razorpay = function Razorpay(options) { checkout = options; this.open = () => {}; };
 });
