@@ -1,4 +1,4 @@
-import { NETLIFY_SITE } from '../site.ts';
+import { SITE } from '../site.ts';
 const TRAIN_CLASS_MAP: Record<string, string> = {
   '1A': 'First AC (1A)',
   '2A': 'AC Two Tier (2A)',
@@ -86,7 +86,7 @@ export function maskUtr(utr: string | null | undefined): string {
 }
 
 export function sanitizeAppUrl(baseUrl: string, path = ''): string {
-  const fallback = NETLIFY_SITE;
+  const fallback = SITE;
   try {
     const parsed = new URL(baseUrl || fallback);
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {

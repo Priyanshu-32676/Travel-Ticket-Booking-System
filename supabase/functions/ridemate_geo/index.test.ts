@@ -15,7 +15,7 @@ globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => 
   throw new Error('Unexpected request');
 };
 await import('./index.ts');
-const SITE = 'https://yatrasetu-travels.netlify.app';
+const SITE = 'https://yaarido.in';
 async function ask(body: unknown, headers: Record<string, string> = { Origin: SITE }, method = 'POST') {
   calls = [];
   const res = await handler(new Request('https://x/ridemate_geo', { method, headers, body: method === 'POST' ? JSON.stringify(body) : undefined }));

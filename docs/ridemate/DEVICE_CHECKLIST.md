@@ -30,7 +30,7 @@ Write the time and "yes" or "no" for each step. Take a screenshot of everything 
 
 | No. | Who | Do this | This should happen |
 | --- | --- | --- | --- |
-| 1 | A | Open yatrasetu-travels.netlify.app/ridemate, log in | Dashboard of RideMate |
+| 1 | A | Open yaarido.in/ridemate, log in | Dashboard of RideMate |
 | 2 | B | The same on the second phone | Dashboard of RideMate |
 | 3 | A | Verification: photo, ID (Aadhaar only masked), licence, then vehicle with photos, RC, insurance, PUC. Use the camera | Each file shows "Waiting for a check" |
 | 3b | Reviewer | Admin > RideMate Admin: open and approve each paper, the member and the vehicle. Approve B's photo and ID too | A and B get a notice for each decision |

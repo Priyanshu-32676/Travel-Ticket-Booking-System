@@ -2,6 +2,19 @@
   command = "npm run build"
   publish = "dist"
 
+# The website lives on yaarido.in. The first address sends everybody there, with the same path and query, for example from
+# old e-mails and the QR codes on old receipts. Its service worker stays readable, because a browser does not accept a
+# redirect when it looks for a newer one. Netlify itself sends www.yaarido.in and http:// to https://yaarido.in.
+[[redirects]]
+  from = "https://yatrasetu-travels.netlify.app/sw.js"
+  to = "/sw.js"
+  status = 200
+[[redirects]]
+  from = "https://yatrasetu-travels.netlify.app/*"
+  to = "https://yaarido.in/:splat"
+  status = 301
+  force = true
+
 # A file of an earlier version that is gone is "not found", not the home page.
 [[redirects]]
   from = "/assets/*"
