@@ -6,7 +6,7 @@ const P = '/customer/ridemate';
 const MODES = {
   find: { label: 'Find a ride', to: `${P}/find`, submit: 'Find a ride', text: 'See members who drive your way anyway, and your share before you book.' },
   offer: { label: 'Offer a ride', to: `${P}/offer`, submit: 'Continue', text: 'Share your empty seats and the fuel cost. Repeat it on other days.' },
-  request: { label: 'Ask for a ride', to: `${P}/request`, submit: 'Continue', text: 'No ride yet? Tell drivers where and when you want to go.' },
+  request: { label: 'Request a ride', to: `${P}/request`, submit: 'Continue', text: 'No ride yet? Tell drivers where and when you want to go.' },
 };
 const ROW = 'flex min-h-[64px] w-full items-center gap-3.5 px-3.5 text-left text-[17px] font-medium text-slate-500';
 

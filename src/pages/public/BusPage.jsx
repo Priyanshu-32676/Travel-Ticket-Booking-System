@@ -54,7 +54,7 @@ export default function BusPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-14 pt-4 sm:px-6 sm:pt-8">
       <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card md:grid md:grid-cols-2">
-        <div className="on-dark bg-ink md:order-2 md:grid md:items-end"><BusScene className="mx-auto max-h-[190px] w-full max-w-[460px] md:max-h-none md:max-w-none" /></div>
+        <div className="on-dark bg-hero md:order-2 md:grid md:items-end"><BusScene className="mx-auto max-h-[190px] w-full max-w-[460px] md:max-h-none md:max-w-none" /></div>
         <div className="p-5 sm:p-8 lg:p-10">
           <p className="inline-flex items-center gap-2 rounded-full bg-orange-50 px-3 py-1 text-[13px] font-bold text-action-700 ring-1 ring-inset ring-orange-200">{open ? 'Now open' : 'Coming Soon'}</p>
           <h1 className="mt-3 text-[26px] font-extrabold leading-tight text-ink sm:text-4xl">{open ? 'Book a bus ticket' : 'Bus tickets are on the way'}</h1>

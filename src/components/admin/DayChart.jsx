@@ -29,7 +29,7 @@ export default function DayChart({ days, from, to, money }) {
       <div className="mt-3 flex gap-2">
         <div className="flex h-44 w-14 shrink-0 flex-col justify-between text-right text-xs tabular-nums text-slate-600" aria-hidden="true">{[high, high / 2, 0].map((v) => <span key={v} className="-my-2">{money(v)}</span>)}</div>
         <div className="min-w-0 flex-1">
-          <div className="relative flex h-44 items-end border-b border-slate-300 [background:linear-gradient(#e4e7ec,#e4e7ec)_0_0/100%_1px_no-repeat,linear-gradient(#e4e7ec,#e4e7ec)_0_50%/100%_1px_no-repeat]" onPointerLeave={() => setAt(null)}>
+          <div className="relative flex h-44 items-end border-b border-slate-300 [background:linear-gradient(rgb(var(--l-slate-200)),rgb(var(--l-slate-200)))_0_0/100%_1px_no-repeat,linear-gradient(rgb(var(--l-slate-200)),rgb(var(--l-slate-200)))_0_50%/100%_1px_no-repeat]" onPointerLeave={() => setAt(null)}>
             {rows.map((r, i) => (
               <button key={r.title} type="button" tabIndex={r.gross ? 0 : -1} aria-label={`${r.title}: ${money(r.gross)}, ${r.payments} payments`} onPointerEnter={() => setAt(i)} onFocus={() => setAt(i)} onClick={() => setAt(i)} className={`flex h-full min-w-0 flex-1 items-end justify-center px-px ${at === i ? 'bg-slate-900/5' : ''}`}>
                 <span className="block w-full max-w-[24px] rounded-t bg-brand-600" style={{ height: `${(100 * r.gross) / high}%`, minHeight: r.gross ? 2 : 0 }} />
@@ -39,7 +39,7 @@ export default function DayChart({ days, from, to, money }) {
           <div className="mt-1.5 flex text-xs text-slate-600" aria-hidden="true">{rows.map((r, i) => <span key={r.title} className="min-w-0 flex-1 whitespace-nowrap text-center">{i % every === 0 ? <span className="inline-block -translate-x-0">{r.label}</span> : null}</span>)}</div>
         </div>
       </div>
-      <details className="mt-3 text-sm"><summary className="cursor-pointer font-semibold text-ink">Show as a table</summary>
+      <details className="mt-3 text-sm"><summary className="fold font-semibold text-ink">Show as a table</summary>
         <table className="mt-2 w-full max-w-md text-left"><thead><tr className="border-b border-slate-200 text-slate-600"><th scope="col" className="py-1.5 font-semibold">Period</th><th scope="col" className="py-1.5 text-right font-semibold">Payments</th><th scope="col" className="py-1.5 text-right font-semibold">Paid</th></tr></thead>
           <tbody>{rows.filter((r) => r.gross).map((r) => <tr key={r.title} className="border-b border-slate-100 tabular-nums"><td className="py-1.5">{r.title}</td><td className="py-1.5 text-right">{r.payments}</td><td className="py-1.5 text-right">{money(r.gross)}</td></tr>)}</tbody></table></details>
     </figure>

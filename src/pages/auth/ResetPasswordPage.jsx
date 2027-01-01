@@ -52,7 +52,7 @@ export default function ResetPasswordPage() {
 
         {done ? (
           <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-[#12B76A]" />
+            <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-700" />
             <p className="mt-3 text-sm font-bold text-ink">Password updated</p>
             <Link to="/login" className="mt-4 inline-block rounded-xl bg-glow px-5 py-2.5 text-xs font-bold text-ink">
               Return to Login
@@ -99,7 +99,7 @@ export default function ResetPasswordPage() {
             </div>
 
             {error ? (
-              <div role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-[#DC2626]">
+              <div role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">
                 {error}
               </div>
             ) : null}

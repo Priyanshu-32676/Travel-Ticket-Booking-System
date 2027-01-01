@@ -132,7 +132,7 @@ export default function HistoryBrowser({ admin = false }) {
             <td className="p-3 font-medium">{r.reference}</td><td className="p-3">{r.customerName || 'Unavailable'}</td>
             <td className="p-3">{r.source} → {r.destination}<p className="text-slate-500">{formatDate(r.journeyDate)}</p></td>
             <td className="p-3"><BookingBadge status={r.status} />{r.paymentStatus && <p className="mt-1">{readable(r.paymentStatus)}</p>}</td>
-            <td className="min-w-44 p-3"><details><summary className="cursor-pointer font-medium text-brand-800">View details</summary>
+            <td className="min-w-44 p-3"><details><summary className="fold font-medium text-brand-800">View details</summary>
               <div className="mt-2"><Details row={r} admin category={category} /></div></details></td>
           </tr>)}</tbody></table></div>
         : <div className="space-y-3">{rows.map(r => <article key={r.id} className="card-surface motion-enter space-y-3 p-4">
@@ -140,7 +140,7 @@ export default function HistoryBrowser({ admin = false }) {
             <p className="text-sm text-slate-600">{r.reference} · {formatDate(r.journeyDate)} · {readable(r.travelType)}</p></div>
             <BookingBadge status={r.status} /></div>
           {r.paymentStatus && <p className="text-sm">{formatCurrency(r.amount, r.currency)} · {readable(r.paymentStatus)}</p>}
-          <details><summary className="cursor-pointer text-sm font-medium text-brand-800">More details</summary>
+          <details><summary className="fold text-sm font-medium text-brand-800">More details</summary>
             <div className="mt-3"><Details row={r} category={category} /></div></details>
         </article>)}</div>)}
     {!loading && !error && total > 0 && <div className="flex flex-wrap items-center justify-between gap-2 text-sm">

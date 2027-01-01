@@ -3,6 +3,7 @@ import { AttributionControl, LngLatBounds, Map as RoadMap, Marker, setWorkerUrl 
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import LiveControls from './LiveControls';
+import { isDark } from '../../../utils/theme';
 import { NO_LINE, PIN, circleOf, lineOf, loadStyle, vehicleSvg } from './mapStyle';
 import { ahead, angleGap, between } from '../../../utils/liveTrack';
 import { isTwoWheeler } from '../../../utils/rideFormat';
@@ -12,8 +13,12 @@ const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').match
 const turnTo = (from, to) => ((to - from + 540) % 360) - 180;
 const icon = (html, label) => { const el = document.createElement('div'); el.innerHTML = html; el.setAttribute('role', 'img'); el.setAttribute('aria-label', label); return el; };
 
+// The free part of the screen for the vehicle. While the map turns with it, it stands lower, so that more of the road ahead is seen.
+const free = (el, room, turns) => { const high = (el?.clientHeight ?? 0) - room.bottom - room.top; return { top: room.top + (turns && high > 260 ? high * 0.35 : 0), bottom: room.bottom, left: room.left, right: room.right }; };
+
 // track: the answer of useLiveTrack. places: [{ kind: 'pickup' | 'drop' | 'stop', lat, lon, label }]. room: pixels that other things cover.
 // The camera follows the vehicle until the person moves the map. Then it stays where they put it, until they ask to follow again.
+const roadColor = () => (isDark() ? '#5E93FF' : '#1D4ED8');
 export default function LiveMap({ track, places, vehicleType, turning = false, room, onFail, label }) {
   const box = useRef(null), map = useRef(null), car = useRef(null), at = useRef(null), from = useRef(null);
   const held = useRef(false), camera = useRef({}), drawn = useRef(0), frame = useRef(0);
@@ -29,7 +34,7 @@ export default function LiveMap({ track, places, vehicleType, turning = false, r
 
   useEffect(() => {
     let gone = false, m = null, watch, late;
-    loadStyle().then((style) => {
+    loadStyle(isDark()).then((style) => {
       if (gone) return;
       const first = places.find((p) => p.lat != null);
       m = new RoadMap({ container: box.current, style, center: first ? [first.lon, first.lat] : [80.648, 16.506], zoom: 13, maxZoom: 19, minZoom: 4, maxPitch: 60, attributionControl: false, locale: { 'Map.Title': label }, fadeDuration: calm() ? 0 : 200 });
@@ -45,10 +50,10 @@ export default function LiveMap({ track, places, vehicleType, turning = false, r
         const under = m.getStyle().layers.find((l) => l.type === 'symbol')?.id, round = { 'line-cap': 'round', 'line-join': 'round' };
         const wide = (n) => ['interpolate', ['linear'], ['zoom'], 9, n * 0.5, 14, n, 18, n * 2];
         for (const id of ['trail', 'route', 'exact']) m.addSource(id, { type: 'geojson', data: NO_LINE });
-        m.addLayer({ id: 'exact', type: 'fill', source: 'exact', paint: { 'fill-color': '#1D4ED8', 'fill-opacity': 0.1 } }, under);
+        m.addLayer({ id: 'exact', type: 'fill', source: 'exact', paint: { 'fill-color': roadColor(), 'fill-opacity': 0.12 } }, under);
         m.addLayer({ id: 'trail', type: 'line', source: 'trail', layout: round, paint: { 'line-color': '#7C8AA5', 'line-width': wide(5), 'line-opacity': 0.75 } }, under);
-        m.addLayer({ id: 'route-edge', type: 'line', source: 'route', layout: round, paint: { 'line-color': '#ffffff', 'line-width': wide(10), 'line-opacity': 0.95 } }, under);
-        m.addLayer({ id: 'route', type: 'line', source: 'route', layout: round, paint: { 'line-color': '#1D4ED8', 'line-width': wide(6.5), 'line-opacity-transition': { duration: 500 } } }, under);
+        m.addLayer({ id: 'route-edge', type: 'line', source: 'route', layout: round, paint: { 'line-color': isDark() ? '#0B1326' : '#ffffff', 'line-width': wide(10), 'line-opacity': 0.95 } }, under);
+        m.addLayer({ id: 'route', type: 'line', source: 'route', layout: round, paint: { 'line-color': roadColor(), 'line-width': wide(6.5), 'line-opacity-transition': { duration: 500 } } }, under);
         clearTimeout(late);
         late = setTimeout(() => { const credit = box.current?.querySelector('.maplibregl-ctrl-attrib'); credit?.classList.remove('maplibregl-compact-show'); credit?.removeAttribute('open'); }, 6000); // the names of the map makers fold into their button, one tap opens them again
         setReady(true);
@@ -93,8 +98,7 @@ export default function LiveMap({ track, places, vehicleType, turning = false, r
       const { mode: how, heading: turns, room: r } = camera.current;
       if (how === 'follow' && !held.current) {
         const goal = turns && view.heading != null ? on.heading : 0, bearing = m.getBearing(), ease = lasts ? 1 - Math.exp(-(now - before) / 350) : 1;
-        const high = box.current?.clientHeight ?? 0;
-        m.jumpTo({ center: [on.at[1], on.at[0]], bearing: bearing + turnTo(bearing, goal) * ease, padding: { top: r.top + (turns ? Math.max(0, high - r.bottom - r.top) * 0.35 : 0), bottom: r.bottom, left: r.left, right: r.right } });
+        m.jumpTo({ center: [on.at[1], on.at[0]], bearing: bearing + turnTo(bearing, goal) * ease, padding: free(box.current, r, turns) });
       }
       before = now;
       const turningStill = camera.current.mode === 'follow' && camera.current.heading && view.heading != null && angleGap(m.getBearing(), on.heading) > 1 && now - began < 2500 && !calm();
@@ -110,7 +114,7 @@ export default function LiveMap({ track, places, vehicleType, turning = false, r
     if (!ready) return;
     const m = map.current;
     m.getSource('route').setData(route ? lineOf(view?.along != null && !view.off ? ahead(route, view.along) : route.line) : NO_LINE);
-    m.setPaintProperty('route', 'line-color', off ? '#667085' : '#1D4ED8');
+    m.setPaintProperty('route', 'line-color', off ? '#667085' : roadColor());
     m.setPaintProperty('route', 'line-opacity', off ? 0.55 : 1);
   }, [route, off, ready]);  
   useEffect(() => { if (ready) map.current.getSource('trail').setData(lineOf(view ? [...trail, view.at] : trail)); }, [trail, ready]);  
@@ -121,7 +125,7 @@ export default function LiveMap({ track, places, vehicleType, turning = false, r
     if (!ready || mode === 'free') return;
     const m = map.current, pad = { top: room.top + 50, bottom: room.bottom + 40, left: room.left + 40, right: room.right + 60 };
     if (mode === 'follow' && at.current) {
-      m.easeTo({ center: [at.current.at[1], at.current.at[0]], zoom: Math.max(m.getZoom(), heading ? 17 : 15.5), pitch: heading ? 50 : 0, duration: calm() ? 0 : 700, essential: false });
+      m.easeTo({ center: [at.current.at[1], at.current.at[0]], zoom: Math.max(m.getZoom(), heading ? 17 : 15.5), pitch: heading ? 50 : 0, padding: free(box.current, room, heading), duration: calm() ? 0 : 700, essential: false });
       held.current = true; setTimeout(() => { held.current = false; }, 720); // let the camera arrive before it follows again
       return;
     }

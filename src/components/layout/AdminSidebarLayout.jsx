@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import logoImg from '../../assets/logo.png';
+import ThemeSwitch from '../common/ThemeSwitch';
 import InactivityWarningBanner from '../common/InactivityWarningBanner';
 import { getAdminActionCounts } from '../../services/adminService';
 import { refundCaseAction } from '../../services/refundCaseService';
@@ -141,7 +142,7 @@ export default function AdminSidebarLayout() {
   const exact = GROUPS.some(([, items]) => items.some((i) => i.to === here)); // "Train" is open, not also "All bookings"
 
   return (
-    <div className="min-h-[100dvh] bg-[#F7F8FA] text-slate-900">
+    <div className="min-h-[100dvh] bg-slate-50 text-slate-900">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-brand-800 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
@@ -160,7 +161,7 @@ export default function AdminSidebarLayout() {
 
       <aside
         id="admin-sidebar"
-        className={`fixed inset-y-0 left-0 z-40 flex h-[100dvh] w-[260px] on-dark flex-col bg-ink text-white transition-transform lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-[100dvh] w-[260px] on-dark flex-col bg-hero text-white transition-transform lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -171,7 +172,7 @@ export default function AdminSidebarLayout() {
               alt={COMPANY}
               width={32}
               height={32}
-              className="h-8 w-8 shrink-0 rounded bg-white object-contain p-0.5"
+              className="h-8 w-8 shrink-0 rounded bg-snow object-contain p-0.5"
             />
             <span className="truncate">{COMPANY}</span>
           </Link>
@@ -230,6 +231,7 @@ export default function AdminSidebarLayout() {
           {user?.email && adminName !== user.email ? (
             <p className="truncate text-xs text-slate-400">{user.email}</p>
           ) : null}
+          <ThemeSwitch names className="is-navy mt-3" />
           <button
             type="button"
             onClick={signOut}

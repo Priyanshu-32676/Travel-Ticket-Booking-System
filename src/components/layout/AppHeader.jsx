@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Bell, ChevronDown, CircleUserRound, FileText, LifeBuoy, LogOut, MapPin, MessageSquareText, ReceiptIndianRupee, ShieldCheck, Ticket, Car } from 'lucide-react';
 import logo from '../../assets/logo-small.webp';
+import ThemeSwitch from '../common/ThemeSwitch';
 import { useAuth } from '../../hooks/useAuth';
 import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { BRAND } from '../../config/brand';
@@ -52,7 +53,8 @@ function AccountMenu({ name, email, signOut }) {
         <div className="menu-drop absolute right-0 top-[52px] z-50 w-72 rounded-2xl border border-slate-200 bg-white p-2 shadow-lift">
           <div className="mb-1 border-b border-slate-100 px-3 pb-3 pt-2"><p className="truncate font-bold text-ink">{name || 'Your account'}</p><p className="truncate text-sm text-slate-500">{email}</p></div>
           <ul>{links.map(([to, label, Icon]) => <li key={to}><Link to={to} className={row}><Icon className="h-5 w-5 text-slate-500" aria-hidden="true" />{label}</Link></li>)}</ul>
-          <button type="button" onClick={() => signOut()} className={`${row} mt-1 border-t border-slate-100`}><LogOut className="h-5 w-5 text-slate-500" aria-hidden="true" />Log out</button>
+          <div className="mt-1 border-t border-slate-100 px-1 py-2"><ThemeSwitch names /></div>
+          <button type="button" onClick={() => signOut()} className={`${row} border-t border-slate-100`}><LogOut className="h-5 w-5 text-slate-500" aria-hidden="true" />Log out</button>
         </div>
       ) : null}
     </div>
@@ -83,7 +85,7 @@ export default function AppHeader() {
         {above ? <><Link to={above} onClick={back} aria-label="Back" className="top-button"><ArrowLeft className="h-[22px] w-[22px]" aria-hidden="true" /></Link><p aria-hidden="true" className="bar-title min-w-0 flex-1 truncate text-[17px] font-bold tracking-tight text-ink">{titleOf(pathname)}</p></>
           : home || rideHome ? (
             <div className="flex min-w-0 flex-1 items-center gap-2.5 pl-2">
-              <img src={logo} alt="" width={34} height={34} className="h-[34px] w-[34px] shrink-0 object-contain" />
+              <img src={logo} alt="" width={34} height={34} className="logo h-[34px] w-[34px] shrink-0 object-contain" />
               <div className="min-w-0 flex-1 leading-tight"><p className="truncate text-[17px] font-extrabold tracking-tight text-ink">{rideHome ? <>Ride<span className="text-action-700">Mate</span></> : BRAND}</p><HereButton /></div>
             </div>
           ) : <p aria-hidden="true" className="min-w-0 flex-1 truncate pl-2 text-xl font-extrabold tracking-tight text-ink">{titleOf(pathname)}</p>}
@@ -91,7 +93,7 @@ export default function AppHeader() {
         {home ? <Link to={`${C}/profile`} aria-label="Your account" className="top-button"><Face name={name} className="h-8 w-8 text-[13px]" /></Link> : null}
       </div>
       <div className="mx-auto hidden h-16 max-w-[1180px] items-center gap-2 px-6 md:flex">
-        <Link to={C} aria-label={`${BRAND}, home`} className="mr-4 flex min-h-[44px] items-center gap-2.5 text-lg font-extrabold tracking-tight text-ink"><img src={logo} alt="" width={34} height={34} className="h-[34px] w-[34px] object-contain" />{BRAND}</Link>
+        <Link to={C} aria-label={`${BRAND}, home`} className="mr-4 flex min-h-[44px] items-center gap-2.5 text-lg font-extrabold tracking-tight text-ink"><img src={logo} alt="" width={34} height={34} className="logo h-[34px] w-[34px] object-contain" />{BRAND}</Link>
         <nav aria-label="Customer navigation" className="flex h-full items-center">
           {PLACES.filter((i) => i.label !== 'Account' && (!i.ride || isRideMateEnabled())).map((i) => <Link key={i.to} to={i.to} aria-current={placeOf(pathname) === i.to && !pathname.endsWith('/offers') && !pathname.endsWith('live-train-status') ? 'page' : undefined} className="top-link">{i.label}</Link>)}
           <NavLink to={`${C}/offers`} className="top-link">Offers</NavLink>

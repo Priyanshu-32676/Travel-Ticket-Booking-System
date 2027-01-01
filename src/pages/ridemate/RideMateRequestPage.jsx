@@ -171,7 +171,7 @@ export default function RideMateRequestPage() {
               ) : <p className="flex items-center gap-3 rounded-2xl bg-slate-100 p-4 text-sm text-slate-600"><MapPinned className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />Your road, its length and the time appear here when both places are known.</p>}
               {goodPlaces && route.routeStatus === 'success' ? <p className="mt-2 text-sm text-slate-700"><strong className="text-ink">{formatKm(route.distanceMeters)}</strong> by road, about <strong className="text-ink">{formatDuration(route.durationSeconds)}</strong></p> : null}
             </aside>
-            <div className="action-bar lg:col-span-7 lg:!mt-0">
+            <div className={`action-bar lg:col-span-7 lg:!mt-0 ${step === 1 && (open.length || ended.length) ? 'is-loose' : ''}`}>
               {step > 1 ? <BackButton disabled={busy} onClick={() => go(step - 1)} /> : null}
               {step < 4 ? <Button className="flex-1 sm:min-w-[240px] sm:flex-none" onClick={next}>{['Continue to schedule', 'Continue to preferences', 'Review request'][step - 1]}</Button> : <Button className="flex-1 sm:min-w-[240px] sm:flex-none" busy={busy} disabled={!agreed} onClick={submit}>{busy ? 'Sending…' : 'Submit ride request'}</Button>}
             </div>

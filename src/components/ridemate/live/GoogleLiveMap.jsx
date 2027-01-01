@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import LiveControls from './LiveControls';
 import { GOOGLE_MAP_ID, loadGoogle, makeOverlay, onRefused, shifted } from './googleMaps';
+import { isDark } from '../../../utils/theme';
 import { PIN, vehicleSvg } from './mapStyle';
 import { ahead, between } from '../../../utils/liveTrack';
 import { isTwoWheeler } from '../../../utils/rideFormat';
@@ -36,7 +37,7 @@ export default function GoogleLiveMap({ track, places, vehicleType, turning = fa
     loadGoogle().then((maps) => {
       if (gone) return;
       const first = places.find((p) => p.lat != null);
-      const m = new maps.Map(box.current, { center: first ? { lat: first.lat, lng: first.lon } : { lat: 16.506, lng: 80.648 }, zoom: 14, minZoom: 4, maxZoom: 20, disableDefaultUI: true, clickableIcons: false, gestureHandling: 'greedy', keyboardShortcuts: true, isFractionalZoomEnabled: true, backgroundColor: '#F4F5F8', ...(GOOGLE_MAP_ID ? { mapId: GOOGLE_MAP_ID, renderingType: 'VECTOR' } : { styles: STYLE }) });
+      const m = new maps.Map(box.current, { center: first ? { lat: first.lat, lng: first.lon } : { lat: 16.506, lng: 80.648 }, zoom: 14, minZoom: 4, maxZoom: 20, disableDefaultUI: true, clickableIcons: false, gestureHandling: 'greedy', keyboardShortcuts: true, isFractionalZoomEnabled: true, backgroundColor: isDark() ? '#121B33' : '#F4F5F8', colorScheme: isDark() ? 'DARK' : 'LIGHT', ...(GOOGLE_MAP_ID ? { mapId: GOOGLE_MAP_ID, renderingType: 'VECTOR' } : { styles: STYLE }) });
       map.current = m;
       const line = (o) => new maps.Polyline({ map: m, clickable: false, ...o });
       on.current = { maps, Overlay: makeOverlay(maps), trail: line({ strokeColor: '#7C8AA5', strokeOpacity: 0.75, strokeWeight: 5, zIndex: 1 }), edge: line({ strokeColor: '#ffffff', strokeWeight: 10, zIndex: 2 }), route: line({ strokeColor: '#1D4ED8', strokeWeight: 6, zIndex: 3 }),

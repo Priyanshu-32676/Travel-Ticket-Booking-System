@@ -31,7 +31,7 @@ const load = async () => {
 const ICON = { home: Home, college: GraduationCap, work: Briefcase };
 const ORDER = { IN_PROGRESS: 0, DRIVER_ARRIVED: 1, CONFIRMED: 2, REQUESTED: 3 };
 const LINKS = [
-  { to: `${P}/request`, icon: Megaphone, label: 'Ask for a ride', count: 'invites' }, { to: `${P}/rides`, icon: ListChecks, label: 'My rides' },
+  { to: `${P}/request`, icon: Megaphone, label: 'Request a ride', count: 'invites' }, { to: `${P}/rides`, icon: ListChecks, label: 'My rides' },
   { to: `${P}/payments`, icon: ReceiptIndianRupee, label: 'Payments' }, { to: `${P}/safety`, icon: LifeBuoy, label: 'Safety' },
 ];
 
@@ -91,7 +91,7 @@ export default function RideMateHomePage() {
   return (
     <>
       <h1 className="rm-h1 mb-5">{name ? `Hello, ${name}` : 'Welcome to RideMate'}</h1>
-      {moving ? <Link to={`${P}/trip/${moving.id}`} className="press mb-4 flex min-h-[64px] items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-white"><span aria-hidden="true" className="live-dot shrink-0 text-emerald-400" /><span className="min-w-0 flex-1"><span className="block truncate font-bold">{moving.status === 'IN_PROGRESS' ? `On the way to ${moving.drop_name}` : 'Your driver is at the pickup'}</span><span className="block truncate text-sm text-slate-300">{moving.other?.name}, {moving.vehicle}</span></span><span className="shrink-0 text-sm font-bold text-glow">Live map</span></Link> : null}
+      {moving ? <Link to={`${P}/trip/${moving.id}`} className="press mb-4 flex min-h-[64px] items-center gap-3 on-dark live-banner rounded-2xl px-4 py-3"><span aria-hidden="true" className="live-dot shrink-0 text-emerald-400" /><span className="min-w-0 flex-1"><span className="block truncate font-bold">{moving.status === 'IN_PROGRESS' ? `On the way to ${moving.drop_name}` : 'Your driver is at the pickup'}</span><span className="block truncate text-sm text-slate-300">{moving.other?.name}, {moving.vehicle}</span></span><span className="shrink-0 text-sm font-bold text-glow">Live map</span></Link> : null}
       {error ? <div className="mb-5"><Failed message={error} onRetry={reload} /></div> : null}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="min-w-0 space-y-6 lg:col-span-8">

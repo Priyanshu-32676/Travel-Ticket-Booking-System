@@ -17,11 +17,11 @@ export default function JourneyShow() {
   const [id, setId] = useState('college');
   const way = WAYS.find((w) => w.id === id);
   return (
-    <div className="on-dark grid overflow-hidden rounded-3xl bg-ink text-white lg:grid-cols-12">
+    <div className="on-dark grid overflow-hidden rounded-3xl bg-hero text-white lg:grid-cols-12">
       <div className="flex flex-col p-5 sm:p-8 lg:order-2 lg:col-span-5">
         <div role="group" aria-label="Choose a way" className="rm-scroll -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0 lg:flex-wrap">
           {WAYS.map((w) => (
-            <button key={w.id} type="button" aria-pressed={w.id === id} onClick={() => setId(w.id)} className={`press inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors ${w.id === id ? 'border-glow bg-glow text-ink' : 'border-white/25 text-white hover:bg-white/10'}`}>
+            <button key={w.id} type="button" aria-pressed={w.id === id} onClick={() => setId(w.id)} className={`press inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors ${w.id === id ? 'border-glow bg-glow text-ink' : 'border-white/25 text-white hover:bg-snow/10'}`}>
               <w.icon className="h-4 w-4" aria-hidden="true" />{w.label}
             </button>
           ))}

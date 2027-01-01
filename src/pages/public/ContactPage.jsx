@@ -33,7 +33,7 @@ export default function ContactPage() {
   const hasContactDetails = Boolean(phone || email || address);
 
   return (
-    <div className="bg-[#F7F8FA]">
+    <div className="bg-slate-50">
       <PageHero
         title="How can we"
         highlight=" help you?"
@@ -73,13 +73,13 @@ export default function ContactPage() {
                 </div>
                 <div className="mt-4 space-y-4">
                   {SUPPORT_FAQS.map((item) => (
-                    <div key={item.q} className="border-t border-[#E4E7EC] pt-3 first:border-t-0 first:pt-0">
+                    <div key={item.q} className="border-t border-slate-200 pt-3 first:border-t-0 first:pt-0">
                       <h3 className="text-base font-semibold text-ink">{item.q}</h3>
                       <p className="mt-1 text-sm leading-relaxed text-slate-600">{item.a}</p>
                     </div>
                   ))}
                 </div>
-                <div className="mt-5 border-t border-[#E4E7EC] pt-4">
+                <div className="mt-5 border-t border-slate-200 pt-4">
                   <Link to="/customer/bookings" className="btn-secondary w-full">
                     Go to My Trips
                   </Link>

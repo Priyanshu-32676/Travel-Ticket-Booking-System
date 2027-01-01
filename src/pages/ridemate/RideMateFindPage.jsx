@@ -2,6 +2,7 @@ import { Suspense, lazy, useContext, useEffect, useId, useMemo, useRef, useState
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, List, Map as MapIcon, Pencil, SlidersHorizontal } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
+import PopularRoutes from '../../components/ridemate/PopularRoutes';
 import RideCard from '../../components/ridemate/RideCard';
 import RideClosed from '../../components/ridemate/RideClosed';
 import RideSavedRoutes from '../../components/ridemate/RideSavedRoutes';
@@ -9,7 +10,7 @@ import RideSearchForm, { searchProblem } from '../../components/ridemate/RideSea
 import { useRide } from '../../components/ridemate/rideContext';
 import { Button, Card, CheckRow, Empty, Failed, PageTitle, Sheet, Skeleton } from '../../components/ridemate/ui';
 import { getRideContributions, rideCostPaise } from '../../services/ridePaymentService';
-import { getMatchingRides } from '../../services/rideService';
+import { getMatchingRides, getPopularRideRoutes } from '../../services/rideService';
 import { explainMatch, meetingAdvice } from '../../utils/rideFormat';
 import { istIso } from '../../utils/rideOffer';
 import { NO_FILTERS, SORTS, TIME_FILTERS, VEHICLE_FILTERS, addRecentSearch, countFilters, describeSearch, filterRides, sortRides, startingSearch } from '../../utils/rideSearch';
@@ -62,6 +63,7 @@ export default function RideMateFindPage() {
   const [sheet, setSheet] = useState(false);
   const [selected, setSelected] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [routes, setRoutes] = useState([]);
   const turn = useRef(0);
 
   async function run(more = false, form = search) {
@@ -83,6 +85,7 @@ export default function RideMateFindPage() {
     setResult({ state: 'done', rides: more ? [...result.rides, ...found] : found, more: data.length === PAGE_SIZE, error: '' });
   }
   useEffect(() => { if (!back && location.state?.pickup?.latitude && location.state?.destination?.latitude) run(); return () => { turn.current += 1; }; }, []);
+  useEffect(() => { let live = true; getPopularRideRoutes().then((r) => { if (live) setRoutes(r); }).catch(() => {}); return () => { live = false; }; }, []);
   useEffect(() => { if (result.state === 'done') last = { user: userId, key: location.key, search, filters, sort, result }; });
 
   const rides = useMemo(() => sortRides(filterRides(result.rides, filters, search.requiredSeats), sort), [result.rides, filters, search.requiredSeats, sort]);
@@ -122,6 +125,7 @@ export default function RideMateFindPage() {
         </button>
       )}
 
+      {result.state === 'idle' ? <PopularRoutes routes={routes} onPick={(places) => { const next = { ...search, ...places }; setSearch(next); run(false, next); }} /> : null}
       {result.state === 'loading' ? <><p role="status" className="mb-2 font-semibold text-ink">Looking for rides on your way…</p><div className="rm-searching mb-4" aria-hidden="true" /></> : null}
       {result.state === 'loading' ? <Skeleton n={3} className="h-44" /> : null}
       {result.state === 'failed' ? <Failed message={result.error} onRetry={() => run()} /> : null}

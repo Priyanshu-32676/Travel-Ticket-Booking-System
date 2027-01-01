@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { BadgeCheck, CarFront, ClipboardList, GraduationCap, ShieldCheck } from 'lucide-react';
+import { BadgeCheck, CarFront, ChevronDown, ClipboardList, GraduationCap, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import RideChecklist from '../../components/ridemate/RideChecklist';
 import RideDetailsForm, { MEMBER_CATEGORY } from '../../components/ridemate/RideDetailsForm';
@@ -81,7 +81,7 @@ export default function RideMateVerificationPage() {
           <Card title="Your progress"><RideChecklist steps={steps} links={false} short /></Card>
           <Notice tone="blue" title="How we confirm your phone">We call the number in your {BRAND} profile. We never ask for a code, a password or money on the phone.</Notice>
           {v.history.length ? (
-            <details className="rm-card group p-4 text-sm sm:p-5"><summary className="cursor-pointer font-semibold text-ink">History</summary>
+            <details className="rm-card group p-4 text-sm sm:p-5"><summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-ink [&::-webkit-details-marker]:hidden">History<ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
               <ol className="mt-3 space-y-3">{v.history.map((h, i) => <li key={`${h.created_at}${i}`}><p className="flex justify-between gap-3"><span className="font-semibold text-ink">{NAMES[h.item]?.label ?? 'Vehicle'}: {EVENT[h.action] ?? 'Updated'}</span><span className="shrink-0 text-slate-600">{formatRideTime(h.created_at)}</span></p>{h.reason && /REJECTED|SUSPEND|RESUBMISSION|REQUEST/.test(h.action) ? <p className="text-slate-600">{h.reason}</p> : null}</li>)}</ol>
             </details>
           ) : null}

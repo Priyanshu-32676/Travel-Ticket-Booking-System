@@ -16,7 +16,7 @@ export default function DeleteAccountPage() {
   const { settings } = useAgencySettings();
   const email = settings?.email?.trim();
   return (
-    <div className="bg-[#F7F8FA]"><div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <div className="bg-slate-50"><div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <h1 className="page-heading">Delete your {BRAND} account</h1>
       <p className="mt-3 text-slate-700">You can ask us to delete your account and your personal data, here or in the app under Profile. It costs nothing. We answer within 30 days.</p>
       <section className="card-surface mt-8 p-6" aria-labelledby="how">

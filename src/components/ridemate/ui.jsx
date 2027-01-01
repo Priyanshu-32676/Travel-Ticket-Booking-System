@@ -157,7 +157,7 @@ export function PlacePair({ children, onSwap, plain = false, label = 'Swap locat
   return (
     <div className={cx('relative pr-14', !plain && 'rm-places rounded-2xl border border-slate-300 bg-white')}>
       <div className={plain ? 'space-y-2' : 'divide-y divide-slate-200'}>{children}</div>
-      <button type="button" aria-label={label} onClick={() => { setTurned((n) => n + 180); onSwap(); }} className="press absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-slate-50 text-ink"><ArrowUpDown className="h-4 w-4 transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `rotate(${turned}deg)` }} aria-hidden="true" /></button>
+      <button type="button" aria-label={label} onClick={() => { setTurned((n) => n + 180); onSwap(); }} className="press absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 raised place-items-center rounded-full"><ArrowUpDown className="h-4 w-4 transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `rotate(${turned}deg)` }} aria-hidden="true" /></button>
     </div>
   );
 }
@@ -171,7 +171,7 @@ export function Steps({ steps, current, onGo }) {
     <nav aria-label="Steps" className="mb-5">
       <div className="lg:hidden">
         <p className="flex justify-between text-sm"><span className="font-semibold text-ink">{steps[current - 1]}</span><span className="text-slate-600">Step {current} of {steps.length}</span></p>
-        <div className="mt-2 flex gap-1.5" aria-hidden="true">{steps.map((s, i) => <span key={s} className={cx('h-1.5 flex-1 rounded-full transition-colors', i < current ? 'bg-action-700' : 'bg-slate-200')} />)}</div>
+        <div className="mt-2 flex gap-1.5" aria-hidden="true">{steps.map((s, i) => <span key={s} className={cx('h-1.5 flex-1 rounded-full transition-colors', i < current ? 'bg-glow' : 'bg-slate-200')} />)}</div>
       </div>
       <ol className="hidden gap-2 lg:flex">
         {steps.map((s, i) => {
@@ -179,7 +179,7 @@ export function Steps({ steps, current, onGo }) {
           return (
             <li key={s} className="flex-1">
               <button type="button" disabled={!onGo || !done} aria-current={now ? 'step' : undefined} onClick={() => onGo(i + 1)}
-                className={cx('flex w-full items-center gap-2 border-t-[3px] pt-3 text-left text-sm font-semibold', done || now ? 'border-action-700 text-ink' : 'border-slate-200 text-slate-600')}>
+                className={cx('flex w-full items-center gap-2 border-t-[3px] pt-3 text-left text-sm font-semibold', done || now ? 'border-glow text-ink' : 'border-slate-200 text-slate-600')}>
                 <span aria-hidden="true" className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs', done ? 'bg-emerald-700 text-white' : now ? 'bg-ink text-white' : 'bg-slate-200 text-slate-700')}>{done ? <Check className="h-3.5 w-3.5" /> : i + 1}</span>{s}
               </button>
             </li>
@@ -211,7 +211,7 @@ export function Counter({ label, text, value, min = 1, max = 9, onChange, name =
 export function CheckRow({ checked, onChange, label, text, className }) {
   return (
     <label className={cx('flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm transition-colors', checked ? 'border-ink bg-slate-50' : 'border-slate-200 hover:border-slate-300', className)}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#101D3D]" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-ink" />
       <span><span className="font-semibold text-ink">{label}</span>{text ? <span className="block text-slate-600">{text}</span> : null}</span>
     </label>
   );

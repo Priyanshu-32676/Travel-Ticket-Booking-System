@@ -115,7 +115,7 @@ export default function RideAdminConduct({ member, onChange }) {
         ) : null}
         {data.actions.length ? <div className="mt-3 space-y-3">{data.actions.map((a) => <ActionCard key={a.id} a={a} onChange={refresh} />)}</div> : form ? null : <p className="mt-2 text-sm text-slate-600">No decisions.</p>}
       </section>
-      <details className="rm-card p-4 text-sm"><summary className="cursor-pointer font-semibold text-ink">Policies accepted ({data.accepted.length})</summary>
+      <details className="rm-card p-4 text-sm"><summary className="fold font-semibold text-ink">Policies accepted ({data.accepted.length})</summary>
         <ul className="mt-3 divide-y divide-slate-100">{data.accepted.map((p) => <li key={p.id} className="flex flex-wrap justify-between gap-x-4 py-2"><span className="font-semibold text-ink">{STEP[p.context]}{p.reference ? `, ${p.reference}` : ''}</span><span className="text-slate-600">{p.policy_version}, {formatRideTime(p.accepted_at)}</span></li>)}</ul>
       </details>
     </>

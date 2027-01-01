@@ -83,7 +83,7 @@ export default function AdminDashboardPage() {
             )}
           </section>
       <details className="card-surface p-4">
-        <summary className="cursor-pointer font-semibold text-slate-900">Customer announcements</summary>
+        <summary className="fold font-semibold text-slate-900">Customer announcements</summary>
         <div className="mt-4"><AdminAnnouncementForm /></div>
       </details>
       <RailRadarUsageCard />

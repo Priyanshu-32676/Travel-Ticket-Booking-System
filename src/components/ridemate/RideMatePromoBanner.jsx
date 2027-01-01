@@ -12,7 +12,7 @@ export default function RideMatePromoBanner() {
 
   return (
     <section id="ridemate-promo" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
-      <div className="on-dark relative overflow-hidden rounded-2xl bg-ink text-white">
+      <div className="on-dark relative overflow-hidden rounded-2xl bg-hero text-white">
         <div className="grid grid-cols-1 items-center gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:py-12 lg:pl-14">
           <div className="lg:col-span-6">
             <p className="font-semibold text-slate-300">
@@ -58,10 +58,10 @@ export default function RideMatePromoBanner() {
 
       {modalOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="ridemate-modal-title">
-          <div className="motion-enter w-full max-w-md rounded-2xl bg-white p-6 text-[#101828] shadow-2xl">
+          <div className="motion-enter w-full max-w-md rounded-2xl bg-white p-6 text-slate-900 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="inline-block rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-[#C2410C]">Under Development</span>
+                <span className="inline-block rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-action-700">Under Development</span>
                 <h3 id="ridemate-modal-title" className="mt-2 text-lg font-bold text-ink">About {BRAND} RideMate</h3>
               </div>
               <button type="button" onClick={() => setModalOpen(false)} aria-label="Close modal" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100">
@@ -72,9 +72,9 @@ export default function RideMatePromoBanner() {
               {BRAND} RideMate is an upcoming peer-to-peer ride-sharing service currently under development. It will allow verified community members to share empty seats on two-wheelers and four-wheelers for everyday commutes.
             </p>
             <ul className="mt-4 space-y-2 text-sm text-slate-900">
-              <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#059669]" /> Verified member &amp; vehicle checks</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#059669]" /> Privacy-safe route matching</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#059669]" /> Launching soon on {COMPANY}</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-700" /> Verified member &amp; vehicle checks</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-700" /> Privacy-safe route matching</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-700" /> Launching soon on {COMPANY}</li>
             </ul>
             <button type="button" onClick={() => setModalOpen(false)} className="mt-5 w-full rounded-xl bg-ink py-2.5 text-sm font-bold text-white">
               Got It

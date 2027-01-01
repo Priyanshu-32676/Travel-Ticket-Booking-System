@@ -43,7 +43,7 @@ export function FareDetails({ fare, share }) {
   if (!fare?.cost_paise) return <p className="text-sm text-slate-600">{TOLL}</p>;
   return (
     <details className="rounded-2xl p-4 ring-1 ring-inset ring-slate-200">
-      <summary className="flex min-h-[28px] cursor-pointer items-center text-sm font-semibold text-ink">How this is calculated</summary>
+      <summary className="fold min-h-[28px] text-sm font-semibold text-ink">How this is calculated</summary>
       <div className="mt-3 space-y-4">
         <Lines rows={fareRows(fare)} />
         <ByPassengers fare={fare} share={share} />

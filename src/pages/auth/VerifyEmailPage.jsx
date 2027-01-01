@@ -68,12 +68,12 @@ export default function VerifyEmailPage() {
         </p>
 
         {statusMsg ? (
-          <div className="mt-4 rounded-lg bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-[#12B76A]">
+          <div className="mt-4 rounded-lg bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700">
             {statusMsg}
           </div>
         ) : null}
         {error ? (
-          <div role="alert" className="mt-4 rounded-lg bg-red-50 px-3.5 py-2 text-xs font-semibold text-[#DC2626]">
+          <div role="alert" className="mt-4 rounded-lg bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700">
             {error}
           </div>
         ) : null}

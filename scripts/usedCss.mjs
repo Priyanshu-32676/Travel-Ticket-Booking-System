@@ -6,6 +6,7 @@ const MARKS = { amp: '&', gt: '>', lt: '<', quot: '"', '#x27': "'" };
 // A rule stays when every class it names is in the page. The whole stylesheet still loads after it, so a rule left out here only comes a moment later.
 export function usedCss(css, html) {
   const classes = new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap(([, list]) => list.replace(/&(amp|gt|lt|quot|#x27);/g, (_, name) => MARKS[name]).split(/\s+/)));
+  classes.add('dark'); // the visitor's theme is set before the page is drawn: public/theme.js
   const root = postcss.parse(css);
   const needed = (selector) => {
     const rest = selector.replace(/:not\((?:\\.|[^)\\])*\)/g, '');

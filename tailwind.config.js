@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { colours as tone, tonesPlugin } from './design/tones.js';
 
 const { colours } = JSON.parse(readFileSync(new URL('./brand.json', import.meta.url), 'utf8'));
 
@@ -21,6 +22,8 @@ export default {
           DEFAULT: colours.glow,
           strong: '#E9741F',
         },
+        snow: '#FFFFFF', // white in both themes, for a veil on navy
+        hero: '#101D3D',
         brand: {
           50: '#eff4fb',
           100: '#dbe6f6',
@@ -43,16 +46,27 @@ export default {
           800: '#9a3412',
         },
       },
+      // Text, surfaces and lines have their own colours in the dark theme: design/tones.js.
+      textColor: ({ theme }) => tone('t', theme('colors')),
+      backgroundColor: ({ theme }) => tone('b', theme('colors')),
+      borderColor: ({ theme }) => tone('l', theme('colors')),
+      divideColor: ({ theme }) => tone('l', theme('colors')),
+      ringColor: ({ theme }) => tone('l', theme('colors')),
+      outlineColor: ({ theme }) => tone('l', theme('colors')),
+      accentColor: ({ theme }) => tone('l', theme('colors')),
+      textDecorationColor: ({ theme }) => tone('l', theme('colors')),
+      placeholderColor: ({ theme }) => tone('t', theme('colors')),
       fontFamily: {
         sans: [...font],
         display: [...font],
       },
       boxShadow: {
-        card: '0 1px 2px rgb(16 29 61 / 0.05), 0 2px 10px -4px rgb(16 29 61 / 0.06)',
-        lift: '0 16px 40px -16px rgb(16 29 61 / 0.28)',
-        bar: '0 -1px 0 rgb(16 29 61 / 0.06), 0 -10px 30px -18px rgb(16 29 61 / 0.25)',
+        card: '0 1px 2px rgb(var(--x-shade) / 0.05), 0 2px 10px -4px rgb(var(--x-shade) / 0.06)',
+        lift: '0 16px 40px -16px rgb(var(--x-shade) / 0.28)',
+        bar: '0 -1px 0 rgb(var(--l-slate-200)), 0 -10px 30px -18px rgb(var(--x-shade) / 0.25)',
       },
     },
   },
-  plugins: [],
+  darkMode: 'class',
+  plugins: [tonesPlugin],
 };

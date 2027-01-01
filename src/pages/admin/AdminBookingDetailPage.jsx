@@ -755,7 +755,7 @@ export default function AdminBookingDetailPage() {
                           {entry.remarks}
                         </p>
                       ) : null}
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-slate-600">
                         {formatDateTime(entry.createdAt)}
                       </p>
                     </li>

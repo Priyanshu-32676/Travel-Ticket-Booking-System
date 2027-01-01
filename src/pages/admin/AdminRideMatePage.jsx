@@ -75,9 +75,9 @@ export default function AdminRideMatePage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="on-dark sticky top-0 z-40 bg-ink text-white">
+      <header className="on-dark sticky top-0 z-40 bg-hero text-white">
         <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
-          <button type="button" onClick={() => setMenu(true)} aria-label="Open menu" className="-ml-2 grid h-11 w-11 place-items-center rounded-full hover:bg-white/10 lg:hidden"><Menu className="h-6 w-6" aria-hidden="true" /></button>
+          <button type="button" onClick={() => setMenu(true)} aria-label="Open menu" className="-ml-2 grid h-11 w-11 place-items-center rounded-full hover:bg-snow/10 lg:hidden"><Menu className="h-6 w-6" aria-hidden="true" /></button>
           <p className="flex items-center gap-2 font-display text-lg font-bold"><ClipboardList className="h-5 w-5 text-glow" aria-hidden="true" />RideMate <span className="text-glow">Admin</span></p>
           <Link to="/admin" className="ml-auto inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-slate-200 hover:text-white"><ArrowLeft className="h-4 w-4" aria-hidden="true" /><span className="max-sm:sr-only">{BRAND} Admin</span></Link>
         </div>

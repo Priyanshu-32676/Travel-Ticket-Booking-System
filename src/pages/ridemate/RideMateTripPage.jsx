@@ -18,6 +18,7 @@ import { ACTIVE_BOOKING, formatClock, formatDay, formatDuration, formatKm, forma
 import { formatRegistrationNumber } from '../../utils/rideOffer';
 import { keepSignedIn } from '../../utils/sessionActivity';
 import { BRAND } from '../../config/brand';
+import { useDark } from '../../utils/theme';
 
 const LiveMap = lazy(() => import('../../components/ridemate/live/LiveMap'));
 const GoogleLiveMap = lazy(() => import('../../components/ridemate/live/GoogleLiveMap')); // only with a key of the owner
@@ -76,6 +77,7 @@ export default function RideMateTripPage() {
   const sharing = useRideSharing(booking?.ride_id, flags?.live_location_enabled === false, bookingId);
   const [room, setRoom] = useState(ROOM);
   const [kind, setKind] = useState(GOOGLE_KEY ? 'google' : 'road'); // google, then the free road map, then the simple one: the next takes over when one cannot be shown
+  const dark = useDark(); // the map is drawn again when the theme changes
   const plain = kind === 'plain', BigMap = kind === 'google' ? GoogleLiveMap : LiveMap;
   const [sheet, setSheet] = useState('');
   const [crewOf, setCrewOf] = useState(null);
@@ -131,7 +133,7 @@ export default function RideMateTripPage() {
       <h1 className="sr-only">Live trip to {booking.drop_name}</h1>
       {plain ? (
         <Suspense fallback={null}><div className="live-plain" style={{ left: room.left, bottom: room.left ? 0 : Math.max(0, room.bottom - 20) }}><RideMap label="Live map" className="h-full" line={line} vehicles={live} markers={places.map((p) => ({ kind: p.kind === 'drop' ? 'destination' : p.kind, latitude: p.lat, longitude: p.lon, label: p.label }))} /></div></Suspense>
-      ) : <Suspense fallback={<div className="skeleton absolute inset-0" />}><BigMap track={track} places={places} vehicleType={booking.vehicle_type} turning={driver} room={room} onFail={() => setKind(kind === 'google' ? 'road' : 'plain')} label="Live map" /></Suspense>}
+      ) : <Suspense fallback={<div className="skeleton absolute inset-0" />}><BigMap key={dark ? 'night' : 'day'} track={track} places={places} vehicleType={booking.vehicle_type} turning={driver} room={room} onFail={() => setKind(kind === 'google' ? 'road' : 'plain')} label="Live map" /></Suspense>}
 
       <div className="live-top" style={{ left: room.left }}>
         {back}
@@ -163,7 +165,7 @@ export default function RideMateTripPage() {
             <div className="mt-3 flex items-center gap-3">
               <Avatar name={booking.other?.name} className="h-12 w-12" />
               <div className="min-w-0 flex-1"><p className="truncate font-semibold text-ink">{booking.other?.name}{booking.other?.rating ? <span className="font-normal text-slate-600"> · {booking.other.rating} ★</span> : null}</p><p className="line-clamp-2 text-sm leading-snug text-slate-600">{booking.vehicle}{booking.other?.verified ? <span className="font-semibold text-emerald-700"> · Verified</span> : null}</p></div>
-              <p className="shrink-0 rounded-lg bg-amber-100 px-2.5 py-1.5 font-bold tracking-wide text-ink ring-1 ring-inset ring-amber-300"><span className="sr-only">Number plate </span>{formatRegistrationNumber(booking.registration)}</p>
+              <p className="plate shrink-0 !px-2.5 !py-1.5 !text-[15px]"><span className="sr-only">Number plate </span>{formatRegistrationNumber(booking.registration)}</p>
             </div>
           )}
         </div>

@@ -58,7 +58,7 @@ export default function MyBookingsPage() {
         {search === null ? (
           <>
             {kinds.length > 2 ? (
-              <div role="group" aria-label="Kind of trip" className="rm-scroll -ml-4 flex min-w-0 flex-1 gap-2 overflow-x-auto py-0.5 pl-4 md:ml-4 md:pl-0">
+              <div role="group" aria-label="Kind of trip" className="rm-scroll fade-end -ml-4 flex min-w-0 flex-1 gap-2 overflow-x-auto py-0.5 pl-4 md:ml-4 md:pl-0">
                 {kinds.map(([id, name]) => <button key={id} type="button" aria-pressed={kind === id} onClick={() => pick('service', id)} className="chip">{name}</button>)}
               </div>
             ) : <span className="flex-1" />}

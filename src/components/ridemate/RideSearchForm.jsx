@@ -27,7 +27,7 @@ export default function RideSearchForm({ value, onChange, onSubmit, error, busy,
       ) : (
         <div className={`grid items-start gap-x-3 gap-y-1 ${stacked ? '' : 'lg:grid-cols-[1fr_auto_1fr]'}`}>
           <RideLocationSelector value={value.pickup} onChange={choose('pickup')} placeholder="Where from?" ariaLabel="Pickup location" />
-          <button type="button" aria-label="Swap locations" onClick={swap} className={`press grid h-11 w-11 place-items-center rounded-full border border-slate-300 bg-white text-ink hover:border-ink max-lg:-my-2 max-lg:ml-auto ${stacked ? '-my-2 ml-auto' : 'lg:mt-0.5 lg:rotate-90'}`}><ArrowUpDown className="h-4 w-4" aria-hidden="true" /></button>
+          <button type="button" aria-label="Swap locations" onClick={swap} className={`press grid h-11 w-11 place-items-center raised rounded-full hover:border-ink max-lg:-my-2 max-lg:ml-auto ${stacked ? '-my-2 ml-auto' : 'lg:mt-0.5 lg:rotate-90'}`}><ArrowUpDown className="h-4 w-4" aria-hidden="true" /></button>
           <RideLocationSelector value={value.destination} onChange={choose('destination')} placeholder="Where are you going?" ariaLabel="Destination location" kind="destination" />
         </div>
       )}
