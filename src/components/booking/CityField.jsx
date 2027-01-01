@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, MapPin, Search, X } from 'lucide-react';
 import { Sheet } from '../ridemate/ui';
 import useMedia, { PHONE } from '../../hooks/useMedia';
@@ -36,6 +36,12 @@ function CitySheet({ title, value, onPick, onClose }) {
 export default function CityField({ id, kind, label, hint, value, error, onChange }) {
   const phone = useMedia(PHONE);
   const [open, setOpen] = useState(false);
+  const choosing = useRef(false); // moves through the suggestions with the arrow keys
+  // Safari keeps Enter for its list of suggestions, also when nothing was chosen in it, and the form never goes on.
+  const keys = (e) => {
+    if (e.key === 'Enter' && !choosing.current && e.currentTarget.form?.querySelector('[type=submit]') && e.currentTarget.form.requestSubmit) { e.preventDefault(); e.currentTarget.form.requestSubmit(); }
+    choosing.current = e.key.startsWith('Arrow') || (choosing.current && e.key !== 'Enter');
+  };
   const name = <span className="block text-xs font-semibold text-slate-500">{label}<span aria-hidden="true"> *</span></span>;
   const wrong = error ? <p id={`${id}-error`} className="-mt-1 pb-3 pl-[42px] pr-2 text-sm font-medium text-rose-700" role="alert">{error}</p> : null;
   const dot = <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full border-[3px] ${DOT[kind]}`} />;
@@ -51,7 +57,7 @@ export default function CityField({ id, kind, label, hint, value, error, onChang
     <div>
       <div className="flex min-h-[68px] items-center gap-3.5 px-3.5">{dot}
         <div className="min-w-0 flex-1"><label htmlFor={id}>{name}</label>
-          <input id={id} type="text" required maxLength={120} list="places" autoComplete="off" value={value} placeholder={hint} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `${id}-error` : undefined}
+          <input id={id} type="text" required maxLength={120} list="places" autoComplete="off" value={value} placeholder={hint} onKeyDown={keys} onChange={(e) => { choosing.current = false; onChange(e.target.value); }} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `${id}-error` : undefined}
             className="block w-full border-0 bg-transparent p-0 text-[19px] font-extrabold leading-tight tracking-tight text-ink placeholder:font-medium placeholder:text-slate-500 focus:outline-none focus:ring-0" /></div></div>
       {wrong}
     </div>
