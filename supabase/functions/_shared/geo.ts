@@ -1,5 +1,7 @@
 // Address search, address lookup and road routes: input rules, provider requests and compact answers.
 // Everything here is pure so that it can be tested without a network.
+import { FIRST_SITE, SITE } from './site.ts';
+
 export type Point = [number, number]; // latitude, longitude
 export type GeoRequest =
   | { op: 'autocomplete'; request: { t: string }; credits: number }
@@ -73,8 +75,8 @@ export function simplifyLine(line: Point[], tolerance: number): Point[] {
   return line.filter((_, i) => keep[i]);
 }
 
-// yaarido.in belongs to the owner. It stands here before it is switched on, so that the place search works from the first minute.
-const ORIGINS = ['https://yatrasetu-travels.netlify.app', 'https://yaarido.in', 'https://www.yaarido.in', 'http://localhost:5173'];
+// The first address only redirects. It stays here for pages that were opened there before. Others, for example http://localhost:5173, come from the secret GEO_EXTRA_ORIGINS.
+const ORIGINS = [SITE, FIRST_SITE];
 // Whole-string comparison: a lookalike such as yatrasetu-travels.netlify.app.example.com does not pass.
 export const originAllowed = (origin: string | null, extra = '') =>
   Boolean(origin) && [...ORIGINS, ...extra.split(',').map((s) => s.trim()).filter(Boolean)].includes(origin!);

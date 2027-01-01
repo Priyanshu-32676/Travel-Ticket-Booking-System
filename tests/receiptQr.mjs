@@ -14,7 +14,7 @@ try {
       'output/pdf/Yaarido-Sample-' + name + '.pdf',prefix]);
     const image = PNG.sync.read(await readFile(png));
     const result = jsQR(new Uint8ClampedArray(image.data),image.width,image.height);
-    assert.equal(result?.data,'https://yatrasetu-travels.netlify.app/verify-receipt?token=' + token.repeat(64));
+    assert.equal(result?.data,'https://yaarido.in/verify-receipt?token=' + token.repeat(64));
     await unlink(png);
   }
   console.log('Both rendered sample QR codes decoded successfully.');

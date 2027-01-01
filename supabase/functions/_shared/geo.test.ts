@@ -21,10 +21,10 @@ Deno.test('accepts only the three known requests, inside India', () => {
 });
 
 Deno.test('compares the whole origin', () => {
-  for (const o of ['https://yatrasetu-travels.netlify.app', 'https://yaarido.in', 'https://www.yaarido.in']) equal(originAllowed(o), true);
+  for (const o of ['https://yatrasetu-travels.netlify.app', 'https://yaarido.in']) equal(originAllowed(o), true);
   for (const o of [null, '', 'null', 'http://yatrasetu-travels.netlify.app', 'https://yatrasetu-travels.netlify.app.evil.com', 'https://yatrasetu-travelsXnetlify.app',
     'https://evil.com/https://yatrasetu-travels.netlify.app', 'https://deploy-preview-1--yatrasetu-travels.netlify.app']) equal(originAllowed(o), false);
-  for (const o of ['http://yaarido.in', 'https://yaarido.in.evil.com', 'https://evilyaarido.in']) equal(originAllowed(o), false);
+  for (const o of ['http://yaarido.in', 'https://yaarido.in.evil.com', 'https://evilyaarido.in', 'http://localhost:5173']) equal(originAllowed(o), false);
   equal(originAllowed('https://staging.example.com', 'https://staging.example.com, https://b.example.com'), true);
 });
 

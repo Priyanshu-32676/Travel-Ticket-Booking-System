@@ -9,8 +9,8 @@ const BRAND: AgencyBrand = {
   email: 'yatrasetutravels30@gmail.com',
   phone: '+91 9142762401',
   address: 'KL University, Vijayawada',
-  websiteUrl: 'https://yatrasetu-travels.netlify.app',
-  logoUrl: 'https://yatrasetu-travels.netlify.app/favicon.png',
+  websiteUrl: 'https://yaarido.in',
+  logoUrl: 'https://yaarido.in/favicon.png',
 };
 
 const ALL_EVENTS: EmailEventType[] = [
@@ -81,7 +81,7 @@ Deno.test('A flight quotation names the flight with airport times, and escapes f
 Deno.test('The bus notice has no booking table and leads to the bus page', () => {
   const out = renderTransactionalEmail({ ...flightMail('BUS_OPEN'), bookingId: null, quotation: null, journey: { bookingReference: '', travelType: 'Travel', source: '', destination: '', journeyDate: '', passengerCount: 1, statusLabel: 'BUS_OPEN' } });
   assertEquals(out.subject, 'Bus booking is open');
-  assertStringIncludes(out.htmlContent, 'https://yatrasetu-travels.netlify.app/bus');
+  assertStringIncludes(out.htmlContent, 'https://yaarido.in/bus');
   assertEquals(out.htmlContent.includes('Journey Date'), false);
 });
 
@@ -90,5 +90,5 @@ Deno.test('Formatters handle INR, IST, date-only, UTR masking, and invalid URLs'
   assertStringIncludes(formatIstDateTime('2026-12-29T05:00:00Z'), 'IST');
   assertEquals(formatDateOnly('2026-12-30'), '30 December 2026');
   assertEquals(maskUtr('UTR1234567890'), '*********7890');
-  assertEquals(sanitizeAppUrl('javascript:alert(1)', '/test'), 'https://yatrasetu-travels.netlify.app');
+  assertEquals(sanitizeAppUrl('javascript:alert(1)', '/test'), 'https://yaarido.in');
 });
