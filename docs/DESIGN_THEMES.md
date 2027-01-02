@@ -27,3 +27,26 @@
 - **Names:** `v-` for the website and the traveller's pages, `a-` for the administration. Before using a new `v-` name, look whether `look.css` already has it.
 - **Parts:** `Backdrop` (low sky behind the title), `Landscape` (small picture for an empty or finished state), `PageTop` (title, text and picture of a page), `Done` (what was finished), `common/EmptyState`, `common/Questions`.
 - **Administration:** `.a-side` and `.a-link` (side menu of both halves), `.a-dos` (what waits), `.a-sum` (the night panel with the numbers of a period), `.a-ways` (bars that show where the money goes, as a part of what customers paid), `.a-stat` and `.a-n` (one number), `.a-filter` (filters, two columns on a phone).
+
+## The public website: home page, header, footer, login
+
+`src/look-home.css` holds what only the public website uses. Classes start with `hm-`.
+
+| Part | File |
+| --- | --- |
+| Opening scene and headline | `components/home/HomeHero.jsx` |
+| Booking panel (rides, train, flight, bus) | `GoSearch.jsx`, `HomeRidePanel.jsx`, `TicketPanel.jsx` |
+| The five services | `components/home/ServiceTiles.jsx` |
+| How it works, with the example phone | `components/home/HowItWorks.jsx` |
+| Shared rides band | `components/home/JourneyShow.jsx` |
+| Reasons, safety, extras, last call | `WhyUs.jsx`, `SafeRides.jsx`, `AlongTheWay.jsx`, `JoinBand.jsx` |
+
+Rules:
+
+- No numbers, ratings or quotes of customers that do not exist. The phone and the cards carry sample values and say so.
+- What is switched off in the administration does not appear as available: buses say "Coming soon", and without RideMate the page speaks about tickets only.
+- Safety texts say what is checked and that a check does not remove the risk.
+- Each picture has a small version for phones. Night pictures load only in the dark theme.
+- Motion stops with "reduce motion".
+
+Logging out on a page of the account leads to the home page. A link to a page of the account without a login still leads to the login and then back to that page (`ProtectedRoute.jsx`, tested in `e2e/entry.spec.js`).

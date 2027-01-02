@@ -10,6 +10,9 @@ vi.mock('../hooks/useAgencySettings', () => ({
   useAgencySettings: vi.fn(),
 }));
 
+// The last part of the home page asks whether the visitor has an account.
+vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: false, role: null, signOut: () => {} }) }));
+
 describe('Phase 13D.2 Stabilization Regression Tests', () => {
   beforeEach(() => {
     vi.clearAllMocks();

@@ -11,7 +11,7 @@ import SiteNotice from '../common/SiteNotice';
 import { useAuth } from '../../hooks/useAuth';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { scrollToElement } from '../../utils/scroll';
-import { COMPANY } from '../../config/brand';
+import { BRAND, COMPANY, TAGLINE_ENGLISH } from '../../config/brand';
 
 // A list of the footer. On a phone it opens with a tap, so the page ends sooner.
 function FootList({ title, children }) {
@@ -58,13 +58,14 @@ export default function PublicLayout() {
 
       <footer className="v-foot on-dark text-slate-300">
         <Hills />
-        <div className="relative mx-auto grid max-w-[1180px] grid-cols-1 gap-x-6 px-4 py-8 sm:grid-cols-2 sm:gap-y-7 lg:py-12 sm:px-6 lg:grid-cols-4">
-          <div className="sm:col-span-2 lg:col-span-1 max-sm:pb-4">
+        <div className="v-foot-grid">
+          <div className="max-sm:pb-6">
             <div className="flex items-center gap-2.5">
               <img src={logo} alt={COMPANY} className="logo h-9 w-9 rounded-lg bg-snow p-0.5 object-contain" />
               <span className="v-display text-xl font-extrabold text-white">{COMPANY}</span>
             </div>
-            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+            <p className="v-foot-say">{TAGLINE_ENGLISH}</p>
+            <p className="mt-3 max-w-xs leading-relaxed text-slate-300">
               Shared bike and car rides for every day, and personal help with train and flight tickets.
             </p>
             {SOCIAL.some(([k]) => site[k]) ? <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">{SOCIAL.filter(([k]) => site[k]).map(([k, name]) => <li key={k}><a href={site[k]} target="_blank" rel="noopener noreferrer" className="hover:text-white">{name}</a></li>)}</ul> : null}
@@ -94,7 +95,7 @@ export default function PublicLayout() {
             </FootList>
           </div>
 
-          <div className="sm:col-span-2 lg:col-span-1">
+          <div>
             <FootList title="Support &amp; Policies">
               {settings?.email?.trim() ? <li><a href={`mailto:${settings.email.trim()}`} className="hover:text-white">{settings.email.trim()}</a></li> : null}
               {settings?.phone?.trim() ? <li><a href={`tel:${settings.phone.trim().replace(/\s+/g, '')}`} className="hover:text-white">{settings.phone.trim()}</a></li> : null}
@@ -108,6 +109,7 @@ export default function PublicLayout() {
             </FootList>
           </div>
         </div>
+        <p className="v-foot-name" aria-hidden="true">{BRAND}</p>
         <div className="relative border-t border-white/10 px-4 py-4 text-center text-sm text-slate-400">
           &copy; {new Date().getFullYear()} {COMPANY}. All rights reserved. &middot; Built by Kumar Priyanshu &amp; Ashu Kumar
         </div>

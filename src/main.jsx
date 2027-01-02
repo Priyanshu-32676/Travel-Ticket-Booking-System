@@ -5,6 +5,7 @@ import App from './App';
 import './index.css';
 import './look.css';
 import './look-pages.css';
+import './look-home.css';
 import { preloadPage } from './routes/publicPages';
 import { watchTheme } from './utils/theme';
 

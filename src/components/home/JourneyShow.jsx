@@ -11,26 +11,30 @@ const WAYS = [
   { id: 'cities', icon: MapPinned, label: 'Between cities', vehicle: 'car', sky: 'night', stops: ['Your town', 'Meet on the way', 'Next city'], title: 'Going home for the weekend?', text: 'Tell drivers where and when you want to go. Who drives that way can invite you.', action: 'Request a ride', to: `${P}/request` },
 ];
 
-// The visitor picks a way: the hour of the day, the vehicle and the stops change with it.
+// The visitor picks a way: the hour of the day, the vehicle and the stops change with it. From one edge of the screen to the other.
 export default function JourneyShow() {
   const [id, setId] = useState('college');
   const way = WAYS.find((w) => w.id === id);
   return (
-    <div className="v-show">
-      <div className="v-show-picture">
-        <Landscape key={id} type={way.vehicle} sky={way.sky} moving />
-        <ol key={`${id}-way`} className="v-show-way" aria-label={`The way: ${way.stops.join(', ')}`}>{way.stops.map((s) => <li key={s}>{s}</li>)}</ol>
-      </div>
-      <div className="v-show-words">
-        <div role="group" aria-label="Choose a way" className="v-show-tabs">
-          {WAYS.map((w) => <button key={w.id} type="button" aria-pressed={w.id === id} onClick={() => setId(w.id)}><w.icon className="h-5 w-5 shrink-0" aria-hidden="true" />{w.label}</button>)}
+    <section className={`hm-ride is-${way.sky}`} aria-labelledby="everyday">
+      <Landscape key={id} type={way.vehicle} sky={way.sky} moving />
+      <div className="hm-ride-in">
+        <div className="hm-ride-head">
+          <h2 id="everyday" className="display-title">Same way? Share the ride.</h2>
+          <p>The driver pays a share too, so nobody earns from it.</p>
         </div>
-        <div key={id} className="motion-enter" aria-live="polite">
-          <h3 className="v-show-title">{way.title}</h3>
-          <p className="mt-2 max-w-md leading-relaxed text-slate-600 sm:text-lg">{way.text}</p>
+        <div className="hm-ride-card">
+          <div role="group" aria-label="Choose a way" className="v-show-tabs">
+            {WAYS.map((w) => <button key={w.id} type="button" aria-pressed={w.id === id} onClick={() => setId(w.id)}><w.icon className="h-5 w-5 shrink-0" aria-hidden="true" />{w.label}</button>)}
+          </div>
+          <div key={id} className="motion-enter" aria-live="polite">
+            <h3 className="v-show-title">{way.title}</h3>
+            <p className="mt-2 leading-relaxed text-slate-600 sm:text-lg">{way.text}</p>
+            <ol className="hm-stops" aria-label={`The way: ${way.stops.join(', ')}`}>{way.stops.map((s) => <li key={s}>{s}</li>)}</ol>
+          </div>
+          <Link to={way.to} className="btn-primary min-h-[54px] w-full">{way.action}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
         </div>
-        <Link to={way.to} className="btn-primary min-h-[52px] self-start px-7 max-sm:w-full">{way.action}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
       </div>
-    </div>
+    </section>
   );
 }
