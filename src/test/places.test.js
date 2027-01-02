@@ -8,7 +8,7 @@ import { requestRailRadar } from '../services/railRadarService';
 
 vi.mock('../services/railRadarService', () => ({ requestRailRadar: vi.fn() }));
 const answer = (body, status = 200) => new Response(JSON.stringify(body), { status });
-const ROWS = [['GNTW', 'Guntur West Cabin'], ['GNT', 'Guntur Jn'], ['MALK', 'Malkajgiri'], ['BNC', 'Bangalore Cantt'], ['R', 'Raipur Jn'], ['bad code', 'Nowhere'], ['XX', ''], null];
+const ROWS = [['GNTW', 'Guntur Town West'], ['GNT', 'Guntur Jn'], ['MALK', 'Malkajgiri'], ['BNC', 'Bangalore Cantt'], ['R', 'Raipur Jn'], ['bad code', 'Nowhere'], ['XX', ''], null];
 
 describe('stations and airports', () => {
   it('finds by code first, then by the beginning of the name, and knows old and new names', () => {
@@ -51,10 +51,18 @@ describe('stations and airports', () => {
 });
 
 describe('the station list on the server', () => {
+  it('leaves out the places of goods trains and puts whole words first', async () => {
+    const find = stationFinder(async () => answer({ data: [['AGAE', 'Agradwip'], ['AF', 'Agra Fort'], ['JABA', 'Yamuna Bridge (Agra) Cabin'], ['VZP', 'Visakhapatnam Port'],
+      ['WAT', 'Visakhapatnam Electric Loco Shed'], ['VSPV', 'M/S Vizag Sea Port Pvt Ltd'], ['CNGT', 'Guntur CONCOR Siding'], ['SED', 'Shedbal'], ['LTD', 'Lathidad'], ['ANVT', 'Anand Vihar Terminal'], ['NAL', 'Nal Halt']] }));
+    expect((await find('agra')).body.data.map((s) => s[0])).toEqual(['AF', 'AGAE']);
+    expect((await find('vizag')).body.data.map((s) => s[0])).toEqual(['VZP']);
+    expect((await find('guntur')).body.data).toEqual([]);
+    for (const [q, code] of [['shedbal', 'SED'], ['ltd', 'LTD'], ['anand vihar', 'ANVT'], ['nal', 'NAL']]) expect((await find(q)).body.data[0][0]).toBe(code);
+  });
   it('loads the list once and hands out a few matches only', async () => {
     const load = vi.fn(async () => answer({ data: ROWS }));
     const find = stationFinder(load);
-    expect(await find('guntur')).toEqual({ status: 200, body: { data: [['GNT', 'Guntur Jn'], ['GNTW', 'Guntur West Cabin']] } });
+    expect(await find('guntur')).toEqual({ status: 200, body: { data: [['GNT', 'Guntur Jn'], ['GNTW', 'Guntur Town West']] } });
     expect((await find('bengaluru')).body.data).toEqual([['BNC', 'Bangalore Cantt']]);
     expect((await find('nowhere')).body.data).toEqual([]);
     expect(load).toHaveBeenCalledTimes(1);

@@ -22,6 +22,15 @@ test('on a computer a station is found by name or code, with the keys too, and t
   const from = page.getByRole('combobox', { name: /From/ }), to = page.getByRole('combobox', { name: /To/ });
   await from.click();
   await expect(page.getByRole('option', { name: /New Delhi.*NDLS/ })).toBeVisible();
+  // Nothing of the page lies over the open list, the button below the form included.
+  expect(await page.getByRole('listbox').evaluate((l) => {
+    const r = l.getBoundingClientRect();
+    for (let x = r.left + 6; x < r.right; x += 12) for (let y = r.top + 6; y < r.bottom; y += 12) {
+      const at = document.elementFromPoint(x, y);
+      if (at && !l.contains(at)) return at.innerText || at.tagName;
+    }
+    return 'free';
+  })).toBe('free');
   await from.fill('bza');
   await page.getByRole('option', { name: /Vijayawada Jn/ }).click();
   await expect(from).toHaveValue('Vijayawada Jn (BZA)');

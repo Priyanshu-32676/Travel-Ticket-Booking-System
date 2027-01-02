@@ -681,7 +681,7 @@ details[open] > :not(summary) { animation: pageFadeIn var(--calm) ease-out both;
   .chip-count { @apply rounded-full bg-slate-100 px-1.5 text-xs text-ink; }
   .top-button { @apply grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink hover:bg-slate-100; }
   /* The next step stays in reach of the thumb on a phone. */
-  .action-bar { @apply sticky bottom-0 z-10 -mx-4 mt-6 flex items-center gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:static sm:mx-0 sm:justify-between sm:border-0 sm:bg-transparent sm:p-0; padding-bottom: calc(env(safe-area-inset-bottom) + var(--badge, 0px) + 0.75rem); }
+  .action-bar { @apply sticky bottom-0 z-10 -mx-4 mt-6 flex items-center gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:static sm:z-auto sm:mx-0 sm:justify-between sm:border-0 sm:bg-transparent sm:p-0; padding-bottom: calc(env(safe-area-inset-bottom) + var(--badge, 0px) + 0.75rem); }
   @media (min-width: 640px) { .action-bar { padding-bottom: 0; } }
   .above-tabs { bottom: 0; }
   .has-tabs .above-tabs { bottom: calc(env(safe-area-inset-bottom) + var(--badge, 0px) + 64px); }
