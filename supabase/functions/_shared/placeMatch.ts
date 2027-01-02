@@ -16,7 +16,10 @@ const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 function place(p: Place, q: string) {
   if (p.code?.toLowerCase() === q) return p.abroad ? 1.5 : 0;
   const name = plain(p.name);
-  if (name.startsWith(q) || (p.city && plain(p.city).startsWith(q))) return 1;
+  const city = p.city ? plain(p.city) : '';
+  // The whole word before the beginning of a longer one: "Agra Fort" before "Agradwip".
+  if (`${name} `.startsWith(`${q} `) || `${city} `.startsWith(`${q} `)) return 1;
+  if (name.startsWith(q) || city.startsWith(q)) return 1.2;
   if (` ${name}`.includes(` ${q}`)) return 2;
   return p.also && ` ${plain(p.also)}`.includes(` ${q}`) ? 3 : 9;
 }
