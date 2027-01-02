@@ -78,7 +78,7 @@ export default function RideMateVerificationPage() {
       {closed ? null : v.requests.length ? <Notice tone="amber" className="mb-5" title="Our team needs something from you"><ul className="list-disc space-y-1 pl-4">{v.requests.map((r) => <li key={r.id}>{r.instructions}{r.vehicle_id ? <> <Button variant="quiet" small className="!-my-2 !min-h-0 !px-0 !py-2 underline" to={`/customer/ridemate/vehicles#v${r.vehicle_id}`}>Open vehicle</Button></> : null}</li>)}</ul></Notice> : null}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-5">
-          <Card title="Your progress"><RideChecklist steps={steps} links={false} short /></Card>
+          <Card title="Your progress" className="v-progress"><RideChecklist steps={steps} links={false} short /></Card>
           <Notice tone="blue" title="How we confirm your phone">We call the number in your {BRAND} profile. We never ask for a code, a password or money on the phone.</Notice>
           {v.history.length ? (
             <details className="rm-card group p-4 text-sm sm:p-5"><summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-ink [&::-webkit-details-marker]:hidden">History<ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>

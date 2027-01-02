@@ -27,12 +27,12 @@ export default function DayChart({ days, from, to, money }) {
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm"><strong className="text-ink">Paid by customers, by {mode}</strong>
         <span className="text-slate-700" aria-live="polite">{shown ? <>{shown.title}: <strong className="tabular-nums text-ink">{money(shown.gross)}</strong>, {shown.payments} payment{shown.payments === 1 ? '' : 's'}</> : 'Point at a column or tap it'}</span></figcaption>
       <div className="mt-3 flex gap-2">
-        <div className="flex h-44 w-14 shrink-0 flex-col justify-between text-right text-xs tabular-nums text-slate-600" aria-hidden="true">{[high, high / 2, 0].map((v) => <span key={v} className="-my-2">{money(v)}</span>)}</div>
+        <div className="flex h-56 w-14 xl:h-[19rem] shrink-0 flex-col justify-between text-right text-xs tabular-nums text-slate-600" aria-hidden="true">{[high, high / 2, 0].map((v) => <span key={v} className="-my-2">{money(v)}</span>)}</div>
         <div className="min-w-0 flex-1">
-          <div className="relative flex h-44 items-end border-b border-slate-300 [background:linear-gradient(rgb(var(--l-slate-200)),rgb(var(--l-slate-200)))_0_0/100%_1px_no-repeat,linear-gradient(rgb(var(--l-slate-200)),rgb(var(--l-slate-200)))_0_50%/100%_1px_no-repeat]" onPointerLeave={() => setAt(null)}>
+          <div className="relative flex h-56 items-end xl:h-[19rem] border-b border-slate-300 [background:linear-gradient(rgb(var(--l-slate-200)),rgb(var(--l-slate-200)))_0_0/100%_1px_no-repeat,linear-gradient(rgb(var(--l-slate-200)),rgb(var(--l-slate-200)))_0_50%/100%_1px_no-repeat]" onPointerLeave={() => setAt(null)}>
             {rows.map((r, i) => (
-              <button key={r.title} type="button" tabIndex={r.gross ? 0 : -1} aria-label={`${r.title}: ${money(r.gross)}, ${r.payments} payments`} onPointerEnter={() => setAt(i)} onFocus={() => setAt(i)} onClick={() => setAt(i)} className={`flex h-full min-w-0 flex-1 items-end justify-center px-px ${at === i ? 'bg-slate-900/5' : ''}`}>
-                <span className="block w-full max-w-[24px] rounded-t bg-brand-600" style={{ height: `${(100 * r.gross) / high}%`, minHeight: r.gross ? 2 : 0 }} />
+              <button key={r.title} type="button" tabIndex={r.gross ? 0 : -1} aria-label={`${r.title}: ${money(r.gross)}, ${r.payments} payments`} onPointerEnter={() => setAt(i)} onFocus={() => setAt(i)} onClick={() => setAt(i)} className={`flex h-full min-w-0 flex-1 items-end justify-center px-[1.5px] ${at === i ? 'bg-slate-900/5' : ''}`}>
+                <span className={`a-col ${at === i ? 'is-on' : ''}`} style={{ height: `${(100 * r.gross) / high}%`, minHeight: r.gross ? 2 : 0 }} />
               </button>
             ))}
           </div>

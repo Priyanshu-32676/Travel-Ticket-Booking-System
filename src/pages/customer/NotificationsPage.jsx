@@ -50,26 +50,26 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl md:space-y-4">
+    <div className="mx-auto max-w-4xl md:space-y-4">
       <div className="flex items-center justify-between gap-3"><h1 className="page-title">Notifications</h1>{unreadCount > 0 ? <p className="text-sm font-semibold text-slate-600 max-md:pb-3">{unreadCount} new</p> : null}</div>
       {loading ? <div role="status" aria-label="Loading notifications" className="skeleton h-60 rounded-2xl" /> : null}
       {!loading && error ? <ErrorState message={error} onRetry={fetchNotifications} /> : null}
-      {!loading && !error && !notifications.length ? <EmptyState icon={Bell} title="Nothing new" description="Prices, payments and tickets: we tell you here when something changes." /> : null}
+      {!loading && !error && !notifications.length ? <EmptyState art="bike" title="Nothing new" description="Prices, payments and tickets: we tell you here when something changes." /> : null}
       {!loading && !error && notifications.length ? (
-        <ul className="list-card">
+        <ul className="v-talks">
           {notifications.map((n) => {
             const Icon = ICONS.find(([test]) => test.test(`${n.title} ${n.message ?? ''}`))?.[1] ?? Bell;
             const body = (
               <>
-                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-action-700" aria-hidden="true" />
+                <span className={`v-tile ${n.isRead ? '' : 'is-sun'}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1"><span className="flex items-start gap-2"><span className={`min-w-0 flex-1 text-ink ${n.isRead ? 'font-semibold' : 'font-extrabold'}`}>{n.title}{n.isRead ? null : <span className="sr-only"> (new)</span>}</span>{n.isRead ? null : <span aria-hidden="true" className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-action-700" />}</span>
                   {n.message ? <span className="mt-0.5 block text-sm text-slate-600">{n.message}</span> : null}
                   {n.createdAt ? <time dateTime={n.createdAt} className="mt-1 block text-xs text-slate-600">{formatDateTime(n.createdAt)}</time> : null}</span>
               </>
             );
-            const row = `flex w-full gap-3.5 px-4 py-4 text-left sm:px-5 ${n.isRead ? '' : 'bg-orange-50/60'}`;
+            const row = `v-talk ${n.isRead ? '' : 'is-new'}`;
             const seen = () => { if (!n.isRead) handleMarkRead(n.id); };
-            return <li key={n.id}>{n.bookingId ? <Link to={`/customer/bookings/${n.bookingId}`} onClick={seen} className={`${row} hover:bg-slate-50`}>{body}</Link> : n.isRead ? <div className={row}>{body}</div> : <button type="button" onClick={seen} aria-label={`Mark as read: ${n.title}`} className={`${row} hover:bg-slate-50`}>{body}</button>}</li>;
+            return <li key={n.id}>{n.bookingId ? <Link to={`/customer/bookings/${n.bookingId}`} onClick={seen} className={row}>{body}</Link> : n.isRead ? <div className={row}>{body}</div> : <button type="button" onClick={seen} aria-label={`Mark as read: ${n.title}`} className={row}>{body}</button>}</li>;
           })}
         </ul>
       ) : null}

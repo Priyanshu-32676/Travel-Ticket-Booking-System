@@ -112,7 +112,7 @@ export default function RideAdminList({ kind, fixed = '', queue = '', onMember }
   const filtered = query.search || query.from || query.to || (query.status && !fixed);
   return (
     <div className="space-y-4">
-      {k.noSearch ? null : <form role="search" onSubmit={(e) => { e.preventDefault(); setQuery({ ...form }); }} className="flex flex-wrap items-end gap-3">
+      {k.noSearch ? null : <form role="search" onSubmit={(e) => { e.preventDefault(); setQuery({ ...form }); }} className="a-filter is-dates rm-card flex flex-wrap items-end gap-3 p-4">
         <Field label={k.search} className="min-w-[14rem] flex-1 sm:max-w-sm"><span className="flex gap-2"><input type="search" value={form.search} maxLength={60} onChange={(e) => setForm({ ...form, search: e.target.value })} className="rm-input min-w-0" /><Button type="submit" variant="secondary" aria-label="Search" className="!px-3.5"><Search className="h-5 w-5" aria-hidden="true" /></Button></span></Field>
         {!fixed && k.status?.length ? <Field label="Status" className="min-w-[9rem]"><select value={form.status} onChange={pick('status')} className="rm-input"><option value="">All</option>{k.status.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field> : null}
         {k.plain ? null : <><Field label={`${k.dates ?? 'Added'} from`}><input type="date" value={form.from} max={form.to || undefined} onChange={pick('from')} className="rm-input" /></Field>

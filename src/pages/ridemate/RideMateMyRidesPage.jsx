@@ -2,8 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CarFront, History, Inbox, TicketCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
-import RideBookingCard from '../../components/ridemate/RideBookingCard';
 import RideOfferedCard from '../../components/ridemate/RideOfferedCard';
+import RideTicket from '../../components/ridemate/RideTicket';
 import { useRide } from '../../components/ridemate/rideContext';
 import { Button, Empty, Failed, PageTitle, Skeleton, Tabs, useLoad } from '../../components/ridemate/ui';
 import { getMyRideBookings } from '../../services/rideBookingService';
@@ -62,8 +62,8 @@ export default function RideMateMyRidesPage() {
         <>
           {error ? <div className="mb-4"><Failed message={error} onRetry={reload} /></div> : null}
           {items.length ? (
-            <ul className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-              {items.map((x) => <li key={x.id}>{tab === 'offered' ? <RideOfferedCard ride={x} onChange={reload} /> : tab === 'history' ? (x.booking ? <RideBookingCard booking={x.booking} /> : <RideOfferedCard ride={x.ride} />) : <RideBookingCard booking={x} />}</li>)}
+            <ul className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {items.map((x) => <li key={x.id}>{tab === 'offered' ? <RideOfferedCard ride={x} onChange={reload} /> : tab === 'history' ? (x.booking ? <RideTicket booking={x.booking} /> : <RideOfferedCard ride={x.ride} />) : <RideTicket booking={x} />}</li>)}
             </ul>
           ) : <Empty icon={empty.icon} art="car" title={empty.title} text={empty.text} action={empty.to ? <Button to={empty.to}>{empty.label}</Button> : null} />}
           {tab === 'history' && mayHaveOlder ? <Button variant="secondary" busy={older.busy} onClick={loadOlder} className="mt-4 w-full">Show older rides</Button> : null}

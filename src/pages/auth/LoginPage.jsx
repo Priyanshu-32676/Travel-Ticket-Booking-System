@@ -60,14 +60,14 @@ export default function LoginPage() {
   return (
     <AuthLayout>
       <div className="mx-auto w-full max-w-md">
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">Welcome back!</h1>
+        <h1 className="v-form-title">Welcome back!</h1>
         <p className="mt-1.5 text-sm text-slate-600">Log in to manage your journeys with {BRAND}.</p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
           <div>
             <label htmlFor="login-email" className="block text-sm font-semibold text-ink">Email address</label>
             <div className="relative mt-1.5">
-              <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
+              <Mail className="pointer-events-none absolute left-4 top-[17px] h-5 w-5 text-action-700" />
               <input
                 id="login-email"
                 type="email"
@@ -76,7 +76,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-4 text-base sm:text-sm text-slate-900 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/15"
+                className="field-input pl-12 pr-4"
               />
             </div>
           </div>
@@ -89,7 +89,7 @@ export default function LoginPage() {
               </Link>
             </div>
             <div className="relative mt-1.5">
-              <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-slate-400" />
+              <Lock className="pointer-events-none absolute left-4 top-[17px] h-5 w-5 text-action-700" />
               <input
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
@@ -98,21 +98,21 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="h-12 w-full rounded-lg border border-slate-300 pl-11 pr-11 text-base sm:text-sm text-slate-900 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/15"
+                className="field-input pl-12 pr-11"
               />
               <button
                 type="button"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-3 rounded-lg p-1 text-slate-500 hover:text-ink"
+                className="absolute right-1.5 top-[5px] grid h-11 w-11 place-items-center rounded-xl text-slate-500 hover:text-ink"
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
               </button>
             </div>
           </div>
 
           {error ? (
-            <div role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">
+            <div role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
               {error}
             </div>
           ) : null}
@@ -120,7 +120,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-glow text-base font-semibold text-ink shadow-sm transition hover:bg-glow-strong disabled:opacity-60"
+            className="btn-primary min-h-[54px] w-full text-base"
           >
             {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Signing in...</> : 'Log In'}
           </button>

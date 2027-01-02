@@ -3,12 +3,13 @@ import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 
 // A settings list as on a phone: a heading, and rows that open a page or unfold in place.
-export function Group({ title, children }) {
-  return <section aria-label={title}><h2 className="mb-2 px-1 text-sm font-semibold text-slate-600">{title}</h2><div className="rm-card divide-y divide-slate-100 overflow-hidden">{children}</div></section>;
+// tone: the colour of the small picture in front of each row.
+export function Group({ title, tone = 'sky', children }) {
+  return <section aria-label={title} className={`v-group is-${tone}`}><h2 className="mb-2 px-1 text-sm font-semibold text-slate-600">{title}</h2><div className="rm-card divide-y divide-slate-100 overflow-hidden">{children}</div></section>;
 }
 const Inside = ({ icon: Icon, label, hint, danger, end: End = ChevronRight }) => (
   <>
-    <Icon className={`h-5 w-5 shrink-0 ${danger ? 'text-rose-700' : 'text-slate-600'}`} aria-hidden="true" />
+    <span className={`v-row-icon ${danger ? 'is-danger' : ''}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>
     <span className="min-w-0 flex-1 py-2.5"><span className={`block font-semibold ${danger ? 'text-rose-700' : 'text-ink'}`}>{label}</span>{hint ? <span className="block truncate text-sm text-slate-600">{hint}</span> : null}</span>
     <End className="rm-row-end h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
   </>

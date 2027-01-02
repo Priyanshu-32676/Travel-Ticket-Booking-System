@@ -62,7 +62,7 @@ export default function ReceiptHistory({ admin = false, onBack }) {
   return <section className="space-y-4">
     {admin ? <><button type="button" className="btn-secondary" onClick={onBack}>Back to history</button><h1 className="page-heading">Receipt history</h1></>
       : <ListTools label="Search by receipt number" placeholder="Receipt number" values={filters} none={empty} fields={FIELDS} onApply={next => { setFilters(next); setPage(1); }} />}
-    {admin && <form className="card-surface grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e => { e.preventDefault(); setFilters({ ...draft }); setPage(1); }}>
+    {admin && <form className="a-filter card-surface grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e => { e.preventDefault(); setFilters({ ...draft }); setPage(1); }}>
       <label><span className="field-label">Receipt number</span><input className="field-input" value={draft.search} onChange={e => change('search', e.target.value)} /></label>
       {['from', 'to'].map(key => <label key={key}><span className="field-label">{key === 'from' ? 'From date' : 'To date'}</span>
         <input type="date" className="field-input" min={key === 'to' ? draft.from || undefined : undefined} value={draft[key]} onChange={e => change(key, e.target.value)} /></label>)}

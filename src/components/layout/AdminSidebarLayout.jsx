@@ -93,12 +93,11 @@ const GROUPS = [
   ]],
 ];
 
+// What may wait for somebody, always in sight at the top.
+const OPEN = [['newRequests', '/admin/requests', 'New requests', Inbox], ['ticketsNeeded', '/admin/tickets', 'Tickets', Ticket], ['refunds', '/admin/refunds', 'Refunds', RotateCcw]];
+
 function sidebarLinkClass(isActive) {
-  return `flex items-center justify-between gap-2 min-h-[42px] rounded-lg px-3 py-2 text-[15px] font-medium transition-colors ${
-    isActive
-      ? 'bg-white text-ink [&_svg]:text-action-700'
-      : 'text-slate-300 hover:bg-ink-soft hover:text-white'
-  }`;
+  return `a-link ${isActive ? 'is-here' : ''}`;
 }
 
 export default function AdminSidebarLayout() {
@@ -139,10 +138,14 @@ export default function AdminSidebarLayout() {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const groups = GROUPS.map(([label, items]) => ({ label, items: items.filter((i) => (isRideMateEnabled() || !i.to.startsWith('/admin/ridemate')) && words.every((w) => `${i.label} ${label} ${i.find ?? ''}`.toLowerCase().includes(w))) })).filter((g) => g.items.length);
   const here = `${location.pathname}${location.search}`;
-  const exact = GROUPS.some(([, items]) => items.some((i) => i.to === here)); // "Train" is open, not also "All bookings"
+  const exact = GROUPS.some(([, items]) => items.some((i) => i.to.includes('?') && i.to === here)); // "Train" is open, not also "All bookings"
+
+  useEffect(() => { document.querySelector('.a-nav .is-here')?.scrollIntoView?.({ block: 'nearest' }); }, [here]);
+  const isHere = ({ to, end }) => (to.includes('?') ? to === here : end ? location.pathname === to : !exact && (location.pathname === to || location.pathname.startsWith(`${to}/`)));
+  const place = GROUPS.flatMap(([group, items]) => items.map((i) => ({ ...i, group }))).find(isHere);
 
   return (
-    <div className="min-h-[100dvh] bg-slate-50 text-slate-900">
+    <div className="v-admin min-h-[100dvh] text-slate-900">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-brand-800 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
@@ -161,18 +164,18 @@ export default function AdminSidebarLayout() {
 
       <aside
         id="admin-sidebar"
-        className={`fixed inset-y-0 left-0 z-40 flex h-[100dvh] w-[260px] on-dark flex-col bg-hero text-white transition-transform lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-[100dvh] a-side w-[272px] on-dark flex-col text-white transition-transform lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-ink-line px-4">
-          <Link to="/admin" className="flex items-center gap-2.5 font-display text-base font-bold text-white">
+        <div className="flex h-[68px] shrink-0 items-center justify-between px-5">
+          <Link to="/admin" className="flex items-center gap-3 font-display text-xl font-extrabold tracking-tight text-white">
             <img
               src={logoImg}
               alt={COMPANY}
               width={32}
               height={32}
-              className="h-8 w-8 shrink-0 rounded bg-snow object-contain p-0.5"
+              className="h-10 w-10 shrink-0 rounded-xl bg-snow object-contain p-1"
             />
             <span className="truncate">{COMPANY}</span>
           </Link>
@@ -188,21 +191,21 @@ export default function AdminSidebarLayout() {
 
         <nav
           aria-label="Admin navigation"
-          className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
+          className="a-nav flex-1 space-y-5 overflow-y-auto px-3 pb-4 pt-1"
         >
           <label className="relative block">
             <span className="sr-only">Find a page</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-300" aria-hidden="true" />
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && words.length && groups.length) { navigate(groups[0].items[0].to); setQuery(''); setSidebarOpen(false); } }} placeholder="Find a page" className="h-11 w-full rounded-lg border border-ink-line bg-ink-soft pl-9 pr-3 text-[15px] text-white placeholder:text-slate-300" />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && words.length && groups.length) { navigate(groups[0].items[0].to); setQuery(''); setSidebarOpen(false); } }} placeholder="Find a page" className="a-find" />
           </label>
           {groups.length ? null : <p className="px-3 text-sm text-slate-300">No page with this name.</p>}
           {groups.map((group) => (
             <div key={group.label}>
-              <p className="mb-1.5 px-3 text-sm font-medium text-slate-400">
+              <p className="a-group">
                 {group.label}
               </p>
               <div className="space-y-0.5">
-                {group.items.map(({ to, label, icon: Icon, end, badge }) => { const count = badge ? all[badge] : 0; const active = to.includes('?') ? to === here : end ? location.pathname === to : !exact && (location.pathname === to || location.pathname.startsWith(`${to}/`)); return (
+                {group.items.map(({ to, label, icon: Icon, end, badge }) => { const count = badge ? all[badge] : 0; const active = isHere({ to, end }); return (
                   <Link
                     key={to}
                     to={to}
@@ -210,12 +213,12 @@ export default function AdminSidebarLayout() {
                     className={sidebarLinkClass(active)}
                     onClick={() => { setSidebarOpen(false); setQuery(''); }}
                   >
-                    <span className="flex items-center gap-2.5">
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="flex items-center gap-3">
+                      <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                       <span>{label}</span>
                     </span>
                     {count > 0 ? (
-                      <span key={count} className="pop rounded-full bg-glow px-2 py-0.5 text-xs font-bold text-ink">
+                      <span key={count} className="a-count pop">
                         {count}
                       </span>
                     ) : null}
@@ -226,7 +229,7 @@ export default function AdminSidebarLayout() {
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-ink-line p-4">
+        <div className="a-me">
           <p className="truncate text-sm font-medium text-white">{adminName}</p>
           {user?.email && adminName !== user.email ? (
             <p className="truncate text-xs text-slate-400">{user.email}</p>
@@ -235,7 +238,7 @@ export default function AdminSidebarLayout() {
           <button
             type="button"
             onClick={signOut}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-ink-line bg-ink-soft px-3 py-2 text-sm font-medium text-white hover:bg-ink-line"
+            className="a-out"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             <span>Log out</span>
@@ -243,24 +246,23 @@ export default function AdminSidebarLayout() {
         </div>
       </aside>
 
-      <div className="flex min-h-[100dvh] flex-col lg:pl-[260px]">
-        <header className="flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
+      <div className="flex min-h-[100dvh] flex-col lg:pl-[284px]">
+        <header className="a-bar">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
             aria-expanded={sidebarOpen}
             aria-controls="admin-sidebar"
             aria-label="Open admin menu"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-200 text-slate-700 hover:bg-slate-100"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-white text-ink shadow-card lg:hidden"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
-          <span className="text-sm font-semibold text-brand-900">
-            Admin Console
-          </span>
+          <p className="a-where">{place ? <><span>{place.group}</span><strong>{place.label}</strong></> : <strong>Administration</strong>}</p>
+          <ul aria-label="Waiting for you" className="a-open">{OPEN.filter(([k]) => all[k]).map(([k, to, label, Icon]) => <li key={k}><Link to={to}><Icon className="h-[18px] w-[18px]" aria-hidden="true" /><span className="max-xl:sr-only">{label}</span><b>{all[k]}</b></Link></li>)}</ul>
         </header>
 
-        <main id="main-content" className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+        <main id="main-content" className="mx-auto w-full max-w-[1480px] min-w-0 flex-1 p-4 sm:p-6 lg:px-8 lg:pb-12 lg:pt-4">
           <InactivityWarningBanner />
           <Outlet />
         </main>

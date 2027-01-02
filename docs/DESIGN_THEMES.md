@@ -19,4 +19,11 @@
 - **Panel, console, pass, ride card, dock**: the surfaces of the three first screens (RideMate home, Find a ride, customer home).
 - Paper stays white: the dark values apply to `@media screen` only.
 
-The other pages still use the earlier layer and follow once the three screens are approved.
+## All other pages
+
+`src/look-pages.css` brings the same look to every other page. It loads after `index.css`.
+
+- **The three approved pages are the reference and stay as they are.** They carry the class `v-master` (`master` on `Scene`). The shared rules stand inside `:where(body:not(:has(.v-master)))`, so they never reach them. A part that is used on both kinds of page (`ui.jsx`, `RideCard`, `RidePass`, `RoleSwitch`) keeps its markup and its look there.
+- **Names:** `v-` for the website and the traveller's pages, `a-` for the administration. Before using a new `v-` name, look whether `look.css` already has it.
+- **Parts:** `Backdrop` (low sky behind the title), `Landscape` (small picture for an empty or finished state), `PageTop` (title, text and picture of a page), `Done` (what was finished), `common/EmptyState`, `common/Questions`.
+- **Administration:** `.a-side` and `.a-link` (side menu of both halves), `.a-dos` (what waits), `.a-sum` (the night panel with the numbers of a period), `.a-ways` (bars that show where the money goes, as a part of what customers paid), `.a-stat` and `.a-n` (one number), `.a-filter` (filters, two columns on a phone).

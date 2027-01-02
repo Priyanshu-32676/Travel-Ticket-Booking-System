@@ -1,19 +1,22 @@
 import { useSearchParams } from 'react-router-dom';
-import { TrainFront } from 'lucide-react';
 import LiveTrainStatus from '../../components/train/LiveTrainStatus';
+import PageHero from '../../components/layout/PageHero';
+import Photo from '../../components/look/Photo';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
+const TITLE = 'Live Train Status', TEXT = 'Follow the latest reported station updates and journey progress.';
 export default function LiveTrainStatusPage({ customerAccess = false }) {
-  useDocumentTitle('Live Train Status');
+  useDocumentTitle(TITLE);
   const [params] = useSearchParams();
   const number = params.get('number') || '';
   const date = params.get('date') || '';
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) ? date : '';
-  return <div className={customerAccess ? 'md:space-y-4' : 'container-page space-y-5 py-6 sm:py-10'}>
-    <header className={`flex items-start gap-3 ${customerAccess ? 'max-md:sr-only' : ''}`}>
-      <span className="rounded-lg bg-brand-50 p-2.5 text-brand-800"><TrainFront className="h-6 w-6" aria-hidden="true" /></span>
-      <div><h1 className="page-heading">Live Train Status</h1><p className="mt-1 text-sm text-slate-600">Follow the latest reported station updates and journey progress.</p></div>
-    </header>
-    <LiveTrainStatus publicAccess={!customerAccess} showHeading={false} initialNumber={/^\d{5,6}$/.test(number) ? number : ''} initialDate={validDate} />
-  </div>;
+  const board = <LiveTrainStatus publicAccess={!customerAccess} showHeading={false} initialNumber={/^\d{5,6}$/.test(number) ? number : ''} initialDate={validDate} />;
+  if (customerAccess) return (
+    <>
+      <div className="v-page-top"><div><h1 className="page-title">{TITLE}</h1><p className="v-page-text">{TEXT}</p></div><Photo type="train" eager className="v-page-photo" /></div>
+      {board}
+    </>
+  );
+  return <div><PageHero title={TITLE} highlight="" intro={TEXT}><Photo type="train" eager className="v-hero-bus" /></PageHero><div className="site-page is-lifted">{board}</div></div>;
 }

@@ -5,10 +5,11 @@ import { CarFront, Flag, MessageSquareText, Phone, Scale, Share2 } from 'lucide-
 import RidePaymentPanel from '../../components/ridemate/RidePaymentPanel';
 import RideReportForm from '../../components/ridemate/RideReportForm';
 import RideReviewForm from '../../components/ridemate/RideReviewForm';
+import JourneyHead from '../../components/look/JourneyHead';
 import RideStatusBadge from '../../components/ridemate/RideStatusBadge';
 import RideTripShare from '../../components/ridemate/RideTripShare';
 import RideTracking from '../../components/ridemate/RideTracking';
-import { Button, Card, Empty, Notice, PageTitle, Person, RouteLine, Sheet, Skeleton, ask } from '../../components/ridemate/ui';
+import { Button, Card, Empty, Notice, Person, RouteLine, Sheet, Skeleton, ask } from '../../components/ridemate/ui';
 import { BookingActions, useBooking } from '../../components/ridemate/useBooking';
 import { formatRegistrationNumber } from '../../utils/rideOffer';
 import { openRideDispute, submitRideReview } from '../../services/rideBookingService';
@@ -39,14 +40,15 @@ export default function RideMateBookingPage() {
   const mayQuestion = QUESTIONABLE.includes(status) && !checking && now < new Date(booking.completed_at ?? booking.estimated_arrival_at ?? booking.departure_at).getTime() + 14 * 86400000;
   return (
     <>
-      <PageTitle keep back={back} title={`${formatDay(booking.departure_at)}, ${formatClock(booking.departure_at)}`} text={`Booking ${booking.booking_reference}`} action={<RideStatusBadge status={status} />} />
+      <JourneyHead at={booking.departure_at} vehicle={booking.vehicle_type} back={back} text={`Booking ${booking.booking_reference}`} status={<RideStatusBadge status={status} />} />
+      <div className="v-under">
       {justSent && status === 'CONFIRMED' ? <SuccessTick className="mx-auto mb-3 h-20 w-20" /> : null}
       {justSent && ['REQUESTED', 'CONFIRMED'].includes(status) ? <Notice className="mb-5" tone={status === 'CONFIRMED' ? 'green' : 'blue'} role="status" title={status === 'CONFIRMED' ? 'Your seat is confirmed' : 'Your request was sent'}>{status === 'CONFIRMED' ? 'You will find it under My trips.' : 'It is not a confirmed seat yet. We tell you here when the driver answers.'}</Notice> : null}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-5">
           <Card>
             {status === 'COMPLETED' ? <div className="mb-4 flex items-center gap-4"><SuccessTick className="h-14 w-14 shrink-0" /><p className="font-display text-xl font-bold text-ink">Ride complete</p></div> : null}
-            {next ? <p className="mb-4 font-semibold text-ink">{next}</p> : null}
+            {next ? <p className="v-nextstep">{next}</p> : null}
             {booking.status_reason ? <Notice className="mb-4" title="Reason">{booking.status_reason}</Notice> : null}
 
             {checking ? <Notice className="mb-4" tone="blue" title="We are checking this booking">{check.mine ? `You asked us to look at it. Reference ${check.report_reference}.` : 'The other person does not agree with the result. You do not need to do anything now.'}</Notice> : null}
@@ -61,10 +63,10 @@ export default function RideMateBookingPage() {
 
           <Card title={driver ? 'Passenger' : 'Driver'}>
             <Person person={booking.other} />
-            {booking.note ? <blockquote className="mt-3 rounded-2xl bg-slate-50 p-3.5 text-sm text-slate-700">{booking.note}</blockquote> : null}
+            {booking.note ? <blockquote className="v-said mt-3">{booking.note}</blockquote> : null}
             <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-sm">
               <div><dt className="text-slate-600">{VEHICLE_LABELS[booking.vehicle_type] ?? 'Vehicle'}</dt><dd className="font-semibold text-ink">{booking.vehicle}</dd></div>
-              <div><dt className="text-slate-600">Number plate</dt><dd className="font-bold tracking-wide text-ink">{formatRegistrationNumber(booking.registration)}</dd></div>
+              <div><dt className="text-slate-600">Number plate</dt><dd className="plate mt-1">{formatRegistrationNumber(booking.registration)}</dd></div>
             </dl>
           </Card>
 
@@ -78,7 +80,7 @@ export default function RideMateBookingPage() {
             <RouteLine from={booking.pickup_name} to={booking.drop_name} fromTime={formatClock(booking.departure_at)} toTime={formatClock(booking.estimated_arrival_at)} fromNote="Ride leaves its start at this time" />
             <p className="mt-4 text-sm text-slate-700">{booking.seats} seat{booking.seats > 1 ? 's' : ''}. The driver waits up to {booking.waiting_time_minutes ?? 0} minutes at the pickup.</p>
             {timeline.length ? (
-              <ol aria-label="What happened" className="mt-4 space-y-2 border-t border-slate-200 pt-4 text-sm">
+              <ol aria-label="What happened" className="v-log mt-4">
                 {timeline.map((t) => <li key={`${t.status}${t.at}`} className="flex justify-between gap-4"><span><strong className="font-semibold text-ink">{BOOKING_STEP[t.status] ?? BOOKING_STATUS[t.status]?.label ?? t.status}</strong> <span className="text-slate-600">by {BY[t.by] ?? BRAND}</span></span><span className="shrink-0 text-slate-600">{formatDay(t.at)}, {formatClock(t.at)}</span></li>)}
               </ol>
             ) : null}
@@ -92,6 +94,7 @@ export default function RideMateBookingPage() {
             </div>
           </Card>
         </div>
+      </div>
       </div>
       <Sheet open={sheet === 'report'} title="Report a problem" onClose={() => setSheet('')}><RideReportForm bookingId={bookingId} canBlock onDone={load} /></Sheet>
       <Sheet open={sheet === 'share'} title="Share your trip" onClose={() => setSheet('')}><RideTripShare booking={booking} /></Sheet>

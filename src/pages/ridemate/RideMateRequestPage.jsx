@@ -1,9 +1,10 @@
 import { Suspense, lazy, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { CheckCircle2, MapPinned, Pencil } from 'lucide-react';
+import { CheckCircle2, Pencil } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import RideAudience, { useMyCommunities } from '../../components/ridemate/RideAudience';
 import RideClosed from '../../components/ridemate/RideClosed';
+import RoadAhead from '../../components/look/RoadAhead';
 import RideLocationSelector from '../../components/ridemate/RideLocationSelector';
 import RideRequestCard, { requestStatus } from '../../components/ridemate/RideRequestCard';
 import RideSavedRoutes from '../../components/ridemate/RideSavedRoutes';
@@ -168,7 +169,7 @@ export default function RideMateRequestPage() {
             <aside aria-label="Your journey on the map" className={`lg:sticky lg:top-36 lg:col-span-5 lg:row-span-2 ${[1, 4].includes(step) ? '' : 'max-lg:hidden'}`}>
               {goodPlaces ? (
                 <Suspense fallback={<Skeleton n={1} className="h-72" />}><RideRouteMap pickup={pickup} destination={destination} onRouteStateChange={setRoute} summary={false} className="h-52 sm:h-72" /></Suspense>
-              ) : <p className="flex items-center gap-3 rounded-2xl bg-slate-100 p-4 text-sm text-slate-600"><MapPinned className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />Your road, its length and the time appear here when both places are known.</p>}
+              ) : <RoadAhead>Your road, its length and the time appear here when both places are known.</RoadAhead>}
               {goodPlaces && route.routeStatus === 'success' ? <p className="mt-2 text-sm text-slate-700"><strong className="text-ink">{formatKm(route.distanceMeters)}</strong> by road, about <strong className="text-ink">{formatDuration(route.durationSeconds)}</strong></p> : null}
             </aside>
             <div className={`action-bar lg:col-span-7 lg:!mt-0 ${step === 1 && (open.length || ended.length) ? 'is-loose' : ''}`}>

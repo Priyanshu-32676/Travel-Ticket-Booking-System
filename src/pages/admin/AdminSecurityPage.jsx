@@ -46,7 +46,7 @@ export default function AdminSecurityPage() {
   if (!data) return <LoadingState label="Loading..." />;
   const on = apps.length > 0;
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="a-two">
       <div><h1 className="text-2xl font-semibold text-slate-900">Sign-in security</h1><p className="mt-1 text-sm text-slate-600">With an authenticator app a stolen password is not enough to open the admin pages.</p></div>
 
       <section className="card-surface space-y-4 p-5" aria-labelledby="app-title">

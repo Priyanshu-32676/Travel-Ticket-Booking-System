@@ -110,7 +110,7 @@ export default function AdminSettingsPage() {
   if (error) return <ErrorState message={error} onRetry={loadSettings} />;
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-6xl space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-ink">Agency settings</h1>
         <p className="mt-1 text-sm text-slate-600">

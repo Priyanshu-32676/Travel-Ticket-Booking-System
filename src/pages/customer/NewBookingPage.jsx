@@ -6,7 +6,8 @@ import FlightFields from '../../components/booking/FlightFields';
 import JourneyFields, { TravelType } from '../../components/booking/JourneyFields';
 import PassengerList from '../../components/booking/PassengerList';
 import TrainFields from '../../components/booking/TrainFields';
-import SuccessTick from '../../components/common/SuccessTick';
+import Done from '../../components/look/Done';
+import Landscape from '../../components/look/Landscape';
 import { BackButton, CheckRow, RouteLine, Steps, ask } from '../../components/ridemate/ui';
 import { AuthContext } from '../../context/AuthContext';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
@@ -244,13 +245,11 @@ export default function NewBookingPage() {
     return (
       <div className="mx-auto max-w-2xl">
         <div className="card-surface overflow-hidden">
-          <div className="flex flex-col items-center border-b border-dashed border-slate-300 p-6 text-center sm:p-8">
-            <SuccessTick />
-            <h1 className="page-title">Booking request received</h1>
+          <Done type={journey.travelType.toLowerCase()} title="Booking request received">
             <p className="mt-2 text-slate-600">{journey.source} to {journey.destination}, {formatDate(journey.journeyDate)}</p>
             <p className="mt-3 rounded-lg bg-slate-100 px-4 py-2 font-mono text-sm font-bold text-ink"><span className="sr-only">Your booking reference is </span>{submittedBooking.reference}</p>
-          </div>
-          <div className="space-y-5 p-6 sm:p-8">
+          </Done>
+          <div className="space-y-5 p-5 pt-0 sm:p-8 sm:pt-0">
             <h2 className="text-lg font-semibold text-ink">What happens next</h2>
             <WhatFollows />
             <div className="flex flex-wrap gap-3 pt-1">
@@ -268,12 +267,12 @@ export default function NewBookingPage() {
   const heading = (text) => <h2 ref={stepHeadingRef} tabIndex={-1} className="rm-h2 focus:outline-none">{text}</h2>;
   const details = isTrain ? 'Your train' : isFlight ? 'Your flight' : 'Your wishes';
   return (
-    <div className="form-page mx-auto w-full max-w-3xl">
-      <div className="flex items-end justify-between gap-3 max-md:hidden">
+    <div className="form-page mx-auto w-full max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-x-6">
+      <div className="flex items-end justify-between gap-3 max-md:hidden lg:col-span-2">
         <div><h1 className="page-title">Book a ticket</h1><p className="mb-6 mt-1 text-slate-600">Send a request. We check the seats and the fare, and you pay only after you accept our price.</p></div>
         {started ? <button type="button" onClick={startAgain} className="rm-chip press mb-6 shrink-0"><RotateCcw className="h-4 w-4" aria-hidden="true" />Start again</button> : null}
       </div>
-      <Steps steps={stepsOf(journey.travelType)} current={step} onGo={moveStep} />
+      <div className="lg:col-span-2"><Steps steps={stepsOf(journey.travelType)} current={step} onGo={moveStep} /></div>
 
       <form onSubmit={handleSubmit} noValidate className="form-grid grid grid-cols-1 content-start gap-4">
         {step === 1 ? (
@@ -346,6 +345,13 @@ export default function NewBookingPage() {
           {step === 4 ? <button key="d" type="submit" disabled={submitting} className="btn-primary">{submitting ? 'Sending request...' : 'Send booking request'}</button> : null}
         </div>
       </form>
+      <aside className="v-ahead max-lg:hidden" aria-label="How a booking works">
+        <Landscape type={journey.travelType.toLowerCase()} />
+        <div className="p-5">
+          {journey.source && journey.destination ? <div className="mb-5"><RouteLine from={journey.source} to={journey.destination} /></div> : null}
+          {step < 4 ? <WhatFollows /> : <p className="!p-0">You can still change everything above.</p>}
+        </div>
+      </aside>
     </div>
   );
 }

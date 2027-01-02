@@ -55,7 +55,7 @@ export default function RideMateAddVehiclePage() {
               <h3 className="mb-2 text-sm font-semibold text-slate-600">{g === 'Two-Wheeler' ? 'Two-wheelers' : 'Cars'}</h3>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {VEHICLE_CATEGORIES.filter((c) => c.group === g).map((c) => (
-                  <button key={c.value} type="button" aria-pressed={form.vehicleType === c.value} onClick={() => pick(c)} className={`press flex flex-col items-center gap-2 rounded-2xl border p-3 text-center text-sm font-bold text-ink transition hover:border-ink ${form.vehicleType === c.value ? 'border-ink bg-slate-50' : 'border-slate-200 bg-white'}`}><VehicleCardArtwork type={c.value} className="h-14 w-auto" />{c.label}</button>
+                  <button key={c.value} type="button" aria-pressed={form.vehicleType === c.value} onClick={() => pick(c)} className="v-model press"><VehicleCardArtwork type={c.value} className="w-full max-w-[150px]" />{c.label}</button>
                 ))}
               </div>
             </div>

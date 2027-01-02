@@ -2,6 +2,7 @@ import { isRideMateEnabled } from '../../services/rideFeatureFlag';
 import { Suspense, useEffect, useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Hills } from '../look/Scene';
 import LoadingState from '../common/LoadingState';
 import BottomNav from './BottomNav';
 import PublicHeader from './PublicHeader';
@@ -48,19 +49,20 @@ export default function PublicLayout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <div className="site flex min-h-screen flex-col text-slate-900">
       <PublicHeader />
 
       <main className="flex-1">
         <Suspense fallback={<div className="min-h-[70vh]"><LoadingState label="Loading..." /></div>}><Outlet /></Suspense>
       </main>
 
-      <footer className="on-dark bg-hero text-slate-300">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-x-6 px-4 py-8 sm:grid-cols-2 sm:gap-y-7 lg:py-12 sm:px-6 lg:grid-cols-4">
+      <footer className="v-foot on-dark text-slate-300">
+        <Hills />
+        <div className="relative mx-auto grid max-w-[1180px] grid-cols-1 gap-x-6 px-4 py-8 sm:grid-cols-2 sm:gap-y-7 lg:py-12 sm:px-6 lg:grid-cols-4">
           <div className="sm:col-span-2 lg:col-span-1 max-sm:pb-4">
             <div className="flex items-center gap-2.5">
               <img src={logo} alt={COMPANY} className="logo h-9 w-9 rounded-lg bg-snow p-0.5 object-contain" />
-              <span className="font-display text-lg font-bold text-white">{COMPANY}</span>
+              <span className="v-display text-xl font-extrabold text-white">{COMPANY}</span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
               Shared bike and car rides for every day, and personal help with train and flight tickets.
@@ -70,11 +72,11 @@ export default function PublicLayout() {
 
           <div className="web-only">
             <FootList title="Services">
-              <li>{isRideMateEnabled() ? <Link to="/ridemate" className="hover:text-white">RideMate</Link> : (<button type="button" onClick={() => scrollToSection('ridemate-promo')} className="hover:text-white">RideMate (Coming Soon)</button>)}</li>
+              <li>{isRideMateEnabled() ? <Link to="/ridemate" className="hover:text-white">RideMate</Link> : (<button type="button" onClick={() => scrollToSection('ridemate-promo')} className="inline-block py-1 hover:text-white">RideMate (Coming Soon)</button>)}</li>
               <li><Link to="/services" className="hover:text-white">Train Tickets</Link></li>
               <li><Link to="/services" className="hover:text-white">Flight Tickets</Link></li>
               <li><Link to="/bus" className="hover:text-white">Bus Tickets{settings?.busEnabled === true ? '' : ' (coming soon)'}</Link></li>
-              <li><button type="button" onClick={() => scrollToSection('how-it-works')} className="hover:text-white">How It Works</button></li>
+              <li><button type="button" onClick={() => scrollToSection('how-it-works')} className="inline-block py-1 hover:text-white">How It Works</button></li>
             </FootList>
           </div>
 
@@ -88,7 +90,7 @@ export default function PublicLayout() {
               <li><Link to="/register" className="hover:text-white">Create account</Link></li>
               <li><Link to="/customer/bookings" className="hover:text-white">My Trips</Link></li>
               <li><Link to="/contact" className="hover:text-white">Contact</Link></li>
-              <li><button type="button" onClick={() => scrollToSection('faq')} className="hover:text-white">FAQ</button></li>
+              <li><button type="button" onClick={() => scrollToSection('faq')} className="inline-block py-1 hover:text-white">FAQ</button></li>
             </FootList>
           </div>
 
@@ -106,7 +108,7 @@ export default function PublicLayout() {
             </FootList>
           </div>
         </div>
-        <div className="border-t border-white/10 px-4 py-4 text-center text-sm text-slate-400">
+        <div className="relative border-t border-white/10 px-4 py-4 text-center text-sm text-slate-400">
           &copy; {new Date().getFullYear()} {COMPANY}. All rights reserved. &middot; Built by Kumar Priyanshu &amp; Ashu Kumar
         </div>
       </footer>

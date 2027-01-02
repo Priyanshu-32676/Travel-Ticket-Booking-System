@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Button, Sheet } from '../ridemate/ui';
 
@@ -52,13 +52,13 @@ export function Pages({ page, pages, onChange, label }) {
 export function FoldRow({ icon: Icon, title, text, side, badge, children }) {
   return (
     <details className="group">
-      <summary className="flex min-h-[72px] cursor-pointer list-none items-center gap-3 px-4 py-3.5 transition-colors active:bg-slate-50 [&::-webkit-details-marker]:hidden sm:px-5">
-        {Icon ? <Icon className="h-5 w-5 shrink-0 text-action-700" aria-hidden="true" /> : null}
-        <span className="min-w-0 flex-1"><span className="block break-words font-bold leading-snug text-ink">{title}</span><span className="mt-0.5 block text-[13px] text-slate-600">{text}</span>{badge ? <span className="mt-1.5 flex">{badge}</span> : null}</span>
-        {side ? <span className="shrink-0 font-extrabold tabular-nums text-ink">{side}</span> : null}
+      <summary className="v-fold flex min-h-[72px] cursor-pointer list-none items-center gap-3 px-4 py-3.5 transition-colors active:bg-slate-50 [&::-webkit-details-marker]:hidden sm:px-5">
+        {Icon ? <span className="v-tile is-sun"><Icon className="h-5 w-5" aria-hidden="true" /></span> : null}
+        <span className="min-w-0 flex-1"><span className="block break-words font-bold leading-snug text-ink">{title}</span><span className="mt-0.5 block text-[13px] text-slate-600">{typeof text === 'string' ? text.split(', ').map((part, i, all) => <Fragment key={part}><span className="inline-block">{part}{i < all.length - 1 ? ',' : ''}</span>{' '}</Fragment>) : text}</span>{badge ? <span className="mt-1.5 flex">{badge}</span> : null}</span>
+        {side ? <span className="v-fold-side">{side}</span> : null}
         <ChevronDown className="h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
-      <div className="border-t border-dashed border-slate-200 px-4 py-4 sm:px-5">{children}</div>
+      <div className="v-fold-in">{children}</div>
     </details>
   );
 }

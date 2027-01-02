@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { DateField, PeopleField } from '../common/PickField';
 import { PlacePair } from '../ridemate/ui';
-import Vehicle from '../art/Vehicles';
+import Photo from '../look/Photo';
 import CityField from './CityField';
 import { PLACES } from '../../utils/places';
 
@@ -10,11 +10,11 @@ const TYPES = [{ value: 'Train', id: 'train' }, { value: 'Flight', id: 'flight' 
 export function TravelType({ value, busOpen, onChange }) {
   const list = TYPES.filter((t) => t.value !== 'Bus' || busOpen);
   return (
-    <div role="radiogroup" aria-label="Travel type" className="rm-segments" style={{ '--n': list.length, '--at': Math.max(0, list.findIndex((t) => t.value === value)) }}>
+    <div role="radiogroup" aria-label="Travel type" className="v-modes">
       {list.map((t) => (
-        <label key={t.value} className={`!flex !min-h-[48px] cursor-pointer items-center justify-center gap-2.5 !text-[15px] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink ${value === t.value ? '!font-bold !text-ink' : ''}`}>
+        <label key={t.value} className="v-mode">
           <input type="radio" name="travel-type" value={t.value} checked={value === t.value} onChange={() => onChange(t.value)} className="absolute inset-0 cursor-pointer opacity-0" />
-          <Vehicle type={t.id} className="h-auto w-10" />{t.value}
+          <Photo type={t.id} eager /><span>{t.value}</span>
         </label>
       ))}
     </div>

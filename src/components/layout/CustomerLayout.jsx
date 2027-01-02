@@ -2,6 +2,7 @@ import { AskHost } from '../ridemate/ui';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import AppHeader from './AppHeader';
+import Backdrop from '../look/Backdrop';
 import BottomNav from './BottomNav';
 import PullRefresh from './PullRefresh';
 import { hasPlaces, placeAbove } from './places';
@@ -44,6 +45,7 @@ export default function CustomerLayout() {
     <ShellContext.Provider value={shell}>
       <div className={`shell ${places ? 'has-tabs' : ''} ${placeAbove(pathname) ? 'is-inner' : ''}`}>
         <a href="#main" className="sr-only z-[60] rounded-lg bg-white px-4 py-3 font-semibold text-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
+        <Backdrop />
         <AppHeader />
         {inRide ? <Outlet /> : (
           <main id="main" tabIndex={-1} className="app-page focus:outline-none">

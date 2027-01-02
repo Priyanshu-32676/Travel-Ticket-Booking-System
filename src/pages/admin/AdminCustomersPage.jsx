@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Users } from 'lucide-react';
+import { Avatar } from '../../components/ridemate/ui';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingState from '../../components/common/LoadingState';
@@ -54,17 +55,18 @@ export default function AdminCustomersPage() {
       ) : null}
 
       {!loading && !error && customers.length > 0 ? (
-        <div className="space-y-4">
+        <div className="grid items-start gap-4 xl:grid-cols-2">
           {customers.map((c) => (
             <div key={c.id} className="card-surface space-y-3 p-5 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-slate-900">{c.fullName}</p>
+              <div className="flex items-center gap-3">
+                <Avatar name={c.fullName} className="h-12 w-12" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-base font-bold text-slate-900">{c.fullName}</p>
                   <p className="text-xs text-slate-600">
                     {c.phone || 'No phone'} · Joined {formatDate(c.createdAt)}
                   </p>
                 </div>
-                <span className="text-xs font-medium text-slate-600">
+                <span className="a-tag">
                   {c.bookingCount} bookings
                 </span>
               </div>

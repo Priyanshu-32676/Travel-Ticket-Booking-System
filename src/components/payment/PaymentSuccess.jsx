@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Download, Eye } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import SuccessTick from '../common/SuccessTick';
+import Done from '../look/Done';
 import { supabase } from '../../lib/supabase';
 import { getReceiptUrl } from '../../services/digitalReceiptService';
 import { formatCurrency, formatIndiaDateTime, getBookingStatusMeta } from '../../utils/formatters';
@@ -33,13 +33,10 @@ export default function PaymentSuccess({ booking }) {
     const timer = setInterval(check, 5000);
     return () => { active = false; clearInterval(timer); };
   }, [payment.id, receipt?.generation_state]);
-  return <section className="card-surface space-y-5 p-6 animate-page-fade" aria-label="Payment confirmation">
-    <div className="flex flex-col items-center gap-4 border-b border-dashed border-slate-300 pb-6 text-center">
-      <SuccessTick />
-      <div><h2 className="text-2xl font-bold text-ink sm:text-3xl">Payment Successful</h2>
-        <p className="mx-auto mt-2 max-w-xl text-slate-600">Your payment has been received successfully. Our team will process your booking and notify you once your ticket is confirmed.</p></div>
-    </div>
-    <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+  return <section className="card-surface overflow-hidden animate-page-fade" aria-label="Payment confirmation">
+    <Done type={(booking.travelType || 'train').toLowerCase()} title="Payment Successful" heading="h2"><p className="v-done-sum">{formatCurrency(payment.amount, payment.currency)}</p><p className="mx-auto mt-2 max-w-xl text-slate-600">Your payment has been received successfully. Our team will process your booking and notify you once your ticket is confirmed.</p></Done>
+    <div className="space-y-5 p-5 pt-0 sm:p-7 sm:pt-0">
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-3 sm:p-5">
       {[
         ['Amount paid', formatCurrency(payment.amount, payment.currency)],
         ['Booking reference', booking.reference],
@@ -61,6 +58,7 @@ export default function PaymentSuccess({ booking }) {
       </>}
       <Link className="btn-secondary" to={'/customer/bookings/' + booking.id}>View Booking</Link>
       <Link className="btn-secondary" to="/customer">Go to Dashboard</Link>
+    </div>
     </div>
   </section>;
 }

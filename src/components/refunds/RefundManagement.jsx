@@ -125,13 +125,13 @@ export default function RefundManagement({ admin = false }) {
   return <section className="space-y-5 animate-page-fade">
     <header><h1 className="text-2xl font-bold text-slate-900">{admin ? 'Refund Management' : 'Refund History'}</h1>
       <p className="mt-1 text-sm text-slate-600">{admin ? 'Review requests and record manually processed refunds.' : 'Request a review and follow your refund progress.'}</p></header>
-    {admin && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[
+    {admin && <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{[
       ['Pending requests',pending.length],['Under review',rows.filter(r => r.status === 'UNDER_REVIEW').length],
       ['Approved',rows.filter(r => r.status === 'APPROVED').length],['Processing',rows.filter(r => r.status === 'PROCESSING').length],
       ['Completed',rows.filter(r => r.status === 'REFUNDED').length],['Rejected',rows.filter(r => r.status === 'REJECTED').length],
       ['Outstanding approved',money(pending.reduce((n,r) => n + Number(r.approved_paise || 0),0),'INR')],
       ['Total refunded',money(rows.filter(r => r.status === 'REFUNDED').reduce((n,r) => n + Number(r.approved_paise || 0),0),'INR')]
-    ].map(([title,value]) => <div className="card-surface p-4" key={title}><p className="text-sm text-slate-600">{title}</p><p className="mt-1 text-xl font-semibold">{value}</p></div>)}</div>}
+    ].map(([title,value]) => <div className="a-stat card-surface" key={title}><p className="text-sm text-slate-600">{title}</p><p className="a-n">{value}</p></div>)}</div>}
     {!admin && <form className="card-surface space-y-3 p-5" onSubmit={request}><h2 className="font-semibold">Request a refund or payment investigation</h2>
       <label className="field-label">Booking<select className="field-input" value={bookingId} onChange={e => setBookingId(e.target.value)} required><option value="">Select booking</option>
         {bookingId && !bookings.some(b => b.id === bookingId) && <option value={bookingId}>Selected booking</option>}
@@ -139,8 +139,8 @@ export default function RefundManagement({ admin = false }) {
       <label className="field-label">Reason<select className="field-input" value={reason} onChange={e => setReason(e.target.value)}>{reasons.map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       <label className="field-label">Details<textarea className="field-input" maxLength={500} value={detail} onChange={e => setDetail(e.target.value)} required /></label>
       <button className="btn-primary" disabled={busy}>Submit request</button></form>}
-    <div className="flex flex-wrap gap-3"><input className="field-input flex-1" placeholder="Search reference or customer" value={search} onChange={e => setSearch(e.target.value)} />
-      <select className="field-input sm:w-56" value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option>{states.map(s => <option key={s} value={s}>{label(s)}</option>)}</select>
+    <div className="flex flex-wrap gap-3"><input aria-label="Search reference or customer" className="field-input flex-1" placeholder="Search reference or customer" value={search} onChange={e => setSearch(e.target.value)} />
+      <select aria-label="Status" className="field-input sm:w-56" value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option>{states.map(s => <option key={s} value={s}>{label(s)}</option>)}</select>
       <button className="btn-secondary" onClick={() => { setLoading(true); setError(''); load(); }}>Refresh</button></div>
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {admin && !loading && filtered.length > 0 && <div className="card-surface overflow-x-auto"><table className="w-full text-left text-sm">

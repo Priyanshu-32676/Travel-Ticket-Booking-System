@@ -34,24 +34,24 @@ export default function AccountPage() {
   return (
     <div className="mx-auto max-w-5xl">
       <h1 className="page-title">Account</h1>
-      <Link to={`${C}/profile/edit`} className="press mb-6 flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-card md:mt-5">
-        <Face name={name} className="h-14 w-14 text-xl" />
-        <span className="min-w-0 flex-1"><span className="block truncate text-lg font-extrabold tracking-tight text-ink">{name || 'Add your name'}</span><span className="block truncate text-sm text-slate-600">{data?.profile?.phone || user?.email}</span><span className="mt-0.5 block text-sm font-bold text-action-700">Edit personal details</span></span>
-        <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+      <Link to={`${C}/profile/edit`} className="v-me on-dark press md:mt-5">
+        <Face name={name} className="v-face h-16 w-16 text-2xl" />
+        <span className="min-w-0 flex-1"><span className="v-me-name block">{name || 'Add your name'}</span><span className="mt-1 block truncate text-sm text-slate-200">{data?.profile?.phone || user?.email}</span><span className="mt-0.5 block text-sm font-bold text-glow">Edit personal details</span></span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-white" aria-hidden="true" />
       </Link>
-      <div className="grid items-start gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
         <div className="space-y-6">
-          <Group title="Tickets and money">
+          <Group title="Tickets and money" tone="sun">
             <Row icon={Ticket} label="My tickets" to={`${C}/tickets`} />
             <Row icon={ReceiptIndianRupee} label="Payments and receipts" to={`${C}/payments`} />
             <Row icon={RotateCcw} label="Refunds" to={`${C}/refunds`} />
             <Row icon={History} label="Travel history" to={`${C}/history`} />
             <Row icon={BadgePercent} label="Offers" to={`${C}/offers`} />
           </Group>
-          <Group title="Preferences">
+          <Group title="Preferences" tone="dusk">
             <Row icon={Users} label="Saved passengers" to={`${C}/profile/edit#passengers`} />
             <Row icon={Bell} label="Notifications" to={`${C}/notifications`} />
-            <div className="flex min-h-[64px] items-center gap-3 px-4 py-2"><SunMoon className="h-5 w-5 shrink-0 text-slate-600" aria-hidden="true" /><span className="flex-1 font-semibold text-ink">Theme</span><ThemeSwitch names className="w-[230px] max-[359px]:w-[150px]" /></div>
+            <div className="flex min-h-[64px] items-center gap-3 px-4 py-2"><span className="v-row-icon"><SunMoon className="h-5 w-5" aria-hidden="true" /></span><span className="min-w-0 flex-1 font-semibold text-ink">Theme</span><ThemeSwitch names className="w-[230px] max-[413px]:w-[200px] max-[359px]:w-[150px]" /></div>
           </Group>
         </div>
         <div className="space-y-6">
@@ -68,7 +68,7 @@ export default function AccountPage() {
               )}
             </Group>
           ) : null}
-          <Group title="Help">
+          <Group title="Help" tone="leaf">
             <Row icon={LifeBuoy} label="Contact us" to="/contact" />
             <Row icon={FileText} label="Terms and privacy" to="/terms" />
             <Row icon={LogOut} label="Log out" onClick={() => signOut()} />

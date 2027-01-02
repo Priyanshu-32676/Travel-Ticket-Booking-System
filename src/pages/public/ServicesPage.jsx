@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, IndianRupee } from 'lucide-react';
 import { SERVICES_HERO } from '../../utils/heroes';
 import RideMatePromoBanner from '../../components/ridemate/RideMatePromoBanner';
-import Vehicle from '../../components/art/Vehicles';
+import Landscape from '../../components/look/Landscape';
 import PageHero from '../../components/layout/PageHero';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -59,7 +59,7 @@ export default function ServicesPage() {
   }
 
   return (
-    <div className="bg-slate-50">
+    <div>
       <PageHero
         title="Travel services for"
         highlight=" every journey."
@@ -73,24 +73,27 @@ export default function ServicesPage() {
         }
       />
 
-      <section id="services-list" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-7 sm:px-6 sm:py-12">
-        <ul className="grid items-start gap-4 lg:grid-cols-3 lg:gap-5">
+      <section id="services-list" className="site-page scroll-mt-20">
+        <ul className="grid items-start gap-5 lg:grid-cols-3">
           {SERVICE_SECTIONS.map((s) => (
-            <li key={s.id} className="card-surface p-5 sm:p-6">
-              <div className="flex items-center gap-4"><span className="service grid h-16 w-24 shrink-0 place-items-center rounded-2xl bg-slate-100"><Vehicle type={s.serviceType} className="h-auto max-h-12 w-20" /></span>
-                <div><h2 className="text-lg font-extrabold leading-tight text-ink">{s.title}</h2>{soon(s) ? <p className="mt-1.5 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">Coming soon</p> : null}</div></div>
-              <p className="mt-4 text-slate-600">{s.description}</p>
-              <button type="button" onClick={() => handleRequest(s)} className={`${soon(s) ? 'btn-secondary' : 'btn-primary'} mt-4 min-h-[48px] w-full`}>{soon(s) ? 'Get notified' : 'Request Booking'}</button>
-              <details className="group mt-2"><summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-sm font-bold text-ink [&::-webkit-details-marker]:hidden">What you can ask for<ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
-                <div className="space-y-4 pb-1 text-sm text-slate-600">
-                  <ul className="space-y-1.5">{s.options.map((o) => <li key={o} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />{o}</li>)}</ul>
-                  <div><h3 className="font-bold text-ink">What we need from you</h3><ul className="mt-1.5 list-disc space-y-1 pl-5 marker:text-action-700">{s.required.map((r) => <li key={r}>{r}</li>)}</ul></div>
-                </div></details>
-              <p className="mt-1 border-t border-slate-100 pt-3 text-[13px] text-slate-600">{s.conditions}</p>
+            <li key={s.id} className={`v-window ${soon(s) ? 'is-soon' : ''}`}>
+              <Landscape type={s.serviceType} />
+              {soon(s) ? <span className="v-window-soon">Coming soon</span> : null}
+              <div className="v-window-words">
+                <h2 className="v-window-title">{s.title}</h2>
+                <p className="text-slate-600">{s.description}</p>
+                <button type="button" onClick={() => handleRequest(s)} className={`${soon(s) ? 'btn-secondary' : 'btn-primary'} mt-4 min-h-[52px] w-full`}>{soon(s) ? 'Get notified' : 'Request Booking'}</button>
+                <details className="group mt-2"><summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between text-[15px] font-bold text-ink [&::-webkit-details-marker]:hidden">What you can ask for<ChevronDown className="h-5 w-5 text-action-700 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+                  <div className="space-y-4 pb-3 text-[15px] text-slate-600">
+                    <ul className="space-y-2">{s.options.map((o) => <li key={o} className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />{o}</li>)}</ul>
+                    <div className="v-well p-4"><h3 className="font-bold text-ink">What we need from you</h3><ul className="mt-2 list-disc space-y-1 pl-5 marker:text-action-700">{s.required.map((r) => <li key={r}>{r}</li>)}</ul></div>
+                  </div></details>
+                <p className="border-t border-slate-100 pt-3 text-[13px] text-slate-600">{s.conditions}</p>
+              </div>
             </li>
           ))}
         </ul>
-        <div className="mt-5 flex gap-3.5 rounded-2xl bg-orange-50 p-5 ring-1 ring-inset ring-orange-100"><IndianRupee className="h-6 w-6 shrink-0 text-action-700" aria-hidden="true" /><div><h2 className="font-extrabold text-ink">Transparent Pricing</h2><p className="mt-1 text-slate-700">Every quotation shows the ticket fare, our service charge and any payment charge. You never pay until you accept it.</p></div></div>
+        <div className="v-sun mt-5 flex items-start gap-4 p-6 sm:items-center sm:p-8"><IndianRupee className="h-8 w-8 shrink-0" aria-hidden="true" /><div><h2 className="v-show-title !text-inherit">Transparent Pricing</h2><p className="mt-1.5 max-w-3xl sm:text-lg">Every quotation shows the ticket fare, our service charge and any payment charge. You never pay until you accept it.</p></div></div>
       </section>
 
       <RideMatePromoBanner />

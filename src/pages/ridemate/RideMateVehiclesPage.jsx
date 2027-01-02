@@ -72,16 +72,16 @@ function VehicleCard({ vehicle: x, requests, startOpen, busy, onEdit, onRemove, 
   const fix = BAD.includes(status) ? [status === 'suspended' ? 'This vehicle is suspended' : 'Our team asks for a change', x.rejection_reason || 'Send a corrected document and we look again.'] : null;
   return (
     <li id={`v${x.id}`} className="rm-card scroll-mt-20 overflow-hidden">
+      <div className={`v-garage ${approved ? 'is-ready' : ''}`}><span aria-hidden="true" className="v-garage-light" /><VehicleCardArtwork type={x.vehicle_type} colour={x.vehicle_colour} className="v-garage-car" /></div>
       <div className="p-4 sm:p-5">
-        <div className="flex items-start gap-3.5">
-          <span className="grid h-[72px] w-[92px] shrink-0 place-items-center rounded-2xl bg-slate-100"><VehicleCardArtwork type={x.vehicle_type} className="h-14 w-auto max-w-[84px]" /></span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-2"><h2 className="break-words text-[17px] font-bold leading-tight text-ink">{x.manufacturer} {x.model}</h2><span className="shrink-0"><Badge tone={state[0]}>{state[1]}</Badge></span></div>
+        <div>
+          <div>
+            <div className="flex items-start justify-between gap-2"><h2 className="break-words text-xl font-extrabold leading-tight text-ink">{x.manufacturer} {x.model}</h2><span className="shrink-0"><Badge tone={state[0]}>{state[1]}</Badge></span></div>
             <p className="mt-1 text-[13px] text-slate-600">{[VEHICLE_LABELS[x.vehicle_type], x.vehicle_colour, x.manufacturing_year].filter(Boolean).join(', ')}</p>
             <p className="plate mt-2">{formatRegistrationNumber(x.registration_number)}</p>
           </div>
         </div>
-        <dl className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-slate-50 px-3 py-3">
+        <dl className="v-figures mt-4 grid-cols-3">
           {facts.map(([k, val, tone, sub]) => <div key={k} className="min-w-0"><dt className="text-xs text-slate-600">{k}</dt><dd className={`text-[13px] font-bold leading-snug sm:text-sm ${tone || 'text-ink'}`}>{val}{sub ? <span className="block text-[11px] font-medium text-slate-600">{sub}</span> : null}</dd></div>)}
         </dl>
         {fix ? <Notice tone="red" className="mt-3" title={fix[0]}>{fix[1]}</Notice> : null}
@@ -152,10 +152,10 @@ export default function RideMateVehiclesPage() {
       {open.length ? <Notice tone="amber" className="mb-5" title={`${open.length} step${open.length === 1 ? '' : 's'} left before you can offer a ride`} action={<Button small to={open[0].to ?? '/customer/ridemate/verification'}>{open[0].label}</Button>}>{open.map((s) => s.label).join(', ')}</Notice> : null}
       {!vehicles.length ? <FirstVehicle v={v} /> : (
         <>
-          <ul className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-5">
+          <ul className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3 lg:gap-5">
             {vehicles.map((x) => <VehicleCard key={x.id} vehicle={x} requests={v.requests} startOpen={hash === `#v${x.id}`} busy={busy} onEdit={() => setEditing(x)} onRemove={() => remove(x)} onChanged={reload} />)}
           </ul>
-          <Link to="/customer/ridemate/vehicles/new" className="press mt-4 flex min-h-[60px] items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-400 bg-white text-[15px] font-bold text-ink md:hidden"><Plus className="h-5 w-5 text-action-700" aria-hidden="true" />Add vehicle</Link>
+          <Link to="/customer/ridemate/vehicles/new" className="press v-add mt-4 flex min-h-[60px] items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-400 bg-white text-[15px] font-bold text-ink md:hidden"><Plus className="h-5 w-5 text-action-700" aria-hidden="true" />Add vehicle</Link>
         </>
       )}
       {editing ? <EditVehicle vehicle={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} /> : null}

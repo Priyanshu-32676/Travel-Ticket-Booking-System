@@ -154,11 +154,11 @@ export default function AdminReportsPage() {
 
       {/* Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="card-surface p-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+        <div className="a-stat card-surface">
+          <p className="text-sm text-slate-600">
             Today
           </p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
+          <p className="a-n">
             {formatINR(todaySummary.collected)}
           </p>
           <p className="mt-1 text-xs text-slate-600">
@@ -166,11 +166,11 @@ export default function AdminReportsPage() {
           </p>
         </div>
 
-        <div className="card-surface p-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+        <div className="a-stat card-surface">
+          <p className="text-sm text-slate-600">
             This month
           </p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
+          <p className="a-n">
             {formatINR(monthSummary.collected)}
           </p>
           <p className="mt-1 text-xs text-slate-600">
@@ -178,11 +178,11 @@ export default function AdminReportsPage() {
           </p>
         </div>
 
-        <div className="card-surface p-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+        <div className="a-stat card-surface">
+          <p className="text-sm text-slate-600">
             Selected range
           </p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
+          <p className="a-n">
             {formatINR(customSummary.collected)}
           </p>
           <p className="mt-1 text-xs text-slate-600">
@@ -192,7 +192,7 @@ export default function AdminReportsPage() {
       </div>
 
       {/* Filters */}
-      <div className="card-surface grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="a-filter is-all card-surface grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label htmlFor="rev-from" className="field-label">
             From date

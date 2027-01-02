@@ -76,7 +76,7 @@ export default function PaymentHistory({ admin = false, initialStatus = '' }) {
     <header><h1 className="text-3xl font-bold text-ink">{admin ? 'Admin payment history' : 'Payment history'}</h1>
       <p className="mt-1 text-sm text-slate-600">{admin ? 'Monitor gateway transactions and issued receipts.' : 'Review your payments and download digital receipts.'}</p></header>
     <form className="card-surface space-y-4 p-4 sm:p-5" onSubmit={e => { e.preventDefault(); setFilters({ ...draft }); setPage(1); }}>
-      <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3 [&>label]:min-w-0 [&_input]:min-w-0">
+      <div className="a-filter grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3 [&>label]:min-w-0 [&_input]:min-w-0">
       <label><span className="field-label">Search</span><input className="field-input" value={draft.search} onChange={e => field('search', e.target.value)} placeholder="Reference or route" /></label>
       <label><span className="field-label">Status</span><select className="field-input" value={draft.status} onChange={e => field('status', e.target.value)}>{filtersList()}</select></label>
       <label><span className="field-label">Sort</span><select className="field-input" value={draft.sort} onChange={e => field('sort', e.target.value)}>

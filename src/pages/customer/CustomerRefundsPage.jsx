@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Plus, RefreshCw } from 'lucide-react';
+import PageTop from '../../components/look/PageTop';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import { Facts, FoldRow } from '../../components/common/ListTools';
@@ -48,12 +49,12 @@ export default function CustomerRefundsPage() {
   const askButton = <button type="button" className="btn-primary min-h-[48px]" onClick={() => { setSent(false); setOpen(true); }}><Plus className="h-5 w-5" aria-hidden="true" />Ask for a refund</button>;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className="page-title">Refund history</h1>
+    <div className="mx-auto max-w-4xl space-y-4">
+      <PageTop title="Refund history" photo="train" />
       {sent ? <p role="status" className="rounded-2xl bg-emerald-50 px-4 py-3.5 text-sm font-semibold text-emerald-900 ring-1 ring-inset ring-emerald-200">Request sent. Our team reads it and answers here.</p> : null}
       {rows === null ? <div role="status" aria-label="Loading your refunds" className="skeleton h-48 rounded-2xl" />
         : error && !rows.length && !open ? <ErrorState message={error} onRetry={() => { setRows(null); load(); }} />
-          : !rows.length ? <EmptyState icon={RefreshCw} title="No refunds" description="A ticket could not be issued, or money left your bank without a booking? Tell us here." action={askButton} />
+          : !rows.length ? <EmptyState art="train" title="No refunds" description="A ticket could not be issued, or money left your bank without a booking? Tell us here." action={askButton} />
             : (
               <>
                 {error && !open ? <p role="alert" className="text-sm font-semibold text-red-700">{error}</p> : null}

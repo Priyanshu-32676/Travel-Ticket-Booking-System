@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight, Clock, HelpCircle, Info, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { Clock, Info, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { CONTACT_HERO } from '../../utils/heroes';
+import Questions from '../../components/common/Questions';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import { useAgencySettings } from '../../hooks/useAgencySettings';
@@ -9,14 +10,13 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { scrollToElement } from '../../utils/scroll';
 import { COMPANY } from '../../config/brand';
 
-const ROW = 'flex min-h-[72px] items-center gap-4 px-4 py-3 sm:px-5', ICON = 'h-6 w-6 shrink-0 text-action-700', SMALL = 'block text-[13px] text-slate-600';
 const SUPPORT_FAQS = [
   {
     q: 'How do I check my booking or quotation status?',
     a: 'Log in to your customer dashboard and open My Trips to view real-time status, quotations, and ticket downloads.',
   },
   {
-    q: 'When should I contact support for a refund?',
+    q: 'When should I ask about a refund?',
     a: 'If your ticket cannot be booked, our team initiates a refund. We target refund initiation within 1 hour of approval; actual bank credit time depends on your bank or payment provider.',
   },
 ];
@@ -33,7 +33,7 @@ export default function ContactPage() {
   const hasContactDetails = Boolean(phone || email || address);
 
   return (
-    <div className="bg-slate-50">
+    <div>
       <PageHero
         title="How can we"
         highlight=" help you?"
@@ -47,46 +47,24 @@ export default function ContactPage() {
         }
       />
 
-      <section id="contact-details" className="mx-auto max-w-6xl px-4 py-7 sm:py-12 sm:px-6">
-          <div className="grid gap-6 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-7">
-              {loading ? (
-                <div role="status" className="grid gap-4 sm:grid-cols-2"><span className="sr-only">Loading support details...</span>{[0, 1].map((n) => <span key={n} aria-hidden="true" className="skeleton h-[132px] rounded-2xl" />)}</div>
-              ) : error ? <ErrorState title="Contact details did not load" message={error} onRetry={retry} /> : !hasContactDetails ? (
-                <EmptyState icon={Info} title="No information available" description="Our contact details are not on this page yet. You can write to us from your booking." />
-              ) : (
-              <ul className="list-card">
-                {phone ? <li><a href={`tel:${phone.replace(/\s+/g, '')}`} className={ROW}><Phone className={ICON} aria-hidden="true" /><span className="min-w-0 flex-1"><span className={SMALL}>Phone Support</span><span className="block text-lg font-bold text-ink">{phone}</span></span><ChevronRight className="h-5 w-5 text-slate-400" aria-hidden="true" /></a></li> : null}
-                {whatsapp ? <li><a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className={ROW}><MessageCircle className={`${ICON} !text-emerald-700`} aria-hidden="true" /><span className="min-w-0 flex-1"><span className={SMALL}>WhatsApp</span><span className="block font-bold text-ink">Chat on WhatsApp</span></span><ChevronRight className="h-5 w-5 text-slate-400" aria-hidden="true" /></a></li> : null}
-                {email ? <li><a href={`mailto:${email}`} className={ROW}><Mail className={ICON} aria-hidden="true" /><span className="min-w-0 flex-1"><span className={SMALL}>Email Support</span><span className="block break-all font-bold text-ink">{email}</span></span><ChevronRight className="h-5 w-5 text-slate-400" aria-hidden="true" /></a></li> : null}
-                {hours ? <li className={ROW}><Clock className={ICON} aria-hidden="true" /><span><span className={SMALL}>Working hours</span><span className="block font-bold text-ink">{hours}</span></span></li> : null}
-                {address ? <li className={ROW}><MapPin className={ICON} aria-hidden="true" /><span className="min-w-0"><span className={SMALL}>Agency Address</span><span className="block font-bold text-ink">{agencyName}</span><span className="block text-sm text-slate-600">{address}</span></span></li> : null}
-              </ul>
-            )}
-            </div>
-
-            <div className="space-y-4 lg:col-span-5">
-              <div className="card-surface p-6">
-                <div className="flex items-center gap-2">
-                  <HelpCircle className="h-5 w-5 text-action-700" />
-                  <h2 className="text-xl font-semibold text-ink">Support Guidance</h2>
-                </div>
-                <div className="mt-4 space-y-4">
-                  {SUPPORT_FAQS.map((item) => (
-                    <div key={item.q} className="border-t border-slate-200 pt-3 first:border-t-0 first:pt-0">
-                      <h3 className="text-base font-semibold text-ink">{item.q}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-slate-600">{item.a}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-5 border-t border-slate-200 pt-4">
-                  <Link to="/customer/bookings" className="btn-secondary w-full">
-                    Go to My Trips
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
+      <section id="contact-details" className="site-page scroll-mt-20">
+        {loading ? (
+          <div role="status" className="grid gap-4 sm:grid-cols-2"><span className="sr-only">Loading support details...</span>{[0, 1].map((n) => <span key={n} aria-hidden="true" className="skeleton h-[150px]" />)}</div>
+        ) : error ? <ErrorState title="Contact details did not load" message={error} onRetry={retry} /> : !hasContactDetails ? (
+          <EmptyState icon={Info} title="No information available" description="Our contact details are not on this page yet. You can write to us from your booking." />
+        ) : (
+          <ul className="v-reach">
+            {phone ? <li><a href={`tel:${phone.replace(/\s+/g, '')}`}><span className="v-quick-icon is-sun"><Phone className="h-6 w-6" aria-hidden="true" /></span><span className="v-reach-words"><span>Phone Support</span><b>{phone}</b></span></a></li> : null}
+            {whatsapp ? <li><a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer"><span className="v-quick-icon is-leaf"><MessageCircle className="h-6 w-6" aria-hidden="true" /></span><span className="v-reach-words"><span>WhatsApp</span><b>Chat on WhatsApp</b></span></a></li> : null}
+            {email ? <li><a href={`mailto:${email}`}><span className="v-quick-icon is-sky"><Mail className="h-6 w-6" aria-hidden="true" /></span><span className="v-reach-words"><span>Email Support</span><b className="break-all">{email}</b></span></a></li> : null}
+            {hours ? <li><div><span className="v-quick-icon is-dusk"><Clock className="h-6 w-6" aria-hidden="true" /></span><span className="v-reach-words"><span>Working hours</span><b>{hours}</b></span></div></li> : null}
+            {address ? <li><div><span className="v-quick-icon is-dusk"><MapPin className="h-6 w-6" aria-hidden="true" /></span><span className="v-reach-words"><span>Agency Address</span><b>{agencyName}</b><span>{address}</span></span></div></li> : null}
+          </ul>
+        )}
+        <div className="mt-10 grid items-start gap-6 sm:mt-14 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
+          <div><h2 className="display-title">Support Guidance</h2><p className="mb-5 mt-4 text-slate-600 sm:text-lg">Most answers are already in your trips.</p><Link to="/customer/bookings" className="btn-secondary px-7">Go to My Trips</Link></div>
+          <Questions items={SUPPORT_FAQS} first={0} />
+        </div>
       </section>
     </div>
   );

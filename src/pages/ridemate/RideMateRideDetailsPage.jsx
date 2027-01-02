@@ -4,10 +4,11 @@ import { CarFront, ChevronDown, ShieldCheck } from 'lucide-react';
 import RideBookingForm from '../../components/ridemate/RideBookingForm';
 import { RideLimitsNote } from '../../components/ridemate/RideLimits';
 import { VehicleCardArtwork } from '../../components/ridemate/RideMateArtwork';
+import JourneyHead from '../../components/look/JourneyHead';
 import RideStatusBadge from '../../components/ridemate/RideStatusBadge';
-import { Button, Card, Empty, Notice, PageTitle, Person, RouteLine, Skeleton, useLoad } from '../../components/ridemate/ui';
+import { Button, Card, Empty, Notice, Person, RouteLine, Skeleton, useLoad } from '../../components/ridemate/ui';
 import { getRideDetails } from '../../services/rideService';
-import { LUGGAGE_LABELS, formatClock, formatDay, formatDuration, isTwoWheeler } from '../../utils/rideFormat';
+import { LUGGAGE_LABELS, formatClock, formatDuration, isTwoWheeler } from '../../utils/rideFormat';
 
 const RideRouteMap = lazy(() => import('../../components/ridemate/RideRouteMap'));
 
@@ -33,11 +34,11 @@ export default function RideMateRideDetailsPage() {
 
   return (
     <>
-      <PageTitle keep back={back} title={`${formatDay(ride.departure_at)}, ${formatClock(ride.departure_at)}`} text={`Ride ${ride.ride_reference}`} action={status !== 'PUBLISHED' ? <RideStatusBadge status={status} /> : null} />
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+      <JourneyHead at={ride.departure_at} vehicle={ride.vehicle_type} back={back} text={`Ride ${ride.ride_reference}`} status={status !== 'PUBLISHED' ? <RideStatusBadge status={status} /> : null} />
+      <div className="v-under grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <RouteLine from={ride.pickup_name} to={ride.destination_name} stops={(ride.stops ?? []).map((name, i) => ({ name, time: ride.stop_times?.[i] ? `about ${formatClock(ride.stop_times[i])}` : '' }))} fromTime={formatClock(ride.departure_at)} toTime={formatClock(ride.estimated_arrival_at)} />
-          <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-slate-200 pt-4 text-sm">
+          <dl className="v-figures mt-5 grid-cols-3">
             <div><dt className="text-slate-600">Distance</dt><dd className="font-semibold text-ink">{ride.distance_km ? `${ride.distance_km} km` : '—'}</dd></div>
             <div><dt className="text-slate-600">Duration</dt><dd className="font-semibold text-ink">{ride.duration_minutes ? formatDuration(ride.duration_minutes * 60) : '—'}</dd></div>
             <div><dt className="text-slate-600">Seats left</dt><dd className="font-semibold text-ink">{ride.remaining_seats ?? 0}</dd></div>
@@ -46,7 +47,7 @@ export default function RideMateRideDetailsPage() {
 
         <Card title="Driver" className="lg:col-span-7">
           <Person person={ride.driver ?? { name: ride.driver_name, verified: ride.driver_verified, rating: ride.driver_rating, review_count: ride.driver_review_count, completed_rides: ride.driver_completed_rides }} />
-          {ride.notes ? <blockquote className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700">{ride.notes}</blockquote> : null}
+          {ride.notes ? <blockquote className="v-said mt-4">{ride.notes}</blockquote> : null}
         </Card>
 
         <div className="lg:sticky lg:top-24 lg:col-span-5 lg:col-start-8 lg:row-span-4 lg:row-start-1">
@@ -56,9 +57,9 @@ export default function RideMateRideDetailsPage() {
         </div>
 
         <Card title="Vehicle and rules" className="lg:col-span-7">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-            <VehicleCardArtwork type={ride.vehicle_type} className="h-16 w-auto" />
-            <dl className="grid min-w-[240px] flex-1 grid-cols-2 gap-3 text-sm">{facts.map(([k, v]) => <div key={k}><dt className="text-slate-600">{k}</dt><dd className="font-semibold text-ink">{v}</dd></div>)}</dl>
+          <div className="v-rules">
+            <VehicleCardArtwork type={ride.vehicle_type} colour={ride.vehicle_colour} className="v-rule-art" />
+            <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-3 gap-y-4 text-sm">{facts.map(([k, v]) => <div key={k}><dt className="text-slate-600">{k}</dt><dd className="font-semibold text-ink">{v}</dd></div>)}</dl>
           </div>
           <details className="group mt-4 border-t border-slate-200 pt-1"><summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between text-sm font-bold text-ink [&::-webkit-details-marker]:hidden">Waiting, cancelling and the start code<ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
           <ul className="space-y-2 pb-1 text-sm text-slate-700">

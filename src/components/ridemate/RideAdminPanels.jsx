@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Car, FileCheck2, FileClock, ShieldAlert, UserRoundCheck } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Car, FileCheck2, FileClock, ShieldAlert, UserRoundCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { REPORT_CATEGORIES } from './RideReportForm';
@@ -39,11 +39,12 @@ const WAITING = [
   ['identity', 'IDs and photos', 'identity', FileCheck2], ['driver', 'Driving licences', 'driver', FileCheck2], ['student', 'College IDs', 'student', FileCheck2], ['photos', 'Vehicle photos', 'photos', FileCheck2], ['papers', 'RC and other papers', 'papers', FileCheck2], ['insurance', 'Insurance', 'insurance', FileCheck2],
   ['members', 'Members to approve', 'check-members', UserRoundCheck], ['vehicles', 'Vehicles to approve', 'check-vehicles', Car], ['conflicts', 'Number plates used twice', 'conflicts', Car], ['expiring', 'Papers ending within 30 days', 'documents', FileClock],
 ];
+const TONE = { urgent: 'red', reports: 'red', rides: 'red', members: 'leaf', vehicles: 'leaf', conflicts: 'dusk', expiring: 'dusk', corrected: 'sun' };
 const PERIOD = [['new_members', 'New members'], ['rides', 'Rides planned'], ['completed_rides', 'Rides completed'], ['cancelled_rides', 'Rides cancelled'], ['requests', 'Ride requests'], ['bookings', 'Seat requests'], ['accepted', 'Seats accepted'], ['reports', 'Safety reports']];
 const daysAgo = (n) => istDate(Date.now() - n * 86400000);
 
 function Tile({ label, value, note }) {
-  return <div className="rm-card p-4"><dt className="text-sm text-slate-600">{label}</dt><dd className="mt-1 font-display text-2xl font-bold tabular-nums text-ink">{value}{note ? <span className="ml-2 font-sans text-sm font-normal text-slate-600">{note}</span> : null}</dd></div>;
+  return <div className="a-stat rm-card"><dt className="text-sm text-slate-600">{label}</dt><dd className="a-n">{value}{note ? <span className="ml-2 font-sans text-sm font-normal text-slate-600">{note}</span> : null}</dd></div>;
 }
 export function RideOverviewPanel() {
   const [range, setRange] = useState(() => ({ from: daysAgo(29), to: daysAgo(0) }));
@@ -61,8 +62,8 @@ export function RideOverviewPanel() {
       <section aria-labelledby="waiting"><h2 id="waiting" className="rm-h2 mb-3">Needs you now</h2>
         {metrics.loading || queues.loading ? <Skeleton n={2} className="h-16" /> : !w ? <Failed message={metrics.error || queues.error} onRetry={() => { metrics.reload(); queues.reload(); }} /> : urgent.length ? (
           <>
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {urgent.map(([k, label, to, Icon]) => <li key={k}><Link to={`?section=${to}`} className={`rm-card rm-card-link flex items-center gap-4 p-4 ${k === 'urgent' ? '!border-rose-300 !bg-rose-50' : ''}`}><Icon className={`h-6 w-6 shrink-0 ${k === 'urgent' ? 'text-rose-700' : 'text-slate-600'}`} aria-hidden="true" /><span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{label}</span></span><span className="font-display text-2xl font-bold tabular-nums text-ink">{w[k]}</span></Link></li>)}
+            <ul className="a-dos">
+            {urgent.map(([k, label, to, Icon]) => <li key={k}><Link to={`?section=${to}`} className={`a-do is-${TONE[k] ?? 'sky'}`}><span className="a-do-top"><span className="a-do-icon"><Icon className="h-5 w-5" aria-hidden="true" /></span><ArrowRight className="h-4 w-4" aria-hidden="true" /></span><span className="a-do-n">{w[k]}</span><span className="a-do-what">{label}</span></Link></li>)}
             </ul>
             {w.oldest_document_at ? <p className="mt-3 text-sm text-slate-600">Oldest waiting document: {formatAgo(w.oldest_document_at)}.</p> : null}
           </>
