@@ -60,6 +60,8 @@ export function railRequest(operation: string, input: Record<string, unknown>) {
       if (from === to) throw new Error('INVALID_INPUT');
       path = '/v1/trains/between/' + from + '/' + to; ttl = 3600; break;
     }
+    // Every station with its code. Only for the server itself: see stations.ts.
+    case 'all_stations': path = '/v1/legacy/stations/all-kvs'; ttl = 2592000; break;
     case 'pnr': {
       const pnr = value('pnr');
       if (!/^\d{10}$/.test(pnr)) throw new Error('INVALID_INPUT');

@@ -259,7 +259,7 @@ export default function BookingDetailsPage() {
           <div className="v-scene-in">
             <Link to="/customer/bookings" className="v-back max-md:hidden"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back to My trips</Link>
             <h1 className="v-ticket-kind">Booking details<span className="sr-only">: </span><span className="v-ticket-date">{booking.travelType}, {formatDate(booking.journeyDate)}</span></h1>
-            <h2 className="v-h1"><span className="block">{booking.source}</span><span className="sr-only"> to </span><span className="block">{booking.destination}</span></h2>
+            <h2 className={`v-h1 ${Math.max(booking.source.length, booking.destination.length) > 16 ? 'is-long' : ''}`}><span className="block">{booking.source}</span><span className="sr-only"> to </span><span className="block">{booking.destination}</span></h2>
           </div>
         </div>
       ) : <h1 className="page-title">Booking details</h1>}

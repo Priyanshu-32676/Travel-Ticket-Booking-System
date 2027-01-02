@@ -111,7 +111,7 @@ export default function PublicLayout() {
         </div>
         <p className="v-foot-name" aria-hidden="true">{BRAND}</p>
         <div className="relative border-t border-white/10 px-4 py-4 text-center text-sm text-slate-400">
-          &copy; {new Date().getFullYear()} {COMPANY}. All rights reserved. &middot; Built by Kumar Priyanshu &amp; Ashu Kumar
+          &copy; {new Date().getFullYear()} {COMPANY}. All rights reserved.
         </div>
       </footer>
       <BottomNav outside />

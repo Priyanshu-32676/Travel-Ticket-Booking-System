@@ -38,6 +38,7 @@ test('a flight request carries cabin, time, stops and baggage', async ({ page })
   await page.getByRole('list', { name: 'Services' }).getByRole('link', { name: /^Flight/ }).click();
   await page.locator('#booking-source').fill('Hyderabad');
   await page.locator('#booking-destination').fill('Delhi');
+  await page.getByRole('option', { name: /Indira Gandhi/ }).click();
   await page.locator('#journey-date').click();
   await page.getByRole('button', { name: 'Tomorrow' }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();

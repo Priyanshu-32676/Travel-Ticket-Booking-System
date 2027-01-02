@@ -27,7 +27,8 @@ export function period() {
     remaining: prefix + 'remaining:' + month, prefix };
 }
 
-export async function proxyRailRequest(body: { operation: string; params?: Record<string, unknown> }, publicAccess = false) {
+export async function proxyRailRequest(body: { operation: string; params?: Record<string, unknown> }, publicAccess = false, internal = false) {
+  if (body.operation === 'all_stations' && !internal) return json({ error: 'INVALID_INPUT' }, 400);
   const p = period();
   try {
     const apiKey = Deno.env.get('RAILRADAR_API_KEY');

@@ -22,6 +22,7 @@ test.describe('Phase 13D.4 Responsive & Public/Auth E2E Verification', () => {
     await page.getByRole('tab', { name: 'Train' }).click();
     await page.getByLabel(/^From/i).fill('Vijayawada');
     await page.getByLabel(/^To\b/i).fill('Hyderabad');
+    await page.getByRole('option', { name: /Hyderabad Deccan/ }).click(); // the list of stations lies over the next fields until one is picked
     await page.getByRole('button', { name: /^Passengers/ }).click();
     await page.getByRole('button', { name: /Increase passengers/i }).click();
 

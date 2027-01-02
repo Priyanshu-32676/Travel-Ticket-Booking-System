@@ -102,7 +102,9 @@ export default function NewBookingPage() {
   }
 
   function handleJourneyChange(field, value) {
-    setJourney((prev) => ({ ...prev, [field]: value }));
+    // A station is no airport: what was picked from a list with a code goes when the kind of ticket changes.
+    const keep = (place) => (field === 'travelType' && /\([A-Z0-9]{1,8}\)$/.test(place) ? '' : place);
+    setJourney((prev) => (field === 'travelType' && value !== prev.travelType ? { ...prev, source: keep(prev.source), destination: keep(prev.destination), travelType: value } : { ...prev, [field]: value }));
     if (journeyErrors[field]) {
       setJourneyErrors((prev) => ({ ...prev, [field]: '' }));
     }
