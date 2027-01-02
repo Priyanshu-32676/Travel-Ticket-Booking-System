@@ -31,7 +31,7 @@ If these terms change, the new text applies to requests made after that day.
 
 # privacy | Privacy Policy | Which data we keep, why, and what you can ask for.
 ## Who is responsible
-Om Prakhar, [address], runs Yaarido, called YatraSetu Travels until the end of 2026, and is responsible for your data. Contact for questions about data: [name, e-mail and phone to be added]. Until then, use the contact page.
+Om Prakhar, [address], runs Yaarido, called YatraSetu Travels until the end of 2026, and is responsible for your data. Contact for questions about data: Yaarido, e-mail yaaridotravel@gmail.com, phone +91 91247 62401. You can also use the contact page.
 This policy covers your account and train and flight tickets. RideMate keeps more data and has its own privacy policy.
 ## What we use and why
 - Name, e-mail address and phone number: for your account and to reach you about a trip
