@@ -473,6 +473,9 @@ body:not(:has(.v-master)) .trip.is-live { background: var(--v-live); color: #fff
 .v-scene.is-ticket .v-land-photo.is-train { width: 250px; right: -52px; } .v-scene.is-ticket .v-land-photo.is-flight { bottom: 92px; right: -40px; width: 216px; } .v-scene.is-ticket .is-on-air .v-hills { bottom: 0; height: 52%; }
 @media (max-width: 767px) { .v-ticket-kind { font-size: 0; } .v-ticket-date { font-size: 0.95rem; } .v-ticket-date::before { display: none; } .v-scene.is-journey.is-ticket .v-orb { right: 12%; top: 58px; } .v-scene.is-journey.is-ticket .v-scene-in { min-height: 236px; } }
 @media (min-width: 768px) { .v-scene.is-journey.is-ticket .v-h1 { font-size: 3.7rem; max-width: 34rem; } .v-scene.is-ticket .v-land-photo.is-train { bottom: 40px; right: max(-3rem, calc(50vw - 640px)); width: 470px; } .v-scene.is-ticket .v-land-photo.is-flight { bottom: 128px; right: max(0rem, calc(50vw - 600px)); width: 440px; } .v-scene.is-journey.is-ticket .v-scene-in { min-height: 340px; } }
+/* A station with a long name and its code. */
+.v-scene.is-journey.is-ticket .v-h1.is-long { display: grid; font-size: 1.22rem; gap: 0.5rem; line-height: 1.15; max-width: 14rem; }
+@media (min-width: 768px) { .v-scene.is-journey.is-ticket .v-h1.is-long { font-size: 2.35rem; max-width: 30rem; } }
 
 /* Done */
 .v-done { isolation: isolate; position: relative; text-align: center; } .v-done .v-land { height: 190px; } .v-done .v-land-photo { width: 200px; } .v-done .v-land .v-land-photo:is(.is-train, .is-flight) { width: 250px; }

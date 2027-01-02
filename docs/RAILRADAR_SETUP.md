@@ -33,6 +33,13 @@ The customer sidebar and the Train details booking form link to Train tools. The
 - RailRadar's documented live response supplies reported station information. The map identifies the reported station rather than claiming an exact GPS fix. GeoJSON is drawn only when supplied. ETA is a timetable-based estimate using the reported delay. No trained ML model is configured, so no AI prediction or confidence is shown.
 - PNR, fare and availability information should be confirmed through official IRCTC channels. This integration does not book or cancel tickets.
 
+## Stations and airports in the booking form
+
+- From and To of a train request search by station name or code. About 120 well-known stations are part of the website (`src/utils/placeSearch.js`) and appear at once. All others come from the public function `railradar_public`, operation `stations`.
+- The function loads the complete list (`/v1/legacy/stations/all-kvs`) once, keeps it in Redis for 30 days and answers a question with at most eight matches. That is about one RailRadar request a month. The RailRadar terms (section 7) allow showing the data but not handing it out in bulk, so the complete list is neither in this repository nor sent to browsers.
+- From and To of a flight request search in `src/data/airports.json`, about 4,000 airports with scheduled flights, made with `node scripts/airports.mjs <airports.csv>` from the public domain data of [OurAirports](https://ourairports.com/data/). The file loads when somebody types into the field.
+- Both fields stay free text. If the service does not answer, the well-known stations and the typed name still work.
+
 ## References
 
 - [RailRadar API reference](https://railradar.in/docs)

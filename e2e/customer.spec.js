@@ -5,10 +5,10 @@ import { travelSample, withOffers } from './support/travel';
 // On a phone a place is chosen from a list, on a computer it is typed.
 async function place(page, id, name) {
   const field = page.locator(id);
-  if (await field.evaluate((e) => e.tagName === 'INPUT')) return field.fill(name);
+  if (await field.evaluate((e) => e.tagName === 'INPUT')) { await field.fill(name); return field.press('Tab'); } // leaving the field closes its list
   await field.click();
-  await page.getByPlaceholder('City, station or airport').fill(name);
-  await page.getByRole('button', { name, exact: true }).click();
+  await page.getByPlaceholder(/ or code$/).fill(name);
+  await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^(Use “)?${name}`) }).first().click();
   return expect(field).toContainText(name);
 }
 

@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { DateField, PeopleField } from '../common/PickField';
 import { PlacePair } from '../ridemate/ui';
 import CityField from '../booking/CityField';
-import { PLACES } from '../../utils/places';
 import { getTodayIST } from '../../utils/istDate';
 
 // The first questions of a ticket request on the home page. The booking form goes on with the answers.
@@ -27,10 +26,9 @@ export default function TicketPanel({ service }) {
   }
   return (
     <form noValidate onSubmit={submit} className="step-in space-y-3">
-      <datalist id="places">{PLACES.map((p) => <option key={p} value={p} />)}</datalist>
       <PlacePair label="Swap from and to" onSwap={() => set({ origin: form.destination, destination: form.origin })}>
-        <CityField id="home-origin" kind="from" label="From" hint={service === 'flight' ? 'City or airport' : 'City or station'} value={form.origin} error={errors.origin} onChange={(v) => set({ origin: v })} />
-        <CityField id="home-destination" kind="to" label="To" hint={service === 'flight' ? 'City or airport' : 'City or station'} value={form.destination} error={errors.destination} onChange={(v) => set({ destination: v })} />
+        <CityField id="home-origin" kind="from" mode={service} label="From" value={form.origin} error={errors.origin} onChange={(v) => set({ origin: v })} />
+        <CityField id="home-destination" kind="to" mode={service} label="To" value={form.destination} error={errors.destination} onChange={(v) => set({ destination: v })} />
       </PlacePair>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto]">
         <DateField id="home-date" label="Journey date" title="When do you travel?" value={form.travelDate} min={today} error={errors.travelDate} onChange={(d) => set({ travelDate: d })} />

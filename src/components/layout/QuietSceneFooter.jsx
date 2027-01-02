@@ -17,9 +17,6 @@ export default function QuietSceneFooter() {
           <span className="font-medium">
             &copy; {year} {COMPANY}. All rights reserved.
           </span>
-          <span className="text-brand-200">
-            Developed by Kumar Priyanshu and Ashu Kumar
-          </span>
         </div>
 
         {hasAnyPolicy ? (

@@ -3,7 +3,6 @@ import { DateField, PeopleField } from '../common/PickField';
 import { PlacePair } from '../ridemate/ui';
 import Photo from '../look/Photo';
 import CityField from './CityField';
-import { PLACES } from '../../utils/places';
 
 const TYPES = [{ value: 'Train', id: 'train' }, { value: 'Flight', id: 'flight' }, { value: 'Bus', id: 'bus' }];
 
@@ -25,10 +24,9 @@ export function TravelType({ value, busOpen, onChange }) {
 export default function JourneyFields({ values, errors, today, people, recent, onChange, onSwap, onPeople, onRecent, onClearRecent }) {
   return (
     <div className="space-y-3">
-      <datalist id="places">{PLACES.map((p) => <option key={p} value={p} />)}</datalist>
       <PlacePair onSwap={onSwap} label="Swap from and to">
-        <CityField id="booking-source" kind="from" label="From" hint="City or station" value={values.source} error={errors.source} onChange={(v) => onChange('source', v)} />
-        <CityField id="booking-destination" kind="to" label="To" hint="City or station" value={values.destination} error={errors.destination} onChange={(v) => onChange('destination', v)} />
+        <CityField id="booking-source" kind="from" mode={values.travelType.toLowerCase()} label="From" value={values.source} error={errors.source} onChange={(v) => onChange('source', v)} />
+        <CityField id="booking-destination" kind="to" mode={values.travelType.toLowerCase()} label="To" value={values.destination} error={errors.destination} onChange={(v) => onChange('destination', v)} />
       </PlacePair>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <DateField id="journey-date" label="Journey date" title="When do you travel?" value={values.journeyDate} min={today} error={errors.journeyDate} onChange={(d) => { onChange('journeyDate', d); if (values.returnDate && values.returnDate < d) onChange('returnDate', ''); }} />
