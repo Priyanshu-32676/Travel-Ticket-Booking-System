@@ -18,6 +18,7 @@ export function AuthProvider({ children }) {
   const [roleError, setRoleError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [signedOut, setSignedOut] = useState(false); // the person chose to log out, in contrast to a session that ended by itself
   const [inactivityWarning, setInactivityWarning] = useState(false);
   const lastActivityRef = useRef(0);
   const inactivityWarningRef = useRef(false);
@@ -114,6 +115,7 @@ export function AuthProvider({ children }) {
         setSession(nextSession ?? null);
         setUser(nextSession?.user ?? null);
         setSessionExpired(false);
+        if (nextSession) setSignedOut(false);
 
         const resolvedRole = await resolveRole(nextSession?.user ?? null);
         if (active) setRole(resolvedRole);
@@ -130,8 +132,10 @@ export function AuthProvider({ children }) {
     if (!supabase) return { error: null };
     try {
       await switchPushOff();
+      setSignedOut(true);
       const { error } = await supabase.auth.signOut();
       if (error) {
+        setSignedOut(false);
         return { error: toFriendlyError(error) };
       }
       setSession(null);
@@ -149,6 +153,7 @@ export function AuthProvider({ children }) {
       }
       return { error: null };
     } catch (err) {
+      setSignedOut(false);
       return { error: toFriendlyError(err) };
     }
   }, []);
@@ -336,6 +341,7 @@ export function AuthProvider({ children }) {
         loading,
         isAuthenticated: Boolean(session && user),
         sessionExpired,
+        signedOut,
         inactivityWarning,
         stayLoggedIn,
         clearSessionExpired,

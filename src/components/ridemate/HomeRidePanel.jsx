@@ -17,20 +17,22 @@ export default function HomeRidePanel() {
   const ids = Object.keys(MODES);
   const start = () => setOpen(true);
   const closed = (
-    <div className="space-y-3">
-      <div className="rm-places relative divide-y divide-slate-200">
+    <div className="space-y-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-3 lg:space-y-0">
+      <div className="rm-places relative divide-y divide-slate-200 lg:grid lg:grid-cols-2 lg:divide-x lg:divide-y-0">
         <button type="button" onClick={start} className={ROW}><span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full border-[3px] border-action-700 bg-white" />Where from?</button>
         <button type="button" onClick={start} className={ROW}><span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full bg-emerald-600" />Where to?</button>
       </div>
-      <button type="button" onClick={start} className="btn-primary min-h-[52px] w-full"><Search className="h-5 w-5" aria-hidden="true" />{MODES[mode].submit}</button>
+      <button type="button" onClick={start} className="btn-primary min-h-[52px] w-full lg:min-h-[64px] lg:px-10"><Search className="h-5 w-5" aria-hidden="true" />{MODES[mode].submit}</button>
     </div>
   );
   return (
     <div>
-      <div role="group" aria-label="What do you want to do?" className="rm-segments" style={{ '--n': ids.length, '--at': ids.indexOf(mode) }}>
-        {ids.map((id) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)} className="!min-h-[44px] !px-1 max-[359px]:!text-[12px]">{MODES[id].label}</button>)}
+      <div className="mb-4 lg:flex lg:items-center lg:gap-5">
+        <div role="group" aria-label="What do you want to do?" className="rm-segments lg:w-[440px] lg:shrink-0" style={{ '--n': ids.length, '--at': ids.indexOf(mode) }}>
+          {ids.map((id) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)} className="!min-h-[44px] !px-1 max-[389px]:!text-[12px]">{MODES[id].label}</button>)}
+        </div>
+        <p className="mt-3 text-sm text-slate-600 lg:mt-0 lg:text-base">{MODES[mode].text}</p>
       </div>
-      <p className="mb-3 mt-3 text-sm text-slate-600">{MODES[mode].text}</p>
       {open ? <Suspense fallback={closed}><HomeRideForm to={MODES[mode].to} submitLabel={MODES[mode].submit} /></Suspense> : closed}
     </div>
   );
