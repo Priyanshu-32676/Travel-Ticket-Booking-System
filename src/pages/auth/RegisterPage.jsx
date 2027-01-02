@@ -1,0 +1,253 @@
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, Loader2, Lock, Mail, Phone, User } from 'lucide-react';
+import AuthLayout from '../../components/auth/AuthLayout';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { registerCustomer } from '../../services/authService';
+import { normalizePhoneE164 } from '../../utils/formatters';
+import { BRAND } from '../../config/brand';
+
+function getPasswordStrength(pw) {
+  if (!pw) return null;
+  let score = 0;
+  if (pw.length >= 8) score += 1;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score += 1;
+  if (/\d/.test(pw)) score += 1;
+  if (/[^A-Za-z0-9]/.test(pw)) score += 1;
+  if (score <= 1) return { label: 'Weak', color: 'text-red-700', bar: 'bg-[#DC2626] w-1/3' };
+  if (score <= 3) return { label: 'Moderate', color: 'text-amber-600', bar: 'bg-amber-500 w-2/3' };
+  return { label: 'Strong', color: 'text-emerald-700', bar: 'bg-[#12B76A] w-full' };
+}
+
+export default function RegisterPage() {
+  useDocumentTitle('Create Account');
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [form, setForm] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    password: '',
+    confirmPassword: '',
+    acceptedTerms: false,
+  });
+  const [countryCode, setCountryCode] = useState('+91');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  const strength = getPasswordStrength(form.password);
+  const passwordsMatch = form.confirmPassword.length > 0 && form.password === form.confirmPassword;
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (submitting) return;
+    setError('');
+
+    if (!form.fullName.trim() || !form.email.trim() || !form.phone.trim()) {
+      setError('Please fill in your full name, email address, and mobile number.');
+      return;
+    }
+    if (form.password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    if (!form.acceptedTerms) {
+      setError('Please agree to the Terms and Conditions and Privacy Policy.');
+      return;
+    }
+
+    const normalizedPhone = normalizePhoneE164(form.phone, countryCode);
+    setSubmitting(true);
+    const { data, error: signUpErr } = await registerCustomer({
+      fullName: form.fullName.trim(),
+      email: form.email.trim(),
+      phone: normalizedPhone,
+      password: form.password,
+    });
+    setSubmitting(false);
+
+    if (signUpErr) {
+      setError(signUpErr);
+      return;
+    }
+
+    navigate('/verify-email', {
+      state: { email: form.email.trim(), sessionCreated: Boolean(data?.session) },
+    });
+  }
+
+  return (
+    <AuthLayout
+      headlineStart="Every great journey"
+      headlineHighlight="begins with a step."
+      description={`One ${BRAND} account for shared rides, train and flight tickets.`}
+    >
+      <div className="mx-auto w-full max-w-md">
+        <h1 className="v-form-title">Create your account</h1>
+        <p className="mt-1 text-sm text-slate-600">Join {BRAND} and make travel planning easier.</p>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5" noValidate>
+          <div>
+            <label htmlFor="reg-name" className="block text-sm font-semibold text-ink">Full Name</label>
+            <div className="relative mt-1">
+              <User className="pointer-events-none absolute left-4 top-[17px] h-5 w-5 text-action-700" />
+              <input
+                id="reg-name"
+                type="text"
+                autoComplete="name"
+                required
+                value={form.fullName}
+                onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))}
+                placeholder="Your full name"
+                className="field-input pl-12 pr-4"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="reg-email" className="block text-sm font-semibold text-ink">Email Address</label>
+            <div className="relative mt-1">
+              <Mail className="pointer-events-none absolute left-4 top-[17px] h-5 w-5 text-action-700" />
+              <input
+                id="reg-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={form.email}
+                onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                placeholder="you@example.com"
+                className="field-input pl-12 pr-4"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="reg-phone" className="block text-sm font-semibold text-ink">Mobile Number</label>
+            <div className="mt-1 flex gap-2">
+              <select
+                aria-label="Country code"
+                value={countryCode}
+                onChange={(e) => setCountryCode(e.target.value)}
+                className="field-input !w-auto shrink-0 !px-3 font-semibold"
+              >
+                <option value="+91">+91 (IN)</option>
+                <option value="+1">+1 (US)</option>
+                <option value="+44">+44 (UK)</option>
+                <option value="+971">+971 (AE)</option>
+              </select>
+              <div className="relative flex-1">
+                <Phone className="pointer-events-none absolute left-4 top-[17px] h-5 w-5 text-action-700" />
+                <input
+                  id="reg-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  required
+                  value={form.phone}
+                  onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                  placeholder="9876543210"
+                  className="field-input pl-12 pr-4"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="reg-password" className="block text-sm font-semibold text-ink">Password</label>
+            <div className="relative mt-1">
+              <Lock className="pointer-events-none absolute left-4 top-[17px] h-5 w-5 text-action-700" />
+              <input
+                id="reg-password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                required
+                value={form.password}
+                onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
+                placeholder="Minimum 8 characters"
+                className="field-input pl-12 pr-11"
+              />
+              <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((v) => !v)} className="absolute right-1.5 top-[5px] grid h-11 w-11 place-items-center rounded-xl text-slate-500">
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            </div>
+            {strength ? (
+              <div className="mt-1.5 flex items-center gap-2">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                  <div className={`h-full transition-all ${strength.bar}`} />
+                </div>
+                <span className={`text-[13px] font-bold ${strength.color}`}>{strength.label}</span>
+              </div>
+            ) : null}
+          </div>
+
+          <div>
+            <label htmlFor="reg-confirm" className="block text-sm font-semibold text-ink">Confirm Password</label>
+            <div className="relative mt-1">
+              <Lock className="pointer-events-none absolute left-4 top-[17px] h-5 w-5 text-action-700" />
+              <input
+                id="reg-confirm"
+                type={showConfirm ? 'text' : 'password'}
+                autoComplete="new-password"
+                required
+                value={form.confirmPassword}
+                onChange={(e) => setForm((f) => ({ ...f, confirmPassword: e.target.value }))}
+                placeholder="Re-enter your password"
+                className="field-input pl-12 pr-11"
+              />
+              <button type="button" aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'} onClick={() => setShowConfirm((v) => !v)} className="absolute right-1.5 top-[5px] grid h-11 w-11 place-items-center rounded-xl text-slate-500">
+                {showConfirm ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            </div>
+            {form.confirmPassword ? (
+              <p className={`mt-1 text-[13px] font-semibold ${passwordsMatch ? 'text-emerald-700' : 'text-red-700'}`}>
+                {passwordsMatch ? 'Passwords match' : 'Passwords do not match'}
+              </p>
+            ) : null}
+          </div>
+
+          <label className="flex items-start gap-3 text-sm leading-relaxed text-slate-600">
+            <input
+              type="checkbox"
+              checked={form.acceptedTerms}
+              onChange={(e) => setForm((f) => ({ ...f, acceptedTerms: e.target.checked }))}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-ink"
+            />
+            <span>
+              I agree to the{' '}
+              <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-bold text-ink underline">Terms and Conditions</Link>
+              {' '}and{' '}
+              <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="font-bold text-ink underline">Privacy Policy</Link>.
+            </span>
+          </label>
+
+          {error ? (
+            <div role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+              {error}
+            </div>
+          ) : null}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="btn-primary min-h-[54px] w-full text-base"
+          >
+            {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating Account...</> : 'Create Account'}
+          </button>
+        </form>
+
+        <p className="mt-5 text-center text-sm text-slate-600">
+          Already have an account?{' '}
+          <Link to="/login" state={location.state} className="font-bold text-action-700 hover:underline">
+            Log in
+          </Link>
+        </p>
+      </div>
+    </AuthLayout>
+  );
+}

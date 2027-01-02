@@ -6,6 +6,19 @@
   // working directory name when running `supabase init`.
   "project_id": "Travel-Ticket-Booking-System",
 
+  "functions": {
+    "razorpay_webhook": { "verify_jwt": false },
+    "generate_payment_receipt": { "verify_jwt": false },
+    "verify_receipt": { "verify_jwt": false },
+    "migrate_historical_receipts": { "verify_jwt": false },
+    "ridemate_payment_webhook": { "verify_jwt": false },
+    // Signed-out visitors use the map on the public page. The function checks origin and limits itself.
+    "ridemate_geo": { "verify_jwt": false },
+    "railradar_public": {
+      "verify_jwt": false
+    }
+  },
+
   "api": {
     "enabled": true,
     // Port to use for the API URL.

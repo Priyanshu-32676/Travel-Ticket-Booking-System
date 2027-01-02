@@ -1,32 +1,24 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { parseActualTicketCost } from '../_shared/validation.ts';
 import { detectTicketMime } from '../_shared/ticket.ts';
 import { withCors } from '../_shared/cors.ts';
+import { requireStaff, refusedForGood, safeError, UUID } from '../_shared/staff.ts';
 
 const MAX_BYTES = 20 * 1024 * 1024; // 20 MB
 
 Deno.serve(withCors(async (req) => {
   if (req.method !== 'POST') return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405 });
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader) return new Response(JSON.stringify({ error: 'AUTH_REQUIRED' }), { status: 401 });
+  const staff = await requireStaff(req);
+  if ('refused' in staff) return staff.refused!;
+  const { user, admin: adminClient } = staff;
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-
-  const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
-  const { data: { user }, error: authErr } = await userClient.auth.getUser();
-  if (authErr || !user || !user.email_confirmed_at) {
-    return new Response(JSON.stringify({ error: 'AUTH_REQUIRED' }), { status: 401 });
-  }
-
-  const form = await req.formData();
+  const form = await req.formData().catch(() => null);
+  if (!form) return new Response(JSON.stringify({ error: 'VALIDATION_ERROR' }), { status: 400 });
   const bookingId = String(form.get('booking_id') || '');
   const ticketNumber = String(form.get('ticket_number') || '').trim();
   const actualTicketCost = parseActualTicketCost(String(form.get('actual_ticket_cost') || ''));
   const file = form.get('file') as File | null;
 
-  if (!bookingId || actualTicketCost === null || !file || file.size <= 0 || file.size > MAX_BYTES) {
+  if (!UUID.test(bookingId) || actualTicketCost === null || !file || file.size <= 0 || file.size > MAX_BYTES) {
     return new Response(JSON.stringify({ error: 'VALIDATION_ERROR' }), { status: 400 });
   }
 
@@ -38,7 +30,6 @@ Deno.serve(withCors(async (req) => {
   const objectPath = `${bookingId}/${crypto.randomUUID()}.${ext}`;
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
 
-  const adminClient = createClient(supabaseUrl, serviceKey);
   const { error: uploadErr } = await adminClient.storage
     .from('confirmed-tickets')
     .upload(objectPath, bytes, { contentType: mime, upsert: false });
@@ -55,9 +46,9 @@ Deno.serve(withCors(async (req) => {
   });
 
   if (rpcErr) {
-    const deterministic = ['P0001', '23505', '23503', '23514'].includes(rpcErr.code ?? '');
+    const deterministic = refusedForGood(rpcErr.code);
     if (deterministic) await adminClient.storage.from('confirmed-tickets').remove([objectPath]);
-    return new Response(JSON.stringify({ error: rpcErr.message }), { status: deterministic ? 400 : 503 });
+    return new Response(JSON.stringify({ error: safeError(rpcErr.message) }), { status: deterministic ? 400 : 503 });
   }
 
   return new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } });
