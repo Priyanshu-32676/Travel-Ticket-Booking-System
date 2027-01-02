@@ -94,6 +94,7 @@ describe('Phase 13C Public Pages (Services, Contact, Policy)', () => {
       </MemoryRouter>,
     );
     expect(screen.getByText(/Draft, waiting for review by a qualified Indian lawyer/)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/yatrasetu/i);
     expect(screen.getByRole('heading', { name: /Request, quotation, ticket/ })).toBeInTheDocument();
     expect(screen.getByText(/We are not Indian Railways or IRCTC/)).toBeInTheDocument();
     expect(screen.queryByText(/Page not found/i)).not.toBeInTheDocument();

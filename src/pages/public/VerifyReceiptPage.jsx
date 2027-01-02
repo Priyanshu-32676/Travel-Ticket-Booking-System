@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { ShieldCheck, FileCheck2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import PageHero from '../../components/layout/PageHero';
-import { COMPANY, FORMERLY } from '../../config/brand';
+import { COMPANY } from '../../config/brand';
 
 export const normalizeCode = value => {
   const text = String(value || '').trim();
@@ -49,7 +49,7 @@ export default function VerifyReceiptPage() {
     // The URL controls automatic QR verification.
   }, [token]);
   return <div>
-    <PageHero compact title="Verify a receipt" highlight="" intro={`Check a ${COMPANY} receipt or refund acknowledgement. Receipts issued before 2027 carry our former name, ${FORMERLY}.`} />
+    <PageHero compact title="Verify a receipt" highlight="" intro={`Check a ${COMPANY} receipt or refund acknowledgement.`} />
     <div className="site-page is-lifted max-w-3xl space-y-4">
     <form className="card-surface space-y-4 p-5 sm:p-7" onSubmit={e => { e.preventDefault(); verify(code,file); }}>
       <label className="block"><span className="field-label">Verification code</span>

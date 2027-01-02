@@ -1,6 +1,6 @@
 # privacy | RideMate Privacy Policy | Which data RideMate uses, why, who sees it and what you can ask for.
 ## Who is responsible
-[registered business name], [address], is responsible for your data. Contact for questions about data: [name, e-mail and phone to be added]. The general privacy policy of Yaarido applies to the other parts of the website.
+Yaarido is responsible for your data. Contact for questions about data: Yaarido, e-mail yaaridotravel@gmail.com, phone +91 91247 62401. The general privacy policy of Yaarido applies to the other parts of the website.
 ## What we use and why
 - Name, date of birth, city, photo: to know who you are and that you are an adult
 - E-mail and phone number: to confirm your account and to reach you

@@ -39,7 +39,7 @@ function DraftText({ policy }) {
     <>
       <div role="note" className="rounded-3xl bg-amber-50 p-5 text-amber-950">
         <p className="font-semibold">Draft, waiting for review by a qualified Indian lawyer</p>
-        <p className="mt-1 text-sm">This text describes how we work today. It is not final. Places in [brackets] are still to be filled in.</p>
+        <p className="mt-1 text-sm">This text describes how we work today. It is not final.{/\[[a-z]/.test(policy.sections.map((s) => s.blocks.map((b) => b.text ?? b.list.join(' ')).join(' ')).join(' ')) ? ' Places in [brackets] are still to be filled in.' : ''}</p>
       </div>
       {policy.sections.map((s, i) => (
         <section key={s.heading} className="pt-7">

@@ -41,12 +41,15 @@ describe('the policies', () => {
   });
   // The version is what a member accepts. When this fails, change POLICY_VERSION and POLICY_DATE, ride_feature_flags.policy_version and then the fingerprint.
   it('gets a new version whenever a text changes', () => {
-    expect([POLICY_VERSION, createHash('sha256').update(text).digest('hex').slice(0, 16)]).toEqual(['2027-01-01-draft-8', '54966e12f9f74709']);
+    expect([POLICY_VERSION, createHash('sha256').update(text).digest('hex').slice(0, 16)]).toEqual(['2027-01-02-draft-9', 'd18798a4c1423786']);
   });
   it('never makes a promise that RideMate cannot keep', () => {
     for (const bad of [/100\s?% safe/i, /guaranteed (earnings|refund|reimbursement|compensation|insurance)/i, /government.(certified|approved|verified) (driver|member)/i, /BlaBlaCar/i, /KL University/i]) {
       for (const hit of text.matchAll(new RegExp(bad, 'gi'))) expect(text.slice(Math.max(0, hit.index - 90), hit.index + 60)).toMatch(/\b(not|no|never|nobody|cannot)\b/i);
     }
+  });
+  it('uses the name of today only', () => {
+    expect(text).not.toMatch(/yatra ?setu/i);
   });
   it('links only to policies that exist', () => {
     for (const context of Object.keys(DECLARATIONS)) {

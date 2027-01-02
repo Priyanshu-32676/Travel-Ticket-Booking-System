@@ -1,7 +1,7 @@
 // The database refuses an acceptance of any other version (ride_feature_flags.policy_version).
 // Change a policy: change this version, the fingerprint test tells you, and add a migration that sets the same version.
-export const POLICY_VERSION = '2027-01-01-draft-8';
-export const POLICY_DATE = '1 January 2027';
+export const POLICY_VERSION = '2027-01-02-draft-9';
+export const POLICY_DATE = '2 January 2027';
 
 // What a member confirms at each step. private.ride_declarations() asks for the same points.
 export const DECLARATIONS = {

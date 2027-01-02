@@ -1,7 +1,6 @@
 # terms | Terms and Conditions | What RideMate is, what it is not, and the rules for everyone who uses it.
 ## Who these terms are between
 These terms are between you and the business that runs Yaarido and RideMate: [registered business name], [registered office address], [registration number]. "We", "us" and "RideMate" mean that business. "Member" means a person with a RideMate account. "Driver" means a member who offers seats in a journey they are making. "Passenger" means a member who travels with a driver.
-Yaarido was called YatraSetu Travels until the end of 2026. Only the name changed. What you agreed with us under the former name stays as it was.
 These terms apply together with the other RideMate policies. If two of them say different things, the text that protects the member better applies, unless a law says otherwise.
 Train, bus and flight booking with Yaarido has its own terms. These terms do not change them.
 ## What RideMate is
